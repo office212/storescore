@@ -220,3 +220,21 @@ The model that rates enjoyment does not notice wrong notes, so it is used for so
 | Spa, lo-fi, retail, electronic | the sound models do not cover them | open |
 
 Causes found: composed velocities almost never reached the loud recorded layers, the felt piano played one dark layer only, the harp likewise. Fixed in the sampler, not in these renders.
+
+### Round two, second A/B: all 96 recorded packs (22 December 2026)
+
+72 pieces, two seeds per style, against v0.9.0. Outside models and measurements; nobody has listened. "More human", "more pleasant" and "closer to recordings" are quoted only beyond the seed noise.
+
+| Category | Against v0.9.0 | Verdict |
+|---|---|---|
+| Middle Eastern | closer to recordings, more human, more pleasant (6.3 to 7.2) | first clear gain; owner's ear decides |
+| Cafe, classical, hotel | closer to recordings, more human, more pleasant | better |
+| Jazz | closer to recordings, much less synthetic, more human | better, not shown to be more pleasant |
+| Hasidic | more human, less synthetic, better melody scores | better; dveykus-nigun still weak |
+| Office, world, seasonal | closer to recordings, more human | better in part |
+| Kids | closer to recordings, nothing else | not accepted; the music box is synthetic |
+| Mediterranean | more human, but more synthetic; melody score worse | not accepted; writing redone since |
+| Acoustic | more human, but more synthetic; both melody scores worse | not accepted; themes too wide, being rewritten |
+| Spa, lo-fi, retail, electronic | sound not covered by the models; melody scores unchanged, electronic slightly better | open |
+
+Found on the owner's own case (oud, qanun, darbuka): ten seconds of near silence. In a dialogue the partner rested all its parts, also the one that held the tune. 11 such holes in 594 made-to-order pieces before the fix, none after; `RecipeTest` checks it on what the app really plays.
