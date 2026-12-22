@@ -304,8 +304,9 @@ internal object Poyk {
         val scale = (0.55 + 0.5 * s.level) * (if (both) 0.8 else 1.0) * (if (s.sec.texture == Texture.BREAK) 1.08 else 1.0)
         for (i in s.bars.indices) {
             val lastBar = i == s.bars.size - 1
-            val half = s.twist == Twist.HALF && s.meter.units == 8 && !(lastBar && s.level > 0.45)
+            val half = s.twist == Twist.HALF && !(lastBar && s.level > 0.45)
             val text = when {
+                half && s.meter.units != 8 -> (if (i % 2 == 0) "B 8" else "A 7") + ".".repeat(s.meter.units - 1)
                 half -> if (i % 2 == 0) "B 8.......;L ......3." else "B 5.....4.;A 7......."
                 s.twist == Twist.CLAP && s.meter.units == 8 && !lastBar -> "B 9...7...;K ..8...8."
                 s.twist == Twist.CLAP && s.meter.units == 6 && !lastBar -> "B 8.....;K ..7.7."

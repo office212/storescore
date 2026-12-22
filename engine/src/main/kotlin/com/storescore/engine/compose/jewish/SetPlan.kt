@@ -40,6 +40,8 @@ internal class Sec(
     var roles: Set<Role> = emptySet()
     var lift = 0
     var twist = Twist.NONE
+    /** The strain was first heard in thirds, so thirds are no news here. */
+    var knowsThirds = false
     val meter get() = tune.meter
     val quarters get() = bars * meter.barQ
     val tonic get() = tune.tonic + lift
@@ -304,8 +306,11 @@ internal object Arranger {
                 if (round >= 1) {
                     val deck = ArrayList<Twist>(listOf(Twist.OCTAVE, Twist.THIRDS))
                     if (s.tune.genre.mood == Mood.DANCE || s.tune.genre.mood == Mood.POP || s.tune.genre == Genre.MARCH) { if (all.any { it in drums }) { deck.add(Twist.CLAP); deck.add(Twist.CLAP) }; deck.add(Twist.HALF) } else deck.add(Twist.THIRDS)
-                    // Thirds are no news to a strain that began with them.
-                    if (secs.any { it.tune === s.tune && it.letter == s.letter && it.statement < 2 && it.second == Second.THIRDS }) deck.removeAll(listOf(Twist.THIRDS))
+                    // What the strain began with is no news now.
+                    val before = secs.filter { it.tune === s.tune && it.letter == s.letter && it.part == Part.STRAIN && it.statement < 2 }
+                    s.knowsThirds = before.any { it.second == Second.THIRDS }
+                    if (s.knowsThirds) deck.removeAll(listOf(Twist.THIRDS))
+                    if (before.any { it.texture == Texture.BREAK }) deck.removeAll(listOf(Twist.CLAP))
                     s.twist = deck[((Rng(Rng.derive(s.tune.seed, "twist")).nextInt(deck.size) + round + s.letter.code) % deck.size)]
                     if (s.twist == Twist.THIRDS && hasSecond) s.second = Second.THIRDS else if (s.twist == Twist.OCTAVE && s.second == Second.LEADS) s.second = Second.ANSWER
                     if (s.twist != Twist.NONE) s.texture = if (s.twist == Twist.CLAP) Texture.BREAK else Texture.FULL

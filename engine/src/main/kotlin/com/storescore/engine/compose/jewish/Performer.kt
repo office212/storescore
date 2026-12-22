@@ -62,6 +62,7 @@ internal class Scene(val outline: Outline, val sec: Sec, val next: Sec?, val boo
         val l = outline.leader
         if (l == null || strain == null || sec.twist != Twist.OCTAVE && sec.twist != Twist.THIRDS) sec.twist
         else if (sec.twist == Twist.OCTAVE && TunePlayers.shift(this, l, strain.tones) != 0) Twist.OCTAVE
+        else if (sec.knowsThirds) Twist.HALF
         else if (hasSecond || harmonist() != null || player(l).stops > 1) Twist.THIRDS else Twist.HALF
     }
     /** Without a second fiddle the accordionist leaves his chords and plays the second voice. */
