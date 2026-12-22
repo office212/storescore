@@ -1,0 +1,55 @@
+package com.storescore.app.ui.components
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.storescore.app.ui.theme.Space
+import com.storescore.app.ui.theme.StoreTheme
+import com.storescore.app.ui.visual.InstrumentArt
+import com.storescore.engine.model.InstrumentInfo
+
+/**
+ * One instrument on the shelf. The chosen ones stand in the light. A sample that sounds is shown as a line of light running along the edge of the shelf.
+ * [corner] holds a second small action.
+ */
+@Composable
+fun InstrumentTile(
+    info: InstrumentInfo, name: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, stands: Dp = 104.dp,
+    selectable: Boolean = true, state: String? = null, sample: (() -> Float)? = null, corner: @Composable BoxScope.() -> Unit = {},
+) {
+    val c = StoreTheme.colors
+    val press = remember { MutableInteractionSource() }
+    Box(modifier.clickable(press, ripple(bounded = true), role = Role.Button, onClick = onClick).semantics { if (selectable) selected = on; if (state != null) stateDescription = state }) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+                Modifier.fillMaxWidth().padding(top = Space.lg).drawBehind {
+                    val y = size.height - stands.toPx() * 0.055f; val w = 1.dp.toPx()
+                    drawLine(c.seam, Offset(0f, y), Offset(size.width, y), w)
+                    if (sample != null) { val f = sample().coerceIn(0f, 1f) * size.width; drawLine(c.metal, Offset(0f, y), Offset(f, y), 2 * w) }
+                },
+                Alignment.BottomCenter,
+            ) { InstrumentArt(info.id, info.category, Modifier.height(stands), on, stage = true) }
+            Text(
+                name, Modifier.padding(start = Space.xs, end = Space.xs, top = Space.sm, bottom = Space.sm), style = StoreTheme.type.caption,
+                color = if (on) c.ink else c.inkMuted, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        corner()
+    }
+}

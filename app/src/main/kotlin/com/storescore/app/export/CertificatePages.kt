@@ -3,9 +3,11 @@ package com.storescore.app.export
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.text.Layout
@@ -19,20 +21,19 @@ import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.withClip
 import androidx.core.graphics.withTranslation
 import com.storescore.app.R
+import com.storescore.app.ui.theme.HouseLight
 import com.storescore.app.ui.theme.LightStoreColors
-import com.storescore.app.ui.theme.Veneer
+import com.storescore.app.ui.theme.world
 import com.storescore.app.ui.visual.CoverKey
+import com.storescore.app.ui.visual.LightTextures
 import com.storescore.app.ui.visual.renderCover
 import com.storescore.engine.session.CertificateRow
 import com.storescore.engine.session.CertificateText
 import java.io.OutputStream
-import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.max
-import kotlin.math.sin
 
 /**
- * A certificate laid out on A4 pages, in the style of docs/DESIGN.md: an inlaid frame, brass lines, Heebo. Measured in points of 1/72 inch.
+ * A certificate laid out on A4 pages, in the style of docs/DESIGN.md: a thin frame under a band of the music's own light. Measured in points of 1/72 inch.
  * Drawing needs only a [Canvas], so the same pages go into a PDF or, in tests, into a picture.
  */
 class CertificatePages(context: Context, private val text: CertificateText, private val cover: CoverKey?, private val labels: Labels) {
@@ -40,19 +41,21 @@ class CertificatePages(context: Context, private val text: CertificateText, priv
     class Labels(val contents: String, val page: (Int, Int) -> String)
 
     private val rtl = text.hebrew
-    private val heebo: Typeface = ResourcesCompat.getFont(context, R.font.heebo)!!
+    init { LightTextures.attach(context) }
+    private val faces: Map<Int, Typeface> = mapOf(400 to R.font.plex_regular, 500 to R.font.plex_medium, 600 to R.font.plex_semibold, 300 to R.font.plex_light).mapValues { ResourcesCompat.getFont(context, it.value)!! }
+    private val light = (cover?.category ?: HouseLight).world
     private val c = LightStoreColors
-    private val ink = c.ink.toArgb(); private val muted = c.inkMuted.toArgb(); private val brass = c.metal.toArgb(); private val malachite = c.primary.toArgb(); private val seam = c.seam.toArgb()
+    private val ink = c.ink.toArgb(); private val muted = c.inkMuted.toArgb(); private val brass = c.metal.toArgb(); private val dark = c.accent.toArgb(); private val seam = c.seam.toArgb()
 
     private fun type(size: Float, weight: Int, color: Int = ink) = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG or Paint.LINEAR_TEXT_FLAG).apply {
-        hinting = Paint.HINTING_OFF; typeface = heebo; textSize = size; this.color = color; fontVariationSettings = "'wght' $weight"
+        hinting = Paint.HINTING_OFF; typeface = faces.getValue(weight); textSize = size; this.color = color
     }
 
-    private val heading = type(25f, 650)
-    private val subject = type(16f, 500, malachite)
+    private val heading = type(27f, 300)
+    private val subject = type(16f, 500, dark)
     private val label = type(8.5f, 500, muted)
     private val value = type(11f, 600)
-    private val section = type(13f, 650)
+    private val section = type(13f, 600)
     private val body = type(9.5f, 400)
     private val columnHead = type(8f, 600, muted)
     private val cell = type(9f, 400)
@@ -115,7 +118,7 @@ class CertificatePages(context: Context, private val text: CertificateText, priv
             seal(c, if (rtl) box.right - 2 else box.left + 2, box.bottom - 1, 18f)
         }
         y = max(bottom, top + art + 20) + 8
-        guilloche(); y += 14
+        rule(seam, 0.8f); y += 18
 
         val half = (CONTENT - 24) / 2
         for (pair in text.fields.chunked(2)) {
@@ -134,7 +137,7 @@ class CertificatePages(context: Context, private val text: CertificateText, priv
             val l = lay(t, body, CONTENT - 18, spacing = 1.08f)
             room(l.height + 5f)
             val at = y
-            pages.last() += { c -> diamond(c, x(2f, 5f) + 2.5f, at + 6.6f, 2.6f, WOODS[i % WOODS.size]); put(c, l, 18f, at, CONTENT - 18) }
+            pages.last() += { c -> ray(c, x(0f, 9f), at + 7.6f, i); put(c, l, 18f, at, CONTENT - 18) }
             y += l.height + 5
         }
         y += 3
@@ -194,7 +197,7 @@ class CertificatePages(context: Context, private val text: CertificateText, priv
 
     private fun total() {
         rule(brass, 1.1f); y += 5
-        val a = lay(text.totalLabel, cellStrong, CONTENT / 2); val b = lay(text.total.ltr(), type(10.5f, 650), CONTENT / 2 - PAD, end = true)
+        val a = lay(text.totalLabel, cellStrong, CONTENT / 2); val b = lay(text.total.ltr(), type(10.5f, 600), CONTENT / 2 - PAD, end = true)
         val top = y
         pages.last() += { put(it, a, PAD / 2, top, CONTENT / 2); put(it, b, CONTENT / 2 + PAD / 2, top - 1, CONTENT / 2 - PAD) }
         y += a.height + 3
@@ -208,7 +211,7 @@ class CertificatePages(context: Context, private val text: CertificateText, priv
         y = TOP
         if (!first) {
             put(lay("${text.heading}  ·  ${text.subject}", type(9f, 600, muted), CONTENT, lines = 1), 0f, CONTENT)
-            y += 5; guilloche(); y += 12
+            y += 5; rule(seam, 0.8f); y += 16
         }
     }
 
@@ -240,79 +243,38 @@ class CertificatePages(context: Context, private val text: CertificateText, priv
         y += width
     }
 
-    private fun guilloche() {
-        val mid = y + 5
-        pages.last() += { c ->
-            line.color = brass; line.strokeWidth = 0.7f
-            for (k in 0 until 3) {
-                val p = Path(); var x = 0f
-                while (x <= CONTENT) { val v = mid + sin(x / 24 * 2 * PI + k * 2.094).toFloat() * 4.2f; if (x == 0f) p.moveTo(LEFT, v) else p.lineTo(LEFT + x, v); x += 1.5f }
-                c.drawPath(p, line)
-            }
-        }
-        y += 10
+    /** A short stroke of the light in place of a bullet. */
+    private fun ray(c: Canvas, x: Float, y: Float, i: Int) {
+        val p = light.night
+        line.color = (if (i % 2 == 0) p.light else p.bounce).toArgb(); line.strokeWidth = 1.6f; c.drawLine(x, y, x + 9, y, line)
     }
 
-    private fun diamond(c: Canvas, x: Float, y: Float, r: Float, color: Int) {
-        fill.color = color
-        c.drawPath(Path().apply { moveTo(x, y - r); lineTo(x + r, y); lineTo(x, y + r); lineTo(x - r, y); close() }, fill)
-    }
-
+    /** The mark of the app on a disc of ink. As a path, so that it stays sharp in print. */
     private fun seal(c: Canvas, cx: Float, cy: Float, r: Float) {
-        val rim = Path()
-        for (i in 0..144) {
-            val a = i / 144.0 * 2 * PI; val q = r * (0.94 + 0.06 * cos(a * 24))
-            val px = (cx + cos(a) * q).toFloat(); val py = (cy + sin(a) * q).toFloat()
-            if (i == 0) rim.moveTo(px, py) else rim.lineTo(px, py)
-        }
         fill.color = Color.WHITE; c.drawCircle(cx, cy, r + 2.5f, fill)
-        fill.color = brass; c.drawPath(rim, fill)
-        line.color = Color.WHITE; line.strokeWidth = 0.8f; c.drawCircle(cx, cy, r * 0.78f, line)
-        line.strokeCap = Paint.Cap.ROUND; line.strokeWidth = r * 0.15f
-        for ((i, l) in floatArrayOf(0.44f, 0.62f, 0.82f, 0.62f, 0.44f).withIndex()) {
-            val px = cx + (i - 2) * r * 0.2475f; val top = cy - r * 0.38f
-            c.drawLine(px, top, px, top + r * l, line)
-        }
-        line.strokeCap = Paint.Cap.BUTT
+        fill.color = ink; c.drawCircle(cx, cy, r, fill)
+        fill.color = light.night.light.toArgb()
+        c.withTranslation(cx - r * 0.62f, cy - r * 0.62f) { scale(r * 1.24f / 24, r * 1.24f / 24); drawPath(MARK, fill) }
     }
 
-    /** Marquetry: a band of slanted veneer pieces between two brass strings, with a star in each corner. */
+    /** One thin line round the page, and over its head the light of this music, brightest where it enters. */
     private fun frame(c: Canvas) {
-        val o = MARGIN; val b = BAND
-        val outer = RectF(o, o, WIDTH - o, HEIGHT - o)
-        band(c, o + b, o, WIDTH - 2 * (o + b), b, false); band(c, o + b, HEIGHT - o - b, WIDTH - 2 * (o + b), b, false)
-        band(c, o, o + b, HEIGHT - 2 * (o + b), b, true); band(c, WIDTH - o - b, o + b, HEIGHT - 2 * (o + b), b, true)
-        for (cx in floatArrayOf(o + b / 2, WIDTH - o - b / 2)) for (cy in floatArrayOf(o + b / 2, HEIGHT - o - b / 2)) {
-            fill.color = Veneer.Walnut.toArgb(); c.drawRect(cx - b / 2, cy - b / 2, cx + b / 2, cy + b / 2, fill)
-            diamond(c, cx, cy, b * 0.46f, Veneer.Maple.toArgb()); diamond(c, cx, cy, b * 0.24f, Veneer.Malachite.toArgb())
-        }
-        line.color = brass
-        line.strokeWidth = 1.4f; c.drawRect(outer, line)
-        val inner = RectF(outer).apply { inset(b, b) }
-        c.drawRect(inner, line)
-        inner.inset(4f, 4f); line.strokeWidth = 0.5f; c.drawRect(inner, line)
-    }
-
-    private fun band(c: Canvas, x: Float, y: Float, length: Float, b: Float, upright: Boolean) {
-        val n = (length / (b * 1.5f)).toInt() / 2 * 2 // even, so the pattern ends as it began
-        val step = length / n
-        c.save()
-        if (upright) { c.translate(x + b, y); c.rotate(90f) } else c.translate(x, y)
-        c.clipRect(0f, 0f, length, b)
-        fill.color = Veneer.Maple.toArgb(); c.drawRect(0f, 0f, length, b, fill)
-        for (i in 0 until n) {
-            val at = i * step
-            // Mirrored about the middle of the side, like bookmatched veneer.
-            val lean = if (i < n / 2) b * 0.42f else -b * 0.42f
-            fill.color = WOODS[(if (i < n / 2) i else n - 1 - i) % WOODS.size]
-            val inset = step * 0.17f
-            c.drawPath(Path().apply { moveTo(at + inset + lean / 2, 0f); lineTo(at + step - inset + lean / 2, 0f); lineTo(at + step - inset - lean / 2, b); lineTo(at + inset - lean / 2, b); close() }, fill)
-        }
-        c.restore()
+        val o = MARGIN; val p = light.night
+        line.color = seam; line.strokeWidth = 0.8f; c.drawRect(o, o, WIDTH - o, HEIGHT - o, line)
+        val from = if (rtl) o else WIDTH - o; val to = WIDTH - from
+        fill.shader = LinearGradient(from, 0f, to, 0f, intArrayOf(p.light.toArgb(), p.glow.toArgb(), p.bounce.toArgb(), p.shade.toArgb()), floatArrayOf(0f, 0.3f, 0.7f, 1f), Shader.TileMode.CLAMP)
+        c.drawRect(o, o, WIDTH - o, o + BAND, fill)
+        fill.shader = null
     }
 
     companion object {
         const val WIDTH = 595f; const val HEIGHT = 842f
+        /** The window with the note, as in drawable/ic_notification.xml. */
+        private val MARK = androidx.core.graphics.PathParser.createPathFromPathData(
+            "M3.42,3.28Q3.20,2.20 4.30,2.20L15.70,2.20Q16.80,2.20 17.02,3.28L20.58,20.72Q20.80,21.80 19.70,21.80L8.30,21.80Q7.20,21.80 6.98,20.72zM12.86,15.98L12.8" +
+                "1,16.34L12.68,16.71L12.47,17.06L12.18,17.39L11.83,17.69L11.43,17.94L10.98,18.14L10.52,18.27L10.05,18.34L9.58,18.34L9.15,18.27L8.76,18.14L8.43,17.94L8.16,17.69L7.97,17.39L7.87,17.06" +
+                "L7.85,16.70L7.92,16.34L8.08,15.97L8.32,15.62L8.63,15.30L9.00,15.02L9.42,14.79L9.87,14.61L10.34,14.50L10.81,14.45L11.26,14.48L11.68,14.57L11.97,14.68L12.00,5.65L12.86,5.65C13.03,7.89 16.81,8.57 15.44,12.53C15.44,10.64 13.89,9.61 12.86,9.43z",
+        )!!.apply { fillType = Path.FillType.EVEN_ODD }
         private const val MARGIN = 24f
         private const val BAND = 13f
         private const val INSET = 62f
@@ -322,6 +284,5 @@ class CertificatePages(context: Context, private val text: CertificateText, priv
         private const val BOTTOM = HEIGHT - 70f
         private const val PAD = 8f
         private val ROW = Color.rgb(0xF4, 0xF6, 0xF3)
-        private val WOODS = listOf(Veneer.Walnut, Veneer.Malachite, Veneer.Chestnut, Veneer.Rosewood).map { it.toArgb() }
     }
 }

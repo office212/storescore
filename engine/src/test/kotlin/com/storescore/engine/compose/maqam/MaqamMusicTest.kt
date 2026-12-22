@@ -91,4 +91,30 @@ internal class MaqamMusicTest {
         for (s in mine) { val p = piece(s, 77, 240); if (p.plan.form == Form.TAQSIM) continue; n++; val r = p.plan.sections.mapNotNull { it.idea }; if (r.size - r.toSet().size >= 1) back++ }
         println("$back of $n pieces of four minutes bring a tune back note for note"); assertTrue(back > n * 0.95)
     }
+
+    /** A unit that hammers one note where a phrase should be means that its road and its range did not agree. */
+    @Test fun phrasesMove() {
+        val stuck = ArrayList<String>(); var seesaw = 0; var n = 0
+        for (s in com.storescore.engine.catalog.Styles.all.filter { MaqamComposer.plays(it) }) for (seed in 1L..4L) {
+            val p = MaqamPiece(s, PieceRequest(s.id, seed, 300))
+            for (x in p.plan.sections) { val i = x.idea ?: continue; val th = p.theme(i)
+                for (u in th.scheme.indices) { val l = th.notes.filter { it.at >= u * th.unitQ - 1e-6 && it.at < (u + 1) * th.unitQ - 1e-6 }; n++
+                    if (l.size >= 4 && l.map { it.degree }.distinct().size == 1) stuck.add("${s.id} $seed ${x.label} unit $u")
+                    if (l.size >= 5 && l.map { it.degree }.distinct().size == 2) seesaw++ } }
+        }
+        println("units of five notes and more on two pitches: $seesaw of $n")
+        assertTrue("$seesaw of $n units go to and fro between two notes", seesaw < n * 0.04)
+        assertTrue("${stuck.size} of $n: ${stuck.take(8)}", stuck.size <= n / 2000)
+    }
+
+    /** Who plays a style to a customer has ten seconds. */
+    @Test fun theLeadIsHeardWithinTenSeconds() {
+        val late = ArrayList<String>()
+        for (s in com.storescore.engine.catalog.Styles.all.filter { MaqamComposer.plays(it) }) for (seed in 1L..8L) for (d in intArrayOf(15, 60, 180)) {
+            val p = MaqamPiece(s, PieceRequest(s.id, seed * 37, d)); val tune = p.parts.map { it.role }.filter { it == Role.LEAD || it == Role.COUNTER }.ifEmpty { continue }
+            val at = (0..minOf(3, p.sections.lastIndex)).firstNotNullOfOrNull { i -> p.events(i).firstOrNull { it.role in tune }?.start } ?: Long.MAX_VALUE
+            if (at > SAMPLE_RATE * 10L) late.add("${s.id} $seed $d")
+        }
+        assertTrue("${late.size}: ${late.take(9)}", late.isEmpty())
+    }
 }

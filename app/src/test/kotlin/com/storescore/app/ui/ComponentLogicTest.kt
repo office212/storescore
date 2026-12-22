@@ -3,10 +3,10 @@ package com.storescore.app.ui
 import com.storescore.app.ui.components.*
 import com.storescore.app.ui.visual.CoverKey
 import com.storescore.engine.model.StyleCategory
-import org.junit.Assert.*
-import org.junit.Test
 import java.time.DayOfWeek
 import java.util.Locale
+import org.junit.Assert.*
+import org.junit.Test
 
 class ComponentLogicTest {
     private val key = CoverKey(StyleCategory.CAFE, 1)

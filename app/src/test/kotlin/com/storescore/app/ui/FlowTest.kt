@@ -34,6 +34,8 @@ class FlowTest {
         CompositionLocalProvider(LocalClock provides SHOP_CLOCK, LocalInstruments provides FakeBank) { AppRoot(g.graph, onLanguage, route) }
     }
 
+    /** Pages are long and only composed where they are seen. */
+    private fun find(text: String) { rule.onAllNodes(hasScrollToNodeAction() and SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)).onFirst().performScrollToNode(hasText(text)) }
     private fun tap(text: String) = rule.onAllNodes(hasText(text) and hasClickAction()).onFirst().performClick()
     private fun touch(description: String) = rule.onAllNodes(hasContentDescription(description, substring = true) and hasClickAction()).onFirst().performClick()
     private val FakePlayer.preset get() = ((played as SessionSource.Endless).item as PlayItem.Preset).presetId
@@ -46,7 +48,7 @@ class FlowTest {
         assertEquals(Presets.firstFor(BusinessType.BAKERY).id, g.player.preset)
         assertEquals("BAKERY", g.library.data.value.settings.businessType)
         rule.onNodeWithContentDescription("Close the player").assertIsDisplayed().performClick()
-        rule.onNodeWithText("Ready mixes").assertExists()
+        find("Ready mixes")
         rule.onNodeWithText("What kind of business?").assertDoesNotExist()
     }
 
@@ -71,7 +73,7 @@ class FlowTest {
 
     @Test fun `without a program home offers a ready day and stores it for the week`() {
         val g = Shop.graph(player = PlayerState(), program = false); open(g)
-        tap("Use this day")
+        find("Use this day"); tap("Use this day")
         val week = g.library.data.value.week!!
         assertTrue(Validation.check(week).isEmpty())
         assertNull(week.programOn(SHOP_TIME.toLocalDate().plusDays(4)))
@@ -159,7 +161,7 @@ class FlowTest {
 
     @Test fun `every tab opens`() {
         open(Shop.graph())
-        for ((tab, there) in listOf("Styles" to "Middle Eastern", "Day" to "Today, Tuesday", "My music" to "Friday evening", "Home" to "Tamar Coffee")) {
+        for ((tab, there) in listOf("Styles" to "Middle Eastern", "Day" to "Today, Tuesday", "Mine" to "Friday evening", "Home" to "Tamar Coffee")) {
             rule.onNode(hasText(tab) and isSelectable()).performClick()
             rule.onNodeWithText(there).assertIsDisplayed()
         }

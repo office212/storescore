@@ -21,6 +21,8 @@ class FileLibrary(file: File) : Library {
     private val writer = Executors.newSingleThreadScheduledExecutor { Thread(it, "library").apply { isDaemon = true } }
     private val scheduled = AtomicBoolean()
     private val state = MutableStateFlow(store.read(::parse) ?: LibraryData())
+    /** What the last write put on disk. Only the writer thread touches it. */
+    private var saved: LibraryData? = null
     override val data: StateFlow<LibraryData> = state.asStateFlow()
 
     override fun update(change: (LibraryData) -> LibraryData) {
@@ -32,7 +34,10 @@ class FileLibrary(file: File) : Library {
     private fun save() {
         scheduled.set(false)
         // A full disk must not take the music down. The next change tries again.
-        try { store.write(SessionCodec.encode(LibraryData.serializer(), state.value)) } catch (e: Exception) { Log.e("StoreScore", "library not saved", e) }
+        val now = state.value
+        // After a flush the delayed write still comes; it has nothing left to do.
+        if (now === saved) return
+        try { store.write(SessionCodec.encode(LibraryData.serializer(), now)); saved = now } catch (e: Exception) { Log.e("StoreScore", "library not saved", e) }
     }
 
     /** Waits until everything is on disk. */

@@ -39,6 +39,8 @@ internal class Station(val maqam: Maqamat, val jins: Jins, val root: Int) {
         val t = IntArray(HIGH + LOW + 1) { plain(it - LOW) }
         val r = plain(root)
         for ((i, c) in jins.cents.withIndex()) if (root + i <= HIGH) t[root + i + LOW] = r + c
+        // Saba has no octave: above its Hijaz another Hijaz begins, whose second is the flattened tonic.
+        if (maqam.name == "Saba" && jins == Jins.HIJAZ && root == 2) { t[7 + LOW] = 1106; t[8 + LOW] = 1384; t[9 + LOW] = 1494 }
         // Under a jins that stands inside the maqam, the maqam's own notes remain; only at the tonic and its octave does it reach below.
         if (root % n == 0) for ((i, c) in jins.below.withIndex()) if (root - 1 - i >= -LOW) t[root - 1 - i + LOW] = r + c
         return t

@@ -1,5 +1,6 @@
 package com.storescore.app.ui.screens
 
+import com.storescore.app.core.SavedRecipe
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -9,8 +10,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -31,11 +32,12 @@ import com.storescore.engine.model.StyleCategory
 import com.storescore.engine.model.StyleSpec
 import com.storescore.engine.session.*
 
-enum class PickKind(@param:StringRes val title: Int) { PRESETS(R.string.home_mixes), STYLES(R.string.styles), PIECES(R.string.my_pieces), PLAYLISTS(R.string.playlists) }
+enum class PickKind(@param:StringRes val title: Int) { PRESETS(R.string.home_mixes), STYLES(R.string.styles), RECIPES(R.string.recipes), PIECES(R.string.my_pieces), PLAYLISTS(R.string.playlists) }
 
 sealed interface Picked {
     data class OfPreset(val preset: Preset) : Picked
     data class OfStyle(val style: StyleSpec) : Picked
+    data class OfRecipe(val recipe: SavedRecipe) : Picked
     data class OfPiece(val piece: SavedPiece) : Picked
     data class OfPlaylist(val playlist: Playlist) : Picked
 
@@ -43,6 +45,7 @@ sealed interface Picked {
     fun item(limit: ItemLimit = ItemLimit.Endless): PlayItem = when (this) {
         is OfPreset -> PlayItem.Preset(fresh.id(), preset.id, fresh.seed(), limit)
         is OfStyle -> PlayItem.Style(fresh.id(), style.id, fresh.seed(), limit)
+        is OfRecipe -> PlayItem.Recipe(fresh.id(), recipe.recipe, fresh.seed(), limit, title = recipe.name)
         is OfPiece -> if (piece.longForm) PlayItem.LongForm(fresh.id(), piece.request, piece.title) else PlayItem.SavedTrack(fresh.id(), piece.request, piece.title)
         is OfPlaylist -> playlist.items.first()
     }
@@ -90,6 +93,10 @@ internal fun ColumnScope.PickerPanel(title: String, kinds: Set<PickKind>, onDism
         }
         PickKind.STYLES -> LazyVerticalGrid(columns, contentPadding = pad) {
             familyRows(hits.orEmpty(), audition, data.favoriteStyles.toSet(), null) { onPick(Picked.OfStyle(it)) }
+        }
+        PickKind.RECIPES -> if (data.recipes.isEmpty()) EmptyState(str(R.string.no_recipes), str(R.string.no_recipes_text), CoverKey(StyleCategory.MIDDLE_EASTERN, "none"), Modifier.verticalScroll(rememberScrollState()))
+        else LazyVerticalGrid(columns, contentPadding = pad) {
+            items(data.recipes, key = { it.id }) { r -> UpNextRow(styleCover(r.recipe.styleId), r.name, Styles.find(r.recipe.styleId)?.name?.text().orEmpty(), onClick = { onPick(Picked.OfRecipe(r)) }) }
         }
         PickKind.PIECES -> if (data.pieces.isEmpty()) EmptyState(str(R.string.no_pieces), str(R.string.no_pieces_text), CoverKey(StyleCategory.CLASSICAL, "none"), Modifier.verticalScroll(rememberScrollState()))
         else LazyVerticalGrid(columns, contentPadding = pad) {

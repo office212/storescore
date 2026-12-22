@@ -42,7 +42,6 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -83,16 +82,16 @@ fun StoreButton(
 ) {
     val c = StoreTheme.colors
     val fill = when (style) { ButtonStyle.Primary -> c.primary; ButtonStyle.Danger -> c.danger; else -> Color.Transparent }
-    val ink = when (style) { ButtonStyle.Primary -> c.onPrimary; ButtonStyle.Danger -> c.onDanger; ButtonStyle.Secondary -> c.ink; ButtonStyle.Quiet -> if (c.isDark) c.accent else c.primary }
+    val ink = when (style) { ButtonStyle.Primary -> c.onPrimary; ButtonStyle.Danger -> c.onDanger; ButtonStyle.Secondary -> c.ink; ButtonStyle.Quiet -> c.accent }
     Row(
         modifier
             .defaultMinSize(minWidth = 64.dp, minHeight = Space.touch)
             .alpha(if (enabled) 1f else 0.45f)
-            .clip(Shape.medium)
+            .clip(Shape.round)
             .background(fill)
-            .then(if (style == ButtonStyle.Secondary) Modifier.border(BorderStroke(1.dp, c.edge), Shape.medium) else Modifier)
+            .then(if (style == ButtonStyle.Secondary) Modifier.border(BorderStroke(1.dp, c.edge), Shape.round) else Modifier)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = if (style == ButtonStyle.Quiet) Space.md else 20.dp, vertical = Space.md),
+            .padding(horizontal = if (style == ButtonStyle.Quiet) Space.md else 22.dp, vertical = Space.md),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -121,7 +120,7 @@ fun StoreIconButton(
     val tap = if (selected == null) Modifier.clickable(press, ripple(bounded = false, radius = 24.dp), enabled, role = Role.Button, onClick = onClick)
     else Modifier.toggle(selected, press, enabled, onClick)
     Box(modifier.size(Space.touch).then(tap).semantics { contentDescription = description }, Alignment.Center) {
-        Box(Modifier.size(38.dp).clip(Shape.medium).background(plate), Alignment.Center) {
+        Box(Modifier.size(38.dp).clip(Shape.round).background(plate), Alignment.Center) {
             Icon(icon, null, Modifier.size(24.dp).alpha(if (enabled) 1f else 0.4f), tint = if (selected == true) c.onPrimarySoft else tint)
         }
     }
@@ -136,19 +135,19 @@ internal fun bufferingTurn(active: Boolean): Float = if (active && !LocalReduced
 enum class PlayState { Paused, Buffering, Playing }
 
 /**
- * The one control that matters: a solid cap in an engraved bezel. Paused shows a triangle that folds into two bars.
- * While buffering, a lit segment travels round the bezel; when playing the whole bezel is lit.
+ * The one control that matters: a plain disc in the colour of the ink. While music is being prepared a piece of light travels round it;
+ * while it plays, the light closes to a ring.
  */
 @Composable
-fun PlayButton(state: PlayState, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 88.dp) {
+fun PlayButton(state: PlayState, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 88.dp, description: String? = null) {
     val c = StoreTheme.colors
     val press = remember { MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
     val sink by animateFloatAsState(if (pressed) 1f else 0f, Motion.spec(Motion.QUICK), label = "sink")
     val morph by animateFloatAsState(if (state == PlayState.Paused) 0f else 1f, Motion.spec(), label = "morph")
-    val lit by animateFloatAsState(if (state == PlayState.Playing) 1f else 0f, Motion.spec(Motion.SLOW), label = "bezel")
+    val lit by animateFloatAsState(if (state == PlayState.Playing) 1f else 0f, Motion.spec(Motion.SLOW), label = "ring")
     val turn = bufferingTurn(state == PlayState.Buffering)
-    val action = stringResource(if (state == PlayState.Paused) R.string.cmp_play else R.string.cmp_pause)
+    val action = description ?: stringResource(if (state == PlayState.Paused) R.string.cmp_play else R.string.cmp_pause)
     val busy = stringResource(R.string.cmp_buffering)
 
     Canvas(
@@ -159,22 +158,12 @@ fun PlayButton(state: PlayState, onClick: () -> Unit, modifier: Modifier = Modif
                 if (state == PlayState.Buffering) { stateDescription = busy; liveRegion = LiveRegionMode.Polite }
             },
     ) {
-        val r = this.size.minDimension / 2
-        val bezel = r * 0.105f
-        drawCircle(c.recessed, r)
-        val marks = 48
-        for (i in 0 until marks) rotate(i * 360f / marks) {
-            val inSegment = state == PlayState.Buffering && ((i * 360f / marks - turn + 720f) % 360f) < 110f
-            val a = if (inSegment) 1f else 0.45f + 0.55f * lit
-            drawLine(
-                if (inSegment || lit > 0f) c.metal else c.edge,
-                Offset(center.x, center.y - r + bezel * 0.45f), Offset(center.x, center.y - r + bezel * 1.15f),
-                strokeWidth = r * 0.026f, cap = StrokeCap.Round, alpha = a,
-            )
-        }
-        drawCircle(c.primary, r - bezel * 1.75f - sink * r * 0.025f)
-        drawCircle(Color.White, r - bezel * 1.75f - sink * r * 0.025f - 0.75.dp.toPx(), alpha = if (c.isCounter) 0.05f else 0.16f, style = Stroke(1.dp.toPx()))
-        playGlyph(morph, r * 0.62f, c.onPrimary)
+        val r = this.size.minDimension / 2; val w = 2.dp.toPx(); val gap = r * 0.075f + w
+        val box = Size(this.size.width - w, this.size.height - w); val at = Offset(w / 2, w / 2)
+        if (lit > 0f) drawArc(c.metal, -90f, 360f * lit, false, at, box, style = Stroke(w, cap = StrokeCap.Round))
+        if (state == PlayState.Buffering) drawArc(c.metal, turn - 90f, 90f, false, at, box, style = Stroke(w, cap = StrokeCap.Round))
+        drawCircle(c.primary, r - gap - sink * r * 0.04f)
+        playGlyph(morph, r * 0.60f, c.onPrimary)
     }
 }
 

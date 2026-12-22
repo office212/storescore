@@ -23,7 +23,7 @@ internal class Cell(val text: String) {
     }
     val size get() = at.size
     /** Strokes of the drum it meets, less those it passes over in silence or holds across. */
-    fun with(accents: String): Int { var x = 0; for (k in accents.indices) if (accents[k] == 'x' && k < text.length) x += if (text[k] == 'x' || text[k] == 'd') 1 else if (text[k] == '-') 0 else -1; return x }
+    fun with(accents: String): Int { var x = 0; for (k in accents.indices) if (accents[k] == 'x' && k < text.length) x += if (text[k] == 'x' || text[k] == 'd') 1 else if (text[k] == '-' || k == 0) 0 else -1; return x }
     val quarters get() = text.length * 0.5
 }
 
@@ -32,6 +32,7 @@ internal class Metre(val eighths: Int, body: String, end: String, weight: String
     val body = body.trim().split(" ").map { Cell(it) }
     /** The last note is where the phrase lands; after it there is room for an answer. */
     val end = end.trim().split(" ").map { Cell(it) }
+    val upbeat = this.body.filter { it.at[0] > 0 }.ifEmpty { this.body }; val onbeat = this.body.filter { it.at[0] == 0.0 }.ifEmpty { this.body }
     /** Few and long notes, with room after them. */
     val hold = run { val h = (eighths + 1) / 2; val r = eighths - h
         listOf("x" + "-".repeat(h - 1) + ".".repeat(r), "x" + "-".repeat(eighths - 1), "x-" + "x" + "-".repeat(maxOf(0, h - 3)) + ".".repeat(eighths - maxOf(3, h)), "xxx" + "-".repeat(maxOf(0, h - 2)) + ".".repeat(maxOf(0, eighths - 3 - maxOf(0, h - 2))), "x" + "-".repeat(h - 1) + "x" + "-".repeat(maxOf(0, r - 1)))
@@ -43,19 +44,19 @@ internal class Metre(val eighths: Int, body: String, end: String, weight: String
 
 internal object Cells {
     private val four = Metre(8,
-        "x-xxx-x- xxxxx-x- .xxxx-x- x-x-xxx- x--xx-x- xxx-xxx- x-dxx-x- x-xxxxx- .xxxxxx- xxxxxxx- dxdxx-x- x-xxxxxx xxxxxxxx x---x-x- x-x-x-x- x-x-xx-x xdx-xdx- xh.xx-x- x-xhx-x- xdxdxdx- ddx-xxx- dddxx-x- .xx-xxx- x--xxxx- xx-xx-x- xxx-x-xx x---xxx- .x-xx-x- x-dxxdx- ddddx-x- dxdxdxdx x---xxx- x-xx---x x--dx-x- x---x-xx",
-        "xxx-x--- xxxxx--- .xxxx--- x-x-x--- dxxxx--- x-xxx--- xdxxx--- x-xxxx-- xxxxxxx. x--xx--- x---x--- x-dxx--- .xx-x--- xxxxx-x- x------- dxdxx--- xhxxx--- xx-xx---", "91426252")
+        "x-xxx-x- xxxxx-x- .xxxx-x- x-x-xxx- x--xx-x- xxx-xxx- x-dxx-x- x-xxxxx- .xxxxxx- xxxxxxx- dxdxx-x- x-xxxxxx xxxxxxxx x---x-x- x-x-x-x- x-x-xx-x xdx-xdx- xh.xx-x- x-xhx-x- xdxdxdx- ddx-xxx- dddxx-x- .xx-xxx- x--xxxx- xx-xx-x- xxx-x-xx x---xxx- .x-xx-x- x-dxxdx- ddddx-x- dxdxdxdx x---xxx- x-xx---x x--dx-x- x---x-xx .-xxx-x- ..xxx-x- .xxx-xx- ..x-xxxx .-x-xxx- ...xxxx- x-xx--x- xx-x--x- x--x--x- .xxx--x- ..xxxxxx .-xx-xx- .x--xxx- ..dxx-x- .-x-x-xx x-x--xx- xxxx--x-",
+        "xxx-x--- xxxxx--- .xxxx--- x-x-x--- dxxxx--- x-xxx--- xdxxx--- x-xxxx-- xxxxxxx. x--xx--- x---x--- x-dxx--- .xx-x--- xxxxx-x- x------- dxdxx--- xhxxx--- xx-xx--- xx-x---- x-x----- xxxx--.. x-xxx-x- .x-xxx-- xxxx-xx- .-xxx--- ..xxx--- .xxx-x-- x--x---- xxx--... ..xx-x-- x-xx--.. .-xxxx-- xxxxxx--", "91426252")
     // 3 + 2 + 2 + 3, with the weight where samai thaqil has its strokes
     private val ten = Metre(10,
-        "x-xx-x-x-x xxxx-x-xxx x--x-xxx-x x-xx-xxx-- xxxx-xxx-x x-xxxxxx-x x-xxxx-x-- xxxxxxxx-- x--x-x-x-- xxxx-x-x-- x-dxxx-xxx x-xdxx-x-- xxxxxxxxxx .xxx-xxx-x x--xxx-xxx x-xxxx-xxx x--x---x-x x-xx---xxx x---xxxx-- x-x-x-xxx- x--dx-x-x-",
-        "x-xx-x---- xxxx-x---- xxxxxxxx-- x-xxxx-x-- x--x-x---- .xxxxx---- xxxxxx---- x-dxxx---- x--x-x-x-- xxxx-x-x--", "9126162624")
+        "x-xx-x-x-x xxxx-x-xxx x--x-xxx-x x-xx-xxx-- xxxx-xxx-x x-xxxxxx-x x-xxxx-x-- xxxxxxxx-- x--x-x-x-- xxxx-x-x-- x-dxxx-xxx x-xdxx-x-- xxxxxxxxxx .xxx-xxx-x x--xxx-xxx x-xxxx-xxx x--x---x-x x-xx---xxx x---xxxx-- x-x-x-xxx- x--dx-x-x- .-xxx-x-xx ..x-xxx-x- ...xx-xxx- .xxxx-x-x- .-x-xxx-x- ..xxxx-xx- x--x-xx-x- .xx-x---xx",
+        "x-xx-x---- xxxx-x---- xxxxxxxx-- x-xxxx-x-- x--x-x---- .xxxxx---- xxxxxx---- x-dxxx---- x--x-x-x-- xxxx-x-x-- xxx-x----. .-xxx-x--- ..xxxxx--- xx-x-x---- x-xxx----. .xxxx-x---", "9126162624")
     private val nine = Metre(9,
-        "x-x-x-xxx x-xxx-x-x xxxxxxx-x x-xxx-xxx x-x-x-x-- xxx-xxx-- x-x-xxx-x x-xxxxx-- xxxxx-xxx x-dxx-x-x xdxdxdx--",
-        "x-xxx-x-- xxxxxxx-- x-x-x-x-- xxx-x---- x-xxx---- xxxxx----", "915151534")
+        "x-x-x-xxx x-xxx-x-x xxxxxxx-x x-xxx-xxx x-x-x-x-- xxx-xxx-- x-x-xxx-x x-xxxxx-- xxxxx-xxx x-dxx-x-x xdxdxdx-- .-x-x-xxx ..xxx-xxx .xxx--xxx x-xx--xxx .-xxx-x-x",
+        "x-xxx-x-- xxxxxxx-- x-x-x-x-- xxx-x---- x-xxx---- xxxxx---- xxx-xx--- .-x-xx--- xx-x-x--- ..xxx----", "915151534")
     private val six = Metre(6,
-        "xxxxxx x-xx-x x-xxxx xxxx-x x--x-x xxxx-- x-xx-- x--xxx xxxxx- .xxx-x x-x-x- xdxx-x dxxx--", "xxxx-- x-xx-- x----- x--x-- xxxxx- xdxx-- x-xx--", "912513")
-    private val three = Metre(6, "x-xxx- x-x-xx xxxxx- x---x- x-xxxx x--xxx x-x-x- x-xdx- xxx-x- .xxxx- xhxxx-", "x-x--- xxx--- x----- xxxxx- .xx--- x--xx- xdx---", "914242")
-    private val seven = Metre(7, "x-xx-x- xxxx-x- x--x-xx xxxxxxx x-xx-xx x-xxxxx x--xxx- xxxx-xx x--x-x-", "x-xx--- xxxx--- x--x--- xxxxxx- x-xxxx- x--x-x-", "9125151")
+        "xxxxxx x-xx-x x-xxxx xxxx-x x--x-x xxxx-- x-xx-- x--xxx xxxxx- .xxx-x x-x-x- xdxx-x dxxx-- ..xxxx .xx-xx .-xxxx x-x--x ...xxx .xxx--", "xxxx-- x-xx-- x----- x--x-- xxxxx- xdxx-- x-xx-- xx-x-- .xxx-- ..xx-- x--x-- x-x---", "912513")
+    private val three = Metre(6, "x-xxx- x-x-xx xxxxx- x---x- x-xxxx x--xxx x-x-x- x-xdx- xxx-x- .xxxx- xhxxx- ..xxx- .-x-xx .x-xx- ..x-xx x--x-- .xxx-x", "x-x--- xxx--- x----- xxxxx- .xx--- x--xx- xdx--- xx---- .xxx-- ..xx-- x-xx-- xxxx--", "914242")
+    private val seven = Metre(7, "x-xx-x- xxxx-x- x--x-xx xxxxxxx x-xx-xx x-xxxxx x--xxx- xxxx-xx x--x-x- .-xx-x- ..xxxx- .xx-xxx x-x--x- ..x-x-x", "x-xx--- xxxx--- x--x--- xxxxxx- x-xxxx- x--x-x- xx-x--- .xxx--- ..xx--- x-x-x--", "9125151")
 
     private val pairs = java.util.concurrent.ConcurrentHashMap<Int, Metre>()
 

@@ -1,33 +1,31 @@
 package com.storescore.app.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.storescore.app.R
-import com.storescore.app.ui.theme.Shape
 import com.storescore.app.ui.theme.Space
 import com.storescore.app.ui.theme.StoreTheme
+import com.storescore.app.ui.visual.InstrumentArt
+import com.storescore.engine.model.InstrumentCategory
 import kotlin.math.roundToInt
 
 /** One channel of the mixer. [audible] is false when this channel is silent because of its own mute or somebody else's solo. */
 @Composable
 fun InstrumentRow(
-    icon: ImageVector,
+    id: String,
+    family: InstrumentCategory?,
     name: String,
     role: String,
     volume: Float,
@@ -47,7 +45,7 @@ fun InstrumentRow(
     Column(modifier.fillMaxWidth().padding(start = Space.lg, end = Space.xs, top = Space.sm, bottom = Space.xs)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f).alpha(if (audible) 1f else 0.6f), horizontalArrangement = Arrangement.spacedBy(Space.md), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(44.dp).background(c.recessed, Shape.medium), Alignment.Center) { Icon(icon, null, Modifier.size(26.dp), tint = c.ink) }
+                InstrumentArt(id, family, Modifier.height(60.dp), on = audible)
                 Column {
                     Text(name, style = StoreTheme.type.titleSmall, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(role, style = StoreTheme.type.bodySmall, color = c.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -5,11 +5,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -46,9 +44,7 @@ fun NewPieceScreen(styleId: String?) {
     Page(str(R.string.new_piece)) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Space.lg, vertical = Space.sm).column(), Arrangement.spacedBy(Space.lg)) {
             Text(str(R.string.new_piece_text), style = StoreTheme.type.body, color = c.inkMuted)
-            RowGroup {
-                UpNextRow(spec.cover(), spec.name.text(), str(R.string.change_style), onClick = { picking = true }) { Icon(StoreIcons.Chevron, null, Modifier.size(20.dp), tint = c.inkMuted) }
-            }
+            Poster(spec.cover(), spec.name.text(), { picking = true }, Modifier.fillMaxWidth().heightIn(min = 188.dp), str(R.string.change_style), large = true)
             DurationPicker(minutes, { minutes = it })
             StoreTextField(name, { name = it.take(60) }, str(R.string.name_optional), Modifier.fillMaxWidth(), ownName)
             if (!advanced) StoreButton(str(R.string.have_code), { advanced = true }, style = ButtonStyle.Quiet, icon = StoreIcons.Seed)

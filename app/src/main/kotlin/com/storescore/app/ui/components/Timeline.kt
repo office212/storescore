@@ -82,7 +82,7 @@ class TimeRuler(blocks: List<TimeBlock>, val from: Int, val to: Int, perHour: Fl
     }
 }
 
-/** The whole day as a column: hours at the start side, blocks beside them, a brass line at the present minute. Put it in a scrolling parent. */
+/** The whole day as a column: hours at the start side, blocks beside them, a line of light at the present minute. Put it in a scrolling parent. */
 @Composable
 fun DayTimeline(
     blocks: List<TimeBlock>,
@@ -99,7 +99,7 @@ fun DayTimeline(
     val ruler = remember(blocks, fromHour, toHour, hourHeight, density) {
         with(density) { TimeRuler(blocks, fromHour * 60, toHour * 60, hourHeight.toPx(), max(56.dp.toPx(), 48.sp().toPx())) }
     }
-    val gutter = with(density) { (if (is24) 52.sp() else 74.sp()).toDp() }
+    val gutter = with(density) { (if (is24) 52.sp() else 84.sp()).toDp() }
     // Room for one line of label, centred on its mark; grows with the text size.
     val lane = with(density) { max(16.dp.toPx(), 20.sp().toPx()).toDp() }
     fun dp(px: Float) = with(density) { px.toDp() }
@@ -147,11 +147,11 @@ private fun BlockCard(b: TimeBlock, live: Boolean, is24: Boolean, nowLine: Int?,
     val c = StoreTheme.colors; val type = StoreTheme.type
     val time = TimeText.range(b.start, b.end, is24)
     Row(
-        modifier.clip(Shape.small).background(if (live) c.primarySoft else if (c.isCounter) c.raised else c.surface)
-            .then(if (live) Modifier.border(1.5.dp, c.metal, Shape.small) else Modifier.border(1.dp, c.seam, Shape.small))
+        modifier.clip(Shape.medium).background(if (live) c.primarySoft else if (c.isCounter) c.raised else c.surface)
+            .then(if (live) Modifier.border(1.5.dp, c.metal, Shape.medium) else Modifier)
             .clickable(role = Role.Button, onClick = onClick),
     ) {
-        CoverArt(b.cover, Modifier.width(36.dp).fillMaxHeight(), RectangleShape)
+        CoverArt(b.cover, Modifier.width(64.dp).fillMaxHeight(), RectangleShape)
         // Lines that do not fit are dropped whole, never cut in half.
         Layout(
             content = {
@@ -183,7 +183,7 @@ private fun BlockCard(b: TimeBlock, live: Boolean, is24: Boolean, nowLine: Int?,
     }
 }
 
-/** The day at a glance: one strip, morning at the reading start. Colour is the ground wood of each block's cover. */
+/** The day at a glance: one strip, morning at the reading start. Each part shows the light of its music. */
 @Composable
 fun DayStrip(blocks: List<TimeBlock>, description: String, modifier: Modifier = Modifier, now: Int? = null, fromHour: Int = 6, toHour: Int = 24) {
     val c = StoreTheme.colors

@@ -35,6 +35,9 @@ internal class MaqamPiece(val style: StyleSpec, override val request: PieceReque
 
     override val parts: List<PartSpec> = Mix.parts(style, band)
 
+    /** Pedals and doublings may go a little below the singing register, not below the strings there are. */
+    private val floors: Map<Role, Double> = Role.entries.associateWith { r -> when (r) { Role.DRUMS, Role.PERC -> -1.0; Role.BASS -> 27.4; else -> band.all.firstOrNull { it.role == r }?.let { max(27.4, it.low - 5.1) } ?: 27.4 } }
+
     override fun events(index: Int): List<NoteEvent> {
         val s = plan.sections[index]; val info = sections[index]
         val notes = Takht(band, s, ::theme).write()
@@ -60,7 +63,7 @@ internal class MaqamPiece(val style: StyleSpec, override val request: PieceReque
                 val stop = min(f + frame(max(0.05, (time(n.q + n.dur) - time(n.q)) * s.qSec)), end - (if (n.q >= s.quarters - 1e-6) r.nextInt(6000) else 0))
                 val len = (stop - f).toInt(); if (len < 700) continue
                 val v = (n.vel * (1 + r.gaussian() * 0.035)).coerceIn(0.03, 1.0)
-                out.add(NoteEvent(role, f, min(len, SAMPLE_RATE * 18), (if (role != Role.DRUMS && role != Role.PERC && n.pitch < 27.4) n.pitch + 12 else n.pitch).toFloat(), v.toFloat(), n.art, n.glide.toFloat()))
+                out.add(NoteEvent(role, f, min(len, SAMPLE_RATE * 18), (n.pitch + if (n.pitch < floors.getValue(role)) 12 else 0).toFloat(), v.toFloat(), n.art, (n.glide + if (n.pitch < floors.getValue(role)) 12 else 0).toFloat()))
             }
         }
         out.sortWith(compareBy({ it.start }, { it.role.ordinal }, { it.pitch }))
@@ -79,7 +82,7 @@ internal object Mix {
                 Role.PERC -> (if (Role.DRUMS in style.instruments) -6.5 else -4.5) + 3.0 * style.energy
                 Role.BASS -> -2.0
                 Role.LEAD -> if (p?.hand == Hand.PAD) -6.0 else 0.0
-                else -> when (p?.hand) { Hand.PAD -> -8.0; Hand.SECTION -> -4.0; Hand.BOW, Hand.WIND, Hand.REED -> -2.5; else -> if (r == first) 0.0 else -2.0 } - (if (band.chordal && r != Role.COUNTER && r != first) 2.5 else 0.0)
+                else -> when (p?.hand) { Hand.PAD -> -8.0; Hand.SECTION -> -4.0; Hand.BOW, Hand.WIND, Hand.REED -> -1.2; else -> if (r == first) 0.0 else -2.0 } - (if (band.chordal && r != Role.COUNTER && r != first) 2.5 else 0.0)
             }
             val pan = when (r) { Role.LEAD -> 0.04; Role.COUNTER -> 0.3; Role.CHORDS -> -0.3; Role.ARP -> 0.22; Role.PAD, Role.BASS -> 0.0; Role.DRUMS -> 0.0; Role.PERC -> if (Role.DRUMS in style.instruments) -0.25 else -0.1 }
             val send = when (r) { Role.LEAD -> 1.0; Role.COUNTER -> 1.1; Role.CHORDS -> 1.0; Role.ARP -> 1.0; Role.PAD -> 1.2; Role.BASS -> 0.2; Role.DRUMS -> 0.35; Role.PERC -> 0.55 }

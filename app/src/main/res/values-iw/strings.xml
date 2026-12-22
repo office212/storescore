@@ -4,8 +4,8 @@
     <!-- Navigation -->
     <string name="tab_home">בית</string>
     <string name="tab_styles">סגנונות</string>
-    <string name="tab_day">היום שלי</string>
-    <string name="tab_library">המוזיקה שלי</string>
+    <string name="tab_day">היום</string>
+    <string name="tab_library">שלי</string>
     <string name="library">המוזיקה שלי</string>
 
     <!-- Shared words -->
@@ -106,13 +106,60 @@
     <string name="no_favorites">עדיין אין מועדפים</string>
     <string name="no_favorites_text">נגיעה בלב ליד מה שאהבת, והוא יחכה כאן.</string>
 
+    <!-- Creating -->
+    <string name="tab_create">יצירה</string>
+    <string name="studio_style">סגנון: %1$s. לבחור אחר</string>
+    <string name="studio_players">לבחור מי מנגן</string>
+    <string name="studio_tune">כוונון</string>
+    <string name="studio_number">מס׳ %1$d</string>
+    <string name="studio_details">פרטי הקטע</string>
+    <string name="studio_next">הבאה, מס׳ %1$d</string>
+    <string name="studio_swipe">מחליקים למעלה והיא מתנגנת</string>
+    <string name="studio_more">עוד כאלה</string>
+    <string name="studio_like">ברוח %1$s</string>
+    <string name="studio_back">חזרה להצעות הקודמות</string>
+    <string name="studio_favorite">אהבתי</string>
+    <string name="studio_save">שמירה</string>
+    <string name="studio_saved">נשמר</string>
+    <string name="studio_export">ייצוא</string>
+    <string name="band_title">מי מנגן?</string>
+    <string name="band_fits">לסגנון הזה</string>
+    <string name="band_count">%1$d מתוך %2$d</string>
+    <string name="band_hear">לשמוע את המוזיקה</string>
+    <string name="band_full">שמונה יכולים לנגן יחד. קודם נוגעים באחד מהם כדי לשחרר אותו.</string>
+    <string name="band_one">מישהו חייב לנגן</string>
+    <string name="band_remove">לשחרר: %1$s</string>
+    <string name="band_style_title">איזה סגנון?</string>
+    <string name="tune_tempo">קצב</string>
+    <string name="tune_tempo_value">%1$d פעימות בדקה</string>
+    <string name="tune_energy">אנרגיה</string>
+    <string name="tune_calm">רגוע</string>
+    <string name="tune_lively">תוסס</string>
+    <string name="tune_auto">אוטומטי</string>
+    <string name="tune_by_style">כמו בסגנון</string>
+    <string name="tune_length">אורך של קטע</string>
+    <string name="tune_going">להמשיך הלאה</string>
+    <string name="tune_going_text">כשקטע נגמר, מתנגנת ההצעה הבאה</string>
+    <string name="tune_refresh">הצעות אחרות</string>
+    <string name="recipe_save">לשמור את הבחירה</string>
+    <string name="recipe_name">שם למתכון</string>
+    <string name="recipe_saved">נשמר עם המתכונים שלך</string>
+    <string name="recipes">המתכונים שלך</string>
+    <string name="style_create">ליצור בסגנון הזה</string>
+    <string name="style_players">מי מנגן</string>
+    <string name="recipe_new">מתכון חדש</string>
+    <string name="no_recipes">עדיין אין מתכונים</string>
+    <string name="no_recipes_text">סגנון והכלים שבחרת לו, שמורים כדי להתחיל מהם שוב. שומרים מתכון בכוונון העדין.</string>
+    <string name="home_create_title">מוזיקה משלך</string>
+    <string name="home_create_text">בוחרים סגנון ומי מנגן. קטעים חדשים ממשיכים להגיע, אחד אחרי השני.</string>
+    <string name="home_create_action">ליצור מוזיקה</string>
+
     <!-- Player -->
     <string name="nothing_playing">לא מתנגן כלום</string>
     <string name="close_player">סגירת הנגן</string>
     <string name="ends_at">מתנגן עד %1$s</string>
     <string name="ends_never">מתנגן עד שעוצרים</string>
     <string name="ends_sleep">טיימר שינה: נעצר בשעה %1$s</string>
-    <string name="up_next">הבא בתור</string>
     <string name="composed_so_far">עד עכשיו הולחנו %1$d%% מהיצירה</string>
     <string name="save_track">שמירת הקטע הזה</string>
     <string name="track_saved">נשמר במוזיקה שלי</string>
@@ -348,11 +395,11 @@
     <string name="about_music">המוזיקה</string>
     <string name="about_music_text">כל קטע מולחן בטלפון הזה בזמן שהוא מתנגן. שום דבר לא יורד מהרשת, ושום דבר לא מועתק משירים קיימים.</string>
     <string name="about_sounds">הצלילים</string>
-    <string name="about_sounds_text">את כל הכלים מפיק מנוע הצליל של StoreScore. אין בו הקלטות ואין בו דגימות צליל של אחרים.</string>
+    <string name="about_sounds_text">חלק מהכלים מנגנים מהקלטות של כלים אמיתיים, כולן ברישיונות שמתירים שימוש עסקי. את השאר מחשבים המודלים של StoreScore. תודה למי שהקליטו:</string>
     <string name="about_privacy">פרטיות</string>
     <string name="about_privacy_text">ב־StoreScore אין חשבון, אין פרסומות ואין הרשאה להשתמש באינטרנט. מה שיוצרים נשאר בטלפון.</string>
     <string name="about_font">הגופן</string>
-    <string name="about_font_text">\u200EHeebo\u200E, ברישיון SIL Open Font License 1.1.</string>
+    <string name="about_font_text">\u200EIBM Plex Sans Hebrew\u200E, ברישיון SIL Open Font License 1.1.</string>
     <string name="about_libraries">תוכנות קוד פתוח</string>
 
     <!-- Numbers -->
