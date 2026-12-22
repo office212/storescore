@@ -36,7 +36,7 @@ internal class Performer(private val c: Stage) {
             if (n in own || n.role != s.tune && n.role != Role.CHORDS && n.role != Role.ARP && n.role != Role.PAD) continue
             while (from < tune.size && tune[from].at + longest < n.at) from++
             val gap = 0.1 * sec; val end = n.at + minOf(n.dur, audible(n) * sec)
-            fun bad(x: Double, m: Note) = if (c.over) x > m.pitch - 2.6 && x < m.pitch + 2.6 else x > m.pitch - 2.6
+            fun bad(x: Double, m: Note) = if (c.over || m.pitch < Stage.LOW) x > m.pitch - 2.6 && x < m.pitch + 2.6 else x > m.pitch - 2.6
             fun first(x: Double): Note? { for (i in from until tune.size) { val m = tune[i]; if (m.at > end - gap) break; if (m.at + m.dur > n.at + gap && bad(x, m)) return m }; return null }
             val m = first(n.pitch) ?: continue
             if (m.at - n.at > 0.4 * sec) { n.dur = m.at - n.at - 0.02; continue }

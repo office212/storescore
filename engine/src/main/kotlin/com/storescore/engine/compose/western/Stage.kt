@@ -13,6 +13,9 @@ import kotlin.math.abs
 
 /** One section on stage: its time, its harmony and, once written, its tune, for everybody to listen to. */
 internal class Stage(val plan: Plan, val s: Sec) {
+    /** Below this a tune no longer floats above the chords but sings among them; only close neighbours disturb it then. */
+    companion object { const val LOW = 59.5 }
+
     val style = plan.style; val clock = plan.clock; val groove = clock.groove; val band = plan.band
     val barQ = clock.barQ; val unitQ = clock.unitQ
     val introQ = s.extraBars * barQ

@@ -48,7 +48,7 @@ internal class Player(val id: String) {
     val complete get() = hands == Hands.KEYS && voice.lo < 64 || hands == Hands.FRETS && tuning!![0] <= 50 || hands == Hands.HARP && voice.lo <= 57 || hands == Hands.ORGAN || hands == Hands.MALLETS && voice.lo <= 58
 
     /** Lowest string or key a composer may ask for in an accompaniment. */
-    val floor = when { any("celesta", "music_box", "toy_piano") -> 60; any("vibraphone") -> 53; any("cello") && hands == Hands.BOW -> 36; hands == Hands.ENSEMBLE && "string" in id && "pizz" !in id -> 43; tuning != null -> tuning.min(); hands == Hands.KEYS || hands == Hands.ORGAN -> maxOf(38, voice.lo.toInt() - 24); hands == Hands.HARP && "harp" in id -> 40; else -> voice.lo.toInt() }
+    val floor = when { any("celesta", "music_box", "toy_piano") -> 60; any("vibraphone") -> 53; any("cello") && hands == Hands.BOW -> 36; hands == Hands.ENSEMBLE && "string" in id && "pizz" !in id -> 43; hands == Hands.ENSEMBLE && any("pad", "synth", "poly", "cloud") -> 48; tuning != null -> tuning.min(); hands == Hands.KEYS || hands == Hands.ORGAN -> maxOf(38, voice.lo.toInt() - 24); hands == Hands.HARP && "harp" in id -> 40; else -> voice.lo.toInt() }
 }
 
 /** Finds chord shapes a left hand can really hold: one note a string, within four frets, open strings where they belong to the chord. */
@@ -81,7 +81,7 @@ internal class Fretboard(private val tuning: IntArray, private val tonic: Double
                     if (got.any { it >= 0 && it % 12 == pc }) x += if (pc in need) 1.2 else 0.7
                     if (last >= 0 && p - last > 9) x += 0.6
                     // Close intervals in the low strings are mud; the string is better left out.
-                    if (last in 0..47 && p - last < 5 || last in 48..51 && p - last < 3) continue
+                    if (last in 0..44 && p - last < 5 || last in 45..51 && p - last < 3) continue
                     if (x < pickCost) { pickCost = x; pick = p }
                 }
                 if (pick >= 0) { got[s] = pick; last = pick; started = true; if (pick != tuning[s]) fretted++ }

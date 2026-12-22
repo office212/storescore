@@ -44,11 +44,11 @@ internal class Backing(private val c: Stage, private val role: Role) {
 
     init {
         val jazz = c.has(Role.BASS) && style.color > 0.4f && p.voices >= 3
-        val v = Voicer(c.s.tonic, maxOf(reg.lo, if (p.hands == Hands.KEYS) (if (lid < 65) 48.0 else 50.0) else reg.lo).let { if (p.hands == Hands.ENSEMBLE && lid < 63 && p.floor <= 45) 45.0 else it }, lid, style.harmony == HarmonyId.CLASSICAL_FUNCTIONAL || style.harmony == HarmonyId.BAROQUE_SEQUENCE, p.hands == Hands.ENSEMBLE || p.hands == Hands.ORGAN || p.hands == Hands.MALLETS)
+        val v = Voicer(c.s.tonic, maxOf(reg.lo, if (p.hands == Hands.KEYS) (if (lid < 65) 48.0 else 50.0) else reg.lo).let { if (p.hands == Hands.ENSEMBLE && lid < 63 && p.floor <= 45) 45.0 else minOf(it, maxOf(48.0, p.floor.toDouble(), lid - 12)) }, lid, style.harmony == HarmonyId.CLASSICAL_FUNCTIONAL || style.harmony == HarmonyId.BAROQUE_SEQUENCE, p.hands == Hands.ENSEMBLE || p.hands == Hands.ORGAN || p.hands == Hands.MALLETS)
         var last = (reg.lo + lid) / 2
         grips = c.chart.spans.map { s ->
             // While this chord sounds the tune may dip lower than elsewhere.
-            val top = if (c.over) lid else c.tuneIn(s.at, s.end)?.let { minOf(lid, maxOf(it - 3, least)) } ?: lid
+            val top = if (c.over) lid else c.tuneIn(s.at, s.end)?.let { if (it < Stage.LOW) lid else minOf(lid, maxOf(it - 3, least)) } ?: lid
             if (frets != null && !(p.hands == Hands.FRETS && c.plan.world == HarmonicWorld.STACKED)) frets.shape(s.chord, low || !c.has(Role.BASS), maxOf(top, p.tuning!!.min() + 14.0)).let { g ->
                 val up = if (small) g.filter { it >= 49 }.takeLast(4) else emptyList(); val h = if (up.size >= 3) up.toDoubleArray() else g
                 if (!shared || h.size < 4) h else if (low) doubleArrayOf(h[0], h[h.size - 2], h[h.size - 1]) else h.takeLast(3).toDoubleArray()
