@@ -43,6 +43,7 @@ internal object TestStyles {
     )
 
     fun get(id: String) = all.first { it.id == id }
-    fun compose(s: StyleSpec, seed: Long = 1, sec: Int = 180): ComposedPiece = ProceduralComposer.compose(s, PieceRequest(s.id, seed, sec)) as ComposedPiece
+    /** The general composer, also for styles that a tradition of their own writes in the app. */
+    fun compose(s: StyleSpec, seed: Long = 1, sec: Int = 180): ComposedPiece = ComposedPiece(PieceRequest(s.id, seed, sec), s, Form.plan(s, com.storescore.engine.model.Rng.derive(seed, s.id), sec))
     fun pitched(e: NoteEvent) = e.role != Role.DRUMS && e.role != Role.PERC
 }
