@@ -286,7 +286,7 @@ internal object TunePlayers {
         val slow = s.genre.mood == Mood.SLOW || s.genre.mood == Mood.WALK && s.genre != Genre.MARCH && s.genre != Genre.TERKISH
         val old = s.genre.klezmer || s.genre == Genre.DVEYKES || s.genre == Genre.TISH
         val hi = list.maxOf { it.sem }
-        var slurred = 0
+        var slurred = 0; var adorned = -99; var graced = -99
         for ((i, t) in list.withIndex()) {
             val n = list.getOrNull(i + 1); val b = list.getOrNull(i - 1)
             val at = t.at * s.unitQ; val q = t.dur * s.unitQ; val sec = q * s.qSec
@@ -319,24 +319,29 @@ internal object TunePlayers {
             fun sec(x: Double) = x / s.qSec
             val sustained = !p.decays && p.family != Family.PAD
             val agile = p.family != Family.VOICE && p.family != Family.PAD
+            // One sob to a phrase half, one turn to a bar: more than that is a mannerism.
+            val free = t.at - adorned >= 2 * u; val light = t.at - graced >= u && t.at != adorned
             when {
                 // The held tone.
-                sec > 1.0 && sustained && agile && old && r.chance((0.10 + 0.45 * orn).toFloat()) -> {
+                free && sec > 1.0 && sustained && agile && old && r.chance((0.10 + 0.45 * orn).toFloat()) -> {
+                    adorned = t.at
                     val hold = q * gate * 0.55
                     s.add(role, at, hold, pitch, v, art, glide)
                     s.add(role, at + hold, q * gate - hold, pitch, v * 0.95, Articulation.TRILL, up)
                 }
-                sec > 0.42 && old && sings && (falls || end) && r.chance((0.10 + 0.5 * orn).toFloat()) -> krekhts(s, role, at, q * gate, pitch, up, v, art, glide)
+                free && sec > 0.42 && old && sings && !(p.family == Family.VOICE && p.chordal) && (falls || end) && r.chance((0.10 + 0.5 * orn).toFloat()) -> { adorned = t.at; krekhts(s, role, at, q * gate, pitch, up, v, art, glide) }
                 sec > 0.9 && p.tremolo -> s.add(role, at, q * 0.95, pitch, v, Articulation.TREMOLO, glide)
                 // Dreydl: the note is spun over its upper neighbour on the way in.
-                sec > 0.19 && agile && (x == 0 || s.meter.strong[x]) && r.chance((if (s.genre.klezmer) 0.34 * orn else 0.16 * orn).toFloat()) -> {
+                light && sec > 0.19 && agile && (x == 0 || s.meter.strong[x]) && r.chance((if (s.genre.klezmer) 0.34 * orn else 0.16 * orn).toFloat()) -> {
+                    graced = t.at
                     val g = sec(minOf(0.075, sec * 0.22))
                     s.add(role, at, g, pitch, v * 0.95, art, Double.NaN)
                     s.add(role, at + g, g, up, v * 0.8, Articulation.LEGATO)
                     s.add(role, at + 2 * g, maxOf(g, q * gate - 2 * g), pitch, v, Articulation.LEGATO)
                 }
                 // Grace note, crushed from above in old music and from below at a rise.
-                sec > 0.17 && agile && r.chance((0.30 * orn).toFloat()) -> {
+                light && sec > 0.17 && agile && r.chance((0.30 * orn).toFloat()) -> {
+                    graced = t.at
                     val g = sec(minOf(0.055, sec * 0.2))
                     s.add(role, at, g, if (rise > 0 && r.chance(0.6f)) down else up, v * 0.7, art)
                     s.add(role, at + g, q * gate - g, pitch, v, if (p.decays) Articulation.NORMAL else Articulation.LEGATO)

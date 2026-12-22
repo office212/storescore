@@ -222,40 +222,4 @@ internal object Schemes {
         return if (bars == 4) (if (letter == 'A') b.short else b.shortB) else when (letter) { 'A' -> b.a; 'B' -> b.b; else -> b.c }
     }
     val everything: List<Pair<Shteyger, String>> get() = Shteyger.entries.flatMap { m -> "ABC".flatMap { l -> listOf(4, 8).flatMap { n -> listOf(false, true).flatMap { p -> choices(m, l, n, p).map { m to it } } } } }
-
-    /** Ways to walk home: degrees of the bar before the final tonic, by number of notes. The tonic itself follows. */
-    fun closes(mode: Shteyger, notes: Int): List<IntArray> = (when (mode) {
-        Shteyger.FREYGISH, Shteyger.PHRYGIAN -> freygishCloses
-        Shteyger.MI_SHEBERACH -> sheberachCloses
-        Shteyger.MAJOR, Shteyger.MALACH -> majorCloses
-        Shteyger.MAGEN_AVOT, Shteyger.DORIAN -> naturalCloses
-        else -> minorCloses
-    })[notes.coerceIn(1, 8)]
-
-    private fun book(vararg s: String): List<List<IntArray>> {
-        val all = s.flatMap { it.split(',') }.map { p -> p.trim().split(' ').map { it.toInt() }.toIntArray() }
-        return List(9) { n -> all.filter { it.size == n }.also { check(n == 0 || it.isNotEmpty()) { "no close of $n" } } }
-    }
-    private val freygishCloses = book(
-        "1, -1", "2 1, 1 -1, 3 1", "3 2 1, 2 1 -1, 1 2 1, 4 3 1, -3 -2 -1", "4 3 2 1, 3 2 1 -1, 2 3 2 1, 1 2 1 -1, 3 3 2 1, 5 4 3 1, 4 2 1 -1",
-        "4 3 2 2 1, 2 3 2 1 1, 3 4 3 2 1, 1 2 3 2 1, 2 2 1 -1 1", "4 3 2 3 2 1, 2 3 4 3 2 1, 5 4 3 2 1 -1, 1 1 2 3 2 1, 3 2 3 2 1 -1",
-        "4 5 4 3 2 1 1, 2 3 4 3 2 1 -1", "4 5 4 3 2 3 2 1, 6 5 4 3 4 3 2 1, 2 3 4 3 2 1 0 -1, 3 3 4 3 2 2 1 -1",
-    )
-    private val minorCloses = book(
-        "1, -1", "2 1, 1 -1, 4 1", "3 2 1, 2 1 -1, 1 2 1, 0 1 -1, 4 3 1", "4 3 2 1, 2 1 0 -1, 3 2 1 -1, 1 2 1 -1, 4 4 3 1, 1 3 2 1, 5 4 3 1",
-        "4 3 2 2 1, 1 1 2 1 -1, 3 4 3 2 1, 4 5 4 3 1, 1 0 -1 0 1", "4 3 2 3 2 1, 2 3 4 3 2 1, 5 4 3 2 1 -1, 1 2 3 2 1 -1, 4 4 5 4 3 1",
-        "4 5 4 3 2 1 -1, 1 2 3 4 3 2 1", "4 5 4 3 2 3 2 1, 6 5 4 3 4 3 2 1, 1 2 3 4 3 2 1 -1, 4 3 2 1 2 1 0 -1",
-    )
-    private val naturalCloses = book(
-        "1, -1", "2 1, 1 -1, 3 1", "3 2 1, 2 1 -1, 1 2 1, 4 3 1", "4 3 2 1, 3 2 1 -1, 2 3 2 1, 3 3 2 1, 1 2 1 -1, -3 -2 -1 -1",
-        "4 3 2 2 1, 2 3 2 1 -1, 3 4 3 2 1", "4 3 2 3 2 1, 2 3 4 3 2 1, 3 2 1 2 1 -1", "4 5 4 3 2 1 1, 2 3 4 3 2 1 -1", "4 5 4 3 2 3 2 1, 3 4 3 2 1 2 1 -1",
-    )
-    private val sheberachCloses = book(
-        "1, -1", "2 1, 1 -1, 4 1", "3 2 1, 2 1 -1, 4 2 1", "4 3 2 1, 2 3 2 1, 2 1 0 -1, 4 4 2 1, 3 3 2 1",
-        "4 3 2 2 1, 3 4 3 2 1, 2 2 1 0 -1", "4 3 2 3 2 1, 2 3 4 3 2 1, 5 4 3 2 1 -1, 4 4 3 2 2 1", "4 5 4 3 2 1 1, 2 3 4 3 2 1 -1", "4 5 4 3 2 3 2 1, 6 5 4 3 4 3 2 1, 4 3 2 1 2 1 0 -1",
-    )
-    private val majorCloses = book(
-        "1, -1", "2 1, 1 -1, 4 1", "3 2 1, 2 1 -1, 1 2 1, 4 3 1, -3 -2 -1", "4 3 2 1, 2 1 0 -1, 1 2 1 -1, 4 4 3 1, -3 -3 -2 -1, 4 5 4 1",
-        "4 3 2 2 1, 3 4 3 2 1, 1 1 2 1 -1, 4 5 4 3 1", "4 3 2 3 2 1, 2 3 4 3 2 1, 1 2 3 2 1 -1, 4 4 5 4 3 1", "4 5 4 3 2 1 -1, 1 2 3 4 3 2 1", "4 5 4 3 2 3 2 1, 1 2 3 4 3 2 1 -1, 4 3 2 1 2 1 0 -1",
-    )
 }

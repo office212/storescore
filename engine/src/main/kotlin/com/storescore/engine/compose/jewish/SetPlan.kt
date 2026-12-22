@@ -84,13 +84,15 @@ internal object SetPlan {
         for (f in (if (free == null) 0..0 else 1..free.size)) {
             val before = if (free == null) 0.0 else free.take(f).sumOf { it.bars } * t.barSec
             for (k in 1..list.size) for (intro in (if (free != null) 0..1 else (if (t.index == 0) 1 else 0)..introMax)) for (tag in listOf(false, true)) {
-                val music = before + (k * t.bars + intro + end + (if (tag) t.bars / 2 else 0)) * t.barSec
+                val music = before + (k * t.bars + intro + end + (if (tag) tagBars(t) else 0)) * t.barSec
                 val tail = (rest - music).coerceIn(if (exact) 1.6 else tailLow, tailHigh)
                 val s = (rest - tail) / music
                 if (s < 0.7 && !(k == 1 && !tag)) continue
                 var x = abs(ln(s)) * (if (!exact) 28 else if (s < 1) 4000 else 400) + (if (abs(ln(s)) > 0.03) 3.0 else 0.0)
-                x += abs(intro - t.intro) * 0.22 + (if (tag) 0.25 else 0.0)
+                x += abs(intro - t.intro) * maxOf(0.22, 0.16 * t.barSec) + (if (tag) 0.25 else 0.0)
                 if (paired(t.form) && k % 2 == 1) x += 0.9
+                val tempo = t.bpm / s
+                if (!exact && (tempo > style.bpmHigh * 1.01 || tempo < style.bpmLow * 0.99)) x += 8
                 if (list[k - 1].letter == 'C') x += 0.5
                 if (free != null) x += abs(before / (before + k * unit) - (if (style.form == FormId.THROUGH_COMPOSED) 0.55 else 0.42)) * 4
                 if (x < best) { best = x; bestK = k; bestIntro = intro; bestTag = tag; stretch = s; freeTake = f }
@@ -99,9 +101,9 @@ internal object SetPlan {
         if (free != null) for (x in free.take(freeTake)) items.add(t to x)
         if (bestIntro > 0) items.add(t to Item(if (t.index == 0 && free == null) Part.INTRO else Part.BRIDGE, 'I', 0, false, 0, bestIntro))
         for (j in 0 until bestK) items.add(t to list[j])
-        if (bestTag) items.add(t to Item(Part.TAG, list[bestK - 1].letter, list[bestK - 1].statement + 1, false, t.bars / 2, t.bars / 2))
+        if (bestTag) items.add(t to Item(Part.TAG, list[bestK - 1].letter, list[bestK - 1].statement + 1, false, t.bars - tagBars(t), tagBars(t)))
         items.add(t to Item(Part.ENDING, 'E', 0, false, 0, end))
-        val last = ((free?.take(freeTake)?.sumOf { it.bars } ?: 0) + bestK * t.bars + bestIntro + end + (if (bestTag) t.bars / 2 else 0)) * t.barSec
+        val last = ((free?.take(freeTake)?.sumOf { it.bars } ?: 0) + bestK * t.bars + bestIntro + end + (if (bestTag) tagBars(t) else 0)) * t.barSec
         // With a tempo set by hand the clock does not bend; the last chord rings a little longer or shorter instead.
         val all = if (exact) 1.0 else (used + last * stretch) / (used + last)
 
@@ -134,6 +136,7 @@ internal object SetPlan {
         return Outline(style, out, tunes, frames, seed, leader, solo)
     }
 
+    private fun tagBars(t: TunePlan) = minOf(4, t.bars / 2)
     private fun paired(form: String) = form.length >= 4 && form[0] == form[1] && form[2] == form[3]
     private fun endingBars(t: TunePlan) = if (t.genre.mood == Mood.DANCE || t.genre == Genre.SIMCHA || t.genre == Genre.MARCH) (if (t.barSec > 2.4) 1 else 2) else 1
 
@@ -171,7 +174,7 @@ internal object SetPlan {
             for (t in vlo..vhi - 8) {
                 val pc = t % 12
                 if (keyed && pc !in style.tonics.map { it % 12 }) continue
-                var c = maxOf(0, vlo + 4 - t) * 0.8 + maxOf(0, t + 14 - vhi) * 0.8 + r.nextDouble() * 1.6
+                var c = maxOf(0, vlo + 4 - t) * 0.8 + maxOf(0, t + 14 - vhi) * 0.8 + r.nextDouble() * 3.4
                 if (t - vlo < 2) c += 2.0
                 if (pc !in GOOD_KEYS) c += 0.7
                 if (near != null) c += when (abs(t - near)) { 0 -> 1.2; 5, 7 -> 0.0; 2, 3 -> 0.2; 4, 9, 10 -> 0.8; else -> 2.0 }
@@ -187,19 +190,19 @@ internal object SetPlan {
             val meter = if (freeKind != null && genre != Genre.DVEYKES) Meter(8, 2.0, 4, 4) else Genre.meter(style)
             val back = i == n - 1 && n >= 3
             val from = if (back) out[0] else null
-            val mode = if (i == 0 || back || r.chance(0.55f)) home else r.pick(related(home))
+            val mode = if (back) out[0].mode else if (i == 0 || r.chance(0.55f)) near(home, r) else r.pick(related(home))
             val tonic = if (from != null) from.tonic else if (i == 0) choose(r, null) else choose(r, out.last().tonic)
             // A set warms up in waves of a few tunes; the still ones let the room breathe.
             val still = n >= 5 && i in 2..n - 3 && i != summit && (i - 2) % 5 == 1
             val wave = (i % 5) / 4.0
-            val place = if (n == 1) 0.2 + 0.6 * r.nextDouble() else (0.15 + 0.6 * wave + 0.25 * r.nextDouble() - (if (still) 0.3 else 0.0)).coerceIn(0.06, 0.94)
+            val place = if (n == 1) r.nextDouble() else (0.15 + 0.6 * wave + 0.25 * r.nextDouble() - (if (still) 0.3 else 0.0)).coerceIn(0.06, 0.94)
             // Room is left for the tune to gather speed and for the clock to be met.
-            val bpm = if (lo == hi) lo else lo + (hi - lo) * (0.12 + 0.76 * place)
+            val bpm = if (lo == hi) lo else lo + (hi - lo) * (0.10 + 0.76 * place)
             val barSec = meter.barQ * 60 / bpm
-            val bars = if (barSec > 2.9 && (music < 100 || barSec > 5)) 4 else 8
+            val bars = if (barSec > 2.9 && (music < 100 || barSec > 5)) 4 else if (barSec < 2.3 && music * weights[i] / sum > 100 && meter.units <= 8 && r.chance(0.22f)) 16 else 8
             val form = from?.form ?: form(style, genre, bars * barSec, r)
             val level = when { i == summit -> 0.95; still -> 0.25; n == 1 -> 0.6; else -> when (style.curve) { EnergyCurve.DESCENDING -> 0.75 - 0.4 * i / n; EnergyCurve.STEADY -> 0.6; else -> 0.45 + 0.35 * wave } }
-            val intro = if (i == 0) (if (barSec > 3) r.range(1, 2) else if (barSec > 1.5) r.pick(listOf(2, 2, 4)) else 4) else if (tonic != out.last().tonic || r.chance(0.4f)) (if (barSec > 2.5) 1 else 2) else 0
+            val intro = if (i == 0) (if (barSec > 3) 1 else if (barSec > 1.5) r.pick(listOf(2, 2, 4)) else 4) else if (tonic != out.last().tonic || r.chance(0.4f)) (if (barSec > 2.5) 1 else 2) else 0
             val compass = Compass((vlo - tonic).coerceIn(-5, -2), (vhi - tonic).coerceIn(10, if (genre.mood == Mood.SLOW) 14 else 16))
             out.add(TunePlan(i, genre, meter, mode, tonic, compass, form, from?.bars ?: bars, bpm, from?.seed ?: Rng.derive(seed, 43, i.toLong()), music * weights[i] / sum, level, still, if (i % 2 == 0 || style.form == FormId.THROUGH_COMPOSED) freeKind else null, r.nextInt(4), intro))
         }
@@ -207,6 +210,9 @@ internal object SetPlan {
     }
 
     private val GOOD_KEYS = setOf(2, 7, 0, 9, 4, 5)
+
+    /** Minor on the sleeve can be sung with a leading note, without one, or resting on the fourth. */
+    private fun near(m: Shteyger, r: Rng) = if (m == Shteyger.MINOR) r.pick(listOf(Shteyger.MINOR, Shteyger.HARMONIC, Shteyger.HARMONIC, Shteyger.MAGEN_AVOT)) else m
 
     private fun related(m: Shteyger): List<Shteyger> = when (m) {
         Shteyger.MINOR, Shteyger.HARMONIC -> listOf(Shteyger.FREYGISH, Shteyger.FREYGISH, Shteyger.MAJOR, Shteyger.MI_SHEBERACH, Shteyger.MAGEN_AVOT)
@@ -225,7 +231,7 @@ internal object SetPlan {
             FormId.TERNARY -> if (quick) "AABBAA" else r.pick(listOf("ABA", "ABAC"))
             FormId.VERSE_CHORUS -> if (quick) r.pick(listOf("AABBAABBCCBB", "AABBCCBB")) else r.pick(listOf("ABABCB", "AABB", "ABCB"))
             FormId.STROPHIC_VARIATIONS -> if (quick) "AABB" else r.pick(listOf("AB", "AABB"))
-            else -> if (quick) r.pick(listOf("AABBCCBB", "AABBCC", "AABBCCBB", "AABBCCAA", "ABCB")) else r.pick(listOf("ABCB", "ABCB", "AABB", "ABCA"))
+            else -> if (quick) r.pick(listOf("AABBCCBB", "AABBCC", "AABBCCBB", "AABBCCAA", "ABCB", "AABB", "AABBCCDDBB", "ABCDB")) else r.pick(listOf("ABCB", "ABCB", "AABB", "ABCA", "ABCDB", "AABA"))
         }
     }
 }
@@ -250,7 +256,7 @@ internal object Arranger {
                 EnergyCurve.STEADY -> 0.0; EnergyCurve.GENTLE_ARCH -> 0.2 * kotlin.math.sin(Math.PI * x) - 0.08; EnergyCurve.SLOW_BUILD -> 0.3 * x - 0.12
                 EnergyCurve.WAVES -> 0.12 * kotlin.math.sin(2 * Math.PI * x * 1.5); EnergyCurve.DESCENDING -> 0.12 - 0.3 * x; EnergyCurve.SPARSE_TO_FULL -> 0.32 * x - 0.12
             }
-            val byStrain = when (s.letter) { 'B' -> 0.06; 'C' -> 0.12; else -> 0.0 }
+            val byStrain = when (s.letter) { 'B' -> 0.06; 'C' -> 0.12; 'D' -> 0.08; else -> 0.0 }
             s.level = (s.tune.level * 0.6 + style.energy * 0.4 + curve + byStrain + (if (s.statement > 0) 0.05 else 0.0)).coerceIn(0.1, 1.0)
             if (s.index >= liftFrom) s.lift = 2
             // Everyone is introduced before anyone is sent away again.

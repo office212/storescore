@@ -58,6 +58,20 @@ class JewishTraditionTest {
     }
 
     @Test fun schemesParse() { for ((m, t) in Schemes.everything) { val b = Schemes.parse(t, m); assertTrue(t, b.size == 4 || b.size == 8); assertEquals("$t comes home", 0, b.last().chords.last().root) } }
+    @Test fun cadencesFillTheirBars() { for ((f, n) in Cadences.everything) assertEquals(f.text, n, f.lengths.sumOf { abs(it) }); for (m in Shteyger.entries) assertTrue(Cadences.walks(m, Meter(8, 2.0, 4, 4)).distinctBy { it.text }.size >= 40) }
+
+    /** No walk home twice in a tune, and no favourite over the seeds. */
+    @Test fun cadencesDiffer() {
+        val count = HashMap<String, Int>(); var n = 0; var twice = 0; var tunes = 0
+        for (id in listOf("tish-nigun", "hasidic-dance", "wedding-joy", "klezmer-set", "bulgar", "dveykus-nigun")) for (seed in 1L..40L) {
+            val p = make(Styles.get(id), seed, 180); val t = p.tune(p.outline.tunes[0]); val u = t.meter.units
+            val c = t.strains.values.map { s -> s.tones.filter { it.bar == s.bars.size - 2 }.joinToString(" ") { "${Math.floorMod(it.sem, 12)}:${it.dur}" } }
+            tunes++; if (c.toSet().size < c.size) twice++
+            for (x in c) { count.merge("$id $x", 1, Int::plus); n++ }
+        }
+        println("steps and cadences: ${count.size} different in $n, most often ${count.maxBy { it.value }}, twice in a tune $twice of $tunes"); assertTrue(count.values.max() <= 14); assertTrue(twice <= tunes / 20)
+    }
+
     @Test fun everyStyleShort() = all(mine, { 60 + it % 7 * 17 })
     @Test fun everyStyleThreeMinutes() = all(mine, { 180 }, 1L..2L)
     @Test fun longSets() = all(mine.filterIndexed { i, _ -> i % 17 == 3 }, { intArrayOf(900, 3600, 7205, 14400)[it % 4] })
