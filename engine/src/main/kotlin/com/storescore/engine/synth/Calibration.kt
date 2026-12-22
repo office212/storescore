@@ -83,7 +83,7 @@ internal object Calibration {
         "twelve_string:-2.8 steel_muted:2.2 resonator_guitar:-4.2 parlor_guitar:-2.6 jazz_guitar:-2.5 clean_electric:-3.5 " +
         "tremolo_guitar:0.2 ambient_guitar:-1.1 surf_guitar:-6.6 lofi_guitar:-1.3 funk_guitar:-0.0 pedal_steel:-3.6 " +
         "hawaiian_guitar:-2.4 mandolin:-0.6 mandola:-2.4 banjo:-0.4 banjo_open:-1.3 ukulele:-1.4 " +
-        "ukulele_baritone:-1.9 bouzouki:-0.1 baglamas:0.8 lute:-2.8 zither:-1.8 celtic_harp:-2.1 " +
+        "ukulele_baritone:-1.9 bouzouki:-1.5 baglamas:-1.3 lute:-2.8 zither:-1.8 celtic_harp:-2.1 " +
         "upright_bass:-3.2 jazz_bass_soft:-4.2 acoustic_bass:-4.8 finger_bass:-3.4 vintage_bass:-1.0 pick_bass:-3.5 " +
         "muted_bass:-1.1 fretless_bass:-4.3 guitarron:-0.1 tuba:-4.0 kit_acoustic:-0.3 kit_jazz:0.2 " +
         "kit_brush:1.3 kit_rods:-0.3 kit_vintage:4.1 kit_studio_big:-0.6 kit_soft_perc:2.1 kit_cajon:1.2 " +
