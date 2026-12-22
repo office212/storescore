@@ -24,6 +24,8 @@ class StudioTest {
         val s = studio(); assertNull(s.state.value.feed)
         s.open(takht); val first = s.feed.at(0)
         s.play(first); player.calls.clear()
+        assertEquals("the ones after it are next", (1..3).map(s.feed::request), player.proposals)
+        now += 6000
         s.change { it.copy(instruments = it.instruments + Core.NEY) }
         assertEquals(4, s.feed.at(0).instruments.values.toSet().size); assertNotEquals(first.request, s.feed.at(0).request)
         assertEquals("not a word to the player", emptyList<String>(), player.calls)
