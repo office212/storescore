@@ -36,6 +36,15 @@ internal class SectionPlan(
     var ritard = 0.0
     /** The opening of a shorter piece: nobody should wait for the tune, so its first motif enters part way through. */
     var hint = false
+    /** Long pieces only: what the movement is and how this section of it is played. */
+    var character: Character? = null
+    var texture = Texture.OWN
+    /** The tune at half speed. */
+    var broad = false
+    /** Tempo at which the theme was first heard, so its rhythm is the same rhythm when it returns. */
+    var themeQpm = 0.0
+    val still get() = character == Character.SOLILOQUY
+    val summit get() = character == Character.SUMMIT
     val bars get() = phrases * phraseBars + extraBars
 }
 
@@ -48,8 +57,8 @@ internal class Outline(
 }
 
 internal object Form {
-    private class Draft(val label: String, val kind: Kind, val theme: Char, val phrases: Int, val extra: Int = 0)
-    private class MovementPlan(val index: Int, val tonic: Double, val scale: ScaleId, val qpm: Double, val phrases: Int, val extra: Int, val omit: Role?, /** Lifts or thins the whole movement: a long piece has a quiet centre and a summit. */ val weight: Double)
+    private class Draft(val label: String, val kind: Kind, val theme: Char, val phrases: Int, val extra: Int = 0, val texture: Texture = Texture.OWN, val broad: Boolean = false)
+    private class MovementPlan(val index: Int, val tonic: Double, val scale: ScaleId, val qpm: Double, val phrases: Int, val extra: Int, val omit: Role?, /** Lifts or thins the whole movement: a long piece has a quiet centre and a summit. */ val weight: Double, val character: Character? = null, val turn: Int = 0, /** How often this character has been heard before. */ val again: Int = 0)
 
     fun plan(style: StyleSpec, seed: Long, durationSec: Int): Outline {
         val rng = Rng(Rng.derive(seed, "form"))
@@ -66,10 +75,22 @@ internal object Form {
         if (style.harmony == HarmonyId.BLUES_12) phraseBars = 4
 
         val tailMin = 3.4 + 0.8 * style.space; val tailMax = tailMin + 2.2
-        val movements = planMovements(style, rng, groove, world, durationSec - tailMin, base, lo, hi, phraseBars)
+        val movements = planMovements(style, rng, groove, world, durationSec - tailMin, durationSec >= SHORT, base, lo, hi, phraseBars)
 
         val drafts = ArrayList<Pair<MovementPlan, Draft>>()
-        for (m in movements) for (d in draftMovement(style, m, m.index == movements.size - 1, phraseBars, barSec(m.qpm), durationSec < SHORT, Rng(Rng.derive(seed, 11, m.index.toLong())))) drafts.add(m to d)
+        var before: List<String> = emptyList()
+        val seen = HashSet<List<String>>()
+        for (m in movements) {
+            fun draft(attempt: Long) = draftMovement(style, m, m.index == movements.size - 1, phraseBars, barSec(m.qpm), durationSec < SHORT, attempt.toInt(), Rng(if (attempt == 0L) Rng.derive(seed, 11, m.index.toLong()) else Rng.derive(seed, 11, m.index.toLong(), attempt)))
+            var d = draft(0)
+            // Every movement looks for a plan of its own; when the forms run out in a very long piece, at least the neighbours differ.
+            if (m.character != null && !Movements.differs(d.map { it.label }, before) || Movements.plan(d.map { it.label }) in seen) {
+                val others = (1L..6L).map(::draft).filter { Movements.differs(it.map { x -> x.label }, before) }
+                d = others.firstOrNull { Movements.plan(it.map { x -> x.label }) !in seen } ?: others.firstOrNull() ?: d
+            }
+            before = d.map { it.label }; if (m.character != null) seen += Movements.plan(d.map { it.label })
+            for (x in d) drafts.add(m to x)
+        }
 
         // Exact length: whole bars first, then the ring-out absorbs what it can, then an inaudible tempo correction.
         val ritard = if (noRitard(style)) 0.0 else min(groove.barQ, 4.0) * 0.22
@@ -96,7 +117,7 @@ internal object Form {
             val posInMovement = i - firstOfMovement.getValue(m.index)
             val size = movementSize.getValue(m.index)
             // The first theme comes home in the last movement, and is met once on the way in another key, so an hour stays one piece.
-            val recall = m.index > 0 && (m.index == movements.size - 1 || movements.size >= 5 && m.index == movements.size / 2) && d.theme == 'A' && m.scale == movements[0].scale
+            val recall = if (m.character != null) d.theme == 'A' && m.scale == movements[0].scale && (m.character == Character.CODA || m.character == Character.SUMMIT) else m.index > 0 && (m.index == movements.size - 1 || movements.size >= 5 && m.index == movements.size / 2) && d.theme == 'A' && m.scale == movements[0].scale
             val owner = if (recall) 0 else m.index
             val occKey = "${m.index}${d.theme}"
             val occ = counts.getOrDefault(occKey, 0) + (if (recall) 5 else 0)
@@ -105,7 +126,8 @@ internal object Form {
             val sr = Rng(Rng.derive(seed, 21, i.toLong()))
             val x = i / maxOf(1.0, drafts.size - 1.0)
             val mx = posInMovement / maxOf(1.0, size - 1.0)
-            val level = (level(style, d.kind, x, mx, movements.size, sr) + m.weight).coerceIn(0.05, 1.0)
+            val level = if (m.character == null) (level(style, d.kind, x, mx, movements.size, sr) + m.weight).coerceIn(0.05, 1.0)
+            else (m.character.level + 0.25 * (level(style, d.kind, x, mx, movements.size, sr) - 0.55) + (if (m.character == Character.SUMMIT) 0.1 else 0.16) * (sin(PI * mx) - 0.6)).coerceIn(0.05, 1.0)
             var (scale, tonic) = m.scale to m.tonic
             // Contrasting sections visit a related key or jins; everything else stays home.
             if ((d.theme == 'B' || d.theme == 'C') && d.kind == Kind.THEME && d.phrases >= 2) {
@@ -123,6 +145,13 @@ internal object Form {
             val final = i == drafts.size - 1
             var roles = Orchestration.roles(style, d.kind, level, m.omit, sr, previousRoles, final)
             var tune = Orchestration.tune(style, d.kind, roles, occ, sr)
+            if (m.character != null) {
+                roles = Movements.roles(style, d.texture, m.character, roles)
+                if (d.texture == Texture.HANDED) Movements.second(style)?.let { tune = it }
+                if (tune == null && roles.none { it != Role.DRUMS && it != Role.PERC }) tune = Orchestration.tune(style, Kind.THEME, roles, 0, sr)
+                // A leader who only accompanies does not exist; whoever has the tune is in the section.
+                if (tune != null) roles = roles + tune
+            }
             val hint = i == 0 && tune == null && durationSec < SHORT
             if (hint) tune = Role.LEAD.takeIf { it in style.instruments } ?: Role.COUNTER.takeIf { it in style.instruments }
             if (tune != null) roles = roles + tune
@@ -140,6 +169,8 @@ internal object Form {
             )
             s.hint = hint && tune != null
             s.qpm = m.qpm / stretch
+            s.character = m.character; s.texture = if (d.texture == Texture.ARPEGGIO && style.instruments.size >= 5) Texture.OWN else d.texture; s.broad = d.broad && recall
+            s.themeQpm = movements[owner].qpm / stretch
             s.energy = (style.energy * 0.6f + 0.4f * level.toFloat()).coerceIn(0f, 1f)
             s.startFrame = (t * SAMPLE_RATE).toLong()
             t += s.bars * groove.barQ * 60 / s.qpm
@@ -157,8 +188,10 @@ internal object Form {
 
     private fun noRitard(s: StyleSpec) = s.rhythm in setOf(RhythmId.HOUSE, RhythmId.DEEP_HOUSE, RhythmId.DISCO, RhythmId.SYNTHWAVE, RhythmId.FUNK, RhythmId.LOFI_SWUNG, RhythmId.HIPHOP_CHILL, RhythmId.TRIPHOP, RhythmId.BREAKBEAT_SOFT, RhythmId.REGGAE_ONE_DROP, RhythmId.SKA)
 
-    private fun planMovements(style: StyleSpec, rng: Rng, groove: Groove, world: HarmonicWorld, music: Double, base: Double, lo: Double, hi: Double, phraseBars: Int): List<MovementPlan> {
-        val n = if (music < 400) 1 else (music / 285).roundToInt().coerceAtLeast(2)
+    private fun planMovements(style: StyleSpec, rng: Rng, groove: Groove, world: HarmonicWorld, music: Double, long: Boolean, base: Double, lo: Double, hi: Double, phraseBars: Int): List<MovementPlan> {
+        val cast = if (!long) null else Movements.cast(style, Rng(rng.nextLong()), music)
+        val n = cast?.size ?: if (music < 400) 1 else (music / 285).roundToInt().coerceAtLeast(2)
+        val turns = if (cast == null) IntArray(0) else IntArray(Character.entries.size) { rng.nextInt(6) }
         val weights = DoubleArray(n) { 0.78 + 0.5 * rng.nextDouble() }
         val sum = weights.sum()
         val lead = Ranges.forRole(style, if (Role.LEAD in style.instruments) Role.LEAD else style.instruments.keys.firstOrNull { it != Role.DRUMS && it != Role.PERC } ?: Role.LEAD)
@@ -194,27 +227,29 @@ internal object Form {
             val summit = if (n >= 3) ((n - 1) * 0.72).roundToInt() else -1
             val weight = if (i == summit) 0.25 else if (n >= 4 && i == summit - 1) -0.3 else 0.0
             val ratio = if (weight < 0) 0.92 else if (weight > 0) 1.06 else if (i == 0 || i == n - 1) 1.0 else doubleArrayOf(1.0, 0.94, 1.05, 0.9, 1.08, 0.97)[rng.nextInt(6)]
-            val qpm = (base * ratio).coerceIn(lo + (hi - lo) * 0.05, hi - (hi - lo) * 0.05)
+            val character = cast?.get(i)?.character
+            val qpm = if (character != null) lo + (hi - lo) * (0.08 + 0.84 * (character.tempo + (rng.nextDouble() - 0.5) * 0.12).coerceIn(0.0, 1.0)) else (base * ratio).coerceIn(lo + (hi - lo) * 0.05, hi - (hi - lo) * 0.05)
             val barSec = groove.barQ * 60 / qpm
-            val share = if (i == n - 1) music - used else music * weights[i] / sum
+            val share = if (i == n - 1) music - used else cast?.get(i)?.seconds ?: (music * weights[i] / sum)
             // The final movement takes whatever is left, rounded down: the ring-out and the tempo correction cover less than one bar.
             val bars = maxOf(phraseBars, if (i == n - 1) (share / barSec).toInt() else (share / barSec).roundToInt() / phraseBars * phraseBars)
             used += bars * barSec
             val omit = if (n == 1 || i == 0) null else (omitPool.filter { it != lastOmit }).let { if (it.isEmpty() || rng.chance(0.15f)) null else rng.pick(it) }
             lastOmit = omit
-            out.add(MovementPlan(i, tonic, scale, qpm, bars / phraseBars, bars % phraseBars, if (weight > 0) null else omit, weight))
+            out.add(MovementPlan(i, tonic, scale, qpm, bars / phraseBars, bars % phraseBars, if (weight > 0 || character == Character.SUMMIT) null else omit, weight, character, if (character == null) 0 else turns[character.ordinal] + cast.take(i).count { it.character == character }, cast?.take(i)?.count { it.character == character } ?: 0))
         }
         return out
     }
 
     /** Lays a movement's phrases out in the style's own form. The phrases always add up exactly. */
-    private fun draftMovement(style: StyleSpec, m: MovementPlan, lastMovement: Boolean, phraseBars: Int, barSec: Double, short: Boolean, rng: Rng): List<Draft> {
+    private fun draftMovement(style: StyleSpec, m: MovementPlan, lastMovement: Boolean, phraseBars: Int, barSec: Double, short: Boolean, attempt: Int, rng: Rng): List<Draft> {
         val n = m.phrases
         val blues = style.harmony == HarmonyId.BLUES_12
         val out = ArrayList<Draft>()
         val hasHarmony = style.instruments.keys.any { it == Role.CHORDS || it == Role.ARP || it == Role.PAD || it == Role.BASS || it == Role.DRUMS || it == Role.PERC }
+        val slots = m.character?.let { Movements.form(style, it, m.turn + attempt, rng) }
         // A layered groove already begins with its own bare layer.
-        val intro = if (n >= 5 && hasHarmony && style.form != FormId.GROOVE_LAYERS) (if (n >= 26 && rng.chance(0.3f)) 2 else 1) else 0
+        val intro = if (n >= 5 && hasHarmony && style.form != FormId.GROOVE_LAYERS && slots == null && (m.index == 0 || m.character == null || rng.chance(0.4f))) (if (n >= 26 && rng.chance(0.3f) && (m.character == null || phraseBars * barSec < 9)) 2 else 1) else 0
         val ending = if (lastMovement) (if (n >= 3) 1 else 0) else 0
         var body = n - intro - ending
         // The odd bars that make the length exact may stretch the opening a little; more than that and nobody hears a tune for too long.
@@ -229,7 +264,16 @@ internal object Form {
         fun size(): Int = if (body <= unit) body else if (body - unit == 1) unit + 1 else unit
         val roomy = body > 16
 
-        when (style.form) {
+        if (slots != null) {
+            // Where phrases fly by, a section of two would be over before it has said anything.
+            val block = if (unit * phraseBars * barSec < 17 && m.character != Character.DIALOGUE) unit * 2 else unit
+            var i = 0
+            while (body > 0) {
+                val s = slots(i++)
+                val size = if (body <= block + 1) body else block
+                out.add(Draft(s.label, s.kind, s.theme, size, extra, s.texture, s.broad)); extra = 0; body -= size
+            }
+        } else when (if (m.again == 0) style.form else listOf(FormId.RONDO, FormId.SONG_AABA, FormId.VERSE_CHORUS, FormId.TERNARY).filter { it != style.form }.let { it[(m.again + attempt) % it.size] }) {
             FormId.SONG_AABA -> {
                 val cycle = listOf('A', 'A', 'B', 'A')
                 var i = 0; var round = 0
@@ -352,7 +396,7 @@ internal object Form {
         if (spare > 0) {
             // The rest becomes a breathing space before a later section: an interlude if there is one, else the last.
             val at = out.indices.lastOrNull { it > 0 && (out[it].kind == Kind.INTERLUDE || out[it].kind == Kind.BREAK) } ?: (out.size - 1)
-            val d = out[at]; out[at] = Draft(d.label, d.kind, d.theme, d.phrases, d.extra + spare)
+            val d = out[at]; out[at] = Draft(d.label, d.kind, d.theme, d.phrases, d.extra + spare, d.texture, d.broad)
         }
         return out
     }

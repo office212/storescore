@@ -61,18 +61,38 @@ internal class SectionContext(val outline: Outline, val plan: SectionPlan) {
      * The accompaniment figure of this section. Large bands change colour by who plays; one or two players can only change what their hands do,
      * so contrasting parts and later movements move to a related figure.
      */
-    val accomp: AccompId = run {
+    val accomp: AccompId = if (plan.texture != Texture.OWN && plan.texture != Texture.HANDED && plan.texture != Texture.OCTAVES || plan.still || plan.summit) textured() else run {
         val own = style.accomp
         val kin = related.firstOrNull { own in it }
         if (kin == null || style.instruments.size > 4 || plan.kind == Kind.ENDING || (plan.theme == 'A' && plan.themeMovement == 0 && plan.kind != Kind.INTERLUDE)) own
         else Rng(Rng.derive(outline.seed, 61, plan.movement.toLong(), (if (plan.kind == Kind.INTERLUDE) 'I' else plan.theme).code.toLong())).let { r -> if (plan.theme == 'A' && r.chance(0.4f)) own else r.pick(kin) }
     }
 
+    private fun textured(): AccompId {
+        val held = listOf(Role.CHORDS, Role.ARP, Role.PAD).firstOrNull { it in style.instruments }?.let { !voice(it).decays } ?: false
+        val monodic = world == HarmonicWorld.MONODIC
+        return when (plan.texture) {
+            Texture.CHORALE -> if (monodic) AccompId.DRONE else if (held || plan.still) AccompId.SUSTAINED else AccompId.BLOCK_SOFT
+            Texture.ARPEGGIO, Texture.OCTAVES -> if (plan.texture == Texture.OCTAVES && style.accomp !in quietHands && style.energy >= 0.35f) style.accomp else if (monodic) AccompId.OSTINATO else if (held) (if (style.energy > 0.4f) AccompId.BLOCK_RHYTHMIC else AccompId.ARP_WAVE) else Rng(plan.themeSeed).pick(listOf(AccompId.ARP_WAVE, AccompId.ARP_UP, AccompId.BROKEN_TENTHS))
+            Texture.OSTINATO -> AccompId.OSTINATO
+            else -> if (plan.still) (if (monodic) AccompId.DRONE else AccompId.SUSTAINED) else style.accomp
+        }
+    }
+
+    /** Speed of the tune against the beat. A theme that comes back keeps its own. */
+    val pace = plan.character?.let { if (plan.themeMovement != plan.movement) 1.0 else it.pace } ?: 1.0
+
+    /** Register of the tune: the still centre stays in the lower part of the instrument, the accompanist's solos in his middle. */
+    fun tuneVoice(r: Role): Voice = voice(r).let { if (plan.still && it.hi - it.lo > 15) Voice(it.lo + 1, it.lo + 14, it.breathes, it.decays, it.tremolo) else if (plan.summit && style.instruments.size == 1) Voice(it.lo + 3, it.hi + 6, it.breathes, it.decays, it.tremolo) else it }
+
     /** Overall loudness of the section, about 0.8..1.1. */
     val dynamic = 0.78 + 0.2 * plan.level + 0.12 * style.energy
 }
 
 internal fun isSimcha(s: StyleSpec) = (s.melody == MelodyId.NIGUN || s.melody == MelodyId.KLEZMER) && s.category == StyleCategory.HASIDIC && Grooves.of(s.rhythm).feel == Feel.DANCE
+
+/** Figures that hold back; a summit asks for more. */
+private val quietHands = setOf(AccompId.NONE, AccompId.BLOCK_SOFT, AccompId.SUSTAINED, AccompId.DRONE, AccompId.TREMOLO_BED)
 
 private val related = listOf(
     listOf(AccompId.BROKEN_TENTHS, AccompId.ARP_WAVE, AccompId.ARP_UP, AccompId.BLOCK_SOFT, AccompId.ALBERTI),

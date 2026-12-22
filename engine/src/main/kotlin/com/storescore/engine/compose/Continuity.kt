@@ -1,6 +1,7 @@
 package com.storescore.engine.compose
 
 import com.storescore.engine.model.Articulation
+import com.storescore.engine.model.DrumSound
 import com.storescore.engine.model.Role
 import kotlin.math.pow
 
@@ -41,12 +42,15 @@ internal object Continuity {
     /** Longest silence between sounds, and the shorter ones allowed at the joins, where two sections each contribute a part. */
     private const val GAP = 0.33
     /** A dance may stop on a beat; calmer music never quite lets go. */
-    private fun gap(c: SectionContext) = if (c.style.energy > 0.5f || c.groove.feel == Feel.DANCE) GAP else 0.2
+    private fun gap(c: SectionContext) = if (c.plan.still || c.style.energy > 0.5f || c.groove.feel == Feel.DANCE && c.style.energy > 0.42f) GAP else 0.2
+    private val ticks = setOf(DrumSound.HAT_CLOSED.ordinal, DrumSound.SNARE_GHOST.ordinal, DrumSound.TAMBOURINE.ordinal)
     private const val JOIN = 0.15
 
     fun audible(c: SectionContext, n: Note): Double {
         // Hand percussion is mixed far behind the band and does not carry a room alone.
         if (n.role == Role.PERC) return 0.0
+        // In calm music a closed hat is a tick far behind the band: a bar of nothing but hats reads as a hole.
+        if (n.role == Role.DRUMS && c.style.energy <= 0.5f && n.pitch.toInt() in ticks) return 0.0
         if (n.role == Role.DRUMS) return if (n.vel > 0.28) 0.16 else 0.0
         val id = c.style.instruments[n.role] ?: return 0.0
         val held = n.dur * c.qSec * (if (n.art == Articulation.STACCATO) 0.55 else 1.0)
@@ -78,7 +82,7 @@ internal object Continuity {
     fun fill(c: SectionContext, notes: MutableList<Note>) {
         val gaps = gaps(c, notes)
         if (gaps.isEmpty()) return
-        val order = listOf(Role.PAD, Role.CHORDS, Role.ARP, Role.BASS, Role.COUNTER, Role.LEAD).filter { it in c.style.instruments }
+        val order = listOf(Role.PAD, Role.CHORDS, Role.ARP, Role.BASS, Role.COUNTER, Role.LEAD).filter { it in c.style.instruments }.let { l -> if (c.plan.still && Role.BASS in l) l - Role.BASS + Role.BASS else l }
         fun holds(r: Role) = Ring.of(c.style.instruments.getValue(r), c.voice(r).let { (it.lo + it.hi) / 2 }).isInfinite()
         // Someone who is playing anyway comes first, the tune's own player last.
         val r = order.filter { c.has(it) && it != c.plan.tune }.let { l -> l.firstOrNull(::holds) ?: l.firstOrNull() } ?: order.firstOrNull { it != c.plan.tune && holds(it) } ?: order.firstOrNull { it != c.plan.tune } ?: order.firstOrNull() ?: return
@@ -87,6 +91,8 @@ internal object Continuity {
         val rng = c.rng("resonance")
         val sec = 1 / c.qSec
         val mine = notes.filter { it.role == r }
+        // In the still centre the resonance is half the music, not a background to it.
+        val lift = if (c.plan.still) 1.35 else 1.0
         for (g in gaps) if (holds(r)) {
             var q = maxOf(0.0, g.from - (if (solo) 0.0 else 0.12 * sec))
             val end = if (g.to >= c.bodyQ - 1e-6) c.bodyQ else g.to + (if (solo) 0.0 else 0.15 * sec)
@@ -96,7 +102,7 @@ internal object Continuity {
                 // Let the chord that just ended ring on instead of striking it again.
                 val ending = mine.filter { it.at < q - 1e-6 && it.at >= span.start - 1e-6 && it.at + it.dur <= q + 0.7 * sec && it.at + it.dur > q - 0.8 * sec && it.art != Articulation.STACCATO }
                 if (ending.isNotEmpty() && e - ending[0].at < 12 * sec) for (n in ending) n.dur = maxOf(n.dur, e - n.at)
-                else for ((i, pc) in span.chord.pcs.take(if (solo) 1 else 3).withIndex()) notes.add(Note(r, q, e - q, fold(c.plan.tonic + pc / 100.0, v.lo, v.hi), 0.34 * c.dynamic, Articulation.LEGATO, shift = i * 0.015))
+                else for ((i, pc) in span.chord.pcs.take(if (solo) 1 else 3).withIndex()) notes.add(Note(r, q, e - q, fold(c.plan.tonic + pc / 100.0, v.lo, v.hi), 0.34 * lift * c.dynamic, Articulation.LEGATO, shift = i * 0.015))
                 q = e
             }
         } else {
@@ -111,7 +117,7 @@ internal object Continuity {
                 val pcs = c.harmony.at(q).pcs
                 val i = if (climb) k % 4 else (4 - k % 4) % 4
                 val p = fold(c.plan.tonic + pcs[i % pcs.size] / 100.0, v.lo, v.hi).let { if (i >= pcs.size && it + 12 <= v.hi) it + 12 else it }
-                notes.add(Note(r, q, maxOf(unit * 1.4, 1.2 * sec).coerceAtMost(maxOf(unit, c.bodyQ - q)), p, (if (k == 0) 0.42 else 0.36) * c.dynamic))
+                notes.add(Note(r, q, maxOf(unit * 1.4, 1.2 * sec).coerceAtMost(maxOf(unit, c.bodyQ - q)), p, (if (k == 0) 0.42 else 0.36) * lift * c.dynamic))
                 q += if (slowing(c, q + unit * 0.5)) unit / 2 else unit; k++
             }
         }

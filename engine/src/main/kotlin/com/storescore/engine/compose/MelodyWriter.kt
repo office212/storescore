@@ -44,6 +44,18 @@ internal class Raw(
 
 /** Writes the tune of a section: motifs on a phrase plan, pitched by a search that weighs harmony, shape and singability together. */
 internal object MelodyWriter {
+    /** Alone on the stage a movement in single notes is the contrast to all the figuration. */
+    private fun plain(c: SectionContext) = c.plan.character != null && c.style.instruments.size == 1 && (c.plan.texture == Texture.CHORALE || c.plan.texture == Texture.ALONE)
+
+    private fun selfAccompanied(c: SectionContext, v: Voice): Boolean {
+        if (c.plan.character == null || c.world == HarmonicWorld.MONODIC || c.plan.kind == Kind.ENDING) return false
+        // A suite for one instrument has nobody else to break the chords.
+        if (c.style.instruments.size == 1) return !v.breathes && c.plan.texture in setOf(Texture.ARPEGGIO, Texture.OSTINATO, Texture.OCTAVES)
+        return v.decays && c.plan.texture == Texture.ALONE && c.plan.roles.size == 1
+    }
+
+    private val broad = listOf("ax = b c", "ax = a- c", "ax = ai c")
+
     fun write(c: SectionContext, role: Role, voice: Voice): List<Note> {
         val t = Tessitura(c, voice)
         val notes = when {
@@ -51,7 +63,8 @@ internal object MelodyWriter {
             c.style.melody == MelodyId.TAQSIM && c.plan.kind == Kind.INTERLUDE -> FreeMelody.taqsim(c, role, t)
             c.style.melody == MelodyId.AMBIENT_TONES -> FreeMelody.ambient(c, role, t)
             c.style.melody == MelodyId.MINIMAL_CELLS -> FreeMelody.minimal(c, role, t)
-            c.style.melody == MelodyId.ARPEGGIO_TUNE -> FreeMelody.arpeggioTune(c, role, t)
+            // A pianist or guitarist left alone plays tune and accompaniment at once.
+            c.style.melody == MelodyId.ARPEGGIO_TUNE && !plain(c) || selfAccompanied(c, voice) -> FreeMelody.arpeggioTune(c, role, t)
             else -> phrased(c, role, t, voice)
         }
         return Ornaments.apply(c, notes, voice)
@@ -59,7 +72,20 @@ internal object MelodyWriter {
 
     fun perQuarter(c: SectionContext, p: Profile): Double {
         val calm = 0.74 + 0.25 * c.style.energy + 0.25 * c.plan.level + (if (c.plan.kind == Kind.SOLO) 0.18 else 0.0) - (if (c.plan.kind == Kind.INTERLUDE) 0.2 else 0.0)
-        return (lerp(p.slow, p.fast, c.style.density.toDouble()) * calm * c.qSec).coerceIn(0.2, 4.0)
+        return (lerp(p.slow, p.fast, c.style.density.toDouble()) * calm * c.qSec * c.pace * (if (c.plan.summit) 1.2 else 1.0)).coerceIn(0.2, 4.0)
+    }
+
+    /** Notes per quarter for the motifs themselves. In long pieces it does not depend on how full the section is, so a theme that comes back is the same theme. */
+    private fun themePace(c: SectionContext, p: Profile): Double =
+        if (c.plan.character == null) perQuarter(c, p)
+        else ((lerp(p.slow, p.fast, c.style.density.toDouble())) * (0.86 + 0.25 * c.style.energy) * 60 / c.plan.themeQpm * c.pace).coerceIn(0.2, 4.0)
+
+    /** The two ideas a theme is made of: the one that names it and the one that contrasts. */
+    fun motifs(c: SectionContext, p: Profile, theme: Rng): Pair<Motif, Motif> {
+        val pq = themePace(c, p)
+        fun make(s: Int, k: Double) = Profiles.motif(c.groove, c.slotStart(0, s), c.slotEnd(0, s), pq * k, p, theme)
+        val a = make(0, 0.95)
+        return a to make(1, 1.15)
     }
 
     private fun phrased(c: SectionContext, role: Role, t: Tessitura, voice: Voice): List<Note> {
@@ -75,8 +101,7 @@ internal object MelodyWriter {
         val slotA = c.slotStart(0, 0) to c.slotEnd(0, 0); val slotB = c.slotStart(0, 1) to c.slotEnd(0, 1)
         fun make(r: Rng, s: Pair<Double, Double>, k: Double) = Profiles.motif(c.groove, s.first, s.second, pq * k, p, r)
         // a names the theme; b contrasts with it. They belong to the theme letter, so every return is recognisable.
-        val a = make(theme, slotA, 0.95)
-        val b = make(theme, slotB, 1.15)
+        val (a, b) = motifs(c, p, theme)
         val schemes = List(4) { theme.pick(book) }
         val shapes = List(4) { theme.nextInt(4) }
         val b2 = if (occ % 2 == 1 || solo) make(fresh, slotB, 1.2) else b
@@ -94,6 +119,8 @@ internal object MelodyWriter {
             if (occ > 0 && ph == n - 1 && fresh.chance(0.5f)) scheme = fresh.pick(book)
             var tokens = scheme.split(" ")
             if (tokens[0] == "_" && ph == 0 && !c.has(Role.CHORDS) && !c.has(Role.ARP) && !c.has(Role.PAD)) tokens = listOf("a") + tokens.drop(1)
+            // The theme remembered: its first idea at half speed, over two slots.
+            if (c.plan.broad && ph % 2 == 0) tokens = fresh.pick(broad).split(" ")
             if (finalPhrase) tokens = listOf("a", "b", "b-", "w")
             else if (ph == n - 1 && tokens[3] != "c") tokens = tokens.take(3) + "c"
             val arc = arc(ph, n, shapes[ph % 4], c)

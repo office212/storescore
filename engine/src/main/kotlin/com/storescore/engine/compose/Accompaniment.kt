@@ -10,12 +10,13 @@ internal class Accompaniment(private val c: SectionContext, private val role: Ro
     private val rng = c.rng("accomp-$role")
     private val theme = c.themeRng("accomp-$role")
     private val out = ArrayList<Note>()
-    private val hasBass = c.has(Role.BASS)
+    /** Somebody else has the ground, or the section does without one. */
+    private val hasBass = c.has(Role.BASS) || c.plan.still
     private val classical = c.style.harmony in setOf(HarmonyId.CLASSICAL_FUNCTIONAL, HarmonyId.BAROQUE_SEQUENCE, HarmonyId.ROMANTIC, HarmonyId.HOLIDAY, HarmonyId.ITALIAN)
     private val rich = c.harmony.spans.any { it.chord.tones.size >= 4 }
     private val jazzy = c.style.harmony in setOf(HarmonyId.JAZZ_FUNCTIONAL, HarmonyId.JAZZ_MODAL, HarmonyId.BOSSA, HarmonyId.LOFI_LOOP, HarmonyId.SOUL_7THS, HarmonyId.GOSPEL, HarmonyId.FUNK_VAMP, HarmonyId.HOUSE_VAMP)
     private val guitar = c.style.instruments[role].orEmpty().let { it.contains("guitar") || it.contains("ukulele") || it.contains("oud") || it.contains("bouzouki") || it.contains("banjo") || it.contains("mandolin") }
-    private val voices = if (c.world == HarmonicWorld.MONODIC) 3 else if (role == Role.PAD) (if (rich) 4 else 3) else if (guitar) 4 else if (rich) 4 else 3
+    private val voices = if (c.plan.still) 2 else if (c.world == HarmonicWorld.MONODIC) 3 else if (role == Role.PAD) (if (rich) 4 else 3) else if (guitar) 4 else if (rich) 4 else 3
     private val book: List<DoubleArray> = Voicer(c.plan.tonic, v.lo, v.hi, classical, open = role == Role.PAD).let { vo -> c.harmony.spans.map { vo.next(it.chord, voices, hasBass && jazzy) } }
     private val base = (if (role == Role.PAD) 0.4 else if (role == Role.ARP) 0.44 else 0.48) * c.dynamic * (if (c.tune.isEmpty()) 1.12 else 1.0)
     private val sync = c.style.harmony in setOf(HarmonyId.BOSSA, HarmonyId.JAZZ_FUNCTIONAL, HarmonyId.LATIN_MONTUNO, HarmonyId.FUNK_VAMP, HarmonyId.HOUSE_VAMP, HarmonyId.SOUL_7THS, HarmonyId.POP_DIATONIC, HarmonyId.GOSPEL)
@@ -53,9 +54,10 @@ internal class Accompaniment(private val c: SectionContext, private val role: Ro
     fun write(): List<Note> {
         val style = c.style
         val own = c.accomp
+        if (c.plan.texture == Texture.DUET && c.tune.isNotEmpty() && c.world != HarmonicWorld.MONODIC && !c.plan.still) { line(); return finish() }
         val figural = own in setOf(AccompId.ARP_UP, AccompId.ARP_WAVE, AccompId.ALBERTI, AccompId.BROKEN_TENTHS, AccompId.FINGERPICK, AccompId.MUSIC_BOX_FIGURE, AccompId.OSTINATO, AccompId.MONTUNO)
         val id = when (role) {
-            Role.PAD -> if (own == AccompId.TREMOLO_BED && Role.CHORDS !in style.instruments) own else if (c.world == HarmonicWorld.MONODIC) AccompId.DRONE else AccompId.SUSTAINED
+            Role.PAD -> if (c.plan.still) own else if (own == AccompId.TREMOLO_BED && Role.CHORDS !in style.instruments) own else if (c.world == HarmonicWorld.MONODIC) AccompId.DRONE else AccompId.SUSTAINED
             Role.ARP -> if (figural) own else when {
                 c.world == HarmonicWorld.MONODIC -> AccompId.OSTINATO
                 g.compound || g.barQ == 3.0 -> AccompId.ARP_WAVE
@@ -106,7 +108,7 @@ internal class Accompaniment(private val c: SectionContext, private val role: Ro
     private inline fun groups(f: (bar: Int, start: Double, len: Double, index: Int) -> Unit) = bars { b, st -> Profiles.segments(g, st, st + c.barQ).forEachIndexed { i, s -> f(b, s.first, s.second - s.first, i) } }
 
     /** Note value of running figures: whatever comes out at three to five notes a second. */
-    private val unit: Double get() = if (g.id.unit == 8) 0.5 else if (c.qSec * 0.5 > 0.42) 0.25 else if (c.qSec * 0.5 < 0.165) 1.0 else 0.5
+    private val unit: Double get() = if (g.id.unit == 8) 0.5 else if (c.qSec * 0.5 > (if (c.plan.summit) 0.34 else 0.42)) 0.25 else if (c.qSec * 0.5 < 0.165) 1.0 else 0.5
 
     private fun sustained(vel: Double, art: Articulation = Articulation.NORMAL) {
         val maxHold = (if (v.decays) 3.4 else 9.0) / c.qSec
@@ -324,6 +326,25 @@ internal class Accompaniment(private val c: SectionContext, private val role: Ro
                 var q = 0.0; var i = 0
                 while (q < c.bodyQ - 1e-6) { val ch = at(q); val k = fig[i % 8]; val p = (if (k < ch.size) ch[k] else ch[k - ch.size] + 12) + up; if (!(thin && i % 2 == 1) && !(i % 8 > 0 && rng.chance(0.08f))) one(q, u * 2.2, p, base * (if (q % c.barQ < 1e-6) 0.92 else 0.7)); q += u; i++ }
             }
+        }
+    }
+
+    /** A single second line under the tune: chord tones on the beats, a passing note between them, moving against the tune where it can. */
+    private fun line() {
+        val u = if (c.qSec * 1.0 > 0.75) 0.5 else if (c.qSec < 0.36) 2.0 else 1.0
+        var prev = (v.lo + v.hi) / 2 - 3; var q = 0.0; var dir = -1.0; var k = 0
+        val lo = maxOf(v.lo - 5, 43.0); val hi = maxOf(lo + 14, v.hi - 5)
+        while (q < c.bodyQ - 1e-6) {
+            val i = c.harmony.index(q); val ch = c.harmony.at(q)
+            val strong = k % 2 == 0 || q == c.harmony.spans[i].start
+            val a = c.tune.lastOrNull { it.at <= q - u }?.pitch; val b = c.tune.lastOrNull { it.at <= q + 1e-6 }?.pitch
+            if (a != null && b != null && a != b) dir = if (b > a) -1.0 else 1.0
+            if (prev > hi - 2) dir = -1.0 else if (prev < lo + 2) dir = 1.0
+            val here = c.mode.nearestStep(prev)
+            val p = (-4..4).map { c.mode.pitch(here + it, ch) }.filter { it in lo..hi && (!strong || ch.has(c.mode.centsOf(it))) }
+                .minByOrNull { abs(it - (prev + dir * (if (strong) 2.0 else 1.6))) + (if (abs(it - prev) < 0.5) 2.0 else 0.0) + (if (q == 0.0 && mod(c.mode.centsOf(it) - ch.bass, 1200) != 0) 1.0 else 0.0) } ?: fold(c.plan.tonic + ch.bass / 100.0, lo, hi)
+            if (!(k % 8 == 7 && rng.chance(0.4f))) one(q, u * (if (v.decays) 1.5 else 0.96), p, base * (if (strong) 1.05 else 0.88), Articulation.LEGATO)
+            prev = p; q += u; k++
         }
     }
 

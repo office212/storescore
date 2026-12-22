@@ -88,9 +88,9 @@ internal object FreeMelody {
         // A constellation of three to five degrees belongs to the theme and keeps coming back in new orders.
         val th = c.themeRng("stars")
         val stars = IntArray(3 + th.nextInt(3)) { th.nextInt(c.mode.size) }
-        val step = maxOf(c.barQ / 2, 1.4 / c.qSec)
+        val step = maxOf(c.barQ / 2, 1.4 / c.qSec) / Math.sqrt(c.pace)
         var q = if (c.has(Role.PAD) || c.has(Role.CHORDS) || c.has(Role.ARP)) rng.nextInt(3).toDouble() else 0.0
-        val pPlay = 0.35 + 0.55 * c.style.density
+        val pPlay = (0.35 + 0.55 * c.style.density) * minOf(1.0, 0.4 + 0.6 * c.pace)
         while (q < c.bodyQ - 1) {
             if (rng.nextDouble() < pPlay || out.isEmpty()) {
                 val chord = c.harmony.at(q)
@@ -162,12 +162,13 @@ internal object FreeMelody {
         val p = Profiles.of(c.style.melody)
         val rng = c.rng("arp"); val th = c.themeRng("arp")
         val out = ArrayList<Note>()
-        val unit = if (c.groove.id.unit == 8) 0.5 else if (c.qSec > 0.7 && c.style.density > 0.55f) 0.25 else 0.5
+        val unit = if (c.groove.id.unit == 8) 0.5 else if (c.qSec > 0.7 && c.style.density > 0.55f || c.plan.summit && c.qSec > 0.62) 0.25 else 0.5
         // The tune itself moves at a singing pace whatever the hand does underneath.
-        val pace = ((0.75 + 0.75 * c.style.density + 0.25 * c.plan.level) * c.qSec).coerceIn(0.3, 1.5)
+        val pace = ((0.75 + 0.75 * c.style.density + 0.25 * c.plan.level) * c.qSec * c.pace).coerceIn(0.3, 1.5)
         val singing = Profiles.of(MelodyId.LYRICAL)
         fun motif(r: Rng, s: Int, k: Double) = Profiles.motif(c.groove, c.slotStart(0, s), c.slotEnd(0, s), pace * k, singing, r)
-        val a = motif(th, 0, 0.9); val b = motif(th, 1, 1.15)
+        // Left alone in somebody else's piece, the player has that piece's theme in hand.
+        val (a, b) = if (c.style.melody == MelodyId.ARPEGGIO_TUNE) motif(th, 0, 0.9).let { it to motif(th, 1, 1.15) } else MelodyWriter.motifs(c, p, c.themeRng("motifs"))
         val schemes = List(3) { th.pick(p.schemes) }
         val own = List(2) { figure(th) }
         var last = Int.MIN_VALUE
@@ -215,7 +216,7 @@ internal object FreeMelody {
                         val st = if (gap == 0) steps[n] + (if (turn) 1 else -1) else next - left * (if (gap > 0) 1 else -1)
                         out.add(Note(role, q, unit, c.mode.pitch(st, chord, gap < 0), 0.48 * c.dynamic, Articulation.LEGATO)); continue
                     }
-                    if (rng.chance(0.07f)) continue
+                    if (rng.chance(if (c.plan.still) 0.62f else 0.07f)) continue
                     val below = chordTonesBelow(c, chord, top)
                     if (below.isEmpty()) continue
                     val k = Math.round(q / unit).toInt()
@@ -246,7 +247,7 @@ internal object FreeMelody {
 
     fun chordTonesBelow(c: SectionContext, chord: Chord, top: Double): List<Double> {
         val out = ArrayList<Double>()
-        for (o in 0..9) for (pc in chord.pcs) { val x = c.plan.tonic - 24 + o * 12 + pc / 100.0; if (x < top - 1.9 && x > top - 15) out.add(x) }
+        for (o in 0..9) for (pc in chord.pcs) { val x = c.plan.tonic - 24 + o * 12 + pc / 100.0; if (x < top - 1.9 && x > top - (if (c.plan.summit) 21 else 15)) out.add(x) }
         return out.sortedDescending()
     }
 
