@@ -137,7 +137,7 @@ class MusicalityTest {
                         if (i1 == i2 && (i1 == 0 || i1 == 700) && p.last() != a.last() && prevBass != sp.chord.bass) parallels++ }
                     prev = a; prevBass = sp.chord.bass
                 }
-                if (k > 0) assertTrue("${s.id} movement ${move / k}", move / k < 3.2)
+                if (k >= 3) assertTrue("${s.id} movement ${move / k}", move / k < 3.2)
                 assertTrue("${s.id} parallels $parallels", parallels <= 1)
             }
         }

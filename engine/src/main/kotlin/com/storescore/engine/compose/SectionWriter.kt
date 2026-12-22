@@ -23,6 +23,7 @@ internal object SectionWriter {
         if (plan.lastOfMovement) settle(c, notes)
         if (plan.final) EndingWriter.write(c, notes)
         fillHoles(c, notes)
+        for (n in notes) if (n.role != Role.DRUMS && n.role != Role.PERC) c.style.instruments[n.role]?.let { n.pitch = Ranges.playable(it, n.pitch) }
         return Humanizer.events(c, notes)
     }
 
