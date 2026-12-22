@@ -48,7 +48,7 @@ internal class Player(val id: String) {
     val complete get() = hands == Hands.KEYS && voice.lo < 64 || hands == Hands.FRETS && tuning!![0] <= 50 || hands == Hands.HARP && voice.lo <= 57 || hands == Hands.ORGAN || hands == Hands.MALLETS && voice.lo <= 58
 
     /** Lowest string or key a composer may ask for in an accompaniment. */
-    val floor = when { any("celesta", "music_box", "toy_piano") -> 60; any("vibraphone") -> 53; tuning != null -> tuning.min(); hands == Hands.KEYS || hands == Hands.ORGAN -> maxOf(38, voice.lo.toInt() - 24); hands == Hands.HARP && "harp" in id -> 40; else -> voice.lo.toInt() }
+    val floor = when { any("celesta", "music_box", "toy_piano") -> 60; any("vibraphone") -> 53; any("cello") && hands == Hands.BOW -> 36; hands == Hands.ENSEMBLE && "string" in id && "pizz" !in id -> 43; tuning != null -> tuning.min(); hands == Hands.KEYS || hands == Hands.ORGAN -> maxOf(38, voice.lo.toInt() - 24); hands == Hands.HARP && "harp" in id -> 40; else -> voice.lo.toInt() }
 }
 
 /** Finds chord shapes a left hand can really hold: one note a string, within four frets, open strings where they belong to the chord. */
@@ -127,6 +127,7 @@ internal class Band(val style: StyleSpec, /** Some pieces are told darker, some 
             }
             Role.BASS -> when {
                 v.lo < 36 -> span(28.0, 46.0)
+                p.floor in 34..38 && p.hands == Hands.BOW -> span(36.0, 52.0)
                 p.hands == Hands.KEYS || p.hands == Hands.ORGAN -> span(36.0, 52.0)
                 p.floor < 44 && v.lo > 44 -> span(p.floor.toDouble(), p.floor + 14.0)
                 v.lo > 50 -> span(v.lo, v.lo + 14)

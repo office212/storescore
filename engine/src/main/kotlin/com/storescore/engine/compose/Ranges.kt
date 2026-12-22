@@ -12,7 +12,7 @@ internal object Ranges {
     // b = needs breath, d = the sound dies away, t = long notes are traditionally sustained by tremolo
     private val rows = listOf(
         Row("eastern_violin", 57, 79), Row("eastern_strings", 55, 77), Row("strings_pizz", 52, 76, "d"), Row("string", 52, 79),
-        Row("violin", 60, 82), Row("viola", 50, 74, "", 48), Row("cello", 43, 67), Row("contrabass", 31, 50), Row("harpsichord", 57, 81, "d"), Row("harp", 52, 84, "d"),
+        Row("violin", 60, 82), Row("viola", 53, 76, "", 48), Row("cello", 43, 67, "", 36), Row("contrabass", 31, 50), Row("harpsichord", 57, 81, "d"), Row("harp", 52, 84, "d"),
         Row("oud", 45, 67, "dt"), Row("qanun", 57, 82, "dt"), Row("buzuq", 52, 76, "dt"), Row("bouzouki", 52, 76, "dt", 48), Row("saz", 50, 74, "dt"),
         Row("santur", 57, 81, "dt"), Row("kemenche", 57, 79), Row("rebab", 55, 74), Row("tanbur", 50, 74, "dt"),
         Row("pan_flute", 62, 84, "b"), Row("flute", 62, 86, "b"), Row("piccolo", 74, 96, "b"), Row("recorder", 67, 86, "b"), Row("whistle", 69, 88, "b"),
