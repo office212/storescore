@@ -39,7 +39,8 @@ class ExportService : Service() {
         if (intent?.action == CANCEL) exporter.cancel()
         // Android 15 has a type made for this; before that, "data sync" is the closest.
         val type = when { Build.VERSION.SDK_INT >= 35 -> ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING; Build.VERSION.SDK_INT >= 29 -> ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC; else -> 0 }
-        try { ServiceCompat.startForeground(this, Notices.EXPORT_ID, progress(0f), type) } catch (e: IllegalStateException) { Log.w("StoreScore", "export without foreground", e); stopSelf(); return START_NOT_STICKY }
+        // Not through ServiceCompat: it does not know the newest type and quietly turns it into none, which Android then refuses.
+        try { if (Build.VERSION.SDK_INT >= 29) startForeground(Notices.EXPORT_ID, progress(0f), type) else startForeground(Notices.EXPORT_ID, progress(0f)) } catch (e: IllegalStateException) { Log.w("StoreScore", "export without foreground", e); stopSelf(); return START_NOT_STICKY }
         scope.launch {
             var shown = -1
             exporter.state.collect { s ->

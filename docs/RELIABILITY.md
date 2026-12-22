@@ -9,8 +9,22 @@ What StoreScore does so that a shop's music plays from opening to closing withou
 | Which session returns after a crash, kill, boot, update, alarm | `RestartTest`, engine `RecoveryTest`, `SessionEngineTest` | computer |
 | Boot never starts the service directly; alarms, fallbacks, watchdog, crash loop, refused start | `AlarmsTest`, `CrashGuardTest` | Robolectric (simulated Android) |
 | Service, hub, engine and output thread together: play, pause, stop, call, take-over, sample, return after a kill | `PlaybackServiceTest` | Robolectric, with a simulated speaker |
-| Real process death by `kill -9` and `am crash`, real restart of the phone, screen off, exact alarm at opening time, two-second start | `PlaybackOnDeviceTest`, `.github/emulator-test.sh` | written for emulators with API 34 and 36; see the CI job `emulator` for whether it has passed |
+| Real process death by `kill -9` and `am crash`, real restart of the phone, 45 s with the screen off, exact alarm at opening time, two-second start | `PlaybackOnDeviceTest`, `.github/emulator-test.sh` | passed on emulators with Android 14 and 16, 2026-12-22; figures below |
 | Any real phone | nothing yet | |
+
+Measured on the CI emulators (two processors, software graphics), one run each:
+
+| | Android 14 | Android 16 |
+|---|---|---|
+| Release build, cold app, tap one second after the first screen: sound after | 0.12 s | 1.03 s |
+| The same with the unoptimised debug build | 3.1 s | 7.9 s |
+| Back after `kill -9` / after a crash, same track and place | 4 s / 6 s | 4 s / 8 s |
+| Release build, back after `kill -9` | 2 s | 3 s |
+| Program running again after a restart of the phone, counted from the end of booting | 41 s | 86 s |
+| Opening alarm: music within | 2 s | 2 s |
+
+The start is measured to the first audio handed to Android; the speaker follows a fraction of a second later. The first tap is fast because the likely openings are prepared while the first screen is shown.
+In a cold process right after a restart of the phone the first second of music may stutter once.
 
 An emulator is Android without a maker's battery manager, without Bluetooth and with a fast processor. It proves our code against Android's rules. It proves nothing about Samsung, Xiaomi or the others.
 

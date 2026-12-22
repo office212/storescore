@@ -105,7 +105,7 @@ Merged into the integration branch: playback service, recovery layers, media not
 What the first emulator runs found, none of which the simulated-Android tests had shown:
 - **Every fresh install would have crashed about five seconds after the first sound**: no notification channel existed before the service went to the foreground. Fixed, tested.
 - "Play" right after "stop" was paused again by the service that was still closing. Fixed, tested.
-- After a slow boot the service left after five seconds although the session was still loading. Fixed; the emulator run on the integration branch decides.
+- After a slow boot the service left after five seconds although the session was still loading. Fixed, seen working on both emulators.
 - A start that Android refuses is now tried again up to five times, next to the "Tap to start the music" notification.
 
 Seen working on Android 14 and 16 emulators: return after `kill -9` (5 s) and after a crash (8 to 9 s) with the same track and place, stopped music staying stopped,
@@ -120,5 +120,8 @@ Track inspection (spectrogram and level, not heard by a person):
 
 Screenshots: category tiles now have one height; checked in English, Hebrew, dark and large type. On the emulator the welcome screen, media notification,
 fallback notification and Hebrew certificate look as designed.
+
+Emulator jobs green on Android 14 and 16 (run 51011990071), merged into `main`. Figures in docs/RELIABILITY.md. The release build gives sound 0.12 s and 1.03 s after the first tap in a cold app.
+The same logs showed that export ran without foreground protection on Android 15 and later, because a library dropped the new service type; fixed, now asserted on the device.
 
 Open: no person has listened yet; no real Samsung or Xiaomi phone; certificate wording needs a native reader and a lawyer.

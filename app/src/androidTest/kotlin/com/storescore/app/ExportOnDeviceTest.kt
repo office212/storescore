@@ -31,6 +31,7 @@ class ExportOnDeviceTest {
         val e = app.graph.exporter
         val t = System.nanoTime()
         e.export(ExportTarget.Piece(PieceRequest(Presets.beginner[0].styles[0].styleId, 21, 60), "Test אבג"), ExportFormat.MP3, true)
+        waitFor("protection in the background", 20) { Device.shell("dumpsys activity services ${app.packageName}/.export.ExportService").contains("isForeground=true") }
         waitFor("file", 180) { e.state.value !is ExportState.Running }
         val done = e.state.value as ExportState.Done
         note("one minute exported in ${(System.nanoTime() - t) / 1_000_000} ms: ${done.files.map { it.name }}")
