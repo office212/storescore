@@ -117,4 +117,28 @@ internal class MaqamMusicTest {
         }
         assertTrue("${late.size}: ${late.take(9)}", late.isEmpty())
     }
+
+    /** Drums by themselves are either a real solo, dense and with strings beneath, in festive music and after the first minute and a half, or not there. */
+    @Test fun noSparseDrumPassage() {
+        val bad = ArrayList<String>(); var solos = 0; val sec = SAMPLE_RATE.toDouble()
+        fun check(p: MaqamPiece, name: String) {
+            if (p.band.voices.isEmpty() || !p.band.drums) return
+            for ((k, s) in p.plan.sections.withIndex()) {
+                val solo = s.part == Part.SOLO_DRUMS
+                if (solo) { solos++; if (s.startSec < 85 || p.style.energy < 0.66f) bad.add("$name solo at ${s.startSec.toInt()}") }
+                val e = p.events(k); val drums = e.filter { it.role == Role.DRUMS || it.role == Role.PERC }.map { it.start / sec }
+                val tones = e.filter { it.role != Role.DRUMS && it.role != Role.PERC }
+                if (solo && s.seconds > 3) { val n = drums.size / s.seconds; if (n < 4.5) bad.add("$name solo of %.1f strokes a second".format(n)) }
+                // Where drums play, some string, wind or pad is never away for two seconds.
+                var ends = s.startSec
+                for (n in tones) { val a = n.start / sec; if (a - ends > 2 && drums.any { it > ends && it < a }) bad.add("$name ${s.part} drums alone %.1f to %.1f".format(ends, a)); ends = maxOf(ends, a + minOf(n.frames / sec, 1.5)) }
+                if (s.startSec + s.seconds - ends > 2.5 && drums.any { it > ends + 0.5 } && !s.last) bad.add("$name ${s.part} drums alone from %.1f".format(ends))
+            }
+        }
+        for (s in com.storescore.engine.catalog.Styles.all.filter { MaqamComposer.plays(it) }) for (seed in 1L..4L) for (d in intArrayOf(60, 210)) check(MaqamPiece(s, PieceRequest(s.id, seed, d)), "${s.id} $seed $d")
+        // And the case that showed it: a cafe piece made to order for oud, qanun and darbuka.
+        val recipes = com.storescore.engine.recipe.Recipes(com.storescore.engine.catalog.Styles, com.storescore.engine.synth.SynthBank, com.storescore.engine.compose.ProceduralComposer)
+        for (d in intArrayOf(60, 210)) { val feed = recipes.feed(MusicRecipe("cairo-cafe", listOf("oud", "qanun", "kit_darbuka")), 7, d); for (k in 0..15) { val x = feed.at(k).request; check(MaqamPiece(recipes.arrangement(x).spec, x), "proposal $k $d") } }
+        println("$solos drum solos"); assertTrue("${bad.size}: ${bad.take(12)}", bad.isEmpty() && solos > 0)
+    }
 }

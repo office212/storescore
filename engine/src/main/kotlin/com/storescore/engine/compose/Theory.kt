@@ -138,6 +138,15 @@ internal class Voicer(private val tonic: Double, private val lo: Double, private
             0 in tones && tones.size > 2 -> tones - 0
             else -> tones.dropLast(1)
         }
+        val first = search(chord, tones, voices, hi)
+        // A ninth that only fits as a semitone in the middle of the chord is not worth its colour: plain third, fifth and seventh then.
+        val plain = chord.tones.filter { it in 270..500 || it in 600..800 || it in 880..1130 }
+        if (chord.tones.size < 5 || voices != 3 || plain.size != 3 || plain == tones) return first?.first
+        val second = search(chord, plain, voices, hi)
+        return if (second != null && (first == null || second.second + 0.6 < first.second)) second.first else first?.first
+    }
+
+    private fun search(chord: Chord, tones: List<Int>, voices: Int, hi: Double): Pair<DoubleArray, Double>? {
         val pcs = tones.map { mod(chord.root + it, 1200) / 100.0 }.distinct()
         val centre = (lo + hi) / 2
         var best: DoubleArray? = null
@@ -155,7 +164,7 @@ internal class Voicer(private val tonic: Double, private val lo: Double, private
                 base += 12
             }
         }
-        return best
+        return best?.let { it to bestCost }
     }
 
     private fun stack(base: Double, pcs: List<Double>, first: Int, voices: Int, spread: Boolean, hi: Double): DoubleArray? {

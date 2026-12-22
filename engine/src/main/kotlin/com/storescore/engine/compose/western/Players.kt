@@ -48,7 +48,7 @@ internal class Player(val id: String) {
     val complete get() = hands == Hands.KEYS && voice.lo < 64 || hands == Hands.FRETS && tuning!![0] <= 50 || hands == Hands.HARP && voice.lo <= 57 || hands == Hands.ORGAN || hands == Hands.MALLETS && voice.lo <= 58
 
     /** Lowest string or key a composer may ask for in an accompaniment. */
-    val floor = when { any("celesta", "music_box", "toy_piano") -> 60; any("vibraphone") -> 53; tuning != null -> tuning.min(); hands == Hands.KEYS || hands == Hands.ORGAN -> maxOf(38, voice.lo.toInt() - 24); hands == Hands.HARP && "harp" in id -> 40; else -> voice.lo.toInt() }
+    val floor = when { any("celesta", "music_box", "toy_piano") -> 60; any("vibraphone") -> 53; any("cello") && hands == Hands.BOW -> 36; hands == Hands.ENSEMBLE && "string" in id && "pizz" !in id -> 43; hands == Hands.ENSEMBLE && any("pad", "synth", "poly", "cloud", "choir", "brass") -> 48; any("synth_pluck", "marimba") -> 48; any("steel_pan") -> 55; tuning != null -> tuning.min(); hands == Hands.KEYS || hands == Hands.ORGAN -> maxOf(38, voice.lo.toInt() - 24); hands == Hands.HARP && "harp" in id -> 40; else -> voice.lo.toInt() }
 }
 
 /** Finds chord shapes a left hand can really hold: one note a string, within four frets, open strings where they belong to the chord. */
@@ -64,7 +64,8 @@ internal class Fretboard(private val tuning: IntArray, private val tonic: Double
         val need = chord.tones.filter { it in 270..430 || it in 880..1130 || it == 500 || it == 200 && chord.third == null }.map { mod(t + (chord.root + it) / 100, 12) }
         val n = tuning.size
         val got = IntArray(n)
-        for (pos in 0..8) {
+        // Once with the easiest finger on each string, once reaching for the notes that are still missing.
+        for (eager in 0..1) for (pos in 0..8) {
             var c = pos * 0.12 + (if (place >= 0) abs(pos - place) * 0.22 else 0.0)
             java.util.Arrays.fill(got, -1)
             var started = !bass || n == 4 && tuning[0] > tuning[1]
@@ -78,16 +79,17 @@ internal class Fretboard(private val tuning: IntArray, private val tonic: Double
                     if (!started && pc != root) continue
                     if (s > 0 && tuning[s] > tuning[s - 1] && last >= 0 && p <= last) continue
                     var x = f * 0.05
+                    if (eager == 1 && got.none { it >= 0 && it % 12 == pc }) x -= if (pc in need) 1.0 else 0.4
                     if (got.any { it >= 0 && it % 12 == pc }) x += if (pc in need) 1.2 else 0.7
                     if (last >= 0 && p - last > 9) x += 0.6
                     // Close intervals in the low strings are mud; the string is better left out.
-                    if (last in 0..51 && p - last < 5) continue
+                    if (last in 0..44 && p - last < 5 || last in 45..51 && p - last < 3) continue
                     if (x < pickCost) { pickCost = x; pick = p }
                 }
                 if (pick >= 0) { got[s] = pick; last = pick; started = true; if (pick != tuning[s]) fretted++ }
             }
             val pcs = got.filter { it >= 0 }.map { it % 12 }.toSet()
-            c += need.count { it !in pcs } * 3.0 + want.count { it !in pcs } * 0.5
+            c += need.count { it !in pcs } * 3.0 + want.count { it !in pcs } * 0.9
             c -= got.count { it >= 0 } * 0.35
             if (bass && got.firstOrNull { it >= 0 }?.rem(12) != root) c += 1.5
             if (c < bestCost) { bestCost = c; best = got.copyOf(); bestPos = pos }
@@ -127,6 +129,7 @@ internal class Band(val style: StyleSpec, /** Some pieces are told darker, some 
             }
             Role.BASS -> when {
                 v.lo < 36 -> span(28.0, 46.0)
+                p.floor in 34..38 && p.hands == Hands.BOW -> span(36.0, 52.0)
                 p.hands == Hands.KEYS || p.hands == Hands.ORGAN -> span(36.0, 52.0)
                 p.floor < 44 && v.lo > 44 -> span(p.floor.toDouble(), p.floor + 14.0)
                 v.lo > 50 -> span(v.lo, v.lo + 14)

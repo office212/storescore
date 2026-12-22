@@ -13,6 +13,9 @@ import kotlin.math.abs
 
 /** One section on stage: its time, its harmony and, once written, its tune, for everybody to listen to. */
 internal class Stage(val plan: Plan, val s: Sec) {
+    /** Below this a tune no longer floats above the chords but sings among them; only close neighbours disturb it then. */
+    companion object { const val LOW = 59.5 }
+
     val style = plan.style; val clock = plan.clock; val groove = clock.groove; val band = plan.band
     val barQ = clock.barQ; val unitQ = clock.unitQ
     val introQ = s.extraBars * barQ
@@ -32,7 +35,7 @@ internal class Stage(val plan: Plan, val s: Sec) {
             field = x
             val p = x.filter { it.dur * qSec > 0.12 }.map { it.pitch }.sorted()
             tuneLow = if (p.isEmpty()) null else p[p.size / 6]; tuneHigh = if (p.isEmpty()) null else p[p.size - 1 - p.size / 8]
-            over = p.isNotEmpty() && p[p.size / 2] < 59.5
+            over = p.isNotEmpty() && (p[p.size / 2] < 63 || plan.small && tuneLow!! - 3 < band.of(band.harmonist!!).let { it.floor + (if (it.tuning != null) 17 else 9) })
         }
     /** The tune doubled by its own player. */
     var echo: List<Note> = emptyList()
@@ -41,6 +44,9 @@ internal class Stage(val plan: Plan, val s: Sec) {
     /** A cello or a tenor sings below its company: the chords sit above it, not on it. */
     var over = false; private set
     fun tuneIn(a: Double, b: Double): Double? = tune.filter { it.dur * qSec > 0.12 && it.at < b - 0.1 && it.at + it.dur > a + 0.1 }.minOfOrNull { it.pitch }
+
+    /** A bass and nobody else who plays notes. */
+    val lone = plan.lone
 
     fun rng(label: String) = Rng(Rng.derive(s.seed, label))
     fun themeRng(label: String) = Rng(Rng.derive(plan.themeSeed(s.theme, s.owner), label))
@@ -71,6 +77,7 @@ internal class Stage(val plan: Plan, val s: Sec) {
             // An interlude longer than the theme goes round.
             while (left > 0) { val n = minOf(left, if (broad) theme.units / 2 * 2 else theme.units); cut(out, if (at == 0) firstUnit() else 0, k, introQ + at * unitQ, n); left -= n; at += n }
         }
+        if (s.manner == Manner.PARAPHRASED && s.kind == Kind.THEME && !broad && !loops && !plan.blues && s.units >= clock.phraseUnits) reharmonise(out)
         if (s.final && bodyQ > 0) ending(out, dom) else if (s.units > 0) turnaround(out, dom)
         return Chart(Changes.merge(out))
     }
@@ -78,6 +85,45 @@ internal class Stage(val plan: Plan, val s: Sec) {
     private fun cut(out: MutableList<Span>, first: Int, k: Double, at: Double = introQ, units: Int = s.units) {
         val a = first * unitQ; val b = a + units * unitQ / k
         for (x in theme.chart.spans) { val f = maxOf(a, x.at); val t = minOf(b, x.end); if (t > f + 1e-6) out.add(Span(at + (f - a) * k, (t - f) * k, x.chord)) }
+    }
+
+    /** Told again, the same tune may stand on other chords: relatives, and dominants that lead into the next one. Only where every note that matters belongs to them. */
+    private fun reharmonise(out: MutableList<Span>) {
+        val r = rng("reharmonise")
+        val rich = style.harmony in setOf(HarmonyId.JAZZ_FUNCTIONAL, HarmonyId.BOSSA, HarmonyId.SOUL_7THS, HarmonyId.GOSPEL, HarmonyId.ROMANTIC, HarmonyId.HOLIDAY, HarmonyId.IMPRESSIONIST)
+        val most = if (rich) 0.55f else if (style.harmony == HarmonyId.CLASSICAL_FUNCTIONAL || style.harmony == HarmonyId.BAROQUE_SEQUENCE) 0.2f else 0.32f
+        val back = firstUnit() * unitQ - introQ
+        fun fits(ch: Chord, a: Double, b: Double): Boolean = theme.tones.all { t ->
+            val from = maxOf(a, t.at - back); val to = minOf(b, t.end - back)
+            if (to - from < 0.3) return@all true
+            val pc = mod(t.cents, 1200)
+            if (ch.has(pc)) return@all true
+            if (ch.pcs.any { val d = mod(pc - it, 1200); d in 60..140 }) return@all false
+            val at = from - introQ
+            to - from < 0.8 && clock.strength(at - Math.floor(at / unitQ + 1e-6) * unitQ) < 0.6 || rich && mod(pc - ch.root, 1200) == 200
+        }
+        val chroma = style.scale.cents.toSet()
+        fun diatonic(pc: Int): Boolean = mod(pc, 1200) in chroma
+        fun minor(root: Int) = Chord("rel", mod(root, 1200), if (rich) intArrayOf(0, 300, 700, 1000) else intArrayOf(0, 300, 700))
+        fun major(root: Int) = Chord("rel", mod(root, 1200), if (rich) intArrayOf(0, 400, 700, 1100) else intArrayOf(0, 400, 700))
+        val src = out.toList(); out.clear()
+        for ((i, x) in src.withIndex()) {
+            val next = src.getOrNull(i + 1)?.chord
+            // The opening and the arrival stay where the listener knows them.
+            if (i == 0 || i >= src.size - 1 || x.at < introQ - 1e-6 || !r.chance(most)) { out.add(x); continue }
+            val c = x.chord
+            val options = ArrayList<List<Span>>()
+            if (!c.dominant) {
+                val swap = if (400 in c.tones) listOf(minor(c.root - 300), minor(c.root + 400)) else if (300 in c.tones && 700 in c.tones) listOf(major(c.root + 300), major(c.root - 400)) else emptyList()
+                for (y in swap) if (y.pcs.all(::diatonic) && y.root != next?.root && y.root != src[i - 1].chord.root && fits(y, x.at, x.end)) options.add(listOf(Span(x.at, x.dur, y)))
+            }
+            if (next != null && next.root != c.root && x.dur >= 1.9 && !next.dominant && 600 !in next.tones && diatonic(next.root)) {
+                val half = x.dur / 2
+                val lead = listOf(Chord("V7/", mod(next.root + 700, 1200), intArrayOf(0, 400, 700, 1000))) + if (rich) listOf(Chord("bII7/", mod(next.root + 100, 1200), intArrayOf(0, 400, 700, 1000))) else emptyList()
+                for (y in lead) if (y.root != c.root && fits(y, x.at + half, x.end)) options.add(listOf(Span(x.at, half, c), Span(x.at + half, half, y)))
+            }
+            if (options.isEmpty()) out.add(x) else out.addAll(r.pick(options))
+        }
     }
 
     private fun trim(out: MutableList<Span>, q: Double) {
@@ -224,7 +270,7 @@ internal object Singer {
             val left = on.size - i
             // Walk towards the note above (or below) the tonic, on chord notes where the beat asks for them.
             val aim = if (left == 1) (if (step >= goal) goal + 1 else goal - 1) else step + Integer.signum(goal + 1 - step)
-            val fit = (aim - 1..aim + 1).filter { left > 1 || it != goal }.minBy { abs(it - aim) * 0.8 + (if (ch.has(mod(c.mode.cents(it, ch), 1200))) 0.0 else 1.0) + (if (i > 0 && it == step) 0.5 else 0.0) }
+            val fit = (aim - 1..aim + 1).filter { left > 1 || it != goal }.minBy { abs(it - aim) * 0.8 + (if (ch.has(mod(c.mode.cents(it, ch), 1200))) 0.0 else 1.0) + (if (it == step) (if (i == 0) 0.4 else 1.7) else 0.0) }
             step = fit
             out.add(Tone(q, (on.getOrNull(i + 1) ?: c.bodyQ) - q, c.mode.cents(fit, ch), 0.6, c.s.units - 1))
         }
@@ -238,8 +284,8 @@ internal object Singer {
         val r = c.rng("play-$role")
         val low = line.minOf { it.cents } / 100.0; val high = line.maxOf { it.cents } / 100.0
         val mean = line.sumOf { it.cents * it.dur } / line.sumOf { it.dur } / 100.0
-        // Another statement may lie an octave away, where the instrument has the room.
-        val shift = (-2..4).map { it * 12.0 }.minBy { o -> val a = c.s.tonic + o + low; val b = c.s.tonic + o + high; maxOf(0.0, v.lo - a) * 1.5 + maxOf(0.0, b - v.hi) * 1.5 + maxOf(0.0, b - 81) * 0.7 * (if (v.lo >= 65) 0.0 else 1.0) + abs(c.s.tonic + o + mean - centre) * 0.45 }
+        // Another statement may lie an octave away, where the instrument has the room. Better the whole tune there than a line broken over two registers.
+        val shift = (-2..4).map { it * 12.0 }.minBy { o -> val a = c.s.tonic + o + low; val b = c.s.tonic + o + high; maxOf(0.0, v.lo - a) * 1.5 + maxOf(0.0, b - v.hi) * 1.5 + (if (b > v.hi + 1.6 || a < v.lo - 2.1) 5.0 else 0.0) + maxOf(0.0, b - 81) * 0.7 * (if (v.lo >= 65) 0.0 else 1.0) + abs(c.s.tonic + o + mean - centre) * 0.45 }
         // What does not fit goes an octave away phrase by phrase, never in the middle of one.
         val octave = DoubleArray(line.size); var g0 = 0
         for (i in 1..line.size) if (i == line.size || line[i - 1].close) {
