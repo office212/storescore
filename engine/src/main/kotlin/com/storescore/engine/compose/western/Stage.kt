@@ -267,7 +267,7 @@ internal object Singer {
             val left = on.size - i
             // Walk towards the note above (or below) the tonic, on chord notes where the beat asks for them.
             val aim = if (left == 1) (if (step >= goal) goal + 1 else goal - 1) else step + Integer.signum(goal + 1 - step)
-            val fit = (aim - 1..aim + 1).filter { left > 1 || it != goal }.minBy { abs(it - aim) * 0.8 + (if (ch.has(mod(c.mode.cents(it, ch), 1200))) 0.0 else 1.0) + (if (i > 0 && it == step) 0.5 else 0.0) }
+            val fit = (aim - 1..aim + 1).filter { left > 1 || it != goal }.minBy { abs(it - aim) * 0.8 + (if (ch.has(mod(c.mode.cents(it, ch), 1200))) 0.0 else 1.0) + (if (it == step) (if (i == 0) 0.4 else 1.7) else 0.0) }
             step = fit
             out.add(Tone(q, (on.getOrNull(i + 1) ?: c.bodyQ) - q, c.mode.cents(fit, ch), 0.6, c.s.units - 1))
         }

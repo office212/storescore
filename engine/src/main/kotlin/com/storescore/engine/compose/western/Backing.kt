@@ -131,7 +131,7 @@ internal class Backing(private val c: Stage, private val role: Role) {
         if (held) return when (id) { ARP_UP, ARP_WAVE, ALBERTI, BROKEN_TENTHS, FINGERPICK, MUSIC_BOX_FIGURE, STRUM_FOLK, OSTINATO, HETEROPHONY, DRONE, NONE -> SUSTAINED; STRUM_POP, BOSSA_GUITAR, STRIDE, RASGUEADO -> if (p.voices <= 2) SUSTAINED else BLOCK_SOFT; JAZZ_COMP -> if (p.hands == Hands.ORGAN) JAZZ_COMP else SUSTAINED; else -> if (p.voices <= 2) SUSTAINED else id }
         val byHands = when (p.hands) {
             Hands.KEYS, Hands.MALLETS -> when (id) { STRUM_FOLK, STRUM_POP -> if (c.dance || style.energy > 0.45f) BLOCK_RHYTHMIC else ARP_WAVE; RASGUEADO -> BLOCK_RHYTHMIC; FINGERPICK -> ARP_WAVE; BOSSA_GUITAR -> BOSSA_GUITAR; TREMOLO_BED -> BLOCK_SOFT; else -> id }
-            Hands.FRETS -> when (id) { ALBERTI, BROKEN_TENTHS, ARP_UP, ARP_WAVE -> FINGERPICK; BLOCK_SOFT -> if (p.voice.lo < 58 && c.clock.metre != Metre.ODD && !c.clock.swung) FINGERPICK else BLOCK_SOFT; STRIDE -> OOM_PAH; MONTUNO -> STRUM_POP; else -> id }
+            Hands.FRETS -> when (id) { BLOCK_RHYTHMIC -> if (c.clock.metre == Metre.QUAD && style.harmony in setOf(HarmonyId.GREEK, HarmonyId.ITALIAN, HarmonyId.COUNTRY, HarmonyId.FOLK_SIMPLE)) STRUM_FOLK else id; ALBERTI, BROKEN_TENTHS, ARP_UP, ARP_WAVE -> FINGERPICK; BLOCK_SOFT -> if (p.voice.lo < 58 && c.clock.metre != Metre.ODD && !c.clock.swung) FINGERPICK else BLOCK_SOFT; STRIDE -> OOM_PAH; MONTUNO -> STRUM_POP; else -> id }
             Hands.HARP -> when (id) { STRUM_FOLK, STRUM_POP, JAZZ_COMP, FUNK_STABS, HOUSE_STABS, SKANK, STRIDE, RASGUEADO, MONTUNO, BLOCK_SOFT -> if (style.energy > 0.55f) BLOCK_RHYTHMIC else ARP_WAVE; else -> id }
             else -> id
         }
@@ -191,6 +191,7 @@ internal class Backing(private val c: Stage, private val role: Role) {
 
     /** Quiet chords where the bar asks for them, with an inner reply when the tune is silent. */
     private fun blocks(v: Double) {
+        if (c.clock.swung && p.hands == Hands.KEYS && c.clock.metre == Metre.QUAD && c.barQ * c.qSec > 2.6 && !c.s.still) return ballad(v)
         val slow = c.barQ * c.qSec > 3.0
         val pattern = habit.nextInt(3)
         for (s in c.chart.spans) {
@@ -207,6 +208,33 @@ internal class Backing(private val c: Stage, private val role: Role) {
                     if (low) { chord(q + (if (pattern == 0) 1.0 else 0.0), mid, v * 0.85); chord(q + mid + (if (slow) 1.0 else 0.0), len - mid - (if (slow) 1.0 else 0.0), v * 0.74) }
                     else { chord(q, if (slow || pattern == 1) mid else len, v); if (slow || pattern == 1) chord(q + mid, len - mid, v * 0.78, top = 3) }
                 } else chord(q, len, v)
+                q = end
+            }
+        }
+        replies(v)
+    }
+
+    /** A ballad pianist: each chord is placed once, opened or answered from inside, and no two bars are laid down alike. */
+    private fun ballad(v: Double) {
+        var prior = -1
+        for (s in c.chart.spans) {
+            var q = s.at
+            while (q < s.end - 0.1) {
+                val bar = Math.floor((q - c.introQ) / c.barQ + 1e-6); val end = minOf(s.end, c.introQ + (bar + 1) * c.barQ); val len = end - q
+                val g = grip(q); val top = g.last(); val vv = v * (0.93 + 0.14 * rng.nextDouble())
+                if (low) put(q, len, bassOf(s.chord), vv)
+                var way = rng.nextInt(if (len > 2.6) 5 else 3); if (way == prior) way = (way + 1) % (if (len > 2.6) 5 else 3); prior = way
+                val n = g.size
+                when (way) {
+                    0 -> { chord(q, len, vv); if (len > 1.6 && quiet(q + len - 1, q + len)) put(q + len - 1.0 + 0.5, 0.6, top, vv * 0.62) }
+                    1 -> { // from the bottom, a note at a time, the hand left lying
+                        for ((i, x) in g.withIndex()) put(q + i * 0.5, len - i * 0.5, x, vv * (0.8 + 0.05 * i)) }
+                    2 -> { // the shell first, the colour after it
+                        for (x in g.take(maxOf(1, n - 1))) put(q, len, x, vv * 0.9); if (len > 1.4) put(q + 1.0, len - 1.0, top, vv * 0.78) }
+                    3 -> { chord(q, 2.4, vv); for (x in g.takeLast(2)) put(q + 2.5, len - 2.5, x, vv * 0.72) }
+                    else -> { // late, after the tune has spoken
+                        if (n > 0) put(q, len, g[0], vv * 0.8); for ((i, x) in g.drop(1).withIndex()) put(q + 1.5, len - 1.5, x, vv * (0.86 + 0.04 * i)) }
+                }
                 q = end
             }
         }
@@ -330,7 +358,7 @@ internal class Backing(private val c: Stage, private val role: Role) {
             for ((k, ch) in pt.withIndex()) {
                 val q = b + k * 0.5 * c.clock.stretch
                 if (q >= c.bodyQ - 0.1 || ch == '-') continue
-                if (ch == 'u' && (fast || c.level < 0.35)) continue
+                if (ch == 'u' && (fast || c.level < 0.22)) continue
                 val hold = (1.0 + (if (pt.getOrNull(k + 1) == '-') 0.5 else 0.0)) * c.clock.stretch
                 when (ch) {
                     'B', 'b' -> { val g = grip(q); val x = if (low) (if (ch == 'b' || k > 0 && c.chart.index(q) == c.chart.index(b)) fifthOf(c.chart.at(q)) else bassOf(c.chart.at(q))) else g[0]; put(q, hold * 1.6, x, v * 1.0); if (id == STRUM_POP || c.level > 0.7) chord(q, hold, v * 0.7) }
@@ -343,6 +371,7 @@ internal class Backing(private val c: Stage, private val role: Role) {
 
     /** Flamenco strumming: rolled strokes into the accents of the compas, taps between. */
     private fun rasgueado(v: Double) {
+        if (style.rhythm == RhythmId.RUMBA_FLAMENCA && c.clock.metre == Metre.QUAD && p.hands == Hands.FRETS) return rumba(v)
         val k = 0.25
         bars { b, i ->
             for ((g, s) in c.groove.starts.withIndex()) {
@@ -351,6 +380,30 @@ internal class Backing(private val c: Stage, private val role: Role) {
                 val a = c.groove.comp.getOrElse((s / k).toInt()) { 5 }
                 chord(q, w, v * (0.75 + a * 0.035))
                 if (w >= 1.5 && c.level > 0.35) { chord(q + w - 0.5, 0.4, v * 0.62, up = true); if (i % 2 == 1 && g == c.groove.starts.size - 1) for (j in 0..2) chord(q + w - 1 + j / 6.0 * 2, 0.2, v * (0.5 + 0.08 * j), up = j % 2 == 1) }
+            }
+        }
+    }
+
+    /** The rumba fan: down and up strokes with a slap of the flat hand between them, and a rolled stroke into every fourth bar. */
+    private fun rumba(v: Double) {
+        val book = listOf("DduxuDxu", "D-uxuDxu", "D-DuxuDu", "DxuDuxDu")
+        val main = habit.pick(book); val alt = habit.pick(book)
+        val step = c.barQ / 8
+        val thin = c.level < 0.45 || c.s.kind == Kind.INTRO
+        bars { b, i ->
+            val pt = if (i % 4 == 1) alt else main
+            for ((k, ch) in pt.withIndex()) {
+                val q = b + k * step; if (q >= c.bodyQ - 0.1 || ch == '-') continue
+                if (thin && (ch == 'u' && k % 4 != 2 || ch == 'x')) continue
+                if (i % 4 == 3 && k >= 6 && !thin) { if (k == 6) for (j in 0..3) chord(q + j * step / 2, step * 0.6, v * (0.5 + 0.11 * j), up = j % 2 == 1); continue }
+                val breathe = 0.93 + 0.14 * rng.nextDouble()
+                when (ch) {
+                    'D' -> chord(q, step * 1.7, v * (if (k == 0) 1.02 else 0.94) * breathe)
+                    'd' -> chord(q, step * 0.9, v * 0.66 * breathe, top = 3)
+                    'u' -> chord(q, step * 0.9, v * 0.68 * breathe, up = true)
+                    // The hand falls on the strings: all pitch is choked, only the knock remains.
+                    'x' -> chord(q, 0.05 / c.qSec, v * 0.8 * breathe, Articulation.STACCATO)
+                }
             }
         }
     }

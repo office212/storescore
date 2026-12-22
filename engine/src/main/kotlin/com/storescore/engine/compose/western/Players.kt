@@ -81,7 +81,7 @@ internal class Fretboard(private val tuning: IntArray, private val tonic: Double
                     if (got.any { it >= 0 && it % 12 == pc }) x += if (pc in need) 1.2 else 0.7
                     if (last >= 0 && p - last > 9) x += 0.6
                     // Close intervals in the low strings are mud; the string is better left out.
-                    if (last in 0..51 && p - last < 5) continue
+                    if (last in 0..47 && p - last < 5 || last in 48..51 && p - last < 3) continue
                     if (x < pickCost) { pickCost = x; pick = p }
                 }
                 if (pick >= 0) { got[s] = pick; last = pick; started = true; if (pick != tuning[s]) fretted++ }

@@ -126,7 +126,7 @@ internal class Bass(private val c: Stage, private val role: Role = Role.BASS) {
             else -> {
                 val half = (e - b) / 2
                 val m = c.chart.at(b + half); val same = m === ch
-                val leads = c.level > 0.4 && !oom && end(b + half) - e < 0.1 && rng.chance(if (c.clock.swung) 0.55f else 0.35f)
+                val leads = c.level > 0.25 && !oom && end(b + half) - e < 0.1 && rng.chance(if (c.clock.swung) 0.55f else 0.35f)
                 put(b, if (oom) minOf(0.8, half * 0.8) else half * 0.94, r, vel)
                 val f = if (same) fifth(m, r) else root(m)
                 val d = if (c.clock.swung || half < 1.5) 1.0 else 0.5
