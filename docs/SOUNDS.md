@@ -456,17 +456,17 @@ This file is generated from `SynthBank` and the pack descriptions; `SynthBankTes
 
 | Id | Name | שם | Range | How it is made |
 |---|---|---|---|---|
-| `choir_ah` | Choir Aah | מקהלה, אה | 43-84 | Recorded singers: mixed choir on ah, built from single recorded singers |
-| `choir_oo` | Choir Ooh | מקהלה, או | 43-84 | Recorded singers: mixed choir on oo, built from single recorded singers |
+| `choir_ah` | Choir Aah | מקהלה, אה | 43-84 | Recorded: mixed choir on ah, built from single recorded singers |
+| `choir_oo` | Choir Ooh | מקהלה, או | 43-84 | Recorded: mixed choir on oo, built from single recorded singers |
 | `choir_mm` | Humming Choir | מקהלה בזמזום | 41-77 | Synthesised tone: mouths closed |
-| `choir_oh` | Choir Oh | מקהלה, הו | 41-81 | Recorded singers: men's choir on oh, women's part transposed, built from single recorded singers |
-| `mens_choir` | Men's Choir | מקהלת גברים | 36-69 | Recorded singers: men's choir on ah, built from single recorded singers |
-| `mens_choir_oy` | Men's Choir, Oy | מקהלת גברים, אוי | 38-69 | Recorded singers: men's choir on a dark oh, built from single recorded singers |
-| `womens_choir` | Women's Choir | מקהלת נשים | 55-88 | Recorded singers: women's choir on ah, built from single recorded singers |
+| `choir_oh` | Choir Oh | מקהלה, הו | 41-81 | Recorded: men's choir on oh, women's part transposed, built from single recorded singers |
+| `mens_choir` | Men's Choir | מקהלת גברים | 36-69 | Recorded: men's choir on ah, built from single recorded singers |
+| `mens_choir_oy` | Men's Choir, Oy | מקהלת גברים, אוי | 38-69 | Recorded: men's choir on a dark oh, built from single recorded singers |
+| `womens_choir` | Women's Choir | מקהלת נשים | 55-88 | Recorded: women's choir on ah, built from single recorded singers |
 | `boys_choir` | Children's Choir | מקהלת ילדים | 57-86 | Synthesised tone: clear, straight, few overtones |
 | `choir_whisper` | Whispered Choir | מקהלה לוחשת | 48-84 | Synthesised tone: mostly breath, a shadow of pitch |
 | `chamber_voices` | Chamber Voices | קולות קאמריים | 43-81 | Synthesised tone: five singers standing close |
-| `doo_choir` | Doo-wop Voices | קולות דו-וופ | 43-81 | Recorded singers: the oo choir, entering at once |
+| `doo_choir` | Doo-wop Voices | קולות דו-וופ | 43-81 | Recorded: the oo choir, entering at once |
 | `voice_lead` | Solo Voice | קול סולו | 52-84 | Recorded: one mezzo-soprano on oh |
 | `voice_tenor` | Tenor Voice | קול טנור | 45-74 | Recorded: one tenor on oh |
 | `voice_cantor` | Cantorial Voice | קול חזן | 45-76 | Recorded: the tenor, louder, with deeper slides |
