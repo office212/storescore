@@ -11,7 +11,8 @@ SR = 48000
 WINDOW = 10
 AXES = ["CE", "CU", "PC", "PQ"]
 AES_REPO, AES_REV = "facebook/audiobox-aesthetics", "9b1dd8e5df9af7216e836a98974fe3b82c56ded6"
-CLAP_REPO, CLAP_REV = "laion/larger_clap_music", "a0b4534a14f58e20944452dff00a22a06ce629d1"
+# Not laion/larger_clap_music: that conversion gives every text the same vector (a dog and a jazz trio: cosine 0.999).
+CLAP_REPO, CLAP_REV = "laion/larger_clap_music_and_speech", "195c3a3e68faebb3e2088b9a79e79b43ddbda76b"
 VERSION = b"1"
 
 
@@ -88,22 +89,22 @@ class Models:
         with torch.inference_mode():
             e = m.get_text_features(**self.proc(text=prompts, return_tensors="pt", padding=True))
             v = torch.nn.functional.normalize(e, dim=-1).numpy()
+            probe = m.get_text_features(**self.proc(text=["a dog barking", "a jazz combo playing"], return_tensors="pt", padding=True))
+        if torch.nn.functional.cosine_similarity(probe[0], probe[1], dim=0) > 0.9: raise RuntimeError("this CLAP checkpoint cannot tell texts apart; its scores mean nothing")
         CACHE.mkdir(parents=True, exist_ok=True); np.save(key, v)
         return v
 
     def track(self, path):
         """(aesthetics per window [n,4], CLAP embedding per window [n,512]); cached by content."""
-        h = hashlib.sha256(VERSION + AES_REV.encode() + CLAP_REV.encode())
-        h.update(Path(path).read_bytes())
-        key = CACHE / (h.hexdigest()[:32] + ".npz")
-        if key.exists():
-            z = np.load(key); return z["aes"], z["emb"]
-        w = windows(level(load(path)))
-        if len(w) > 4: w = w[::2]  # every second window: half the wait, and neighbours agree closely anyway
-        aes, emb = [], []
-        for i in range(0, len(w), 6):
-            aes.append(self._aes(w[i:i + 6])); emb.append(self._embed(w[i:i + 6]))
-        aes, emb = np.concatenate(aes), np.concatenate(emb)
-        CACHE.mkdir(parents=True, exist_ok=True)
-        tmp = key.with_suffix(f".{os.getpid()}.tmp.npz"); np.savez(tmp, aes=aes, emb=emb); tmp.replace(key)
-        return aes, emb
+        raw = Path(path).read_bytes(); parts = []; w = None
+        for rev, run in ((AES_REV, self._aes), (CLAP_REV, self._embed)):
+            key = CACHE / (hashlib.sha256(VERSION + rev.encode() + raw).hexdigest()[:32] + ".npy")
+            if not key.exists():
+                if os.environ.get("LISTEN_CACHED_ONLY"): raise LookupError(f"not scored yet: {path}")
+                if w is None:
+                    w = windows(level(load(path)))
+                    if len(w) > 4: w = w[::2]  # every second window: half the wait, and neighbours agree closely anyway
+                CACHE.mkdir(parents=True, exist_ok=True); tmp = key.with_suffix(f".{os.getpid()}.tmp.npy")
+                np.save(tmp, np.concatenate([run(w[i:i + 6]) for i in range(0, len(w), 6)])); tmp.replace(key)
+            parts.append(np.load(key))
+        return tuple(parts)

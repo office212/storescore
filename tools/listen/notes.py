@@ -73,8 +73,10 @@ class NoteModel:
         return ev, out
 
     def score(self, tsv):
+        """Bits per pitch: of the lead heard alone, of the lead with everything around it, of all tuned parts together."""
         ev, inst, _ = read_score(tsv)
+        mean = lambda x: float(np.nanmean(x)) if np.isfinite(x).sum() >= 8 else float("nan")
+        _, solo = self.bits([e for e in ev if e[0] == "LEAD"], {"LEAD": inst.get("LEAD", "")})
         ev, b = self.bits(ev, inst)
         lead = np.array([e[0] == "LEAD" for e in ev], bool)
-        mean = lambda x: float(np.nanmean(x)) if np.isfinite(x).sum() >= 8 else float("nan")
-        return {"notes_all": mean(b), "notes_lead": mean(b[lead]) if len(ev) else float("nan")}
+        return {"notes_solo": mean(solo), "notes_lead": mean(b[lead]) if len(ev) else float("nan"), "notes_all": mean(b)}

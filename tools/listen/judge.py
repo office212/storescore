@@ -9,9 +9,11 @@ import numpy as np
 from models import HOME
 from scores import Ears, GROUP, files
 
-# What each column means and which way is good. Only scores that passed docs/LISTENING.md; the rest are in --json.
-SHOW = [("CE", 1), ("PQ", 1), ("real_vs_synth", 1), ("kin", 1), ("notes_lead", -1), ("notes_all", -1)]
-TITLE = {"CE": "enjoy", "PQ": "quality", "real_vs_synth": "real-synth", "kin": "kinship", "notes_lead": "lead bits", "notes_all": "note bits"}
+# Which way is good. Only scores that passed docs/LISTENING.md; the rest are in --json.
+SHOW = [("kin", 1), ("real_vs_synth", 1), ("human", 1), ("CE", 1), ("melody", 1), ("notes_solo", -1), ("notes_lead", -1)]
+TITLE = {"kin": "kinship", "real_vs_synth": "real-synth", "human": "human", "CE": "enjoy", "melody": "tune", "notes_solo": "tune bits", "notes_lead": "lead bits"}
+# Where a score cannot rank real recordings above v0.9.0 it is left out rather than shown (table in docs/LISTENING.md).
+BLIND = {"ambient": {"kin", "real_vs_synth", "human", "CE"}, "electronic": {"kin", "real_vs_synth", "human", "CE"}, "klezmer": {"kin"}}
 
 
 def norms():
@@ -35,7 +37,8 @@ def main():
         r = {}
         for f in files(d) if Path(d).is_dir() else [Path(d)]:
             if only and cat(f) not in only: continue
-            r[f] = ears.track(f, cat(f), not a.no_notes)
+            v = ears.track(f, cat(f), not a.no_notes)
+            r[f] = {k: x for k, x in v.items() if k not in BLIND.get(GROUP.get(cat(f)), ())}
             if a.pictures:
                 from picture import picture
                 picture(f, Path(a.pictures) / f"{f.parent.name}__{f.stem}.png")
