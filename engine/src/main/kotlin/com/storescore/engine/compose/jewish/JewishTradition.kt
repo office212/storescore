@@ -27,7 +27,9 @@ internal class JewishPiece(val style: StyleSpec, override val request: PieceRequ
     override val space: Float = style.space
     override val sections: List<SectionInfo> = outline.sections.map { s ->
         val label = when (s.part) { Part.INTRO -> "Intro"; Part.BRIDGE -> "Bridge"; Part.FREE -> if (s.tune.free == Genre.DOINA) "Doina" else "Recitative"; Part.ENDING -> "Ending"; else -> s.letter.toString() }
-        SectionInfo(s.index, s.startFrame, s.endFrame, s.tune.index, label, s.bpm.toFloat(), s.level.toFloat(), s.tonic, if (s.second == Second.LEADS && Role.COUNTER in s.roles) Role.COUNTER else outline.leader)
+        // Where the two trade halves of a strain, the second one has the tune as well: naming it keeps both halves as written.
+        val second = Role.COUNTER in s.roles && (s.second == Second.LEADS || s.second == Second.TRADES && s.part == Part.STRAIN)
+        SectionInfo(s.index, s.startFrame, s.endFrame, s.tune.index, label, s.bpm.toFloat(), s.level.toFloat(), s.tonic, if (second) Role.COUNTER else outline.leader)
     }
 
     fun tune(t: TunePlan): Tune = tunes.getOrPut(t.index) {
