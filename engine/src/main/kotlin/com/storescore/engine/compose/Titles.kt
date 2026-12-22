@@ -140,7 +140,7 @@ internal object Titles {
             ),
             StyleCategory.LOFI to Bank(
                 "on the Night Bus|באוטובוס הלילה;on the Rooftop|על הגג;at the Bus Stop|בתחנת האוטובוס;on the Windowsill|על אדן החלון;by the Bookshelf|ליד מדף הספרים;in the Next Room|בחדר הסמוך;at the Kitchen Table|ליד שולחן המטבח;on the Fourth Floor|בקומה הרביעית",
-                "at 2 AM|בשתיים בלילה;under the Desk Lamp|מתחת למנורת השולחן;with the Lights Off|באור כבוי;in Headphones|באוזניות",
+                "at 2 AM|בשתיים בלילה;under the Desk Lamp|מתחת למנורת השולחן;with the Lights Off|באור כבוי",
                 "on the Way to School|בדרך לבית הספר;in the Arcade|באולם המשחקים;on a Skateboard|על סקייטבורד",
                 "Raindrops|טיפות גשם;Sticky Notes|פתקים;Old Cassettes|קלטות ישנות;Houseplants|עציצים;City Lights|אורות העיר;Unread Messages|הודעות שלא נקראו;Library Books|ספרים מהספרייה",
                 "an Open Window|לחלון פתוח;the Night Bus|לאוטובוס הלילה;a Sleepy Cat|לחתול מנומנם;a Night of Study|ללילה של לימודים;Nobody in Particular|לאף אחד במיוחד",
