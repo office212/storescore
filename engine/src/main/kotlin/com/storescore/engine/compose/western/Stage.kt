@@ -207,7 +207,8 @@ internal object Singer {
     /** Extra notes a player adds the second time: passing notes into gaps, neighbours on repeated notes. */
     private fun decorate(c: Stage, line: List<Tone>, r: Rng, amount: Double): List<Tone> {
         val g = c.clock.step
-        if (c.plan.speech == Speech.AMBIENT || c.plan.speech == Speech.MINIMAL && amount < 0.4) return line
+        if (c.plan.speech == Speech.AMBIENT) return line
+        if (c.plan.speech == Speech.MINIMAL && amount < 0.4) return process(c, line, r)
         val out = ArrayList<Tone>()
         for ((i, t) in line.withIndex()) {
             val n = line.getOrNull(i + 1)
@@ -223,6 +224,17 @@ internal object Singer {
                     out.add(t.with(dur = t.dur - 2 * g)); out.add(Tone(last - g, g, c.mode.cents(b + d, ch), 0.1, t.unit)); out.add(Tone(last, g, c.mode.cents(a, ch), 0.1, t.unit)) }
                 else -> out.add(t)
             }
+        }
+        return out
+    }
+
+    /** Minimal music does not ornament, it lets the pattern drift: in every unit one light note moves to a neighbour that the harmony owns. */
+    private fun process(c: Stage, line: List<Tone>, r: Rng): List<Tone> {
+        val out = line.toMutableList()
+        for (l in line.indices.groupBy { line[it].unit }.values) {
+            val i = l.filter { !line[it].close && line[it].weight < 0.75 }.ifEmpty { continue }.let { it[r.nextInt(it.size)] }; val t = line[i]; val ch = c.chart.at(t.at + 0.01)
+            val to = listOf(1, -1, 2, -2).map { c.mode.cents(c.step(t.cents, ch) + it, ch) }.filter { ch.has(mod(it, 1200)) && it != line.getOrNull(i - 1)?.cents && it != line.getOrNull(i + 1)?.cents }
+            if (to.isNotEmpty()) out[i] = t.with(cents = to[r.nextInt(to.size)])
         }
         return out
     }

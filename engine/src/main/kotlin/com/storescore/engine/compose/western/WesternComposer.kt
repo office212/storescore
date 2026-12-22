@@ -1,6 +1,5 @@
 package com.storescore.engine.compose.western
 
-import com.storescore.engine.compose.Balance
 import com.storescore.engine.compose.HarmonicWorld
 import com.storescore.engine.compose.Kind
 import com.storescore.engine.compose.Note
@@ -19,7 +18,7 @@ internal object WesternComposer {
 internal class WesternPiece(override val request: PieceRequest, val plan: Plan) : Piece {
     override val title: L10n = Titles.make(plan.style, plan.seed)
     override val totalFrames: Long = plan.totalFrames
-    override val parts: List<PartSpec> = Balance.parts(plan.style)
+    override val parts: List<PartSpec> = Mix.parts(plan.style)
     override val space: Float = plan.style.space
     override val sections: List<SectionInfo> = plan.sections.map { SectionInfo(it.index, it.startFrame, it.endFrame, it.movement, it.label, it.qpm.toFloat(), it.energy, Math.round(it.tonic).toInt(), it.tune) }
     override fun events(index: Int): List<NoteEvent> = Arranger.write(Stage(plan, plan.sections[index]))
@@ -56,6 +55,8 @@ internal object Arranger {
         // Whoever has the tune and nobody to accompany him does it himself, if the instrument can.
         val harmony = c.band.pitched.filter { it != tune && it != Role.BASS && it != Role.COUNTER && c.has(it) }
         if (tune != null && harmony.isEmpty() && c.band.of(tune).complete && s.texture != Texture.ALONE) notes += Backing(c, tune).write(alone(c, c.band.of(tune)))
+        // An accompanist who takes the tune steps forward, and the others make room; his place in the mix is that of an accompanist.
+        if (tune != null && tune != Role.LEAD && Role.LEAD in c.style.instruments) { val own = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<Note, Boolean>()).apply { addAll(c.tune) }; for (n in notes) n.vel = if (n in own) minOf(0.92, n.vel * 1.25) else n.vel * (if (n.role == Role.DRUMS || n.role == Role.PERC) 0.85 else 0.76) }
         return Performer(c).perform(notes)
     }
 

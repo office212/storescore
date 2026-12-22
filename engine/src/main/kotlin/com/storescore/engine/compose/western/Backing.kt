@@ -50,7 +50,9 @@ internal class Backing(private val c: Stage, private val role: Role) {
         grips = c.chart.spans.map { s ->
             // While this chord sounds the tune may dip lower than elsewhere.
             val top = if (c.over) lid else c.tuneIn(s.at, s.end)?.let { if (it < Stage.LOW) lid else minOf(lid, maxOf(it - 3, least)) } ?: lid
-            if (frets != null && !(p.hands == Hands.FRETS && c.plan.world == HarmonicWorld.STACKED)) frets.shape(s.chord, low || !c.has(Role.BASS), maxOf(top, p.tuning!!.min() + 14.0)).let { g ->
+            // A guitarist finds a new grip for every chord, so one low corner of the tune does not cost the others their strings.
+            val open = if (c.over) lid else c.tuneIn(s.at, s.end)?.let { if (it < Stage.LOW) lid else maxOf(minOf(it - 3, maxOf(reg.hi, 62.0)), least) } ?: lid
+            if (frets != null && !(p.hands == Hands.FRETS && c.plan.world == HarmonicWorld.STACKED)) frets.shape(s.chord, low || !c.has(Role.BASS), maxOf(open, p.tuning!!.min() + 14.0)).let { g ->
                 val up = if (small) g.filter { it >= 49 }.takeLast(4) else emptyList(); val h = if (up.size >= 3) up.toDoubleArray() else g
                 if (!shared || h.size < 4) h else if (low) doubleArrayOf(h[0], h[h.size - 2], h[h.size - 1]) else h.takeLast(3).toDoubleArray()
             }.let { g -> if (!shared || !c.has(Role.BASS)) g else g.filter { it > 49 }.let { if (it.size >= 2) it.toDoubleArray() else g }
