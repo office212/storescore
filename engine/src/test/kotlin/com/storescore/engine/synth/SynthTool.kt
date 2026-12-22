@@ -1,6 +1,7 @@
 package com.storescore.engine.synth
 
 import com.storescore.engine.model.*
+import kotlinx.serialization.json.*
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -75,19 +76,32 @@ internal object Lab {
         f.parentFile.mkdirs(); f.writeBytes(b.array())
     }
 
+    /** The origin of a pack, from the description beside it. */
+    fun sources(pack: String): List<Map<String, String>> {
+        val f = listOf(File("sounds/packs/$pack.json"), File("../sounds/packs/$pack.json")).first { it.exists() }
+        return Json.parseToJsonElement(f.readText()).jsonObject.getValue("sources").jsonArray.map { e -> e.jsonObject.mapValues { it.value.jsonPrimitive.content } }
+    }
+
     fun soundsDoc(): String = buildString {
         val bank = SynthBank.all
         append("# Sounds\n\n")
-        append("Every sound in StoreScore is synthesised by the code in `engine/src/main/kotlin/com/storescore/engine/synth`. ")
-        append("The app ships no samples, no soundfonts and no recordings, so there is no third-party sound licence to track: ")
-        append("the sounds are covered by this repository's own licence.\n\n")
-        append("Names say what a sound is modelled on. They are synthetic versions, not recordings, and trade names are not used to claim any origin.\n\n")
-        append("This file is generated from `SynthBank`; `SynthBankTest` fails when it is out of date. ")
-        append("Regenerate it with `SynthTool docs`.\n\n")
+        val recorded = bank.filter { SynthBank.instrument(it.id)!!.recorded != null }
+        append("${recorded.size} of ${bank.size} instruments are played from recordings of real instruments, ${bank.size - recorded.size} are synthesised by the code in ")
+        append("`engine/src/main/kotlin/com/storescore/engine/synth`. The last column of the tables says which, and for a recording what was recorded: an instrument that ")
+        append("borrows the recording of a relative says so. Trade names are not used to claim any origin.\n\n")
+        append("Every recording is free for commercial use and redistribution: CC0, public domain, Creative Commons Attribution, or equally free terms, named below. ")
+        append("Texts and proofs are in [licenses](licenses). The scripts that turn the recordings into the packs of `sounds/packs` are in `sounds/build`.\n\n")
+        append("This file is generated from `SynthBank` and the pack descriptions; `SynthBankTest` fails when it is out of date. Regenerate it with `SynthTool docs`.\n\n")
+        append("## Recordings\n\n| Pack | Played by | Source | Author | Licence | Changes |\n|---|---|---|---|---|---|\n")
+        for (pack in Recorded.packs) {
+            val users = recorded.filter { pack in SynthBank.instrument(it.id)!!.packs }.joinToString(" ") { "`${it.id}`" }
+            for (e in sources(pack)) append("| `$pack` | $users | [${e["title"]}](${e["url"]}) | ${e["author"]} | [${e["licence"]}](${e["licenceUrl"]}) | ${e["changes"]} |\n")
+        }
+        append("\n## Instruments\n\n")
         append("${bank.size} instruments in ${InstrumentCategory.entries.size} categories. Ranges are MIDI note numbers.\n")
         for (c in InstrumentCategory.entries) {
             val l = bank.filter { it.category == c }
-            append("\n## ${c.title.en} (${l.size})\n\n| Id | Name | שם | Range | How it is made |\n|---|---|---|---|---|\n")
+            append("\n### ${c.title.en} (${l.size})\n\n| Id | Name | שם | Range | How it is made |\n|---|---|---|---|---|\n")
             for (i in l) append("| `${i.id}` | ${i.name.en} | ${i.name.he} | ${if (i.kit) "kit" else "${i.low}-${i.high}"} | ${i.source} |\n")
         }
     }
@@ -118,19 +132,28 @@ internal object Lab {
 
 /** Developer tool: `calibrate`, `docs`, `wav <dir> <ids...>`, `band <file>`, `bench`. Run with the repo root as working directory. */
 fun main(args: Array<String>) {
+    if (System.getenv("SYNTHETIC") != null) SoundPacks.source = PackSource { null }
     when (args[0]) {
+        // Recorded instruments that are given, or all of them; `synthetic` measures the fallback versions of the whole bank.
         "calibrate" -> {
             val f = File("engine/src/main/kotlin/com/storescore/engine/synth/Calibration.kt")
-            val lines = SynthBank.all.map { i ->
-                val x = Lab.phraseAudio(i); val now = Calibration.of(i.id) ?: 0f
-                // Percussive sounds hit the peak limit before they reach the loudness target.
-                val d = minOf(-23.0 - Lab.lufs(x), -3.0 - Lab.peakDb(x)) + now
-                "${i.id}:${"%.1f".format(java.util.Locale.ROOT, d)}"
-            }
-            val text = f.readText()
-            val data = lines.chunked(6).joinToString(" \" +\n        \"") { it.joinToString(" ") }
-            val cut = text.indexOf("private const val DATA = ") + "private const val DATA = ".length
-            f.writeText(text.substring(0, cut) + "\"" + data + "\"\n    private val map" + text.substringAfter("private val map"))
+            val synthetic = args.getOrNull(1) == "synthetic"
+            if (synthetic) SoundPacks.source = PackSource { null }
+            val only = args.drop(1).toSet()
+            val list = SynthBank.all.filter { synthetic || SynthBank.instrument(it.id)!!.recorded != null }
+            val lines = java.util.stream.IntStream.range(0, list.size).parallel().mapToObj { k ->
+                val i = list[k]; val now = Calibration.of(i.id, !synthetic)
+                if (!synthetic && only.isNotEmpty() && now != null && i.id !in only) "${i.id}:${"%.1f".format(java.util.Locale.ROOT, now)}"
+                else {
+                    val x = Lab.phraseAudio(i)
+                    // Percussive sounds hit the peak limit before they reach the loudness target.
+                    "${i.id}:${"%.1f".format(java.util.Locale.ROOT, minOf(-23.0 - Lab.lufs(x), -3.0 - Lab.peakDb(x)) + (now ?: 0f))}"
+                }
+            }.toList()
+            val text = f.readText(); val name = "private const val ${if (synthetic) "DATA" else "RECORDED"} = "
+            val cut = text.indexOf(name) + name.length
+            val end = Regex("\"\n(?! *\")").find(text, cut + 1)!!.range.first
+            f.writeText(text.substring(0, cut) + "\"" + lines.chunked(6).joinToString(" \" +\n        \"") { it.joinToString(" ") } + text.substring(end))
         }
         "docs" -> File("docs/SOUNDS.md").writeText(Lab.soundsDoc())
         "wav" -> for (id in args.drop(2)) Lab.wav(File(args[1], "$id.wav"), Lab.phraseAudio(SynthBank.info(id)))
@@ -142,7 +165,7 @@ fun main(args: Array<String>) {
             Lab.wav(File(args[1], "$id-line.wav"), Lab.render(Lab.piece(id, l, 9.0, 0.35f), true))
         }
         "band" -> Lab.wav(File(args[1]), Lab.render(Lab.band(30), true), 0.7f)
-        "level" -> for (i in SynthBank.all) { val x = Lab.phraseAudio(i); println("%-24s %6.1f LUFS %6.1f dB cal %s".format(i.id, Lab.lufs(x), Lab.peakDb(x), Calibration.of(i.id))) }
+        "level" -> for (i in SynthBank.all) { val x = Lab.phraseAudio(i); println("%-24s %6.1f LUFS %6.1f dB cal %s".format(i.id, Lab.lufs(x), Lab.peakDb(x), Calibration.of(i.id, SynthBank.instrument(i.id)!!.let { it.patch === it.recorded }))) }
         "profile" -> {
             val p = Lab.band(60); val buf = FloatArray(8192)
             fun time(q: Piece, verb: Boolean): Double { var best = 1e9; repeat(6) { val r = SynthRenderer(q, MixerState(), 0, verb); val t = System.nanoTime(); while (r.render(buf, 0, 4096) > 0) { }; best = minOf(best, (System.nanoTime() - t) / 1e6) }; return best }

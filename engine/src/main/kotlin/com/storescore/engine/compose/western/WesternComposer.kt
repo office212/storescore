@@ -1,0 +1,73 @@
+package com.storescore.engine.compose.western
+
+import com.storescore.engine.compose.Balance
+import com.storescore.engine.compose.HarmonicWorld
+import com.storescore.engine.compose.Kind
+import com.storescore.engine.compose.Note
+import com.storescore.engine.compose.Texture
+import com.storescore.engine.compose.Titles
+import com.storescore.engine.model.*
+
+/**
+ * Composes everything that is neither maqam nor Jewish music, from the top down: a theme is written with care, then a form that states it,
+ * varies it, hands it on and brings it home, then parts for the players who are there.
+ */
+internal object WesternComposer {
+    fun compose(style: StyleSpec, request: PieceRequest): Piece = WesternPiece(request, WesternForm.plan(style, Rng.derive(request.seed, style.id), request.durationSec))
+}
+
+internal class WesternPiece(override val request: PieceRequest, val plan: Plan) : Piece {
+    override val title: L10n = Titles.make(plan.style, plan.seed)
+    override val totalFrames: Long = plan.totalFrames
+    override val parts: List<PartSpec> = Balance.parts(plan.style)
+    override val space: Float = plan.style.space
+    override val sections: List<SectionInfo> = plan.sections.map { SectionInfo(it.index, it.startFrame, it.endFrame, it.movement, it.label, it.qpm.toFloat(), it.energy, Math.round(it.tonic).toInt()) }
+    override fun events(index: Int): List<NoteEvent> = Arranger.write(Stage(plan, plan.sections[index]))
+}
+
+/** Hands out the parts of one section. The tune is written first; everyone else listens to it. */
+internal object Arranger {
+    fun write(c: Stage): List<NoteEvent> {
+        val s = c.s; val notes = ArrayList<Note>()
+        val tune = s.tune
+        if (tune != null) {
+            val soft = if (tune == Role.LEAD) 1.0 else 1.08
+            c.tune = Singer.play(c, tune, Singer.tones(c), soft, c.band.sweet(tune) - (if (s.still) 3 else 0) + (if (s.occurrence % 4 == 3 && s.level > 0.6) 5 else 0))
+            notes += c.tune
+            if (s.texture == Texture.OCTAVES || s.summit) doubled(c, notes)
+        }
+        for (r in Role.entries) {
+            if (!c.has(r) || r == tune) continue
+            when (r) {
+                Role.LEAD, Role.COUNTER -> notes += Answer.write(c, r)
+                Role.CHORDS, Role.ARP -> notes += Backing(c, r).write(if (r == Role.ARP && c.has(Role.CHORDS) && c.style.accomp !in moving) AccompId.NONE.let { AccompId.ARP_WAVE } else c.style.accomp)
+                Role.PAD -> notes += Backing(c, r).pad()
+                Role.BASS -> notes += Bass(c).write()
+                Role.DRUMS, Role.PERC -> notes += Drummer.write(c, r)
+            }
+        }
+        // Whoever has the tune and nobody to accompany him does it himself, if the instrument can.
+        val harmony = c.band.pitched.filter { it != tune && it != Role.BASS && it != Role.COUNTER && c.has(it) }
+        if (tune != null && harmony.isEmpty() && c.band.of(tune).complete && s.texture != Texture.ALONE) notes += Backing(c, tune).write(alone(c, c.band.of(tune)))
+        return Performer(c).perform(notes)
+    }
+
+    /** The other hand of a player without company. */
+    private fun alone(c: Stage, p: Player): AccompId {
+        val a = c.style.accomp
+        if (a != AccompId.NONE && a != AccompId.SUSTAINED && a != AccompId.TREMOLO_BED && a != AccompId.HETEROPHONY) return a
+        return if (c.plan.world == HarmonicWorld.MONODIC) AccompId.DRONE else if (p.decays) (if (c.clock.swung) AccompId.STRIDE else AccompId.ARP_WAVE) else AccompId.SUSTAINED
+    }
+
+    private fun doubled(c: Stage, notes: MutableList<Note>) {
+        val tune = c.s.tune ?: return
+        val v = c.band.of(tune).voice
+        val by = if (v.decays && c.band.of(tune).polyphonic) tune else return
+        val mean = c.tune.sumOf { it.pitch } / maxOf(1, c.tune.size)
+        val up = mean + 12 <= v.hi + 1
+        for (n in c.tune.toList()) if (n.dur * c.qSec > 0.14 && n.shift > -0.03) { val x = n.pitch + (if (up) 12 else -12); if (x >= v.lo - 5 && x <= v.hi + 2) notes.add(Note(by, n.at, n.dur, x, n.vel * 0.6, n.art, shift = 0.004)) }
+    }
+}
+
+/** Figures that keep the air moving by themselves. */
+internal val moving = setOf(AccompId.ARP_UP, AccompId.ARP_WAVE, AccompId.ALBERTI, AccompId.BROKEN_TENTHS, AccompId.FINGERPICK, AccompId.OSTINATO, AccompId.MUSIC_BOX_FIGURE)

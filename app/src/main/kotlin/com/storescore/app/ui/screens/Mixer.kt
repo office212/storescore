@@ -34,7 +34,12 @@ fun MixerScreen() {
     Page(str(R.string.mixer), actions = {
         if (mixer != MixerState()) StoreButton(str(R.string.reset), { val before = mixer; graph.player.setMixer(MixerState()); nav.say(reset, undo) { graph.player.setMixer(before) } }, style = ButtonStyle.Quiet)
     }) {
-        if (parts.isEmpty()) { EmptyState(str(R.string.mixer_empty), str(R.string.mixer_empty_text), CoverKey(StyleCategory.ELECTRONIC, "mixer"), Modifier.verticalScroll(rememberScrollState())); return@Page }
+        if (parts.isEmpty()) {
+            if (!catalogReady()) return@Page
+            val last by library { d -> d.recentStyles.firstOrNull()?.let(::styleCover) ?: (d.settings.type ?: BusinessType.CAFE).picture }
+            EmptyState(str(R.string.mixer_empty), str(R.string.mixer_empty_text), last, Modifier.verticalScroll(rememberScrollState()), str(R.string.studio_players), { nav.go(Route.Band) })
+            return@Page
+        }
         LazyVerticalGrid(GridCells.Adaptive(330.dp), contentPadding = PaddingValues(bottom = Space.xl), horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
             item("title", { GridItemSpan(maxLineSpan) }) {
                 Text(str(R.string.mixer_text, title?.text().orEmpty()), Modifier.padding(horizontal = Space.lg, vertical = Space.xs), style = StoreTheme.type.bodySmall, color = StoreTheme.colors.inkMuted)

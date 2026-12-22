@@ -51,7 +51,7 @@ internal fun ColumnScope.TuningPanel(recipe: MusicRecipe, onDone: () -> Unit) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { for (t in listOf(R.string.tune_calm, R.string.tune_lively)) Text(str(t), style = StoreTheme.type.caption, color = c.inkMuted) }
         }
         val scales = remember(recipe.styleId) { recipes.scales(recipe) }; val rhythms = remember(recipe.styleId) { recipes.rhythms(recipe) }
-        Choice(str(R.string.scale), scales.map { ChipItem(it.name, MusicTerms.scale(it).text()) }, recipe.scale?.name, style) { id -> studio.change { it.copy(scale = id?.let(ScaleId::valueOf)) } }
+        Choice(str(R.string.scale), scales.map { ChipItem(it.name, MusicTerms.scale(it).text()) }, recipe.scale?.name, str(R.string.tune_auto)) { id -> studio.change { it.copy(scale = id?.let(ScaleId::valueOf)) } }
         Choice(str(R.string.rhythm), rhythms.map { ChipItem(it.name, MusicTerms.rhythm(it).text()) }, recipe.rhythm?.name, style) { id -> studio.change { it.copy(rhythm = id?.let(RhythmId::valueOf)) } }
         Knob(str(R.string.tune_length), lengthText(state.lengthSec), false, {}) {}
         FilterBar(LENGTHS.map { ChipItem(it.toString(), lengthText(it)) }, setOf(state.lengthSec.toString()), { studio.setLength(it.toInt()) })

@@ -160,10 +160,11 @@ private fun Card(p: Proposal?, feed: ProposalFeed, page: Int, category: StyleCat
     val here = { ((page - pager.currentPage) - pager.currentPageOffsetFraction).coerceIn(-1f, 1f) }
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
     Box(Modifier.fillMaxSize().then(if (page == 0) Modifier else Modifier.graphicsLayer { clip = here() > 0.001f; this.shape = shape })) {
+        var words by remember { mutableStateOf(0.dp) }; val density = LocalDensity.current
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            LightField(category, request.seed, Modifier.fillMaxSize(), if (heard) graph.player::levels else null, status == PlayerStatus.PLAYING, calmTop = head, calmBottom = (maxHeight * 0.50f).coerceAtLeast(head))
+            LightField(category, request.seed, Modifier.fillMaxSize(), if (heard) graph.player::levels else null, status == PlayerStatus.PLAYING, calmTop = head, calmBottom = (maxHeight - (if (words > 0.dp) words else maxHeight * 0.5f)).coerceAtLeast(head))
         }
-        Body(p, page, heard, Modifier.align(Alignment.BottomStart).padding(top = head).graphicsLayer { alpha = (1f - 1.6f * abs(here())).coerceIn(0f, 1f) })
+        Body(p, page, heard, Modifier.align(Alignment.BottomStart).padding(top = head).onSizeChanged { words = with(density) { it.height.toDp() } }.graphicsLayer { alpha = (1f - 1.6f * abs(here())).coerceIn(0f, 1f) })
         if (page > 0 && peek > 0.dp) Coming(p, page, peek, Modifier.graphicsLayer { alpha = ((here() - 0.45f) * 1.9f).coerceIn(0f, 1f) }, { here() > 0.5f }, onCome)
     }
 }
@@ -206,8 +207,21 @@ private fun Body(p: Proposal?, page: Int, heard: Boolean, modifier: Modifier) {
     Column(modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).column().padding(horizontal = Space.lg).padding(bottom = if (low) Space.xs else Space.md)) {
         if (p == null || request == null) return@Column
         val title = p.title.text()
-        Text(str(R.string.studio_number, page + 1) + " · " + ltr(SeedCode.of(request.seed)), style = StoreTheme.type.caption, color = c.inkMuted, maxLines = 1)
-        HeroTitle(title, Modifier.weight(1f, false).padding(top = Space.xxs), if (low) 42.dp else 54.dp, maxLines = 2)
+        var details by rememberSaveable(request.seed) { mutableStateOf(false) }
+        Row(Modifier.clip(Shape.small).clickable(role = Role.Button, onClickLabel = str(R.string.studio_details)) { details = true }.heightIn(min = Space.touch), Arrangement.spacedBy(Space.xs), Alignment.CenterVertically) {
+            Text(str(R.string.studio_number, page + 1), style = StoreTheme.type.label, color = c.accent, maxLines = 1)
+            Icon(StoreIcons.Info, null, Modifier.size(16.dp), tint = c.accent)
+        }
+        if (details) StoreDialog(title, str(R.string.close), { details = false }, { details = false }) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                Text(p.character.text(), style = StoreTheme.type.body, color = c.ink)
+                Text(p.instruments.map { instrumentName(it.second) }.distinct().joinToString(", ") + " · " + TimeText.elapsed(request.durationSec), style = StoreTheme.type.bodySmall, color = c.inkMuted)
+                Text(str(R.string.music_code), Modifier.padding(top = Space.sm), style = StoreTheme.type.caption, color = c.inkMuted)
+                androidx.compose.foundation.text.selection.SelectionContainer { Text(ltr(SeedCode.of(request.seed)), style = StoreTheme.type.title, color = c.ink) }
+                Text(str(R.string.music_code_text), style = StoreTheme.type.bodySmall, color = c.inkMuted)
+            }
+        }
+        HeroTitle(title, Modifier.weight(1f, false).padding(top = Space.xxs), if (low) 42.dp else if (windowDp().width >= 600.dp) 84.dp else 54.dp, maxLines = 2)
         Text(p.character.text(), Modifier.padding(top = Space.xs), style = StoreTheme.type.body, color = c.ink, maxLines = if (low) 1 else 2, overflow = TextOverflow.Ellipsis)
         MelodyLine(tune, { if (heard) at.value else 0f }, TimeText.elapsed(seconds), TimeText.elapsed(request.durationSec), Modifier.padding(top = Space.sm), if (low) 36.dp else 52.dp, { if (heard) composed.value else 1f })
         val saved = str(R.string.track_saved); val removed = str(R.string.track_removed); val undo = str(R.string.undo); val more = str(R.string.studio_like, title); val back = str(R.string.cmp_back)

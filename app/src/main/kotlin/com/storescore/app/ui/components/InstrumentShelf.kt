@@ -30,7 +30,7 @@ import com.storescore.engine.model.InstrumentInfo
  */
 @Composable
 fun InstrumentTile(
-    info: InstrumentInfo, name: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, stands: Dp = 92.dp,
+    info: InstrumentInfo, name: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, stands: Dp = 104.dp,
     selectable: Boolean = true, state: String? = null, sample: (() -> Float)? = null, corner: @Composable BoxScope.() -> Unit = {},
 ) {
     val c = StoreTheme.colors

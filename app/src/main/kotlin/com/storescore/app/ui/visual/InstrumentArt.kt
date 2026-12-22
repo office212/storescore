@@ -84,9 +84,12 @@ internal fun lit(p: LightPalette, day: Boolean) =
     if (day) InstrumentInk(lerp(p.glow, Umber, 0.12f), lerp(lerp(p.glow, p.shade, 0.35f), Umber, 0.42f), lerp(lerp(p.shade, Umber, 0.55f), Color.Black, 0.30f), lerp(lerp(p.shade, Umber, 0.45f), Color.Black, 0.62f), lerp(p.shade, Color.Black, 0.84f), lerp(p.light, p.glow, 0.15f))
     else InstrumentInk(lerp(p.light, Color.White, 0.30f), p.glow, lerp(p.glow, p.shade, 0.30f), lerp(p.glow, p.shade, 0.72f), p.shade, lerp(p.light, Color.White, 0.55f))
 
-internal fun unlit(p: LightPalette, day: Boolean) =
-    if (day) InstrumentInk(lerp(p.bounce, p.shade, 0.62f), lerp(p.bounce, p.shade, 0.92f), lerp(p.shade, Color.Black, 0.20f), lerp(p.shade, Color.Black, 0.36f), lerp(p.bounce, p.shade, 0.16f), lerp(p.bounce, p.shade, 0.10f))
-    else InstrumentInk(lerp(p.bounce, p.light, 0.34f), lerp(p.bounce, p.light, 0.10f), lerp(p.bounce, p.shade, 0.18f), lerp(p.bounce, p.shade, 0.55f), lerp(p.shade, Color.Black, 0.2f), lerp(p.bounce, p.light, 0.62f))
+/** At rest: the same wood and brass outside the beam. Dimmer than the chosen ones, never grey. */
+internal fun unlit(p: LightPalette, day: Boolean): InstrumentInk {
+    val l = lit(p, day); val room = if (day) p.bounce else p.shade
+    return if (day) InstrumentInk(lerp(l.bodyTop, room, 0.30f), lerp(l.bodyFoot, room, 0.28f), lerp(l.neckTop, room, 0.22f), lerp(l.neckFoot, room, 0.18f), lerp(l.hole, room, 0.12f), l.string)
+    else InstrumentInk(lerp(lerp(p.light, p.glow, 0.45f), room, 0.30f), lerp(p.glow, room, 0.52f), lerp(p.glow, room, 0.50f), lerp(p.glow, room, 0.76f), lerp(room, Color.Black, 0.2f), lerp(p.light, room, 0.22f))
+}
 
 private fun mix(a: InstrumentInk, b: InstrumentInk, t: Float) = if (t <= 0f) a else if (t >= 1f) b else
     InstrumentInk(lerp(a.bodyTop, b.bodyTop, t), lerp(a.bodyFoot, b.bodyFoot, t), lerp(a.neckTop, b.neckTop, t), lerp(a.neckFoot, b.neckFoot, t), lerp(a.hole, b.hole, t), lerp(a.string, b.string, t))

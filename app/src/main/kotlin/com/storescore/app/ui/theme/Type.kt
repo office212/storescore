@@ -47,7 +47,7 @@ internal fun storeType(k: Float = 1f) = StoreType(
     body = style(16f, 24f, FontWeight.Normal, k),
     bodySmall = style(14f, 20f, FontWeight.Normal, k),
     label = style(14f, 18f, FontWeight.SemiBold, k),
-    caption = style(12.5f, 16f, FontWeight.Medium, k),
+    caption = style(13f, 17f, FontWeight.Medium, k),
 )
 
 internal fun StoreType.toMaterial() = Typography(

@@ -63,7 +63,7 @@ internal fun ColumnScope.InstrumentShelves(instruments: List<InstrumentInfo>, fi
         return
     }
     FilterBar(shelves.map { ChipItem(it.id, it.title) }, setOfNotNull(here), { id -> scope.launch { grid.animateScrollToItem(starts.first { it.first == id }.second) } }, Modifier.padding(vertical = Space.xs), state = chips)
-    val columns = if (windowDp().width < 380.dp && LocalDensity.current.fontScale > 1.3f) GridCells.Fixed(2) else GridCells.Adaptive(textual(104.dp))
+    val columns = if (windowDp().width < 380.dp && LocalDensity.current.fontScale > 1.3f) GridCells.Fixed(2) else GridCells.Adaptive(textual(80.dp))
     LazyVerticalGrid(columns, Modifier.weight(1f), grid, contentPadding = PaddingValues(start = Space.lg, end = Space.lg, bottom = bottom)) {
         if (note != null) item("note", { GridItemSpan(maxLineSpan) }) { Text(note, Modifier.padding(vertical = Space.xs), style = StoreTheme.type.bodySmall, color = StoreTheme.colors.inkMuted) }
         for (s in shelves) {

@@ -88,13 +88,13 @@ class LightTest {
     @Test fun `words on the light can be read`() {
         val w = 120; val h = 240; val bad = StringBuilder()
         for (c in StyleCategory.entries) for (day in listOf(false, true)) {
-            val ink = roomColors(c, !day).ink
+            val ink = roomColors(c, !day).ink; val quiet = roomColors(c, !day).inkMuted
             val p = LightPainter().paint(view(c, day, top = 0.30f, bottom = 1.15f), w, h, grain = false)
             var low = 0; var all = 0; var least = 99f
             for (y in 0 until h) {
                 val at = (y + 0.5f) / w
                 if (at > 0.28f && at < 1.17f) continue
-                for (x in 0 until w) { val k = contrast(ink, androidx.compose.ui.graphics.Color(p.getPixel(x, y))); all++; if (k < 4.5f) low++; if (k < least) least = k }
+                for (x in 0 until w) { val k = androidx.compose.ui.graphics.Color(p.getPixel(x, y)).let { minOf(contrast(ink, it), contrast(quiet, it)) }; all++; if (k < 4.5f) low++; if (k < least) least = k }
             }
             if (low > all * 0.02f || least < 3f) bad.append("$c day=$day: ${low * 100 / all} % under 4.5, least $least\n")
         }

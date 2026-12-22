@@ -3,6 +3,7 @@ package com.storescore.app.core
 import com.storescore.engine.model.MAX_PIECE_SEC
 import com.storescore.engine.model.MIN_PIECE_SEC
 import com.storescore.engine.model.MusicRecipe
+import com.storescore.engine.model.PieceRequest
 import com.storescore.engine.model.Proposal
 import com.storescore.engine.model.Rng
 import com.storescore.engine.recipe.ProposalFeed
@@ -53,6 +54,8 @@ class RealStudio(
 ) : Studio {
     private val earlier = ArrayDeque<ProposalFeed>()
     private var changedAt = 0L
+    private var asked: PieceRequest? = null
+    private var askedAt = 0L
     private val states = MutableStateFlow(library.data.value.studio.let { m ->
         StudioState(m.recipe?.let { recipes.feed(it, m.seed, m.lengthSec, m.like) }, m.lengthSec, m.keepGoing)
     })
@@ -89,7 +92,8 @@ class RealStudio(
 
     override fun look(index: Int) {
         val feed = states.value.feed ?: return
-        val sounding = player.state.value.now?.request
+        // Just after a tap the player still reports what was there before. What is about to sound needs no preparation any more.
+        val sounding = asked?.takeIf { clock() - askedAt < 5000 } ?: player.state.value.now?.request
         player.expect((index..index + 3).map(feed::request).filter { !it.sameMusic(sounding) }.take(3))
     }
 
@@ -103,6 +107,9 @@ class RealStudio(
             SessionSource.Endless(PlayItem.Recipe(id, recipe, feed.seed, from = p.index, trackSec = p.request.durationSec, like = feed.like?.seed))
         else SessionSource.OfPlaylist(Playlist(id, p.title.en, listOf(PlayItem.LongForm(id, p.request))))
         player.play(source, title)
+        asked = p.request; askedAt = clock()
+        // Whoever tapped this one is likely to try the one below it next.
+        if (feed != null && feed === states.value.feed) look(p.index)
         library.update { d -> d.copy(recentRecipes = (listOf(recipe) + d.recentRecipes.filter { it != recipe }).take(20)) }
     }
 

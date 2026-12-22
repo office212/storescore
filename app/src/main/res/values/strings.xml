@@ -113,6 +113,7 @@
     <string name="studio_players">Choose who plays</string>
     <string name="studio_tune">Fine tuning</string>
     <string name="studio_number">No. %1$d</string>
+    <string name="studio_details">Details of this track</string>
     <string name="studio_next">Next, no. %1$d</string>
     <string name="studio_swipe">Swipe up and it plays</string>
     <string name="studio_more">More like this</string>
@@ -135,6 +136,7 @@
     <string name="tune_energy">Energy</string>
     <string name="tune_calm">Calm</string>
     <string name="tune_lively">Lively</string>
+    <string name="tune_auto">Auto</string>
     <string name="tune_by_style">As in the style</string>
     <string name="tune_length">Length of a track</string>
     <string name="tune_going">Keep going</string>
@@ -395,7 +397,7 @@
     <string name="about_music">The music</string>
     <string name="about_music_text">Every piece is composed on this phone while it plays. Nothing is downloaded, and nothing is copied from existing songs.</string>
     <string name="about_sounds">The sounds</string>
-    <string name="about_sounds_text">All instruments are produced by StoreScore’s own sound engine. It contains no recordings and no sound samples from others.</string>
+    <string name="about_sounds_text">Some instruments are played from recordings of real ones, all under licences that allow business use. The others are computed by StoreScore’s own models. We thank the people who recorded them:</string>
     <string name="about_privacy">Privacy</string>
     <string name="about_privacy_text">StoreScore has no account, no advertising and no permission to use the internet. What you make stays on the phone.</string>
     <string name="about_font">The typeface</string>

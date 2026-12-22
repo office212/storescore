@@ -112,6 +112,7 @@
     <string name="studio_players">לבחור מי מנגן</string>
     <string name="studio_tune">כוונון</string>
     <string name="studio_number">מס׳ %1$d</string>
+    <string name="studio_details">פרטי הקטע</string>
     <string name="studio_next">הבאה, מס׳ %1$d</string>
     <string name="studio_swipe">מחליקים למעלה והיא מתנגנת</string>
     <string name="studio_more">עוד כאלה</string>
@@ -134,6 +135,7 @@
     <string name="tune_energy">אנרגיה</string>
     <string name="tune_calm">רגוע</string>
     <string name="tune_lively">תוסס</string>
+    <string name="tune_auto">אוטומטי</string>
     <string name="tune_by_style">כמו בסגנון</string>
     <string name="tune_length">אורך של קטע</string>
     <string name="tune_going">להמשיך הלאה</string>
@@ -394,7 +396,7 @@
     <string name="about_music">המוזיקה</string>
     <string name="about_music_text">כל קטע מולחן בטלפון הזה בזמן שהוא מתנגן. שום דבר לא יורד מהרשת, ושום דבר לא מועתק משירים קיימים.</string>
     <string name="about_sounds">הצלילים</string>
-    <string name="about_sounds_text">את כל הכלים מפיק מנוע הצליל של StoreScore. אין בו הקלטות ואין בו דגימות צליל של אחרים.</string>
+    <string name="about_sounds_text">חלק מהכלים מנגנים מהקלטות של כלים אמיתיים, כולן ברישיונות שמתירים שימוש עסקי. את השאר מחשבים המודלים של StoreScore. תודה למי שהקליטו:</string>
     <string name="about_privacy">פרטיות</string>
     <string name="about_privacy_text">ב־StoreScore אין חשבון, אין פרסומות ואין הרשאה להשתמש באינטרנט. מה שיוצרים נשאר בטלפון.</string>
     <string name="about_font">הגופן</string>

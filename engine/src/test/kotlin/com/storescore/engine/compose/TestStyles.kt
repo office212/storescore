@@ -43,6 +43,14 @@ internal object TestStyles {
     )
 
     fun get(id: String) = all.first { it.id == id }
-    fun compose(s: StyleSpec, seed: Long = 1, sec: Int = 180): ComposedPiece = ProceduralComposer.compose(s, PieceRequest(s.id, seed, sec)) as ComposedPiece
+    fun compose(s: StyleSpec, seed: Long = 1, sec: Int = 180): Piece = ProceduralComposer.compose(s, PieceRequest(s.id, seed, sec))
+
+    /** Seconds for which a note carries the room, by the rules of [Continuity], from the event alone. */
+    fun audible(s: StyleSpec, e: NoteEvent): Double {
+        if (e.role == Role.PERC) return 0.0
+        if (e.role == Role.DRUMS) return if (s.energy <= 0.5f && e.pitch.toInt() in listOf(DrumSound.HAT_CLOSED, DrumSound.SNARE_GHOST, DrumSound.TAMBOURINE).map { it.ordinal } || e.velocity <= 0.28f) 0.0 else 0.16
+        val held = e.frames.toDouble() / SAMPLE_RATE * (if (e.articulation == Articulation.STACCATO) 0.55 else 1.0)
+        return if (e.articulation == Articulation.TREMOLO) held else minOf(held + 0.05, Ring.of(s.instruments.getValue(e.role), e.pitch.toDouble()) * (0.65 + 0.8 * e.velocity).coerceAtMost(1.15))
+    }
     fun pitched(e: NoteEvent) = e.role != Role.DRUMS && e.role != Role.PERC
 }

@@ -54,13 +54,14 @@ fun MelodyLine(tune: Tune?, played: () -> Float, elapsedText: String, totalText:
             val at = played().coerceIn(0f, 1f); val x = at * size.width
             val ready = rendered().coerceIn(0f, 1f) * size.width
             cache.fit(size.width, size.height, 5.dp.toPx())
-            val thin = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round); val thick = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+            val lit = if (c.isDark) c.metal else c.accent
+            val thin = Stroke(1.75.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round); val thick = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
             val end = size.width * drawn.value
-            clipRect(right = end) { drawPath(cache.rests, c.ink, 0.22f, thin) }
-            clipRect(left = x, right = maxOf(x, minOf(end, ready))) { drawPath(cache.path, c.ink, 0.62f, thin) }
+            clipRect(right = end) { drawPath(cache.rests, c.ink, 0.32f, thin) }
+            clipRect(left = x, right = maxOf(x, minOf(end, ready))) { drawPath(cache.path, c.ink, if (c.isDark) 0.70f else 0.85f, thin) }
             if (ready < size.width) clipRect(left = maxOf(x, ready), right = maxOf(x, ready, end)) { drawPath(cache.path, c.ink, 0.28f, thin) }
             if (at > 0f) {
-                clipRect(right = minOf(x, end), top = -size.height, bottom = size.height * 2) { drawPath(cache.path, c.metal, 1f, thick) }
+                clipRect(right = minOf(x, end), top = -size.height, bottom = size.height * 2) { drawPath(cache.path, lit, 1f, thick) }
                 val y = cache.y(at)
                 drawCircle(c.metal, 11.dp.toPx(), Offset(x, y), alpha = 0.22f)
                 drawCircle(c.ink, 4.5.dp.toPx(), Offset(x, y))

@@ -1,0 +1,362 @@
+package com.storescore.engine.compose.western
+
+import com.storescore.engine.compose.Chord
+import com.storescore.engine.compose.Mode
+import com.storescore.engine.compose.mod
+import com.storescore.engine.model.HarmonyId
+import com.storescore.engine.model.MelodyId
+import com.storescore.engine.model.Rng
+import com.storescore.engine.model.ScaleId
+import com.storescore.engine.model.StyleSpec
+import kotlin.math.abs
+import kotlin.math.sign
+
+/** A note of a tune: time in quarters from the start of the theme, pitch in cents above the tonic. */
+internal class Tone(@JvmField val at: Double, @JvmField val dur: Double, @JvmField val cents: Int, @JvmField val weight: Double, @JvmField val unit: Int, /** Last note of a phrase. */ @JvmField val close: Boolean = false, @JvmField val grace: Boolean = false) {
+    fun with(at: Double = this.at, dur: Double = this.dur, cents: Int = this.cents, close: Boolean = this.close) = Tone(at, dur, cents, weight, unit, close, grace)
+    val end get() = at + dur
+}
+
+/** One finished musical idea: its tune, its harmony, its length in units and where its phrases begin. */
+internal class Theme(val tones: List<Tone>, val chart: Chart, val units: Int, val unitQ: Double, val phrase: Int, val scheme: String, val score: Double, val motif: List<Int>) {
+    val lengthQ get() = units * unitQ
+    val low = tones.minOfOrNull { it.cents } ?: 0
+    val high = tones.maxOfOrNull { it.cents } ?: 1200
+    val centre = if (tones.isEmpty()) 700.0 else tones.sumOf { it.cents * it.dur } / tones.sumOf { it.dur }
+}
+
+/**
+ * Writes themes the way a composer does: finds a motif worth repeating, states it, answers it, takes it somewhere, brings it to a cadence.
+ * Several complete themes are written and only the best one, by the rules of good melody, is kept.
+ */
+internal class ThemeWriter(private val style: StyleSpec, private val clock: Clock, private val speech: Speech) {
+    private val mode = Mode(style.scale, 0.0)
+    private val n = mode.size
+    /** Seven-step thinking carried over to scales of five or six notes. */
+    private fun steps(x: Double) = Math.round(x * n / 7.0).toInt()
+    private val pool = Cells.pool(clock, speech)
+    private val jazzy = style.harmony in setOf(HarmonyId.JAZZ_FUNCTIONAL, HarmonyId.BOSSA, HarmonyId.LOFI_LOOP, HarmonyId.SOUL_7THS, HarmonyId.JAZZ_MODAL, HarmonyId.IMPRESSIONIST, HarmonyId.GOSPEL, HarmonyId.HOUSE_VAMP, HarmonyId.FUNK_VAMP)
+    private val lo = -steps(5.0); private val hi = n + steps(4.0)
+    private val states = hi - lo + 1
+
+    private class Bit(val cell: Cell, val target: IntArray, val hold: Double, val cadence: Int)
+    private class Motif(val cell: Cell, val shape: IntArray, val worth: Double)
+
+    fun write(units: Int, contrast: Boolean, blues: Boolean, seed: Long, /** The theme this one has to stand beside; its motif is developed or avoided. */ beside: Theme? = null, tries: Int = 9, /** A solo is a new tune over old changes. */ over: Chart? = null, busier: Double = 1.0): Theme {
+        val chart = over ?: Changes.theme(style, clock, units, contrast, blues, Rng(Rng.derive(seed, "changes")))
+        val rng = Rng(Rng.derive(seed, "theme"))
+        // Character is decided once, so that every attempt is an attempt at the same tune.
+        val scheme = if (blues) "blues" else pickScheme(units, contrast, rng)
+        val arc = pickArc(units, contrast, blues, rng)
+        val want = wanted(rng) * busier
+        var best: Theme? = null
+        for (k in 0 until tries) {
+            val r = Rng(Rng.derive(seed, 77, k.toLong()))
+            val t = attempt(units, contrast, blues, scheme, arc, want, chart, r, beside)
+            if (best == null || t.score > best.score) best = t
+        }
+        return best!!
+    }
+
+    /** Notes per unit the style wants: density, slowed for slow talkers. */
+    private fun wanted(rng: Rng): Double {
+        val base = when (speech) { Speech.AMBIENT -> 1.5; Speech.LAID -> 3.6; Speech.LYRIC, Speech.CLASSIC -> 4.6; Speech.BAROQUE, Speech.MINIMAL, Speech.REEL -> 9.0; else -> 5.6 }
+        // Nobody wants more than about three notes a second from background music.
+        val cap = clock.unitSec * (if (speech == Speech.BAROQUE || speech == Speech.REEL || speech == Speech.SWING) 3.2 else 2.4)
+        return (base + (style.density - 0.45) * 5 + (rng.nextDouble() - 0.5) * 1.6).coerceIn(1.0, maxOf(2.0, cap))
+    }
+
+    private fun pickScheme(units: Int, contrast: Boolean, rng: Rng): String {
+        val riff = style.melody == MelodyId.RIFF || style.melody == MelodyId.HOOK || style.melody == MelodyId.MINIMAL_CELLS || speech == Speech.DANCE || speech == Speech.FUNK
+        val four = when {
+            contrast -> listOf("aAcH aAcG", "abAH abcG", "aAbH aAdG", "acAH dcAG")
+            style.melody == MelodyId.CALL_RESPONSE -> listOf("abaH abcF", "abAH abaF", "aBaH aBcF")
+            speech == Speech.AMBIENT -> listOf("abAH abcF", "aAbH aAcF", "a.AH a.cF")
+            riff -> listOf("aaAH aaAF", "abaH abAF", "aAaH aAcF", "aabH aabF", "aabH ccaF")
+            speech == Speech.BAROQUE -> listOf("aAAH bAAF", "abAH acAF", "aAAH aAcF")
+            speech == Speech.CLASSIC -> listOf("abaH abcF", "aAcH aAcF", "abAH abcF", "aAbH aAcF", "abcH abdF")
+            speech == Speech.FOLK || speech == Speech.REEL || speech == Speech.PLAY -> listOf("abaH abaF", "aabH aabF", "abaH cbaF", "aAaH aAcF", "abAH abAF", "aaAH ccaF")
+            speech == Speech.LAID -> listOf("abaH abAF", "aAbH aAcF", "a.aH a.AF", "abAH abcF")
+            else -> listOf("abaH abcF", "aAbH aAbF", "aAcH aAdF", "abAH abcF", "abAH cbAF", "aAbH ccaF", "abcH abdF")
+        }
+        val s = rng.pick(four).split(" ")
+        if (clock.phraseUnits == 2) return s.joinToString("") { "" + it[0] + it[3] }.repeat((units + 3) / 4).take(units).let { if (it.last().isUpperCase() && it.last() != 'A') it else it.dropLast(1) + "F" }
+        return when (units) { 4 -> s[1]; else -> s.joinToString("") }
+    }
+
+    /** Height of each unit's main tone in scale steps: where the line is going over the whole theme. The last value is the landing. */
+    private fun pickArc(units: Int, contrast: Boolean, blues: Boolean, rng: Rng): IntArray {
+        val arcs = if (contrast) listOf(
+            intArrayOf(7, 6, 5, 4, 5, 6, 7, 4), intArrayOf(5, 6, 7, 4, 8, 7, 5, 1), intArrayOf(4, 5, 6, 6, 7, 8, 6, 4), intArrayOf(8, 7, 5, 4, 7, 5, 4, 1),
+        ) else listOf(
+            intArrayOf(2, 3, 4, 1, 2, 5, 6, 0), intArrayOf(4, 4, 3, 1, 4, 5, 3, 0), intArrayOf(7, 6, 5, 4, 7, 5, 3, 0), intArrayOf(0, 2, 4, 4, 2, 4, 7, 0), intArrayOf(2, 4, 3, 1, 2, 5, 4, 0),
+            intArrayOf(4, 2, 5, 4, 4, 7, 4, 0), intArrayOf(0, 1, 2, -1, 0, 3, 5, 0), intArrayOf(4, 5, 7, 4, 4, 8, 6, 7), intArrayOf(2, 0, 3, 1, 2, 4, 2, 0), intArrayOf(0, -1, 2, 1, 0, 2, 4, 0), intArrayOf(4, 6, 5, 4, 4, 6, 9, 7),
+        )
+        val a = rng.pick(arcs)
+        val b = if (blues) intArrayOf(4, 2, 4, 3, 6, 0) else a
+        val out = IntArray(units) { i -> b[if (blues) i * 6 / units else if (units == 4) i + 4 else i * 8 / units] }
+        // Flat arcs are for hypnotic music, tall ones for singers.
+        val span = when (speech) { Speech.AMBIENT, Speech.MINIMAL, Speech.LAID -> 0.75; Speech.LYRIC, Speech.CLASSIC -> 1.0; else -> 0.9 }
+        return IntArray(units) { steps(out[it] * span) }.also { if (!contrast && !blues) it[units - 1] = if (out[units - 1] >= 6) n else 0 }
+    }
+
+    private class Habit(val same: Double, val third: Double, val leap: Double, val keep: Double, val swing: Double)
+    private val habit = when (speech) {
+        Speech.LYRIC -> Habit(0.10, 0.16, 0.75, 0.66, 0.0); Speech.CLASSIC -> Habit(0.14, 0.24, 0.7, 0.66, 0.1); Speech.BAROQUE -> Habit(0.02, 0.16, 0.5, 0.82, 0.3)
+        Speech.BOSSA -> Habit(0.24, 0.16, 0.55, 0.55, 0.15); Speech.SWING -> Habit(0.08, 0.28, 0.6, 0.62, 0.05); Speech.BLUES -> Habit(0.18, 0.12, 0.45, 0.6, 0.1)
+        Speech.FOLK -> Habit(0.16, 0.24, 0.55, 0.62, 0.05); Speech.PLAY -> Habit(0.2, 0.3, 0.6, 0.6, 0.15); Speech.REEL -> Habit(0.04, 0.3, 0.4, 0.66, 0.25)
+        Speech.LAID -> Habit(0.12, 0.2, 0.6, 0.6, 0.05); Speech.DANCE, Speech.FUNK -> Habit(0.28, 0.2, 0.5, 0.55, 0.15); Speech.LATIN -> Habit(0.2, 0.22, 0.5, 0.6, 0.1); Speech.ISLAND -> Habit(0.24, 0.24, 0.45, 0.6, 0.05)
+        Speech.AMBIENT -> Habit(0.02, 0.4, 0.5, 0.5, 0.0); Speech.MINIMAL -> Habit(0.05, 0.4, 0.3, 0.4, 0.7)
+    }
+
+    /** The contour of an idea over its rhythm, relative to its first note. Quick notes run by step, leaps go into longer notes and are filled in afterwards. */
+    private fun shape(cell: Cell, r: Rng, down: Boolean? = null, plain: Boolean = false): IntArray {
+        val k = cell.size
+        val out = IntArray(k)
+        if (k < 2) return out
+        if (k >= 4 && r.chance(habit.swing.toFloat())) { // rocking figure around an axis
+            val fig = r.pick(listOf(intArrayOf(0, 2, 1, 2), intArrayOf(0, 2, 4, 2), intArrayOf(4, 2, 0, 2), intArrayOf(0, 1, 0, 2), intArrayOf(2, 0, 1, 0), intArrayOf(0, 4, 2, 4)))
+            for (i in 0 until k) out[i] = fig[i % 4] - fig[0]
+            return out
+        }
+        var dir = when (down) { true -> -1; false -> 1; null -> if (r.chance(0.55f)) 1 else -1 }
+        // One distinctive interval per idea, preferably into a note that has time to be heard.
+        val spots = (1 until k).filter { cell.on[it] - cell.on[it - 1] >= 2 || k <= 3 }
+        val leapAt = if (!plain && spots.isNotEmpty() && r.chance(habit.leap.toFloat())) spots[r.weighted(FloatArray(spots.size) { cell.len[spots[it]].toFloat() + (if (spots[it] == 1) 1.5f else 0f) })] else -1
+        var after = false
+        for (i in 1 until k) {
+            val gap = cell.on[i] - cell.on[i - 1]
+            var d: Int
+            if (i == leapAt) {
+                val size = 2 + r.weighted(floatArrayOf(0.22f, 0.36f, 0.22f, 0.2f)); val up = r.chance(0.68f)
+                d = if (up) size else -minOf(size, 4); dir = -d.sign; after = true
+            } else {
+                if (!after && !r.chance(habit.keep.toFloat())) dir = -dir
+                d = if (gap <= 1) dir else if (r.chance(habit.same.toFloat())) 0 else if (!after && r.chance(habit.third.toFloat())) 2 * dir else dir
+                after = false
+            }
+            out[i] = out[i - 1] + d
+        }
+        return out
+    }
+
+    /** What makes an idea worth hearing again. */
+    private fun worth(cell: Cell, s: IntArray): Double {
+        val k = s.size
+        if (k <= 2) return 0.0
+        var w = 0.0
+        val range = s.max() - s.min()
+        w -= if (range < 2) 1.6 else if (range in 3..7) 0.0 else if (range == 2) 0.5 else 0.5 * (range - 7)
+        val d = IntArray(k - 1) { s[it + 1] - s[it] }
+        val turns = (1 until d.size).count { d[it] * d[it - 1] < 0 }
+        w -= 0.45 * maxOf(0, turns - 1 - k / 6)
+        val leaps = d.count { abs(it) >= 3 }
+        w -= 0.7 * maxOf(0, leaps - 1)
+        if (leaps == 1) w += 0.5
+        val same = d.count { it == 0 }
+        w -= 0.7 * maxOf(0, same - (k + 1) / 3)
+        if (s.distinct().size <= 2 && k > 3) w -= 0.8
+        // The long note should be somewhere special: at the top, the bottom or the end of the line.
+        val long = s.indices.maxBy { cell.len[it] }
+        if (s[long] == s.max() || long == k - 1) w += 0.3
+        return w
+    }
+
+    private fun motif(want: Double, r: Rng, from: List<Cell>, not: Motif?): Motif {
+        var best: Motif? = null
+        repeat(5) {
+            val c = Cells.pick(from, want, r, not?.cell).let { if (r.chance(0.4f)) Cells.vary(it, clock, speech, r) else it }
+            val s = shape(c, r, not?.let { o -> o.shape.last() > 0 })
+            var w = worth(c, s) + r.nextDouble() * 0.6
+            if (not != null) w += 0.12 * minOf(5, Cells.distance(c, not.cell))
+            val m = Motif(c, s, w)
+            if (best == null || w > best!!.worth) best = m
+        }
+        return best!!
+    }
+
+    private fun mainNote(c: Cell): Int { var b = 0; var bw = -1.0; for (i in 0 until c.size) { val w = clock.strength(c.on[i] * clock.step) * 1.3 + minOf(c.len[i], 6) * 0.2; if (w > bw) { bw = w; b = i } }; return b }
+
+    private fun cost(step: Int, ch: Chord): Double {
+        val pc = mod(mode.cents(step, ch), 1200)
+        if (ch.has(pc)) { val rel = mod(pc - ch.root, 1200); return if (rel == 0) 0.06 else if (rel in 300..400 || rel == 700) 0.0 else 0.12 }
+        // A semitone above a chord tone fights with it; anything else is colour.
+        val rub = ch.pcs.any { val d = mod(pc - it, 1200); d in 60..140 }
+        val rel = mod(pc - ch.root, 1200)
+        return if (rub) 1.7 else if (jazzy) (if (rel == 200 || rel == 900) 0.22 else 0.5) else if (rel == 200) 0.6 else 0.8
+    }
+
+    private fun place(m: IntArray, cell: Cell, at: Double, anchor: Int, chart: Chart): IntArray {
+        // The main note of the idea looks for the chord tone nearest to where the arc wants it, the rest hangs on it.
+        val main = mainNote(cell); var bestOff = 0; var bestC = 1e9
+        for (off in -steps(6.0)..steps(16.0)) {
+            var c = abs(off + m[main] - anchor) * 0.3
+            for (i in m.indices) { val q = at + cell.on[i] * clock.step; val w = clock.strength(cell.on[i] * clock.step) * 0.8 + minOf(cell.len[i], 6) * 0.12; val s = off + m[i]; c += w * cost(s, chart.at(q)) + (if (s < lo || s > hi) 4.0 else 0.0) }
+            if (c < bestC) { bestC = c; bestOff = off }
+        }
+        return IntArray(m.size) { bestOff + m[it] }
+    }
+
+    private fun attempt(units: Int, contrast: Boolean, blues: Boolean, scheme: String, arc: IntArray, want: Double, chart: Chart, r: Rng, beside: Theme?): Theme {
+        val a = motif(want, r, pool.head, null)
+        val b = motif(want * 0.95, r, if (r.chance(0.5f)) pool.head else pool.run, a)
+        val c = motif(want * 1.15, r, pool.run, a)
+        val d = motif(want, r, pool.head + pool.run, b)
+        val half = Cells.pick(pool.half, want * 0.85, r); val full = Cells.pick(pool.full, want * 0.85, r)
+        val bits = arrayOfNulls<Bit>(units)
+        val u = clock.unitQ
+        val first = HashMap<Char, Int>()
+        val plan = if (blues) bluesPlan(units, r) else scheme
+        for (i in 0 until units) {
+            val ch = plan[i]; val at = i * u
+            when (ch) {
+                '.' -> bits[i] = Bit(Cell(IntArray(0), IntArray(0), clock.steps), IntArray(0), 0.0, 0)
+                'H', 'F', 'G' -> {
+                    // The cadence begins like the idea it closes, then lets go.
+                    val stem = if (r.chance(0.5f)) a.cell else null
+                    val cell = close(stem, if (ch == 'F') full else half)
+                    bits[i] = Bit(cell, cadence(cell, at, ch, if (ch == 'F') arc[i] else arc[i], (bits[i - 1]?.target?.lastOrNull() ?: arc[i]), chart, r), 0.5, if (ch == 'F') 2 else 1)
+                }
+                'A', 'B' -> { // the same idea on another step
+                    val key = ch.lowercaseChar(); val src = first[key]
+                    if (src == null) { val m = if (key == 'a') a else b; bits[i] = Bit(m.cell, place(m.shape, m.cell, at, arc[i], chart), 0.55, 0); first[key] = i }
+                    else {
+                        val s = bits[src]!!; var bs = 0; var bc = 1e9
+                        for (shift in -4..4) if (shift != 0) {
+                            val main = mainNote(s.cell); var x = abs(s.target[main] + shift - arc[i]) * 0.22 + abs(abs(shift) - 1) * 0.1
+                            for (j in s.target.indices) { val q = s.cell.on[j] * clock.step; x += (clock.strength(q) * 0.8 + minOf(s.cell.len[j], 6) * 0.12) * cost(s.target[j] + shift, chart.at(at + q)) }
+                            if (x < bc) { bc = x; bs = shift }
+                        }
+                        bits[i] = Bit(s.cell, IntArray(s.target.size) { s.target[it] + bs }, 0.8, 0)
+                    }
+                }
+                else -> {
+                    val src = first[ch]
+                    if (src != null) bits[i] = bits[src]!!.let { Bit(it.cell, it.target, 1.0, 0) }
+                    else { val m = when (ch) { 'a' -> a; 'b' -> b; 'c' -> c; else -> d }; bits[i] = Bit(m.cell, place(m.shape, m.cell, at, arc[i], chart), 0.5, 0); first[ch] = i }
+                }
+            }
+        }
+        return solve(units, bits.map { it!! }, chart, plan, a, r)
+    }
+
+    /** Twelve bars: the line, the line again over the subdominant, the answer. Every line leaves room behind it. */
+    private fun bluesPlan(units: Int, r: Rng): String = if (units == 6) r.pick(listOf("a.a.bF", "abaBcF", "a.a.cF", "abABcF")) else r.pick(listOf("aa.HaA.HcbF.", "ab.Hab.HccF.", "aA.HaA.HcdF."))
+
+    private fun close(stem: Cell?, cad: Cell): Cell {
+        if (stem == null || stem.steps != cad.steps) return cad
+        val at = cad.on.last()
+        val on = stem.on.filter { it < at - 1 }
+        if (on.isEmpty() || on.size < 2) return cad
+        val len = on.indices.map { i -> minOf(stem.len[i], (if (i + 1 < on.size) on[i + 1] else at) - on[i]) }
+        return Cell((on + at).toIntArray(), (len + cad.len.last()).toIntArray(), cad.steps)
+    }
+
+    private fun cadence(cell: Cell, at: Double, kind: Char, arc: Int, from: Int, chart: Chart, r: Rng): IntArray {
+        val k = cell.size
+        val end = at + cell.on.last() * clock.step
+        val ch = chart.at(end + 0.01)
+        val goal = if (kind == 'F') {
+            val octave = if (abs(from - n) + 1 < abs(from)) n else 0
+            val home = if (arc >= n) n else octave
+            // A tune over a loop may land on the third or the fifth; everything else goes home.
+            if (cost(home, ch) < 0.5) home else (home - 3..home + 4).minBy { cost(it, ch) * 3 + abs(it - home) * 0.3 }
+        } else {
+            val open = setOf(1, 2, 4, 6).map { it * n / 7 }
+            (lo + 1..hi - 2).minBy { cost(it, ch) * 2.5 + abs(it - arc) * 0.35 + (if (mod(it, n) in open) 0.0 else 0.35) }
+        }
+        val out = IntArray(k)
+        out[k - 1] = goal
+        // Backwards from the goal: it is reached by step, usually from above, and the approach grows out of the note before.
+        val tail = r.pick(listOf(intArrayOf(1, 2, 3, 4), intArrayOf(1, 2, 1, 3), intArrayOf(-1, 1, 2, 3), intArrayOf(1, -1, 1, 2), intArrayOf(1, 2, 4, 3), intArrayOf(1, 3, 2, 4), intArrayOf(-1, 0, 1, 2)))
+        for (i in k - 2 downTo 0) { val b = k - 2 - i; val t = goal + (if (b < 4) tail[b] else tail[3] + (b - 3)); out[i] = if (b < 2) t else Math.round(t + (from - t) * minOf(1.0, (b - 1) / maxOf(1.0, k - 2.0))).toInt() }
+        return out
+    }
+
+    /** Settles all pitches together: near the plan, at peace with the harmony, singable. A shortest path over scale steps with memory of the last move. */
+    private fun solve(units: Int, bits: List<Bit>, chart: Chart, plan: String, motif: Motif, r: Rng): Theme {
+        class N(val q: Double, val len: Double, val target: Int, val hold: Double, val w: Double, val cad: Int, val unit: Int, val last: Boolean)
+        val notes = ArrayList<N>()
+        for ((u, b) in bits.withIndex()) for (i in 0 until b.cell.size) {
+            val q = u * clock.unitQ + b.cell.on[i] * clock.step
+            notes.add(N(q, b.cell.len[i] * clock.step, b.target[i], b.hold, clock.strength(b.cell.on[i] * clock.step) * 0.75 + minOf(b.cell.len[i], 8) * 0.09, if (i == b.cell.size - 1) b.cadence else 0, u, i == b.cell.size - 1))
+        }
+        val k = notes.size
+        if (k == 0) return Theme(emptyList(), chart, units, clock.unitQ, clock.phraseUnits, plan, -99.0, emptyList())
+        // Memory: 0 stood still or stepped, 1 leapt up, 2 leapt down.
+        val sz = states * 3
+        var prev = DoubleArray(sz) { 1e9 }; val back = Array(k) { IntArray(sz) }
+        val leapAt = 3
+        for (i in 0 until k) {
+            val t = notes[i]; val ch = chart.at(t.q + 0.01)
+            val cur = DoubleArray(sz) { 1e9 }
+            for (s in 0 until states) {
+                val step = lo + s
+                val e = cost(step, ch)
+                var c = t.w * e * 1.5 + abs(step - t.target) * 0.42 * t.hold + (if (abs(step - t.target) > 2) 0.4 else 0.0)
+                if (t.cad == 2 && step != t.target) c += 3.0
+                if (t.cad == 1) c += e * 1.4
+                if (i == 0) { cur[s * 3] = c; continue }
+                val p = notes[i - 1]; val pch = chart.at(p.q + 0.01)
+                val gap = t.q - (p.q + p.len)
+                val rest = gap > 0.9 * clock.step * 2
+                for (o in 0 until states) {
+                    val d = s - o; val ad = abs(d)
+                    val pe = cost(lo + o, pch)
+                    var x = 0.0
+                    if (ad > 5) x += (ad - 5) * (if (rest) 0.4 else 1.0)
+                    if (ad == 6 || ad == 4 && n == 5) x += 0.2
+                    if (!rest && pe > 0.45 && ad != 1) x += 1.1 * p.w * pe + 0.25
+                    if (!rest && ad >= 2) { val semis = abs(mode.cents(step, ch) - mode.cents(lo + o, pch)); if (semis == 600 || semis in 1000..1130) x += 1.3 }
+                    // Coming back to the plan's own interval matters more than hitting its exact steps.
+                    val want = t.target - p.target
+                    x += abs(d - want) * 0.5 * minOf(t.hold, p.hold) + (if (d.sign != want.sign && abs(want) > 0) 0.35 else 0.0)
+                    if (t.q - p.q < 0.26 && ad > 2) x += 0.8
+                    for (m in 0..2) {
+                        val v = prev[o * 3 + m]; if (v >= 1e8) continue
+                        var y = v + x + c
+                        if (m == 1 && !rest) { if (d > 0) y += if (ad >= 2) 1.4 else 0.35 } else if (m == 2 && !rest) { if (d < 0) y += if (ad >= 2) 1.4 else 0.35 }
+                        val nm = if (d >= leapAt) 1 else if (d <= -leapAt) 2 else 0
+                        val j = s * 3 + nm
+                        if (y < cur[j]) { cur[j] = y; back[i][j] = o * 3 + m }
+                    }
+                }
+            }
+            prev = cur
+        }
+        var j = prev.indices.minBy { prev[it] }; val total = prev[j]
+        val path = IntArray(k)
+        for (i in k - 1 downTo 0) { path[i] = lo + j / 3; j = back[i][j] }
+        val tones = ArrayList<Tone>(k)
+        for (i in 0 until k) {
+            val t = notes[i]; val ch = chart.at(t.q + 0.01)
+            val falling = i + 1 < k && path[i + 1] < path[i]
+            var cents = mode.cents(path[i], ch, falling)
+            // Raised sixth and seventh in minor belong to rising lines; a leading tone that falls away loses its sharp unless the harmony holds it.
+            if (style.scale == ScaleId.HARMONIC_MINOR && falling && mod(cents, 1200) == 1100 && !ch.has(1100)) cents -= 100
+            tones.add(Tone(t.q, t.len, cents, t.w, t.unit, t.last && (t.cad > 0)))
+        }
+        return Theme(tones, chart, units, clock.unitQ, clock.phraseUnits, plan, judge(tones, path, total / k) + motif.worth * 0.5, motif.shape.toList())
+    }
+
+    private fun judge(t: List<Tone>, p: IntArray, perNote: Double): Double {
+        var s = -perNote * 2.2
+        val k = p.size
+        if (k < 4) return s
+        val top = p.max(); val range = top - p.min()
+        val good = steps(if (speech == Speech.AMBIENT || speech == Speech.LAID || speech == Speech.MINIMAL) 7.0 else 9.0)
+        s -= abs(range - good).let { if (it <= 2) 0.0 else (it - 2) * 0.35 }
+        // One summit, late rather than early.
+        val peaks = p.indices.filter { p[it] == top && (it == 0 || p[it - 1] != top) }
+        s -= 0.18 * (peaks.size - 1)
+        val at = t[peaks.last()].at / (t.last().end); if (at in 0.45..0.9) s += 0.5
+        val d = IntArray(k - 1) { p[it + 1] - p[it] }
+        val moving = d.count { it != 0 }.coerceAtLeast(1)
+        val stepwise = d.count { abs(it) == 1 }.toDouble() / moving
+        s -= abs(stepwise - (if (speech == Speech.AMBIENT || speech == Speech.MINIMAL) 0.45 else 0.66)) * 2.0
+        s -= 2.0 * maxOf(0.0, d.count { it == 0 }.toDouble() / d.size - 0.25)
+        val zig = (1 until d.size).count { d[it] * d[it - 1] < 0 }.toDouble() / d.size
+        s -= 2.0 * maxOf(0.0, zig - 0.45)
+        return s
+    }
+}
