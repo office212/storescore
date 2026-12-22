@@ -21,7 +21,7 @@ internal class Stage(val plan: Plan, val s: Sec) {
     val mode = Mode(style.scale, s.tonic)
     val theme: Theme = plan.theme(s.theme, s.owner)
     /** The tune at half speed; not over a blues, whose twelve bars are sacred. */
-    val broad = s.manner == Manner.BROAD && !plan.blues && s.units % 2 == 0 && s.units >= 4 && !s.final && clock.unitSec * 2 < 13
+    val broad = s.manner == Manner.BROAD && !plan.blues && s.units % 2 == 0 && s.units >= 4 && !s.final && clock.unitSec * 2 < 16
     val level = s.level
     val dynamic = (0.76 + 0.24 * level) * (0.94 + 0.12 * style.energy)
     val dance = groove.feel == Feel.DANCE || groove.feel == Feel.TIGHT

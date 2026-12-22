@@ -236,8 +236,24 @@ internal object Cells {
 
     /** A cell from [from], near the wanted number of notes, away from [not]. */
     fun pick(from: List<Cell>, want: Double, rng: Rng, not: Cell? = null): Cell {
-        val w = FloatArray(from.size) { i -> if (from[i] === not) 0f else (1.0 / (0.6 + (from[i].size - want) * (from[i].size - want) * 0.35)).toFloat() }
+        val w = FloatArray(from.size) { i -> if (from[i] === not) 0f else (1.0 / (0.6 + (from[i].size - want) * (from[i].size - want) * 0.6)).toFloat() }
         return from[rng.weighted(w)]
+    }
+
+    /** Brings a stock rhythm nearer to the wanted number of notes: long notes are split on a good beat, weak ones swallowed by their neighbour. */
+    fun toward(c: Cell, want: Double, clock: Clock, rng: Rng): Cell {
+        val on = c.on.toMutableList(); val len = c.len.toMutableList()
+        repeat(2) {
+            if (want - on.size > 1.2) {
+                val i = on.indices.filter { len[it] >= 4 && on[it] < c.steps * 3 / 4 }.let { if (it.isEmpty()) return@repeat else rng.pick(it) }
+                val cut = if (len[i] % 3 == 0 && len[i] < 8) len[i] / 3 * 2 else len[i] / 2
+                on.add(i + 1, on[i] + cut); len.add(i + 1, len[i] - cut); len[i] = cut
+            } else if (on.size - want > 1.2 && on.size > 2) {
+                val i = (1 until on.size).filter { on[it - 1] + len[it - 1] == on[it] }.minByOrNull { clock.strength(on[it] * clock.step) + 0.05 * len[it] + 0.1 * rng.nextDouble() } ?: return@repeat
+                len[i - 1] += len[i]; on.removeAt(i); len.removeAt(i)
+            }
+        }
+        return if (on.size == c.size) c else Cell(on.toIntArray(), len.toIntArray(), c.steps)
     }
 
     /** A small change to a stock rhythm, so that not two tunes speak in the very same words: split a long note, join two short ones, or lean one forward. */

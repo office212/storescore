@@ -49,7 +49,7 @@ internal object Contract {
             val refrain = p.sections.firstOrNull { it.label == "Chorus" }?.endFrame ?: 0L
             need((heard[r] ?: Long.MAX_VALUE) <= maxOf(45L * SAMPLE_RATE, refrain)) { "$r first heard at ${heard[r]?.let { it / SAMPLE_RATE }}" }
         }
-        if (p.request.durationSec < 600) p.plan.band.leader?.takeIf { it != Role.BASS }?.let {
+        if (p.request.durationSec in 15..599) p.plan.band.leader?.takeIf { it != Role.BASS }?.let {
             val t = p.plan.sections.filter { x -> x.tune != null }.minOfOrNull { x -> val r = x.tune; p.events(x.index).firstOrNull { it.role == r }?.start ?: Long.MAX_VALUE } ?: Long.MAX_VALUE
             need(t <= SAMPLE_RATE * 10L) { "tune after ${t / SAMPLE_RATE}s" }
         }

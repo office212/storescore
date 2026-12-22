@@ -31,7 +31,9 @@ internal object ScoreTool {
     }
     @JvmStatic fun main(a: Array<String>) {
         for (id in a[0].split(",")) for (seed in a[1].split(",")) {
-            val s = Styles.find(id) ?: TestStyles.all.find { it.id == id } ?: Styles.all.first { it.id.startsWith(id) }
+// style@LEAD=flute+BASS=tuba puts other instruments into a style
+            val name = id.substringBefore('@')
+            val s = (Styles.find(name) ?: TestStyles.all.find { it.id == name } ?: Styles.all.first { it.id.startsWith(name) }).let { b -> if ('@' !in id) b else b.copy(id = id, instruments = id.substringAfter('@').split("+").associate { Role.valueOf(it.substringBefore('=')) to it.substringAfter('=') }) }
             val p = ProceduralComposer.compose(s, PieceRequest(s.id, seed.toLong(), a[2].toInt())) as WesternPiece
             println("=== ${s.id} seed $seed \"${p.title.en}\" ${s.scale} ${s.harmony} ${s.rhythm} ${s.melody} ${s.accomp} ${s.bass} ${s.form} ${s.instruments}")
             if (a.size > 3 && a[3] == "form") p.plan.sections.forEach { println(head(it)) }

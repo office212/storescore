@@ -63,7 +63,13 @@ internal class Performer(private val c: Stage) {
             // First let what is sounding sound longer, then break the chord softly.
             val near = notes.filter { it.role == r && it.at < a + 1e-6 && it.at + it.dur > a - 0.6 * sec && it.art != Articulation.STACCATO }
             if (!dies(r)) {
-                if (near.isNotEmpty() && b - a < 3 * sec) { val e = minOf(b, c.bodyQ); for (n in near) { if (r == s.tune && notes.any { m -> m.role == r && m.at > n.at + 1e-6 && m.at < e - 1e-6 }) continue; n.dur = maxOf(n.dur, e - n.at - (if (r == s.tune) 0.1 * sec else 0.0)) }; return }
+if (near.isNotEmpty() && b - a < 3 * sec) {
+                    // Written time, not sounded time: a swung note is written before it is heard.
+                    val last = near.maxOf { it.at }
+                    val to = notes.filter { it.role == r && it.at > last + 0.06 }.minOfOrNull { it.at } ?: c.bodyQ
+                    for (n in near) if (n.at > last - 0.06) n.dur = maxOf(n.dur, minOf(b, to) - n.at - (if (r == s.tune) 0.08 * sec else 0.0))
+                    return
+                }
                 var q = a
                 while (q < b - 0.05 * sec) {
                     val x = c.chart.spans[c.chart.index(q)]; val e = minOf(b, if (x.end - q > 0.4 * sec) x.end else b, q + 8 * sec)

@@ -207,7 +207,7 @@ internal object WesternForm {
         }.distinct()
         val draft = plan.theme('A', 0)
         val sweet = band.sweet(lead)
-        return liked.map { pc -> val t = (if (pc > 8) 36 else 48) + pc; val mid = t + (draft.low + draft.high) / 200.0; t.toDouble() to (0..4).minOf { o -> abs(mid - 12 + o * 12 - sweet) } + 2.5 * rng.nextDouble() }.minBy { it.second }.first
+        return liked.map { pc -> val t = (if (pc > 8) 36 else 48) + pc; val mid = t + (draft.low + draft.high) / 200.0; t.toDouble() to (0..4).minOf { o -> abs(mid - 12 + o * 12 - sweet) } + 3.5 * rng.nextDouble() }.minBy { it.second }.first
     }
 
     private fun level(style: StyleSpec, kind: Kind, theme: Char, x: Double, mx: Double, movements: Int, rng: Rng): Double {
@@ -279,7 +279,8 @@ internal object WesternForm {
                 }
             }
         }
-        if (middle > 0) out.add(maxOf(at, out.size - 1), if (plan.blues && middle >= 4) Draft("Solo", Kind.SOLO, 'A', Cut.LAST, middle) else Draft("Interlude", Kind.INTERLUDE, 'A', Cut.NONE, middle))
+        // After the only statement, or before the last of several.
+        if (middle > 0) out.add(if (out.size - at <= 1) out.size else out.size - 1, if (plan.blues && middle >= 4) Draft("Solo", Kind.SOLO, 'A', Cut.LAST, middle) else Draft("Interlude", Kind.INTERLUDE, 'A', Cut.NONE, middle))
         if (tag > 0) out.add(Draft(if (last) "Ending" else "Tag", Kind.ENDING, out.last().theme, Cut.LAST, tag))
         return out
     }

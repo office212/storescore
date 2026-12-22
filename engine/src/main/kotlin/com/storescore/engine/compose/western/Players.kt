@@ -48,7 +48,7 @@ internal class Player(val id: String) {
     val complete get() = hands == Hands.KEYS && voice.lo < 64 || hands == Hands.FRETS && tuning!![0] <= 50 || hands == Hands.HARP && voice.lo <= 57 || hands == Hands.ORGAN || hands == Hands.MALLETS && voice.lo <= 58
 
     /** Lowest string or key a composer may ask for in an accompaniment. */
-    val floor = when { tuning != null -> tuning.min(); hands == Hands.KEYS || hands == Hands.ORGAN -> maxOf(38, voice.lo.toInt() - 24); hands == Hands.HARP && "harp" in id -> 40; else -> voice.lo.toInt() }
+    val floor = when { any("celesta", "music_box", "toy_piano") -> 60; tuning != null -> tuning.min(); hands == Hands.KEYS || hands == Hands.ORGAN -> maxOf(38, voice.lo.toInt() - 24); hands == Hands.HARP && "harp" in id -> 40; else -> voice.lo.toInt() }
 }
 
 /** Finds chord shapes a left hand can really hold: one note a string, within four frets, open strings where they belong to the chord. */
@@ -139,7 +139,8 @@ internal class Band(val style: StyleSpec) {
     fun sweet(r: Role): Double {
         val v = of(r).voice
         val mid = v.lo + 0.5 * (v.hi - v.lo)
-        return if (v.lo >= 65) mid - 2 else minOf(mid, 70.0)
+        // A low voice sings in its upper half, or the band has no room under it.
+        return if (v.lo >= 65) mid - 2 else minOf(maxOf(mid, minOf(62.0, v.hi - 9)), 70.0)
     }
     init { require(leadSpan == null || leadSpan.hi > leadSpan.lo) }
 }
