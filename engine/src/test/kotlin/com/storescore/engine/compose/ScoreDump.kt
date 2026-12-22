@@ -35,7 +35,7 @@ internal object ScoreDump {
     }
 
     fun dump(s: StyleSpec, seed: Long, sec: Int): String {
-        val p = TestStyles.compose(s, seed, sec)
+        val p = TestStyles.outlined(s, seed, sec)
         return "${s.id} \"${p.title.en}\" ${p.title.he} sections: " + p.sections.joinToString(" ") { it.label } + "\n" + p.sections.indices.joinToString("\n") { section(p, it) }
     }
 }
@@ -48,13 +48,13 @@ class ScoreDumpTest {
         // Titles, and the plan of hour-long pieces with two of their movements, for judging by eye.
         val all = com.storescore.engine.catalog.Styles.all
         File(dir, "titles.txt").writeText((0 until 208).joinToString("\n") { k -> val g = all.filter { it.category == StyleCategory.entries[k % 16] }; val s = g[(k * 7919) % g.size]; Titles.make(s, k * 31L).let { "${s.id}\t${it.en}\t${it.he}" } })
-        for (id in listOf("cairo-cafe", "nocturne", "deep-work", "bossa-cafe", "singing-bowls", "wedding-joy", "desk-guitar")) all.firstOrNull { it.id == id }?.let { s ->
-            val p = TestStyles.compose(s, 5, 3600)
+        for (id in listOf("cairo-cafe", "nocturne", "deep-work", "bossa-cafe", "singing-bowls", "wedding-joy", "desk-guitar")) all.firstOrNull { it.id == id && TestStyles.hasOutline(it) }?.let { s ->
+            val p = TestStyles.outlined(s, 5, 3600)
             File(dir, "hour_$id.txt").writeText(p.outline.sections.joinToString("\n") { x -> "%6.0fs mv%d %-10s %-9s occ%d %s on %s qpm %.0f lvl %.2f %s tune %s".format(x.startFrame.toDouble() / SAMPLE_RATE, x.movement, x.label, x.kind, x.occurrence, x.scale, name(x.tonic), x.qpm, x.level, x.roles, x.tune) } +
                 "\n\n" + p.outline.sections.filter { it.movement == 4 || it.movement == 8 }.joinToString("\n") { ScoreDump.section(p, it.index) })
         }
-        for (s in TestStyles.all) File(dir, s.id + ".txt").writeText(ScoreDump.dump(s, 7, 150))
-        for (g in com.storescore.engine.catalog.Styles.all.groupBy { it.category }) for (k in 0..1) {
+        for (s in TestStyles.all.filter(TestStyles::hasOutline)) File(dir, s.id + ".txt").writeText(ScoreDump.dump(s, 7, 150))
+        for (g in com.storescore.engine.catalog.Styles.all.filter(TestStyles::hasOutline).groupBy { it.category }) for (k in 0..1) {
             val s = g.value[g.value.size * (2 * k + 1) / 4]
             File(dir, "cat_${g.key}_$k.txt").writeText("$s\n" + ScoreDump.dump(s, 11, 150))
         }

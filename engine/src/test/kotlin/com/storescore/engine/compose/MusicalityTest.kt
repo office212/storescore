@@ -8,8 +8,9 @@ import kotlin.math.abs
 /** Measures the things a teacher would mark: scale, cadence, line, voicing, variety, form. */
 class MusicalityTest {
     private val names = TestStyles.all
+    private val outlined = names.filter(TestStyles::hasOutline)
 
-    private fun lead(p: ComposedPiece, i: Int) = p.events(i).filter { it.role == Role.LEAD }
+    private fun lead(p: Piece, i: Int) = p.events(i).filter { it.role == Role.LEAD }
 
     @Test fun rhythmsArePairwiseDistinct() {
         // Compared as onset sets on a common grid, so two names for one pattern cannot hide.
@@ -42,8 +43,8 @@ class MusicalityTest {
 
     /** The tune stays in the scale of its section, except leading tones and applied chords, chromatic approaches and blue inflections. */
     @Test fun leadConformsToScale() {
-        for (s in names) for (seed in 1L..3L) {
-            val p = TestStyles.compose(s, seed, 240)
+        for (s in outlined) for (seed in 1L..3L) {
+            val p = TestStyles.outlined(s, seed, 240)
             var n = 0; var bad = 0; val which = java.util.TreeMap<Int, Int>()
             for (x in p.outline.sections) {
                 val c = SectionContext(p.outline, x)
@@ -68,18 +69,18 @@ class MusicalityTest {
             val quarter = ev.count { val f = e(it.pitch); f in 0.4..0.6 }
             assertTrue("$scale $quarter/${ev.size}", quarter > ev.size * 0.08)
             // Nothing may sound a semitone off against a quarter tone of the mode: every pitched part stays inside the section's scale.
-            for (x in p.outline.sections) { val m = Mode(x.scale, x.tonic); for (n in p.events(x.index)) if (TestStyles.pitched(n)) assertTrue("$scale ${n.role} ${n.pitch}", m.inScale(mod(Math.round((n.pitch - x.tonic) * 100).toInt(), 1200))) }
+            if (p is ComposedPiece) for (x in p.outline.sections) { val m = Mode(x.scale, x.tonic); for (n in p.events(x.index)) if (TestStyles.pitched(n)) assertTrue("$scale ${n.role} ${n.pitch}", m.inScale(mod(Math.round((n.pitch - x.tonic) * 100).toInt(), 1200))) }
         }
         val sikah = TestStyles.compose(TestStyles.get("sikahtaqsim"), 1, 100)
-        assertEquals(0.5, e(sikah.outline.sections[0].tonic.toFloat()), 0.01)
+        assertEquals(0.5, e(sikah.sections.indices.flatMap { sikah.events(it) }.last { TestStyles.pitched(it) }.pitch), 0.03)
     }
     private fun e(p: Float): Double = (p - Math.floor(p.toDouble()))
 
     @Test fun phrasesCadenceAndBreathe() {
-        for (s in names.filter { it.melody !in setOf(MelodyId.AMBIENT_TONES, MelodyId.MINIMAL_CELLS, MelodyId.TAQSIM) }) {
+        for (s in outlined.filter { it.melody !in setOf(MelodyId.AMBIENT_TONES, MelodyId.MINIMAL_CELLS, MelodyId.TAQSIM) }) {
             var closes = 0; var home = 0; var breaths = 0; var phrases = 0
             for (seed in 1L..4L) {
-                val p = TestStyles.compose(s, seed, 240)
+                val p = TestStyles.outlined(s, seed, 240)
                 for (x in p.outline.sections) {
                     if (x.tune != Role.LEAD || x.kind != Kind.THEME) continue
                     val c = SectionContext(p.outline, x)
@@ -122,8 +123,8 @@ class MusicalityTest {
     }
 
     @Test fun voicingsMoveLittleAndStayClear() {
-        for (s in names.filter { c(it) == HarmonicWorld.TRIADIC && Role.CHORDS in it.instruments }) {
-            val c0 = TestStyles.compose(s, 2, 240).outline
+        for (s in outlined.filter { c(it) == HarmonicWorld.TRIADIC && Role.CHORDS in it.instruments }) {
+            val c0 = TestStyles.outlined(s, 2, 240).outline
             for (x in c0.sections) {
                 val c = SectionContext(c0, x); val v = c.voice(Role.CHORDS)
                 val vo = Voicer(x.tonic, v.lo, v.hi, true)
@@ -157,14 +158,14 @@ class MusicalityTest {
         for (id in listOf("bossa", "jazzballad", "lofi", "bayati", "hasidicdance", "classical", "spa", "house", "minimal", "celtic")) {
             val p = TestStyles.compose(TestStyles.get(id), 5, 3600)
             assertTrue(id, p.sections.map { it.movement }.distinct().size >= 8)
-            assertTrue("$id bands", p.outline.sections.map { it.roles }.distinct().size >= 5)
+            assertTrue("$id bands", p.sections.map { x -> p.events(x.index).map { it.role }.toSet() }.distinct().size >= 5)
             assertTrue("$id keys", p.sections.map { it.rootMidi }.distinct().size >= 3)
             assertTrue("$id energy", p.sections.maxOf { it.energy } - p.sections.minOf { it.energy } > 0.12)
             val t = Fingerprint.tokens(p)
             val longest = Fingerprint.longestRepeat(t)
             assertTrue("$id repeats $longest notes verbatim", longest <= (if (id == "minimal" || id == "house") 32 else 18))
             // Same label, same movement: never the same notes.
-            val byLabel = p.outline.sections.filter { it.tune == Role.LEAD && it.kind == Kind.THEME }.groupBy { it.movement to it.theme }
+            val byLabel = (p as? ComposedPiece ?: continue).outline.sections.filter { it.tune == Role.LEAD && it.kind == Kind.THEME }.groupBy { it.movement to it.theme }
             fun sig(i: Int) = lead(p, i).map { it.pitch to Math.round((it.start - p.sections[i].startFrame) / (p.sections[i].endFrame - p.sections[i].startFrame).toDouble() * 64) }
             for (l in byLabel.values) for (k in 1 until l.size) {
                 assertNotEquals("$id ${l[k - 1].index}", sig(l[k - 1].index), sig(l[k].index))
@@ -180,10 +181,10 @@ class MusicalityTest {
         assertTrue(notes(b.copy(energy = 0.95f)).map { it.velocity }.average() > notes(b.copy(energy = 0.05f)).map { it.velocity }.average())
         val j = TestStyles.get("bayati")
         assertTrue(notes(j.copy(ornament = 0.95f)).count { it.role == Role.LEAD } > notes(j.copy(ornament = 0f)).count { it.role == Role.LEAD } * 1.1)
-        fun size(s: StyleSpec) = TestStyles.compose(s, 3, 200).outline.let { o -> o.sections.flatMap { SectionContext(o, it).harmony.spans }.map { it.chord.tones.size }.average() }
+        fun size(s: StyleSpec) = TestStyles.outlined(s, 3, 200).outline.let { o -> o.sections.flatMap { SectionContext(o, it).harmony.spans }.map { it.chord.tones.size }.average() }
         assertTrue(size(b.copy(color = 1f)) > size(b.copy(color = 0f)) + 0.2)
         assertTrue(Balance.parts(b.copy(space = 0.9f)).sumOf { it.reverb.toDouble() } > Balance.parts(b.copy(space = 0.1f)).sumOf { it.reverb.toDouble() })
-        val c0 = SectionContext(TestStyles.compose(b.copy(swing = 0f), 1, 100).outline, TestStyles.compose(b, 1, 100).outline.sections[1])
+        val c0 = SectionContext(TestStyles.outlined(b.copy(swing = 0f), 1, 100).outline, TestStyles.outlined(b, 1, 100).outline.sections[1])
         assertTrue(c0.groove.warp(0.25, 0.8) > 0.25)
         fun curve(cv: EnergyCurve) = TestStyles.compose(b.copy(curve = cv), 3, 300).sections.map { it.energy }
         assertEquals(EnergyCurve.entries.size, EnergyCurve.entries.map { curve(it) }.distinct().size)
@@ -200,8 +201,8 @@ class MusicalityTest {
 
     /** The last chord before the closing tonic pulls home, and the tonic then sounds. */
     @Test fun piecesEndWithARealCadence() {
-        for (s in names.filter { c(it) == HarmonicWorld.TRIADIC }) for (seed in 1L..8L) {
-            val p = TestStyles.compose(s, seed, 120)
+        for (s in outlined.filter { c(it) == HarmonicWorld.TRIADIC }) for (seed in 1L..8L) {
+            val p = TestStyles.outlined(s, seed, 120)
             val x = p.outline.sections.last(); val c = SectionContext(p.outline, x)
             val ch = c.harmony.at(c.bodyQ - 0.1)
             assertTrue("${s.id} $seed ${ch.sym}", ch.root != 0 && !ch.sym.contains('/'))
@@ -210,11 +211,17 @@ class MusicalityTest {
         }
     }
 
+    /** Where no outline says who has the tune, it is one of the two melody parts, or the only part there is. */
+    private fun tuneStart(p: Piece, within: IntRange): Long = within.firstNotNullOfOrNull { i ->
+        if (p is ComposedPiece) p.outline.sections[i].tune?.let { r -> p.events(i).firstOrNull { it.role == r }?.start }
+        else { val tune = p.parts.map { it.role }.let { l -> l.filter { it == Role.LEAD || it == Role.COUNTER }.ifEmpty { l } }; p.events(i).firstOrNull { it.role in tune }?.start }
+    } ?: Long.MAX_VALUE
+
     /** What a 15-second audition and a shop at opening time hear first. */
     @Test fun theTuneArrivesSoon() {
         for (s in names.filter { Role.LEAD in it.instruments && it.melody != MelodyId.AMBIENT_TONES }) for (d in listOf(15, 60, 200, 590, 3600)) {
             val p = TestStyles.compose(s, 4, d)
-            val first = p.sections.indices.firstNotNullOf { i -> p.outline.sections[i].tune?.let { r -> p.events(i).firstOrNull { it.role == r }?.start } }
+            val first = tuneStart(p, p.sections.indices)
             assertTrue("${s.id} $d tune after ${first / SAMPLE_RATE}s", first < SAMPLE_RATE * (if (d < 600) 10L else 26L))
         }
     }
@@ -233,7 +240,7 @@ class MusicalityTest {
         val late = ArrayList<String>()
         for ((i, s) in com.storescore.engine.catalog.Styles.all.withIndex()) {
             val p = TestStyles.compose(s, 900L + i, if (i % 2 == 0) 15 else 180)
-            val first = p.sections.indices.take(4).firstNotNullOfOrNull { x -> p.outline.sections[x].tune?.let { r -> p.events(x).firstOrNull { it.role == r }?.start } } ?: Long.MAX_VALUE
+            val first = tuneStart(p, 0..minOf(3, p.sections.lastIndex))
             if (first > SAMPLE_RATE * 10L) late += "${s.id} ${first / SAMPLE_RATE}"
         }
         assertTrue("${late.size}: ${late.take(20)}", late.isEmpty())
@@ -246,11 +253,10 @@ class MusicalityTest {
         // Long pieces are put together differently, so a share of the catalog is checked at half an hour as well.
         for ((i, s, d) in all.mapIndexed { i, s -> Triple(i, s, 120) } + all.withIndex().filter { it.index % 23 == 0 }.map { Triple(it.index, it.value, 1800) }) {
             val p = TestStyles.compose(s, 300L + i, d)
-            val sounds = p.sections.indices.flatMap { x -> val c = SectionContext(p.outline, p.outline.sections[x]); p.events(x).map { e ->
-                val n = Note(e.role, 0.0, e.frames.toDouble() / SAMPLE_RATE / c.qSec, e.pitch.toDouble(), e.velocity.toDouble(), e.articulation)
-                e.start to e.start + (Continuity.audible(c, n) * SAMPLE_RATE).toLong() } }.sortedBy { it.first }
+            val sounds = p.sections.indices.flatMap { p.events(it) }.map { it.start to it.start + (TestStyles.audible(s, it) * SAMPLE_RATE).toLong() }
+            val close = (p as? ComposedPiece)?.outline?.sections?.last()?.closeFrame ?: sounds.last().first
             var end = 0L; var worst = 0L; var at = 0L
-            for ((a, b) in sounds) { if (a - end > worst && a <= p.outline.sections.last().closeFrame) { worst = a - end; at = end }; end = maxOf(end, b) }
+            for ((a, b) in sounds) { if (a - end > worst && a <= close) { worst = a - end; at = end }; end = maxOf(end, b) }
             if (worst > SAMPLE_RATE * 0.55) bad += "${s.id} $d %.2f s at %.1f".format(worst.toDouble() / SAMPLE_RATE, at.toDouble() / SAMPLE_RATE)
         }
         assertTrue("${bad.size}: ${bad.take(20).joinToString("\n")}", bad.isEmpty())

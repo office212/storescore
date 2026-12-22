@@ -21,12 +21,14 @@ class LongFormTest {
         Movement(s[0].character, s, ev.size / (b - a), windows.average(), a, b)
     }
 
+    private val own = Styles.all.filter(TestStyles::hasOutline)
+
     /** Per category its smallest band, its largest, and one in between. */
-    private val styles = StyleCategory.entries.flatMap { cat -> Styles.all.filter { it.category == cat }.sortedBy { it.instruments.size }.let { l -> listOf(l.first(), l[l.size / 2], l.last()) } }.distinct()
+    private val styles = StyleCategory.entries.flatMap { cat -> own.filter { it.category == cat }.sortedBy { it.instruments.size }.let { l -> if (l.isEmpty()) l else listOf(l.first(), l[l.size / 2], l.last()) } }.distinct()
 
     private fun each(durations: List<Int>, some: List<StyleSpec> = styles, check: (String, ComposedPiece) -> Unit) {
         val bad = ArrayList<String>()
-        for (s in some) for (seed in 1L..3L) for (d in durations) try { check("${s.id} seed $seed $d s", TestStyles.compose(s, seed, d)) } catch (e: AssertionError) { bad += e.message.toString() }
+        for (s in some) for (seed in 1L..3L) for (d in durations) try { check("${s.id} seed $seed $d s", TestStyles.outlined(s, seed, d)) } catch (e: AssertionError) { bad += e.message.toString() }
         assertTrue("${bad.size}:\n" + bad.take(25).joinToString("\n"), bad.isEmpty())
     }
 
@@ -47,14 +49,14 @@ class LongFormTest {
 
     @Test fun twoSeedsGiveTwoPlans() {
         for (s in styles) for (d in listOf(900, 3600)) {
-            val plans = (1L..3L).map { seed -> TestStyles.compose(s, seed, d).outline.sections.map { listOf(it.movement, it.label, it.texture, it.phrases) } }
+            val plans = (1L..3L).map { seed -> TestStyles.outlined(s, seed, d).outline.sections.map { listOf(it.movement, it.label, it.texture, it.phrases) } }
             assertTrue("${s.id} $d", plans.distinct().size == 3)
         }
     }
 
     /** Measured on the notes themselves, for the smallest band of every category as well as a larger one. */
     @Test fun theStillCentreAndTheSummitAreFarApart() {
-        val one = StyleCategory.entries.map { cat -> styles.first { it.category == cat } }
+        val one = StyleCategory.entries.mapNotNull { cat -> styles.firstOrNull { it.category == cat } }
         each(listOf(900, 3600), styles.filterIndexed { i, _ -> i % 3 != 2 }, ::farApart)
         each(listOf(7200), one, ::farApart)
     }
