@@ -51,12 +51,13 @@ fun CoverArt(key: CoverKey, modifier: Modifier = Modifier, shape: Shape = com.st
     var image by remember(key) { mutableStateOf<ImageBitmap?>(null) }
     val shown = remember(key) { Animatable(0f) }
     val quiet = LocalReducedMotion.current
-    LaunchedEffect(key, size) {
+    val hebrew = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language in setOf("iw", "he")
+    LaunchedEffect(key, size, hebrew) {
         if (size.width == 0 || size.height == 0) return@LaunchedEffect
         val (w, h) = CoverCache.resolution(size)
-        val ready = CoverCache.peek(key, w, h)
+        val ready = CoverCache.peek(key, w, h, hebrew)
         if (ready != null) { image = ready; shown.snapTo(1f); return@LaunchedEffect }
-        image = if (CoverCache.atOnce) CoverCache.get(key, w, h) else withContext(Dispatchers.Default) { CoverCache.get(key, w, h) }
+        image = if (CoverCache.atOnce) CoverCache.get(key, w, h, hebrew) else withContext(Dispatchers.Default) { CoverCache.get(key, w, h, hebrew) }
         if (quiet || CoverCache.atOnce) shown.snapTo(1f) else shown.animateTo(1f, tween(Motion.STANDARD))
     }
     Box(modifier.clip(shape).onSizeChanged { size = it }.drawBehind {
@@ -67,20 +68,19 @@ fun CoverArt(key: CoverKey, modifier: Modifier = Modifier, shape: Shape = com.st
 }
 
 /** Paints the cover outside Compose UI, for the widget, the notification and lock screen artwork. Takes a while; not for the main thread. */
-@Suppress("UNUSED_PARAMETER")
-fun renderCover(key: CoverKey, width: Int, height: Int, density: Float = 2f): ImageBitmap = LightPainter().paint(key.view(width, height), width, height).asImageBitmap()
+fun renderCover(key: CoverKey, width: Int, height: Int, hebrew: Boolean = false): ImageBitmap = LightPainter().paint(key.view(width, height, hebrew), width, height).asImageBitmap()
 
 /** How the light falls on this cover: nearer or farther, steeper or flatter, from the left or the right, a little warmer or cooler. */
-internal fun CoverKey.view(width: Int, height: Int): LightView {
+internal fun CoverKey.view(width: Int, height: Int, hebrew: Boolean = false): LightView {
     val r = Rng(seed); val world = category.world
     val hu = height / kotlin.math.min(width.toFloat(), height * 0.95f)
     val near = r.nextFloat()
     val wu = width / kotlin.math.min(width.toFloat(), height * 0.95f)
     // On a strip the window lies across the whole wall and runs over its edges.
-    if (wu > 2f) return LightView(world, world.night.turned(r.range(-13f, 13f), r.range(-16f, 16f)), day = false, seed = r.range(0f, 60f), centre = hu * r.range(0.3f, 0.7f), zoom = wu * 0.72f, across = wu * r.range(0.40f, 0.52f), spread = wu * 0.8f, dust = 0.5f, tilt = r.range(0.10f, 0.40f))
+    if (wu > 2f) return LightView(world, world.night.turned(r.range(-13f, 13f), r.range(-16f, 16f)), day = false, seed = r.range(0f, 60f), centre = hu * r.range(0.3f, 0.7f), zoom = wu * 0.72f, across = wu * r.range(0.40f, 0.52f), spread = wu * 0.8f, dust = 0.5f, tilt = r.range(0.10f, 0.40f), hebrew = hebrew)
     return LightView(
         world, world.night.turned(r.range(-13f, 13f), r.range(-16f, 16f)), day = false, seed = r.range(0f, 60f), flip = r.nextFloat() < 0.4f,
-        centre = hu * r.range(0.42f, 0.56f), zoom = 0.74f + 0.62f * near * near, spread = 1.12f, dust = 0.5f, tilt = r.range(0.10f, 0.62f),
+        centre = hu * r.range(0.42f, 0.56f), zoom = 0.74f + 0.62f * near * near, spread = 1.12f, dust = 0.5f, tilt = r.range(0.10f, 0.62f), hebrew = hebrew,
     )
 }
 
@@ -103,7 +103,7 @@ internal object CoverCache {
     /** Set by picture tests, which do not wait for background work. */
     var atOnce = false
 
-    private data class Entry(val key: CoverKey, val w: Int, val h: Int)
+    private data class Entry(val key: CoverKey, val w: Int, val h: Int, val hebrew: Boolean)
     private val cache = object : LruCache<Entry, ImageBitmap>(20 * 1024) {
         override fun sizeOf(key: Entry, value: ImageBitmap) = max(1, value.width * value.height / 256)
     }
@@ -114,6 +114,6 @@ internal object CoverCache {
         return (size.width * k).roundToInt().coerceAtLeast(2) to (size.height * k).roundToInt().coerceAtLeast(2)
     }
 
-    fun peek(key: CoverKey, w: Int, h: Int): ImageBitmap? = cache.get(Entry(key, w, h))
-    fun get(key: CoverKey, w: Int, h: Int): ImageBitmap = peek(key, w, h) ?: renderCover(key, w, h).also { cache.put(Entry(key, w, h), it) }
+    fun peek(key: CoverKey, w: Int, h: Int, hebrew: Boolean): ImageBitmap? = cache.get(Entry(key, w, h, hebrew))
+    fun get(key: CoverKey, w: Int, h: Int, hebrew: Boolean): ImageBitmap = peek(key, w, h, hebrew) ?: renderCover(key, w, h, hebrew).also { cache.put(Entry(key, w, h, hebrew), it) }
 }

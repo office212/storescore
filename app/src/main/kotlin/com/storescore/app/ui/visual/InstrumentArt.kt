@@ -91,7 +91,7 @@ internal fun lit(p: LightPalette, day: Boolean) =
 internal fun unlit(p: LightPalette, day: Boolean): InstrumentInk {
     val l = lit(p, day); val room = if (day) p.bounce else p.shade
     return if (day) InstrumentInk(lerp(l.bodyTop, room, 0.30f), lerp(l.bodyFoot, room, 0.28f), lerp(l.neckTop, room, 0.22f), lerp(l.neckFoot, room, 0.18f), lerp(l.hole, room, 0.12f), l.string)
-    else InstrumentInk(lerp(lerp(p.light, p.glow, 0.30f), room, 0.17f), lerp(p.glow, room, 0.36f), lerp(p.glow, room, 0.42f), lerp(p.glow, room, 0.74f), lerp(room, Color.Black, 0.2f), lerp(p.light, room, 0.22f))
+    else InstrumentInk(lerp(lerp(p.light, p.glow, 0.62f), Umber, 0.18f), lerp(p.glow, Umber, 0.50f), lerp(p.glow, Umber, 0.62f), lerp(lerp(p.glow, Umber, 0.85f), Color.Black, 0.30f), lerp(room, Color.Black, 0.2f), lerp(p.light, Umber, 0.12f))
 }
 
 private fun mix(a: InstrumentInk, b: InstrumentInk, t: Float) = if (t <= 0f) a else if (t >= 1f) b else

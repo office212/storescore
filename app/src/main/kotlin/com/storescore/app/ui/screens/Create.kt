@@ -186,7 +186,7 @@ private fun Coming(p: Proposal?, page: Int, peek: Dp, modifier: Modifier, waitin
         Column(Modifier.weight(1f), Arrangement.spacedBy(Space.xxs)) {
             Text(str(R.string.studio_next, page + 1), style = StoreTheme.type.caption, color = c.accent, maxLines = 1)
             Text(p?.title?.text().orEmpty(), style = StoreTheme.type.title.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Normal), color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (peek > 84.dp) Text(str(R.string.studio_swipe), style = StoreTheme.type.caption, color = c.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (peek > 84.dp && LocalDensity.current.fontScale < 1.5f) Text(str(R.string.studio_swipe), style = StoreTheme.type.caption, color = c.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Icon(StoreIcons.ArrowUp, null, Modifier.size(28.dp), tint = c.ink)
     }

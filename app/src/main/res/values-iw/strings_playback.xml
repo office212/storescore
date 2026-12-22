@@ -30,6 +30,8 @@
     <string name="pb_widget_start_today">הפעלת התוכנית של היום</string>
     <string name="pb_widget_today">התוכנית של היום</string>
     <string name="pb_widget_opens">המוזיקה מתחילה בשעה %1$s</string>
+    <string name="pb_widget_opens_short">פתיחה ב־%1$s</string>
+    <string name="pb_widget_quiet_short">שקט כרגע</string>
     <string name="pb_widget_quiet">אין מוזיקה כרגע</string>
     <string name="pb_widget_music">מוזיקה</string>
     <string name="pb_widget_play_named">ניגון %1$s</string>

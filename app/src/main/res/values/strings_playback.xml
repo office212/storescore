@@ -31,6 +31,8 @@
     <string name="pb_widget_start_today">Start today\'s program</string>
     <string name="pb_widget_today">Today\'s program</string>
     <string name="pb_widget_opens">Music starts at %1$s</string>
+    <string name="pb_widget_opens_short">Opens at %1$s</string>
+    <string name="pb_widget_quiet_short">Quiet now</string>
     <string name="pb_widget_quiet">No music right now</string>
     <string name="pb_widget_music">Music</string>
     <string name="pb_widget_play_named">Play %1$s</string>
