@@ -113,7 +113,7 @@ internal class ItemSequence(
         is PlayItem.Generated -> Rng(Rng.derive(item.seed, "lengths")).let { rng ->
             when (val l = item.limit) {
                 is ItemLimit.Minutes -> Lengths.forSpan(l.minutes.coerceIn(1, MAX_ITEM_MINUTES) * 60, fade, rng)
-                is ItemLimit.Tracks -> IntArray(l.count.coerceIn(1, MAX_ITEM_TRACKS)) { rng.range(MIN_TRACK_SEC, MAX_TRACK_SEC) }
+                is ItemLimit.Tracks -> IntArray(l.count.coerceIn(1, MAX_ITEM_TRACKS)) { steady(item) ?: rng.range(MIN_TRACK_SEC, MAX_TRACK_SEC) }
                 ItemLimit.Endless -> null
             }
         }
@@ -146,7 +146,13 @@ internal class ItemSequence(
         return null
     }
 
+    private fun steady(item: PlayItem): Int? = (item as? PlayItem.Recipe)?.trackSec?.coerceIn(MIN_PIECE_SEC, MAX_PIECE_SEC)
+
     private fun endless(lane: Lane, index: Long, start: Long, sec: Long): Slot {
+        steady(lane.item)?.let { length ->
+            val n = (sec - start) / (length - fade)
+            return Slot(index + n, start + n * (length - fade), length, lane.item, n, start, null, null)
+        }
         val hour = (sec - start) / HOUR
         val lengths = Lengths.split(
             HOUR, TRACKS_PER_HOUR, MIN_TRACK_SEC - fade, MAX_TRACK_SEC - fade,
@@ -188,8 +194,7 @@ internal class ItemSequence(
         }
 
         private fun forever(item: PlayItem): PlayItem = when (item) {
-            is PlayItem.Style -> item.copy(limit = ItemLimit.Endless)
-            is PlayItem.Preset -> item.copy(limit = ItemLimit.Endless)
+            is PlayItem.Generated -> item.limited(ItemLimit.Endless)
             is PlayItem.Fixed -> item
         }
     }

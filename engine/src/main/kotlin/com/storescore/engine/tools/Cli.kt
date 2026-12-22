@@ -9,16 +9,20 @@ import com.storescore.engine.master.MasterConfig
 import com.storescore.engine.master.Mastering
 import com.storescore.engine.master.TruePeakMeter
 import com.storescore.engine.model.AudioSource
+import com.storescore.engine.model.MusicRecipe
 import com.storescore.engine.model.Piece
 import com.storescore.engine.model.PieceRequest
 import com.storescore.engine.model.SAMPLE_RATE
+import com.storescore.engine.recipe.EnsembleRenderers
+import com.storescore.engine.recipe.Recipes
+import com.storescore.engine.synth.SynthBank
 import com.storescore.engine.synth.SynthRendererFactory
 import java.io.File
 import kotlin.system.exitProcess
 
 /** The finished sound of a piece, exactly as the app plays it from the start. */
 fun mastered(piece: Piece): AudioSource =
-    Mastering(SynthRendererFactory.create(piece, piece.request.mixer), MasterConfig(totalFrames = piece.totalFrames))
+    Mastering(EnsembleRenderers(SynthRendererFactory).create(piece, piece.request.mixer), MasterConfig(totalFrames = piece.totalFrames))
 
 /** Developer tool: list styles, render pieces, measure them. Not reachable from the app. */
 fun main(args: Array<String>) {
@@ -27,24 +31,47 @@ fun main(args: Array<String>) {
         "render" -> {
             if (args.size < 5) usage()
             val style = Styles.get(args[1])
-            val piece = ProceduralComposer.compose(style, PieceRequest(style.id, args[2].toLong(), args[3].toInt()))
-            println("${piece.title.en} / ${piece.title.he}, ${style.name.en}")
-            piece.parts.forEach { println("  ${it.role} ${it.instrumentId} ${it.gainDb} dB") }
-            piece.sections.forEach { println("  %7.1f s  mvt %d  %-8s %5.1f bpm  energy %.2f".format(it.startFrame.toDouble() / SAMPLE_RATE, it.movement, it.label, it.bpm, it.energy)) }
-            val out = File(args[4]).absoluteFile.apply { parentFile.mkdirs() }
-            val meter = LoudnessMeter(); val peak = TruePeakMeter()
-            val source = mastered(piece)
-            val metered = object : AudioSource {
-                override fun render(out: FloatArray, offset: Int, frames: Int): Int =
-                    source.render(out, offset, frames).also { if (it > 0) { meter.process(out, offset, it); peak.process(out, offset, it) } }
-            }
-            val t = System.nanoTime()
-            PieceExporter(if (out.extension == "mp3") ExportFormat.MP3 else ExportFormat.WAV).export(metered, piece.totalFrames, out)
-            val sec = (System.nanoTime() - t) / 1e9
-            println("%.2f LUFS, %.2f dBTP, %.0fx real time -> %s".format(meter.integrated, peak.dbtp, args[3].toInt() / sec, out))
+            render(ProceduralComposer.compose(style, PieceRequest(style.id, args[2].toLong(), args[3].toInt())), style.name.en, File(args[4]))
+        }
+        // What the app shows for a recipe, and one of those proposals as sound.
+        "propose" -> {
+            if (args.size < 5) usage()
+            val feed = recipes.feed(recipe(args[1], args[2]), args[3].toLong())
+            for (i in 0 until args[4].toInt()) feed.at(i).let { println("$i  ${it.title.en} / ${it.title.he}\n   ${it.character.en} / ${it.character.he}\n   ${it.bpm} bpm ${it.instruments}") }
+        }
+        "proposal" -> {
+            if (args.size < 7) usage()
+            val p = recipes.feed(recipe(args[1], args[2]), args[3].toLong(), args[5].toInt()).at(args[4].toInt())
+            println(p.character.en)
+            render(recipes.compose(p.request), recipes.name(p.request.recipe!!).en, File(args[6]))
         }
         else -> usage()
     }
 }
 
-private fun usage(): Nothing { println("list <words> | render <styleId> <seed> <seconds> <file.wav|mp3>"); exitProcess(2) }
+private val recipes = Recipes(Styles, SynthBank, ProceduralComposer)
+
+/** Instruments separated by commas; "-" for the style's own. */
+private fun recipe(style: String, instruments: String) = MusicRecipe(Styles.get(style).id, if (instruments == "-") emptyList() else instruments.split(','))
+
+private fun render(piece: Piece, from: String, file: File) {
+    println("${piece.title.en} / ${piece.title.he}, ${from}")
+    piece.parts.forEach { println("  ${it.role} ${it.instrumentId} ${it.gainDb} dB") }
+    piece.sections.forEach { println("  %7.1f s  mvt %d  %-8s %5.1f bpm  energy %.2f".format(it.startFrame.toDouble() / SAMPLE_RATE, it.movement, it.label, it.bpm, it.energy)) }
+    val out = file.absoluteFile.apply { parentFile.mkdirs() }
+    val meter = LoudnessMeter(); val peak = TruePeakMeter()
+    val source = mastered(piece)
+    val metered = object : AudioSource {
+        override fun render(out: FloatArray, offset: Int, frames: Int): Int =
+            source.render(out, offset, frames).also { if (it > 0) { meter.process(out, offset, it); peak.process(out, offset, it) } }
+    }
+    val t = System.nanoTime()
+    PieceExporter(if (out.extension == "mp3") ExportFormat.MP3 else ExportFormat.WAV).export(metered, piece.totalFrames, out)
+    val sec = (System.nanoTime() - t) / 1e9
+    println("%.2f LUFS, %.2f dBTP, %.0fx real time -> %s".format(meter.integrated, peak.dbtp, piece.request.durationSec / sec, out))
+}
+
+private fun usage(): Nothing {
+    println("list <words> | render <styleId> <seed> <seconds> <file.wav|mp3> | propose <styleId> <instruments|-> <feedSeed> <count> | proposal <styleId> <instruments|-> <feedSeed> <index> <seconds> <file>")
+    exitProcess(2)
+}
