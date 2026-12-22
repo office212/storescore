@@ -59,10 +59,11 @@ class WesternContractTest {
         }
     }
 
-    /** Sound has to start at once, so the outline and first section together must be nearly free. The median ignores a busy machine. */
+    /** Sound has to start at once, so the outline and first section together must be nearly free. Processor time, not the clock: a busy machine must not decide. */
     @Test fun theFirstSectionIsQuick() {
+        val cpu = java.lang.management.ManagementFactory.getThreadMXBean()
         val some = Styles.all.filterIndexed { i, _ -> i % 60 == 0 }
-        val ms = (0 until 3).map { r -> some.map { s -> val t = System.nanoTime(); Contract.of(s, 70L + r, 3600).events(0); (System.nanoTime() - t) / 1e6 }.sorted() }.last()
+        val ms = (0 until 3).map { r -> some.map { s -> val t = cpu.currentThreadCpuTime; Contract.of(s, 70L + r, 3600).events(0); (cpu.currentThreadCpuTime - t) / 1e6 }.sorted() }.last()
         println("FIRST median %.1f ms, 95%% %.1f ms".format(ms[ms.size / 2], ms[ms.size * 95 / 100]))
         assertTrue("${ms[ms.size / 2]} ms", ms[ms.size / 2] < 30)
     }
