@@ -91,6 +91,8 @@ class PlaybackServiceTest {
         waitFor("title") { notifications.getNotification(Notices.MUSIC_ID)?.extras?.getString("android.title") == app.hub.state.value.now?.title?.en }
         val n = notifications.getNotification(Notices.MUSIC_ID)
         assertEquals("Morning cafe", n.extras.getString("android.text")); assertEquals(3, n.actions.size); assertNotNull(n.getLargeIcon())
+        // Android kills the app a few seconds later if this is missing; Robolectric does not, so it is asked for here.
+        assertNotNull("channel ${n.channelId}", app.getSystemService(NotificationManager::class.java).getNotificationChannel(n.channelId))
         assertTrue(PlaybackService.foreground); assertTrue(app.reliability.shouldPlay)
         assertEquals(PlayerStatus.PLAYING, app.graph.player.state.value.status)
         send(PlaybackService.PAUSE)

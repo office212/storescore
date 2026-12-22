@@ -85,6 +85,7 @@ class PlaybackService : MediaSessionService() {
 
     private fun inOwnLanguage() {
         words = AppLanguage.wrap(this, app.library.data.value.settings.language)
+        Notices.channels(words)
         notification = MusicNotification(words, app.artwork)
         shown = null
     }

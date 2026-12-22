@@ -19,13 +19,7 @@ class Notices(base: Context) {
 
     enum class Why(val text: Int) { REFUSED(R.string.pb_tap_text), CRASHES(R.string.pb_tap_crashes) }
 
-    init {
-        manager.createNotificationChannels(listOf(
-            NotificationChannel(MUSIC, context.getString(R.string.pb_channel_music), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) },
-            NotificationChannel(ALERTS, context.getString(R.string.pb_channel_alerts), NotificationManager.IMPORTANCE_HIGH),
-            NotificationChannel(EXPORT, context.getString(R.string.pb_channel_export), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) },
-        ))
-    }
+    init { channels(context) }
 
     @SuppressLint("MissingPermission") // without the permission the system drops it silently
     fun tapToStart(why: Why) {
@@ -45,6 +39,13 @@ class Notices(base: Context) {
     fun clearTap() = manager.cancel(TAP_ID)
 
     companion object {
+        /** Has to run before any service of ours goes to the foreground: a notification without its channel is a crash. Repeating it only renames. */
+        fun channels(words: Context) = words.getSystemService(NotificationManager::class.java).createNotificationChannels(listOf(
+            NotificationChannel(MUSIC, words.getString(R.string.pb_channel_music), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) },
+            NotificationChannel(ALERTS, words.getString(R.string.pb_channel_alerts), NotificationManager.IMPORTANCE_HIGH),
+            NotificationChannel(EXPORT, words.getString(R.string.pb_channel_export), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) },
+        ))
+
         const val MUSIC = "music"; const val ALERTS = "alerts"; const val EXPORT = "export"
         const val MUSIC_ID = 1; const val TAP_ID = 2; const val EXPORT_ID = 3; const val EXPORT_DONE_ID = 4
     }

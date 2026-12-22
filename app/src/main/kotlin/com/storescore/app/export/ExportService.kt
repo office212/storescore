@@ -35,6 +35,7 @@ class ExportService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         words = AppLanguage.wrap(this, app.library.data.value.settings.language)
+        Notices.channels(words)
         if (intent?.action == CANCEL) exporter.cancel()
         // Android 15 has a type made for this; before that, "data sync" is the closest.
         val type = when { Build.VERSION.SDK_INT >= 35 -> ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING; Build.VERSION.SDK_INT >= 29 -> ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC; else -> 0 }

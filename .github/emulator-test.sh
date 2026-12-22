@@ -28,6 +28,15 @@ adb install -r -t app/build/outputs/apk/debug/app-debug.apk || exit 1
 adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk || exit 1
 sh_ svc power stayon true; sh_ input keyevent KEYCODE_WAKEUP; sh_ wm dismiss-keyguard
 
+# A fresh image is busy with itself for minutes and shows "not responding" windows over the app. That is not what is measured here.
+sh_ settings put global hide_error_dialogs 1
+settle() {
+  local load
+  for _ in $(seq 60); do load=$(sh_ cat /proc/loadavg | cut -d. -f1); [ "${load:-99}" -lt 3 ] && break; sleep 5; done
+  say "settled: load $(sh_ cat /proc/loadavg)"
+}
+settle
+
 instrument() { sh_ am instrument -w "$@" $PKG.test/androidx.test.runner.AndroidJUnitRunner; }
 collect() { adb pull "/sdcard/Android/data/$PKG/files/Pictures/." $OUT/ > /dev/null 2>&1 || true; }
 
