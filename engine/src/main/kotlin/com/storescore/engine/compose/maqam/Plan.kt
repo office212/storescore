@@ -171,9 +171,12 @@ internal class Planner(val style: StyleSpec, val seconds: Double, seed: Long, pr
             for (k in 0 until n) items.add(Item('T', length * w[k] / s * qpm0 / 60, 1.0, iqa))
         } else {
             var left = length
-            // A drum solo is for festive music; in a quiet room it is a disturbance.
-            val solos = band.drums && (style.energy >= 0.6f || band.voices.isEmpty())
-            val rows = layout.map { row -> row.filter { it != 'P' || solos }.map { item(it) } }
+            // A drum solo is for festive music and never comes early: whoever has just walked in must hear a tune. In a quiet room it is a disturbance.
+            val solos = band.drums && (style.energy >= 0.66f && seconds >= 150 || band.voices.isEmpty())
+            val rows = layout.map { row ->
+                var t = at
+                row.mapNotNull { c -> val i = item(c); if (c == 'P' && (!solos || band.voices.isNotEmpty() && t < 90)) null else { t += sec(i); i } }
+            }
             val fit = rows.lastOrNull { row -> row.sumOf { sec(it) } <= left }
             if (fit == null) {
                 // Shorter than one refrain: a few units of it.

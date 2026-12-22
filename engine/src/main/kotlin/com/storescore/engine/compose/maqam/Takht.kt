@@ -6,7 +6,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /** A note as a player means it, in quarters from the start of his section. [late] is a deliberate delay in seconds. */
-internal class N(val role: Role, val q: Double, var dur: Double, val pitch: Double, val vel: Double, val art: Articulation = Articulation.NORMAL, val glide: Double = Double.NaN, val late: Double = 0.0)
+internal class N(val role: Role, val q: Double, var dur: Double, val pitch: Double, var vel: Double, val art: Articulation = Articulation.NORMAL, val glide: Double = Double.NaN, val late: Double = 0.0)
 
 /**
  * The takht: a few players and one tune. Nobody accompanies with chords; each plays the melody in the manner of his instrument, a little
@@ -29,12 +29,22 @@ internal class Takht(private val band: Band, private val s: Sec, private val the
         when (s.part) {
             Part.TUNE, Part.EXCHANGE -> tune()
             Part.VAMP -> vamp(0.0, s.quarters)
-            Part.SOLO_DRUMS -> { Drummers(band, s, out).play(); drone(0.0, s.quarters, 0.6); if (s.quarters > unitQ * 1.5) vamp(s.quarters - unitQ, s.quarters, false) }
+            Part.SOLO_DRUMS -> underDrums()
             Part.TAQSIM, Part.FLOURISH, Part.GROOVE_TAQSIM -> taqsim()
         }
+        stepBack()
         fillGaps()
         if (s.last) finish()
         return out
+    }
+
+    /** Who has the tune in this section, or at least a version of it. */
+    private val singing = HashSet<Role>()
+
+    /** Under somebody else's tune a player who also leads verses touches the strings lightly; so does the leader under theirs. */
+    private fun stepBack() {
+        if (singing.isEmpty()) return
+        for (n in out) if (n.role !in singing && voices.any { it.role == n.role }) n.vel *= if (n.role == voices[0].role) 0.62 else 0.7
     }
 
     /** Where nothing would ring for the better part of a second, a hand falls on the low open string, as every solo player's does. */
@@ -93,6 +103,7 @@ internal class Takht(private val band: Band, private val s: Sec, private val the
         val grounds = Ground.of(th, s)
         val solo = r.nextInt(max(1, voices.size))
         fun soloist(q: Double): Player? = if (!exchange) lead else { val k = (q / (2 * unitQ) + 1e-6).toInt(); if (k % 2 == 0) voices.getOrNull((solo + k / 2) % max(1, voices.size)) else null }
+        for ((p, j) in jobs) if (exchange && p in voices || j == Job.LEAD || j == Job.SHADOW) singing.add(p.role)
         for ((p, j) in jobs) when (j) {
             Job.LEAD, Job.SHADOW, Job.ANSWER -> {
                 val mine = if (!exchange) (if (j == Job.ANSWER) emptyList() else th.notes) else th.notes.filter { n -> soloist(n.at).let { it == null || it === p } }
@@ -189,7 +200,9 @@ internal class Takht(private val band: Band, private val s: Sec, private val the
             long > 0.62 && p.tremolo && (n.weight >= 3) && r.chance((0.4 + 0.1 * orn).toFloat()) -> hit(q, dur * 0.94, x, vel * 0.9, Articulation.TREMOLO)
             // A held note is kept alive with the pick: struck again in eighths or sixteenths, softer, some of them an octave down.
             long > 0.62 && p.hand != Hand.KEYS && r.chance(0.85f) -> {
-                val g = if (0.25 * s.qSec > 0.12 && (p.hand == Hand.QANUN || r.chance(0.35f))) 0.25 else 0.5
+                // An oud has lost 20 dB after about 0.4 s: where the eighths are slower than that, only sixteenths keep it singing.
+                val slow = 0.5 * s.qSec > 0.42 && com.storescore.engine.compose.Ring.of(p.id, x) < 0.75
+                val g = if (0.25 * s.qSec > 0.12 && (slow || p.hand == Hand.QANUN || r.chance(0.35f))) 0.25 else 0.5
                 val c = (dur / g + 1e-6).toInt().coerceAtLeast(1); val drop = r.chance(0.5f) && x - 12 >= p.low - 5
                 for (i in 0 until c) { val back = i % 2 == 1; if (i > 0 && r.chance(0.12f)) continue; hit(q + i * g, if (i == 0) g * 1.6 else g, if (drop && back) x - 12 else x, vel * (if (i == 0) 1.0 else if (back) 0.5 else 0.66)) }
             }
@@ -309,6 +322,18 @@ internal class Takht(private val band: Band, private val s: Sec, private val the
         band.bass?.let { b -> var q = from; val st = s.stations[0]; while (q < to - 0.05) { val d = if (to - q < piece * 1.4) to - q else piece; out.add(N(Role.BASS, q, d, Bass.low(b, s.tonic + st.cents(0, false) / 100.0), 0.5 * dyn)); q += d } }
     }
 
+    /** The drummer's turn: one hand keeps a small figure going softly beneath him, pads and bass hold, and the rest come in for the hand-over. */
+    private fun underDrums() {
+        val end = if (s.quarters > unitQ * 1.5) s.quarters - unitQ else s.quarters
+        val keeper = band.all.filter { it !== band.bass && !it.sustained }.let { l -> l.lastOrNull { it.role != Role.LEAD } ?: l.lastOrNull() } ?: band.all.lastOrNull { it !== band.bass && it.hand != Hand.PAD && it.hand != Hand.WIND }
+        if (keeper != null) ostinato(keeper, 0.0, end, 0.44)
+        val pads = band.all.filter { it.hand == Hand.PAD && it !== band.bass }
+        if (keeper == null && pads.isEmpty()) drone(0.0, end, 0.5) else for (p in pads) tones(p, 0.0, end, 0, 0.42)
+        band.bass?.let { b -> val y = Bass.low(b, s.tonic + s.stations[0].cents(0, false) / 100.0); var q = 0.0; while (q < end - 0.05) { out.add(N(Role.BASS, q, min(end - q, s.iqa.quarters * 0.9), y, 0.5 * dyn)); q += s.iqa.quarters } }
+        if (end < s.quarters) vamp(end, s.quarters, false)
+        Drummers(band, s, out).play()
+    }
+
     /** The figure that carries a rhythm when nobody sings: a short turn around the tonic, the same every time, everybody together. */
     private fun riff(): Pair<Cell, IntArray> {
         val r = Rng(Rng.derive(s.themeSeed, "riff"))
@@ -344,6 +369,7 @@ internal class Takht(private val band: Band, private val s: Sec, private val the
     private fun taqsim() {
         val metered = s.part == Part.GROOVE_TAQSIM
         val p = voices.getOrNull(s.leader) ?: run { if (metered) Drummers(band, s, out).play() else Drummers(band, s, out).free(); return }
+        singing.add(p.role)
         val end = s.quarters - (if (s.part == Part.FLOURISH) 0.0 else 0.0)
         if (metered) {
             val g = List((s.quarters / s.iqa.quarters + 1e-6).toInt()) { 0 }
