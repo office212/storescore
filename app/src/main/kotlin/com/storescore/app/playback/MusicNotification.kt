@@ -5,6 +5,10 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.BitmapShader
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Shader
 import android.util.LruCache
 import androidx.annotation.OptIn
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -39,7 +43,7 @@ class TrackWords(context: Context, s: EngineState) {
         PauseCause.INTERRUPTED -> context.getString(R.string.pb_rest_call)
         PauseCause.OUTPUT_LOST -> context.getString(R.string.pb_rest_speaker)
         PauseCause.TAKEN_OVER -> context.getString(R.string.pb_rest_other_app)
-        else -> s.now?.blockName?.takeIf { it.isNotBlank() && it != source }?.let { if (source.isEmpty()) it else "$source · $it" } ?: source
+        else -> s.now?.blockName?.takeIf { it.isNotBlank() && it != source }?.let { if (source.isEmpty()) it else "$it · $source" } ?: source
     }
     val next: String? = s.next?.let { n ->
         // A change of block is worth more than the name of a tune nobody knows yet.
@@ -54,13 +58,19 @@ class TrackWords(context: Context, s: EngineState) {
 
 /** Covers as bitmaps for everything drawn by the system, made once per style. */
 class Artwork(private val catalog: () -> StyleCatalog) {
-    private val bitmaps = LruCache<String, Bitmap>(8)
+    private val bitmaps = LruCache<String, Bitmap>(12)
     private val pngs = LruCache<String, ByteArray>(3)
 
     fun key(styleId: String) = CoverKey(catalog().find(styleId)?.category ?: StyleCategory.CAFE, styleId)
     fun bitmap(styleId: String, size: Int = SIZE): Bitmap = picture("$styleId/$size", key(styleId), size)
-    /** For moments without music. */
-    fun plain(category: StyleCategory, size: Int): Bitmap = picture("$category/$size", CoverKey(category, "storescore"), size)
+    /** For the widget; without a style, the app's own picture. [corner] is a share of the size. */
+    @Synchronized fun rounded(styleId: String?, size: Int, corner: Float): Bitmap = bitmaps.get("$styleId/$size/$corner") ?: run {
+        val source = picture("$styleId/$size", if (styleId != null) key(styleId) else CoverKey(StyleCategory.CAFE, "storescore"), size)
+        val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = BitmapShader(source, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP) }
+        Canvas(out).drawRoundRect(0f, 0f, size.toFloat(), size.toFloat(), size * corner, size * corner, paint)
+        out.also { bitmaps.put("$styleId/$size/$corner", it) }
+    }
     @Synchronized private fun picture(id: String, key: CoverKey, size: Int): Bitmap = bitmaps.get(id) ?: renderCover(key, size, size, size / 320f).asAndroidBitmap().also { bitmaps.put(id, it) }
     @Synchronized fun png(styleId: String): ByteArray = pngs.get(styleId) ?: ByteArrayOutputStream().also { bitmap(styleId).compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray().also { pngs.put(styleId, it) }
     fun colour(styleId: String): Int = key(styleId).woods()[0].toArgb()
@@ -98,7 +108,7 @@ class MusicNotification(private val context: Context, private val art: Artwork) 
 
     companion object {
         fun open(context: Context): PendingIntent = PendingIntent.getActivity(
-            context, 1, Intent(context, MainActivity::class.java).putExtra("open", "player").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            context, 1, Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_OPEN, MainActivity.OPEN_PLAYER).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 

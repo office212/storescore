@@ -16,7 +16,7 @@ import com.storescore.engine.play.EngineStatus
 
 /** Shows the hub to the system: lock screen, Bluetooth buttons, watches, cars. There is a current track, perhaps a next one, and no seeking. */
 @OptIn(UnstableApi::class)
-class HubPlayer(private val context: Context, private val hub: PlaybackHub, private val art: Artwork) : SimpleBasePlayer(Looper.getMainLooper()) {
+class HubPlayer(private val context: () -> Context, private val hub: PlaybackHub, private val art: Artwork) : SimpleBasePlayer(Looper.getMainLooper()) {
 
     fun refresh() = invalidateState()
 
@@ -27,7 +27,7 @@ class HubPlayer(private val context: Context, private val hub: PlaybackHub, priv
         val active = s.status == EngineStatus.PLAYING || s.status == EngineStatus.PREPARING || s.status == EngineStatus.PAUSED
         b.setPlayWhenReady(s.status == EngineStatus.PLAYING || s.status == EngineStatus.PREPARING, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
         if (!active) return b.setPlaybackState(Player.STATE_IDLE).build()
-        val words = TrackWords(context, s)
+        val words = TrackWords(context(), s)
         val items = ArrayList<MediaItemData>()
         items += item("now-${now?.request?.seed}", words.title, words.subtitle, now?.durationMs, now?.request?.styleId ?: s.next?.request?.styleId)
         s.next?.let { items += item("next-${it.request.seed}", it.title.get(words.hebrew), it.blockName ?: "", null, null) }

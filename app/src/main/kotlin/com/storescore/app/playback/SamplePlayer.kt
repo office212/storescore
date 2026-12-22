@@ -51,7 +51,7 @@ class SamplePlayer(private val auditions: Auditions, private val hold: (Boolean)
                     // The music goes on until the sample is ready to take over.
                     val t = track ?: create().also { track = it; rest(this); it.play() }
                     var done = 0
-                    while (done < 2 * n && !cancelled) { val w = t.write(pcm, done, 2 * n - done); if (w <= 0) return; done += w }
+                    while (done < 2 * n && !cancelled) { val w = t.write(pcm, done, 2 * n - done); if (w <= 0) { Log.w("StoreScore", "sample not played: $w"); return }; done += w }
                     written += n
                     progress(this, heard(t) / sample.frames)
                 }

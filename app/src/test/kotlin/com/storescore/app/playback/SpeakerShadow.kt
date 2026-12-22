@@ -17,7 +17,7 @@ class SpeakerShadow : ShadowAudioTrack() {
         return size
     }
 
-    @Implementation fun native_get_position(): Int = frames
+    @Implementation override fun getPlaybackHeadPosition(): Int = frames
 
     companion object { @Volatile var heard: (ShortArray, Int, Int) -> Unit = { _, _, _ -> } }
 }

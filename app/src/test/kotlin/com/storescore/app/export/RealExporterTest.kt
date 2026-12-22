@@ -27,6 +27,7 @@ import java.time.LocalDate
 @RunWith(AndroidJUnit4::class)
 class RealExporterTest {
     @get:Rule val tmp = TemporaryFolder()
+    init { org.robolectric.shadows.ShadowLog.stream = System.out }
     private val app = ApplicationProvider.getApplicationContext<StoreScoreApp>()
     private var carried = 0
     private var failAt = Long.MAX_VALUE
@@ -44,7 +45,7 @@ class RealExporterTest {
         }
     }
 
-    private fun exporter(folder: OutputFolder = Folder()) = RealExporter(app, app.parts, SynthBank, app.library, { carried++ }, folder) { LocalDate.of(2026, 12, 22) }
+    private fun exporter(folder: OutputFolder = Folder()) = RealExporter(app, app.parts, SynthBank, app.library, { carried++ }, folder, { p, out -> out.write("%PDF-${p.pageCount}".toByteArray()) }) { LocalDate.of(2026, 12, 22) }
     private fun RealExporter.await(): ExportState { repeat(1200) { if (state.value !is ExportState.Running) return state.value; Thread.sleep(50) }; error("still running") }
     private fun names() = tmp.root.list()!!.sorted()
 

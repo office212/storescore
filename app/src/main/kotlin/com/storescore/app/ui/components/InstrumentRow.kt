@@ -40,6 +40,8 @@ fun InstrumentRow(
     modifier: Modifier = Modifier,
     audible: Boolean = !muted,
     onVolumeCommitted: () -> Unit = {},
+    /** What the position means, when it is not simply a percentage of the fader. */
+    volumeText: String = stringResource(R.string.cmp_percent, (volume * 100).roundToInt()),
 ) {
     val c = StoreTheme.colors
     Column(modifier.fillMaxWidth().padding(start = Space.lg, end = Space.xs, top = Space.sm, bottom = Space.xs)) {
@@ -56,7 +58,7 @@ fun InstrumentRow(
             StoreIconButton(StoreIcons.Swap, stringResource(R.string.cmp_swap, name), onSwap, tint = c.inkMuted)
         }
         Fader(
-            volume, onVolumeChange, stringResource(R.string.cmp_volume_of, name), stringResource(R.string.cmp_percent, (volume * 100).roundToInt()),
+            volume, onVolumeChange, stringResource(R.string.cmp_volume_of, name), volumeText,
             Modifier.padding(end = Space.md).alpha(if (audible) 1f else 0.55f), onRelease = onVolumeCommitted,
         )
     }

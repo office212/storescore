@@ -21,6 +21,8 @@ import java.io.File
 
 enum class Shot(val tag: String, val widthDp: Int, val heightDp: Int, val density: String) {
     Small("small", 360, 640, "xhdpi"), Normal("normal", 412, 915, "xhdpi"), Tablet("tablet", 800, 1280, "hdpi"),
+    /** Not part of the matrix: a phone lying on its side must not break. */
+    Landscape("landscape", 780, 360, "xhdpi"),
 }
 
 enum class Lang(val tag: String, val qualifier: String) { En("en", "en-rUS-ldltr"), He("iw", "iw-rIL-ldrtl") }
@@ -30,7 +32,7 @@ val ThemeMode.tag get() = name.lowercase()
 /** Which pictures to take. [Full] is the design QA matrix of 12; [Compact] covers both languages and themes with two. */
 class Matrix(val shots: List<Triple<Lang, ThemeMode, Shot>>) {
     companion object {
-        val Full = Matrix(Lang.entries.flatMap { l -> listOf(ThemeMode.Light, ThemeMode.Dark).flatMap { t -> Shot.entries.map { s -> Triple(l, t, s) } } })
+        val Full = Matrix(Lang.entries.flatMap { l -> listOf(ThemeMode.Light, ThemeMode.Dark).flatMap { t -> listOf(Shot.Small, Shot.Normal, Shot.Tablet).map { s -> Triple(l, t, s) } } })
         val Compact = Matrix(listOf(Triple(Lang.En, ThemeMode.Light, Shot.Normal), Triple(Lang.He, ThemeMode.Dark, Shot.Normal)))
         val Counter = Matrix(Lang.entries.map { Triple(it, ThemeMode.Counter, Shot.Normal) })
         fun of(vararg s: Triple<Lang, ThemeMode, Shot>) = Matrix(s.toList())

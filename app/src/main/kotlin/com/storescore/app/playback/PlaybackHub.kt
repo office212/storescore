@@ -10,7 +10,6 @@ import android.os.PowerManager
 import android.os.Process
 import android.os.SystemClock
 import android.util.Log
-import androidx.core.content.ContextCompat
 import com.storescore.app.core.Library
 import com.storescore.app.core.PlayerStatus
 import com.storescore.app.data.SessionStore
@@ -101,9 +100,10 @@ class PlaybackHub(
     init {
         control.post {
             screenOn = power.isInteractive
-            ContextCompat.registerReceiver(context, object : BroadcastReceiver() {
+            // Only the system can send these, so the receiver needs no export flag.
+            context.registerReceiver(object : BroadcastReceiver() {
                 override fun onReceive(c: Context, i: Intent) { screenOn = i.action == Intent.ACTION_SCREEN_ON; output.setScreenOn(screenOn); if (screenOn) settle(false) }
-            }, IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) }, null, control, ContextCompat.RECEIVER_NOT_EXPORTED)
+            }, IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) }, null, control)
         }
     }
 

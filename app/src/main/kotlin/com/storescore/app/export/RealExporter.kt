@@ -14,7 +14,7 @@ import com.storescore.app.core.ExportedFile
 import com.storescore.app.core.Exporter
 import com.storescore.app.core.Library
 import com.storescore.app.data.isHebrew
-import com.storescore.app.data.inAppLanguage
+import com.storescore.app.ui.nav.AppLanguage
 import com.storescore.app.R
 import com.storescore.app.ui.visual.CoverKey
 import com.storescore.engine.export.Id3Tag
@@ -66,6 +66,8 @@ class RealExporter(
     /** Brings a foreground service up for the time of the job. */
     private val carry: () -> Unit,
     private val folder: OutputFolder = OutputFolder.of(context),
+    /** Android draws PDFs only on a device; tests on a computer put something else here. */
+    private val writePdf: (CertificatePages, java.io.OutputStream) -> Unit = CertificatePages::writePdf,
     private val today: () -> LocalDate = LocalDate::now,
 ) : Exporter {
     private val states = MutableStateFlow<ExportState>(ExportState.Idle)
@@ -117,7 +119,7 @@ class RealExporter(
 
     private fun Throwable.isFullDisk(): Boolean = generateSequence(this) { it.cause }.take(5).any { it is NoSpace || (it is ErrnoException && it.errno == OsConstants.ENOSPC) || it.message?.contains("ENOSPC") == true }
 
-    private fun words() = context.inAppLanguage(library.data.value.settings.language)
+    private fun words() = AppLanguage.wrap(context, library.data.value.settings.language)
 
     // ---- music ----
 
@@ -218,7 +220,7 @@ class RealExporter(
         for (he in listOf(true, false)) {
             if (cancelled) throw Cancelled()
             val file = folder.create("$stem - ${if (he) "אישור" else "certificate"}.pdf", "application/pdf").also(files::add)
-            val bytes = java.io.ByteArrayOutputStream().also { CertificateDesign.pages(context, content, he, cover).writePdf(it) }.toByteArray()
+            val bytes = java.io.ByteArrayOutputStream().also { writePdf(CertificateDesign.pages(context, content, he, cover), it) }.toByteArray()
             ChannelSink(file.channel).apply { write(bytes, 0, bytes.size); flush() }
         }
     }

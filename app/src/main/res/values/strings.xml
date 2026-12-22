@@ -1,3 +1,425 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">StoreScore</string>
+
+    <!-- Navigation -->
+    <string name="tab_home">Home</string>
+    <string name="tab_styles">Styles</string>
+    <string name="tab_day">Day</string>
+    <string name="tab_library">My music</string>
+    <string name="library">My music</string>
+
+    <!-- Shared words -->
+    <string name="play">Play</string>
+    <string name="play_now">Play now</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="done">Done</string>
+    <string name="undo">Undo</string>
+    <string name="copy">Copy</string>
+    <string name="open">Open</string>
+    <string name="show">Show</string>
+    <string name="share">Share</string>
+    <string name="reset">Reset</string>
+    <string name="rename">Rename</string>
+    <string name="duplicate">Duplicate</string>
+    <string name="delete">Delete</string>
+    <string name="remove">Remove</string>
+    <string name="restart">Start over</string>
+    <string name="name">Name</string>
+    <string name="name_optional">Name (optional)</string>
+    <string name="today">Today</string>
+    <string name="today_is">Today, %1$s</string>
+    <string name="closed">Closed</string>
+    <string name="paused">Paused</string>
+    <string name="preparing">Preparing music</string>
+    <string name="endless">Endless</string>
+    <string name="see_all">See all</string>
+    <string name="more_for">More options for %1$s</string>
+    <string name="less">%1$s: less</string>
+    <string name="more">%1$s: more</string>
+    <string name="delete_named">Delete %1$s</string>
+    <string name="removed_named">%1$s was removed</string>
+    <string name="play_named">Play %1$s</string>
+    <string name="added">Added to the playlist</string>
+    <string name="set_time">Set time</string>
+    <string name="set_date">Set date</string>
+    <string name="try_again">Try again</string>
+
+    <!-- First screen -->
+    <string name="welcome_title">What kind of business?</string>
+    <string name="welcome_text">Tap once and the music starts.</string>
+    <string name="business_change_text">This changes what is suggested. The music that is playing goes on.</string>
+
+    <!-- Home -->
+    <string name="home_mixes">Ready mixes</string>
+    <string name="mixes_for_you">For your business</string>
+    <string name="mixes_all">More mixes</string>
+    <string name="home_more">Look for something else</string>
+    <string name="all_styles">All styles</string>
+    <string name="all_instruments">Instruments</string>
+    <string name="instruments">Instruments</string>
+    <string name="favorites">Favorites</string>
+    <string name="recent">Played recently</string>
+    <string name="ready_to_play">Ready to play</string>
+    <string name="was_stopped">The music was cut off</string>
+    <string name="last_music">Your last music</string>
+    <string name="continue_text">Press play to carry on.</string>
+    <string name="closed_now">Closed now</string>
+    <string name="starts_by_itself_at">The music starts by itself at %1$s</string>
+    <string name="no_opening">No opening hours are planned</string>
+    <string name="player_error">The music could not start</string>
+    <string name="player_error_text">Press play to try again. If it happens again, choose another style.</string>
+    <string name="open_player">Open the player</string>
+    <string name="day_offer_title">Music for the whole day</string>
+    <string name="day_offer_text">One tap in the morning, and the music changes by itself until closing.</string>
+    <string name="day_offer_use">Use this day</string>
+    <string name="day_offer_other">Other days</string>
+    <string name="closed_today">Closed today</string>
+    <string name="day_running">Today’s program is running</string>
+    <string name="day_start">Start the day</string>
+    <string name="day_edit">Edit</string>
+
+    <!-- Styles -->
+    <string name="styles">Styles</string>
+    <string name="search_styles">Search: jazz, oud, calm piano</string>
+    <string name="filters">Filters</string>
+    <string name="filter_tempo">Speed</string>
+    <string name="filter_mood">Mood</string>
+    <string name="filter_category">Category</string>
+    <string name="filter_with">With: %1$s</string>
+    <string name="filters_clear">Clear</string>
+    <string name="filters_show">Show styles</string>
+    <string name="filters_reset">Clear search and filters</string>
+    <string name="no_styles">No style matches</string>
+    <string name="no_styles_text">Try a shorter word or fewer filters.</string>
+    <string name="more_ways">Other ways to choose</string>
+    <string name="versions">Versions</string>
+    <string name="version_plain">The original</string>
+    <string name="shown_now">Shown above</string>
+    <string name="play_endless">Play without end</string>
+    <string name="exact_length">Make a piece of exact length</string>
+    <string name="add_to_playlist">Add to a playlist</string>
+    <string name="scale">Scale</string>
+    <string name="rhythm">Rhythm</string>
+    <string name="tempo_value">%1$s, about %2$d beats a minute</string>
+    <string name="no_favorites">No favorites yet</string>
+    <string name="no_favorites_text">Tap the heart next to anything you like. It will wait here.</string>
+
+    <!-- Player -->
+    <string name="nothing_playing">Nothing is playing</string>
+    <string name="close_player">Close the player</string>
+    <string name="ends_at">Plays until %1$s</string>
+    <string name="ends_never">Plays until you stop it</string>
+    <string name="ends_sleep">Sleep timer: stops at %1$s</string>
+    <string name="up_next">Up next</string>
+    <string name="composed_so_far">%1$d%% of this piece is composed so far</string>
+    <string name="save_track">Keep this track</string>
+    <string name="track_saved">Kept in My music</string>
+    <string name="track_removed">No longer kept</string>
+    <string name="sleep_timer">Sleep timer</string>
+    <string name="sleep_text">The music fades out and stops after:</string>
+    <string name="sleep_off">Off</string>
+    <string name="sleep_set">The sleep timer is set</string>
+    <string name="save_file">Save as a file</string>
+    <string name="notify_offer">Control the music from the lock screen?</string>
+    <string name="notify_offer_text">Allow notifications, and play and pause are always at hand.</string>
+
+    <!-- Mixer and instruments -->
+    <string name="mixer">Instruments</string>
+    <string name="mixer_text">Playing in %1$s. Changes are heard within moments and stay until other music starts.</string>
+    <string name="mixer_empty">No instruments on stage</string>
+    <string name="mixer_empty_text">Start some music, and its instruments appear here.</string>
+    <string name="mixer_reset_done">Back to the original sound</string>
+    <string name="overall_volume">Overall volume</string>
+    <string name="choose_music">Choose music</string>
+    <string name="choose_instrument">%1$s: choose an instrument</string>
+    <string name="search_instruments">Search instruments</string>
+    <string name="instruments_text">Tap any of them to hear it.</string>
+    <string name="no_instruments">No instrument matches</string>
+    <string name="no_instruments_text">Try another word.</string>
+    <string name="plays_now">Playing now</string>
+
+    <!-- Pieces -->
+    <string name="my_pieces">My pieces</string>
+    <string name="new_piece">New piece</string>
+    <string name="new_piece_text">One piece with a beginning and an ending, exactly as long as you choose.</string>
+    <string name="change_style">Choose another style</string>
+    <string name="piece_name">%1$s, %2$s</string>
+    <string name="have_code">I have a music code</string>
+    <string name="music_code">Music code</string>
+    <string name="music_code_text">The same code with the same style and length gives exactly the same music again.</string>
+    <string name="music_code_error">A code has 13 letters and digits</string>
+    <string name="show_code">Show the music code</string>
+    <string name="create_and_play">Create and play</string>
+    <string name="no_pieces">No pieces yet</string>
+    <string name="no_pieces_text">Keep a track you like while it plays, or create a piece of exact length.</string>
+
+    <!-- Playlists -->
+    <string name="playlist">Playlist</string>
+    <string name="playlists">Playlists</string>
+    <string name="playlists_text">Put a few kinds of music in order, each for as long as you like. Or start with a ready playlist.</string>
+    <string name="playlist_templates">Ready playlists</string>
+    <string name="new_playlist">New playlist</string>
+    <string name="new_playlist_name">Playlist %1$d</string>
+    <string name="no_playlists">No playlists yet</string>
+    <string name="no_playlists_text">Playlists are made under My music.</string>
+    <string name="empty_playlist">Empty</string>
+    <string name="empty_playlist_text">Add a few mixes or styles. Three taps make an hour and a half of music.</string>
+    <string name="add_music">Add music</string>
+    <string name="total_exact">Total time, transitions included</string>
+    <string name="one_round">One round takes %1$s, then new music follows</string>
+    <string name="play_from_here">Play from here</string>
+    <string name="set_length">Set the length</string>
+    <string name="by_time">By time</string>
+    <string name="by_tracks">By tracks</string>
+    <string name="track_count">Tracks</string>
+    <string name="endless_text">Plays until you stop it. Whatever comes after it is never reached.</string>
+    <string name="how_it_plays">How it plays</string>
+    <string name="shuffle">Shuffle</string>
+    <string name="shuffle_text">A different order every time</string>
+    <string name="repeat">Repeat</string>
+    <string name="repeat_text">At the end it starts over with new music</string>
+    <string name="crossfade">Transition between tracks</string>
+    <string name="save_as_template">Save as a template</string>
+    <string name="template_saved">The template is saved</string>
+
+    <!-- Day program -->
+    <string name="day_program">Day program</string>
+    <string name="day_mine">My day</string>
+    <string name="day_templates">Ready days</string>
+    <string name="day_first_text">Choose a ready day. It fills the whole week, and every hour can be changed later.</string>
+    <string name="day_empty_start">Start with a simple day, 9 to 7</string>
+    <string name="use_template">Use this day</string>
+    <string name="template_used">The day is set</string>
+    <string name="apply_day">Only this day</string>
+    <string name="apply_week">The whole week</string>
+    <string name="day_changed">The plan changed. The music still follows the old one.</string>
+    <string name="day_use_now">Switch to the new plan now</string>
+    <string name="day_copy_to">Copy to other days</string>
+    <string name="day_copy_title">Copy %1$s</string>
+    <string name="day_copy_text">Choose the days that should be the same. Their own plan is replaced.</string>
+    <string name="all_days">All days</string>
+    <string name="day_close">Closed on this day</string>
+    <string name="day_closed_done">%1$s: closed</string>
+    <string name="day_open">Open on this day</string>
+    <string name="closed_text">Closed, so no music is planned.</string>
+    <string name="export_day">Save the day as a file</string>
+    <string name="block">Part of the day</string>
+    <string name="block_add">Add a part of the day</string>
+    <string name="block_change_music">Tap to change the music</string>
+    <string name="block_name">Name (optional)</string>
+    <string name="block_name_hint">For example: Lunch</string>
+    <string name="block_delete">Remove</string>
+    <string name="block_removed">%1$s was removed</string>
+    <string name="starts_at">Starts at</string>
+    <string name="earlier">15 minutes earlier</string>
+    <string name="later">15 minutes later</string>
+    <string name="after_midnight">After midnight</string>
+    <string name="closing">Closing</string>
+    <string name="closing_time">Closing time</string>
+    <string name="closing_fade">Fading out</string>
+    <string name="closing_fade_text">The music gets quieter and is silent exactly at closing time.</string>
+    <string name="fade_none">None</string>
+    <string name="closing_music">Closing music</string>
+    <string name="closing_music_text">A few minutes of other music tell the guests that you are closing.</string>
+    <string name="closing_music_last">%1$s, the last %2$s</string>
+    <string name="closing_music_none">None</string>
+    <string name="closing_music_pick">Choose closing music</string>
+    <string name="closing_music_remove">No closing music</string>
+    <string name="closing_length">For how long</string>
+    <string name="specials">Holidays and special days</string>
+    <string name="specials_text">Closed for a holiday, or open late one evening? Set it here, and the ordinary week stays as it is.</string>
+    <string name="special_add">Add a special day</string>
+    <string name="special_default_name">Special day</string>
+    <string name="special_closed">Closed</string>
+    <string name="special_open_text">Starts as a copy of the ordinary day. Change it as you like.</string>
+    <string name="special_delete">Remove this special day</string>
+    <string name="special_today">Special day today: %1$s</string>
+    <string name="special_today_text">It replaces the ordinary plan below.</string>
+    <string name="edit_dates">Change name and dates</string>
+    <string name="from_date">From</string>
+    <string name="to_date">Until</string>
+    <string name="problem_empty_playlist">A playlist in this plan is empty, so nothing would play.</string>
+    <string name="problem_crossfade">The transition has to last 4 to 8 seconds.</string>
+    <string name="problem_length">One item is too short or too long to play.</string>
+    <string name="problem_never_reached">Something here plays without end, so what follows it is never heard. Give it a length.</string>
+    <string name="problem_no_blocks">This day has no music yet.</string>
+    <string name="problem_overlap">Two parts of the day start at the same time. Only one of them would play.</string>
+    <string name="problem_end_before_start">Closing time is before the opening.</string>
+    <string name="problem_after_closing">One part starts after closing time, so it would never play.</string>
+    <string name="problem_longer_than_day">This day is longer than 24 hours.</string>
+    <string name="problem_closing">The closing music or the fading out is too long.</string>
+    <string name="problem_days_overlap">%1$s runs past midnight into the opening of %2$s.</string>
+    <string name="problem_exception_dates">A special day ends before it starts.</string>
+    <string name="problem_exceptions_overlap">Two special days share a date. The one added last is used.</string>
+
+    <!-- Files and certificates -->
+    <string name="format_mp3">MP3</string>
+    <string name="format_mp3_text">Small file, plays everywhere</string>
+    <string name="format_wav">WAV</string>
+    <string name="format_wav_text">Large file, full quality</string>
+    <string name="with_certificate">Add the certificate</string>
+    <string name="with_certificate_text">PDF in English and Hebrew: where the music comes from and what you may do with it</string>
+    <string name="save_file_now">Save the file</string>
+    <string name="only_certificate">Only the certificate</string>
+    <string name="export_running">%1$d%% done</string>
+    <string name="export_background">Go on using the app</string>
+    <string name="export_cancel">Stop and discard</string>
+    <string name="export_done">The files are ready</string>
+    <string name="export_failed">The file was not saved</string>
+    <string name="export_failed_text">Something went wrong while writing it.</string>
+    <string name="export_no_space">The phone is out of space. Free some and try again.</string>
+    <string name="yours_to_use">This music is yours to use in your business</string>
+    <string name="certificates">Music rights and certificates</string>
+    <string name="certificates_text">StoreScore composes every piece on this phone, from the start. You may play it to your customers, and use it in advertisements and videos. A certificate you can print says so.</string>
+    <string name="certificate_example">The name of your music</string>
+    <string name="get_certificate">Certificate for this track</string>
+
+    <!-- Counter mode -->
+    <string name="counter_mode">Counter mode</string>
+    <string name="counter_short">Counter mode</string>
+    <string name="counter_exit">Leave counter mode</string>
+    <string name="counter_open">Open now</string>
+    <string name="counter_text">A dark screen with a large clock, for a phone that stays on the counter</string>
+    <string name="counter_auto">Open by itself</string>
+    <string name="counter_auto_text">After a minute without a touch, while music plays</string>
+    <string name="counter_brightness">Brightness</string>
+    <string name="next_at">Next: %1$s at %2$s</string>
+    <string name="next_is">Next: %1$s</string>
+
+    <!-- Settings -->
+    <string name="settings">Settings</string>
+    <string name="set_business">Your business</string>
+    <string name="set_business_type">Kind of business</string>
+    <string name="set_business_name">Name of the business</string>
+    <string name="set_business_name_text">Appears on certificates</string>
+    <string name="set_look">Language and look</string>
+    <string name="language">Language</string>
+    <string name="language_system">Same as the phone</string>
+    <string name="theme">Light or dark</string>
+    <string name="theme_system">Same as the phone</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="set_day">All-day playing</string>
+    <string name="set_autostart">Start by itself at opening time</string>
+    <string name="set_autostart_text">The day program begins without a touch</string>
+    <string name="set_boot">Carry on after a restart</string>
+    <string name="set_boot_text">When the phone is switched on, the last music plays again</string>
+    <string name="set_sound">Sound</string>
+    <string name="set_duck">Lower the music for messages</string>
+    <string name="set_duck_text">When another app speaks, the music gets quieter instead of stopping</string>
+    <string name="set_about">Rights and information</string>
+
+    <!-- Reliability -->
+    <string name="reliability">Keeping the music playing</string>
+    <string name="rel_ok">Everything is set</string>
+    <string name="rel_open">Something is still open</string>
+    <string name="rel_intro">Android closes apps to save battery. These settings help the music play all day, even with the screen off.</string>
+    <string name="rel_done">Done</string>
+    <string name="rel_battery">Battery saving</string>
+    <string name="rel_battery_why">Battery saving can close StoreScore while the screen is off, and the shop goes quiet. Allow it to run without limits. Keep the phone on its charger during the day.</string>
+    <string name="rel_battery_action">Let it keep playing</string>
+    <string name="rel_alarm">Starting on time</string>
+    <string name="rel_alarm_why">Without this permission the day program may start several minutes late.</string>
+    <string name="rel_alarm_action">Allow exact times</string>
+    <string name="rel_notify">Notifications</string>
+    <string name="rel_notify_why">They show the music controls on the lock screen, and tell you if the music could not start.</string>
+    <string name="rel_notify_action">Allow notifications</string>
+    <string name="rel_kills_text">The settings below help to prevent it.</string>
+    <string name="rel_maker_title">On %1$s phones</string>
+    <string name="rel_maker_text">This maker adds battery limits of its own. Names may differ a little between models.</string>
+    <string name="rel_maker_action">Open the phone settings</string>
+    <string name="rel_maker_note">StoreScore cannot check these settings by itself.</string>
+    <string name="rel_offer_title">Music all day, without a break</string>
+    <string name="rel_offer_text">The phone may stop it to save battery. Two settings help to prevent that.</string>
+    <string name="rel_offer_action">Set it up</string>
+    <string name="maker_samsung">Samsung</string>
+    <string name="maker_xiaomi">Xiaomi</string>
+    <string name="maker_huawei">Huawei and Honor</string>
+    <string name="maker_oppo">Oppo and Realme</string>
+    <string name="maker_vivo">Vivo</string>
+    <string name="maker_oneplus">OnePlus</string>
+    <string name="maker_other">this brand’s</string>
+
+    <!-- About -->
+    <string name="about">About StoreScore</string>
+    <string name="version">Version %1$s</string>
+    <string name="about_music">The music</string>
+    <string name="about_music_text">Every piece is composed on this phone while it plays. Nothing is downloaded, and nothing is copied from existing songs.</string>
+    <string name="about_sounds">The sounds</string>
+    <string name="about_sounds_text">All instruments are produced by StoreScore’s own sound engine. It contains no recordings and no sound samples from others.</string>
+    <string name="about_privacy">Privacy</string>
+    <string name="about_privacy_text">StoreScore has no account, no advertising and no permission to use the internet. What you make stays on the phone.</string>
+    <string name="about_font">The typeface</string>
+    <string name="about_font_text">Heebo, under the SIL Open Font License 1.1.</string>
+    <string name="about_libraries">Open-source software</string>
+
+    <!-- Numbers -->
+    <plurals name="styles">
+        <item quantity="one">%1$,d style</item>
+        <item quantity="other">%1$,d styles</item>
+    </plurals>
+    <plurals name="styles_proven">
+        <item quantity="one">%1$,d style, tested to sound different from any other</item>
+        <item quantity="other">%1$,d styles. A test has rendered each one and found no two alike.</item>
+    </plurals>
+    <plurals name="instruments">
+        <item quantity="one">%1$,d instrument</item>
+        <item quantity="other">%1$,d instruments</item>
+    </plurals>
+    <plurals name="items">
+        <item quantity="one">%1$d part</item>
+        <item quantity="other">%1$d parts</item>
+    </plurals>
+    <plurals name="tracks">
+        <item quantity="one">%1$d track</item>
+        <item quantity="other">%1$d tracks</item>
+    </plurals>
+    <plurals name="seconds">
+        <item quantity="one">%1$d sec</item>
+        <item quantity="other">%1$d sec</item>
+    </plurals>
+    <plurals name="rel_kills">
+        <item quantity="one">The phone closed StoreScore once in the last week</item>
+        <item quantity="other">The phone closed StoreScore %1$d times in the last week</item>
+    </plurals>
+
+    <!-- What the owner has to do in the settings of each maker -->
+    <string-array name="steps_samsung">
+        <item>Open Settings, then Battery, then Background usage limits.</item>
+        <item>Open “Never sleeping apps” and add StoreScore.</item>
+        <item>Make sure StoreScore is not listed under “Sleeping apps” or “Deep sleeping apps”.</item>
+    </string-array>
+    <string-array name="steps_xiaomi">
+        <item>Open Settings, then Apps, then Manage apps, then StoreScore.</item>
+        <item>Turn on Autostart.</item>
+        <item>Open Battery saver and choose “No restrictions”.</item>
+        <item>In the list of recent apps, press and hold StoreScore and tap the lock.</item>
+    </string-array>
+    <string-array name="steps_huawei">
+        <item>Open Settings, then Battery, then App launch.</item>
+        <item>Find StoreScore and turn off “Manage automatically”.</item>
+        <item>Turn on all three: Auto-launch, Secondary launch and Run in background.</item>
+    </string-array>
+    <string-array name="steps_oppo">
+        <item>Open Settings, then Battery, then StoreScore.</item>
+        <item>Allow background activity and automatic launch.</item>
+        <item>In the list of recent apps, open the menu above StoreScore and choose Lock.</item>
+    </string-array>
+    <string-array name="steps_vivo">
+        <item>Open Settings, then Battery, then Background power consumption management.</item>
+        <item>Find StoreScore and allow high background power use.</item>
+        <item>Under Apps, then Permissions, then Autostart, turn on StoreScore.</item>
+    </string-array>
+    <string-array name="steps_oneplus">
+        <item>Open Settings, then Apps, then StoreScore, then Battery usage.</item>
+        <item>Allow background activity and automatic launch.</item>
+        <item>In the list of recent apps, open the menu above StoreScore and choose Lock.</item>
+    </string-array>
+    <string-array name="steps_other">
+        <item>Open Settings and look for Battery or App launch.</item>
+        <item>Find StoreScore and allow it to run in the background and to start by itself.</item>
+    </string-array>
 </resources>

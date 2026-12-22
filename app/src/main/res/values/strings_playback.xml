@@ -9,7 +9,7 @@
     <string name="pb_skip">Next track</string>
     <string name="pb_stop">Stop</string>
     <string name="pb_next">Next: %1$s</string>
-    <string name="pb_next_at">Next: %1$s at %2$s</string>
+    <string name="pb_next_at">Next at %2$s: %1$s</string>
     <string name="pb_rest_call">Resting during the call</string>
     <string name="pb_rest_speaker">Speaker disconnected. The music returns with it</string>
     <string name="pb_rest_other_app">Another app is playing</string>

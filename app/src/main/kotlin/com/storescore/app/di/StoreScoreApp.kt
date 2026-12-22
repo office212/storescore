@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Application
 import android.content.Context
 import android.os.Bundle
+import androidx.work.Configuration
 import com.storescore.app.core.AppGraph
 import com.storescore.app.data.FileLibrary
 import com.storescore.app.data.SessionStore
@@ -18,6 +19,8 @@ import com.storescore.app.reliability.CrashGuard
 import com.storescore.app.reliability.Notices
 import com.storescore.app.reliability.RealHealth
 import com.storescore.app.reliability.Reliability
+import com.storescore.app.ui.nav.HasGraph
+import com.storescore.app.ui.nav.Instruments
 import com.storescore.app.widget.WidgetUpdates
 import com.storescore.engine.catalog.Presets
 import com.storescore.engine.catalog.Styles
@@ -44,7 +47,10 @@ object CatalogPresets : PresetSource {
 }
 
 /** Builds and owns everything that lives as long as the process. Also created by alarms, the widget and Android itself, long before or without any activity. */
-open class StoreScoreApp : Application() {
+open class StoreScoreApp : Application(), HasGraph, Configuration.Provider {
+    /** On demand, not at start: a phone that starts at night runs this process before WorkManager's storage is unlocked. */
+    override val workManagerConfiguration get() = Configuration.Builder().build()
+
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val library by lazy { FileLibrary(File(Storage.dir(this), "library.json")) }
     private val store by lazy { SessionStore(File(Storage.dir(this), "session.json")) }
@@ -53,8 +59,9 @@ open class StoreScoreApp : Application() {
     val reliability by lazy { Reliability(this, Storage.dir(this), library, store) }
     val hub by lazy { PlaybackHub(this, parts, library, store, reliability).also { WidgetUpdates.follow(this, it) } }
     val samples by lazy { SamplePlayer(Auditions(parts, SynthBank)) { hub.hold(it) } }
-    val notices by lazy { Notices(this) }
-    val graph: AppGraph by lazy {
+    /** Made anew each time, because the language may have changed. */
+    val notices get() = Notices(this)
+    override val graph: AppGraph by lazy {
         AppGraph(library, RealPlayer(hub, samples, scope), RealExporter(this, parts, SynthBank, library, { ExportService.carry(this) }), RealHealth(this, reliability)).also {
             // The first look at the graph means that a person opened the app.
             hub.peek(safe = reliability.guard.verdict() != CrashGuard.Verdict.RESTART)
@@ -66,6 +73,7 @@ open class StoreScoreApp : Application() {
     override fun onCreate() {
         super.onCreate()
         reliability.installCrashHandler()
+        Instruments.bank = SynthBank
         // The catalog and the instruments take a moment to build on a weak phone. Whoever taps "play" should find them ready.
         Thread({ Styles.all; Presets.all; SynthBank.all }, "warm-up").apply { priority = Thread.NORM_PRIORITY - 1 }.start()
         scope.launch { library.data.map { listOf(it.week, it.programs, it.settings.autoStartProgram) }.distinctUntilChanged().drop(1).collect { reliability.scheduleOpening() } }

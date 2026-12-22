@@ -8,13 +8,13 @@ import android.content.Context
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.storescore.app.R
-import com.storescore.app.data.inAppLanguage
+import com.storescore.app.ui.nav.AppLanguage
 import com.storescore.app.di.app
 import com.storescore.app.playback.PlaybackService
 
 /** Channels, and the one message that must never be missing: the music could not start by itself. */
 class Notices(base: Context) {
-    private val context = base.inAppLanguage(base.app.library.data.value.settings.language)
+    private val context = AppLanguage.wrap(base, base.app.library.data.value.settings.language)
     private val manager = context.getSystemService(NotificationManager::class.java)
 
     enum class Why(val text: Int) { REFUSED(R.string.pb_tap_text), CRASHES(R.string.pb_tap_crashes) }

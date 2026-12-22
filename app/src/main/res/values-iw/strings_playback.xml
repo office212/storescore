@@ -8,7 +8,7 @@
     <string name="pb_skip">הקטע הבא</string>
     <string name="pb_stop">עצירה</string>
     <string name="pb_next">הבא: %1$s</string>
-    <string name="pb_next_at">הבא: %1$s בשעה %2$s</string>
+    <string name="pb_next_at">הבא ב-%2$s: %1$s</string>
     <string name="pb_rest_call">המוזיקה בהפסקה בזמן השיחה</string>
     <string name="pb_rest_speaker">הרמקול התנתק. המוזיקה תחזור יחד איתו</string>
     <string name="pb_rest_other_app">אפליקציה אחרת מנגנת</string>

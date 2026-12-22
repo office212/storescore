@@ -68,8 +68,8 @@ fun SwitchMark(checked: Boolean, modifier: Modifier = Modifier) {
 
 /** A titled group of rows on one card, with seams between them. */
 @Composable
-fun RowGroup(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.fillMaxWidth().clip(Shape.medium).background(StoreTheme.colors.surface), content = content)
+fun RowGroup(modifier: Modifier = Modifier, fill: Color = StoreTheme.colors.surface, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.fillMaxWidth().clip(Shape.medium).background(fill), content = content)
 }
 
 @Composable

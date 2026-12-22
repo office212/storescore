@@ -9,7 +9,6 @@ import android.media.AudioDeviceInfo
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.os.Handler
-import androidx.core.content.ContextCompat
 import com.storescore.engine.session.AudioEvent
 
 /** Focus, calls, and speakers coming and going. Everything runs on [control]. */
@@ -89,7 +88,7 @@ class Surroundings(
         if (on == watching) return
         watching = on
         if (on) {
-            ContextCompat.registerReceiver(context, noisy, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY), null, control, ContextCompat.RECEIVER_NOT_EXPORTED)
+            context.registerReceiver(noisy, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY), null, control)
             audio.registerAudioDeviceCallback(devices, control)
         } else {
             context.unregisterReceiver(noisy)

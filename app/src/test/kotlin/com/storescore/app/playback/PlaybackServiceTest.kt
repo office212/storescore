@@ -43,6 +43,7 @@ import java.time.Instant
 @RunWith(AndroidJUnit4::class)
 @Config(shadows = [SpeakerShadow::class])
 class PlaybackServiceTest {
+    init { org.robolectric.shadows.ShadowLog.stream = System.out }
     private val app = ApplicationProvider.getApplicationContext<StoreScoreApp>()
     private val notifications = shadowOf(app.getSystemService(NotificationManager::class.java))
     private lateinit var controller: ServiceController<PlaybackService>
@@ -50,6 +51,7 @@ class PlaybackServiceTest {
     @Volatile private var peak = 0
 
     @Before fun listen() {
+        Thread.setDefaultUncaughtExceptionHandler { t, e -> println("DIED ${t.name}"); e.printStackTrace(System.out) }
         SpeakerShadow.heard = { data, from, n ->
             for (i in from until from + n) if (data[i] > peak) peak = data[i].toInt()
             frames += n / 2
@@ -71,7 +73,7 @@ class PlaybackServiceTest {
             if (done()) return
             ShadowSystemClock.advanceBy(Duration.ofMillis(20)); Thread.sleep(20)
         }
-        throw AssertionError("no $what within $seconds s, state ${app.hub.state.value}")
+        throw AssertionError("no $what within $seconds s, sample ${app.samples.state.value}, state ${app.hub.state.value}")
     }
 
     private fun playing() = app.hub.state.value.status == EngineStatus.PLAYING && peak > 500

@@ -15,7 +15,7 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.storescore.app.R
 import com.storescore.app.core.ExportState
-import com.storescore.app.data.inAppLanguage
+import com.storescore.app.ui.nav.AppLanguage
 import com.storescore.app.di.app
 import com.storescore.app.playback.MusicNotification
 import com.storescore.app.reliability.Notices
@@ -34,7 +34,7 @@ class ExportService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        words = inAppLanguage(app.library.data.value.settings.language)
+        words = AppLanguage.wrap(this, app.library.data.value.settings.language)
         if (intent?.action == CANCEL) exporter.cancel()
         // Android 15 has a type made for this; before that, "data sync" is the closest.
         val type = when { Build.VERSION.SDK_INT >= 35 -> ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING; Build.VERSION.SDK_INT >= 29 -> ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC; else -> 0 }

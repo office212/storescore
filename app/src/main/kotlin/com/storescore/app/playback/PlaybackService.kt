@@ -4,6 +4,7 @@ import android.app.ForegroundServiceStartNotAllowedException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -20,7 +21,7 @@ import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.storescore.app.R
-import com.storescore.app.data.inAppLanguage
+import com.storescore.app.ui.nav.AppLanguage
 import com.storescore.app.di.app
 import com.storescore.app.reliability.CrashGuard
 import com.storescore.app.reliability.Notices
@@ -37,6 +38,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -59,9 +63,8 @@ class PlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         alive = true
-        words = inAppLanguage(app.library.data.value.settings.language)
-        notification = MusicNotification(words, app.artwork)
-        player = HubPlayer(words, hub, app.artwork)
+        inOwnLanguage()
+        player = HubPlayer({ words }, hub, app.artwork)
         val stop = SessionCommand(STOP, android.os.Bundle.EMPTY)
         session = MediaSession.Builder(this, player).setSessionActivity(MusicNotification.open(this))
             .setMediaButtonPreferences(listOf(CommandButton.Builder(CommandButton.ICON_STOP).setCustomIconResId(R.drawable.pb_stop).setDisplayName(words.getString(R.string.pb_stop)).setSessionCommand(stop).build()))
@@ -77,7 +80,16 @@ class PlaybackService : MediaSessionService() {
             }).build()
         addSession(session)
         scope.launch { hub.state.collect(::show) }
+        scope.launch { app.library.data.map { it.settings.language }.distinctUntilChanged().drop(1).collect { inOwnLanguage(); show(hub.state.value) } }
     }
+
+    private fun inOwnLanguage() {
+        words = AppLanguage.wrap(this, app.library.data.value.settings.language)
+        notification = MusicNotification(words, app.artwork)
+        shown = null
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) { super.onConfigurationChanged(newConfig); inOwnLanguage(); show(hub.state.value) }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession = session
 
