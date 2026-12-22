@@ -1,0 +1,11 @@
+# Working on StoreScore
+
+Read PROGRAM.md first. Contracts live in `engine/.../model`; change them only for a real need and mention it.
+
+- `export ANDROID_HOME=/opt/android-sdk` locally (or set `sdk.dir` in `local.properties`).
+- Fast loop: `./gradlew :engine:test`. Heavy audio proofs (`*Heavy*` classes): `./gradlew :engine:heavyTest`.
+- App: `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`.
+- Randomness only through `Rng`. No wall clock in the engine; pass time in.
+- The render loop must be cheap enough for a weak ARM phone: no allocation per sample or per block, no `sin()` per sample, float arrays.
+- Every user-visible string exists in English and Hebrew. Layouts use start/end, never left/right.
+- Comments explain why, briefly. No marketing claims that a test does not prove.

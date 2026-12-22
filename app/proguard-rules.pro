@@ -1,0 +1,4 @@
+-keepattributes *Annotation*, InnerClasses
+-keep,includedescriptorclasses class com.storescore.**$$serializer { *; }
+-keepclassmembers class com.storescore.** { *** Companion; }
+-keepclasseswithmembers class com.storescore.** { kotlinx.serialization.KSerializer serializer(...); }
