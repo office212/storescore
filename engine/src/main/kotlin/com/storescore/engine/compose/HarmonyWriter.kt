@@ -8,11 +8,15 @@ internal object HarmonyWriter {
     fun write(c: SectionContext): HarmonyPlan {
         val raw = ArrayList<Span>()
         val home = homeChord(c)
-        if (c.introQ > 0) raw.add(Span(0.0, c.introQ, home))
         val phrases = when (c.world) {
             HarmonicWorld.TRIADIC -> triadic(c)
             HarmonicWorld.MONODIC -> monodic(c)
             HarmonicWorld.STACKED -> stacked(c)
+        }
+        if (c.introQ > 0) {
+            // Extra bars vamp; from four bars up they rock between home and the theme's own next chord.
+            val other = phrases.firstOrNull()?.getOrNull(1)?.first() ?: home
+            for (b in 0 until c.plan.extraBars) raw.add(Span(b * c.barQ, c.barQ, if (c.plan.extraBars >= 4 && b % 4 >= 2 && b < c.plan.extraBars - 1) other else home))
         }
         for ((p, slots) in phrases.withIndex()) for ((s, chords) in slots.withIndex()) {
             val a = c.slotStart(p, s); val b = c.slotEnd(p, s)

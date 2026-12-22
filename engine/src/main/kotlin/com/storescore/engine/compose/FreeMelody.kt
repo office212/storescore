@@ -118,7 +118,9 @@ internal object FreeMelody {
         val p = Profiles.of(c.style.melody)
         val pq = MelodyWriter.perQuarter(c, p)
         val unit = if (pq > 2.6 && c.groove.id.unit != 8) 0.25 else if (pq > 0.9) 0.5 else 1.0
-        val len = 4 + th.nextInt(5)
+        // Never the length of the bar, or the pattern would just sit there.
+        val barUnits = Math.round(c.barQ / unit).toInt()
+        val len = listOf(5, 6, 7, 9, 10).filter { barUnits % it != 0 }.let { th.pick(it) }
         val cell = IntArray(len) { if (it > 0 && th.chance((0.42 - 0.25 * c.style.density).toFloat())) Int.MIN_VALUE else th.nextInt(5) - 1 }
         val out = ArrayList<Note>()
         var i = 0
@@ -143,7 +145,7 @@ internal object FreeMelody {
             q += unit; i++
             if (i % len == 0) {
                 reps++
-                if (reps % 3 == 0) { val j = 1 + rng.nextInt(len - 1); cell[j] = if (cell[j] == Int.MIN_VALUE) rng.nextInt(5) - 1 else if (rng.chance(0.25f)) Int.MIN_VALUE else (cell[j] + (if (rng.chance(0.5f)) 1 else -1)).coerceIn(-2, 5) }
+                if (reps % 2 == 0) { val j = 1 + rng.nextInt(len - 1); cell[j] = if (cell[j] == Int.MIN_VALUE) rng.nextInt(5) - 1 else if (rng.chance(0.25f)) Int.MIN_VALUE else (cell[j] + (if (rng.chance(0.5f)) 1 else -1)).coerceIn(-2, 5) }
             }
         }
         if (c.plan.final) finalTone(c, role, t, out)
@@ -158,7 +160,9 @@ internal object FreeMelody {
         val unit = if (c.groove.id.unit == 8) 0.5 else if (c.qSec > 0.7 && c.style.density > 0.55f) 0.25 else 0.5
         val shapeA = Profiles.shape("aftr"[th.nextInt(4)], 8, th)
         val shapeB = Profiles.shape("aftr"[th.nextInt(4)], 8, th)
-        val under = arrayOf(intArrayOf(1, 2, 1, 2), intArrayOf(2, 1, 2, 1), intArrayOf(1, 2, 3, 2), intArrayOf(3, 2, 1, 2))[(th.nextInt(4) + c.plan.occurrence) % 4]
+        // Two figures per section, alternating by bar, drawn from the theme so each piece has its own hand pattern.
+        val figures = arrayOf(intArrayOf(1, 2, 1, 2), intArrayOf(2, 1, 2, 1), intArrayOf(1, 2, 3, 2), intArrayOf(3, 2, 1, 2), intArrayOf(2, 3, 1, 3), intArrayOf(3, 1, 2, 1), intArrayOf(1, 3, 2, 3), intArrayOf(2, 1, 3, 1), intArrayOf(3, 1, 3, 2), intArrayOf(1, 2, 3, 1))
+        val figA = (th.nextInt(10) + c.plan.occurrence * 3) % 10; val figB = (figA + 1 + th.nextInt(9)) % 10
         var last = Int.MIN_VALUE
         for (ph in 0 until c.plan.phrases) {
             val raws = ArrayList<Raw>()
@@ -183,6 +187,7 @@ internal object FreeMelody {
                 while (q < r.at + stop - 1e-6) {
                     val chord = c.harmony.at(q)
                     val below = chordTonesBelow(c, chord, top)
+                    val under = figures[if ((q / c.barQ + 1e-6).toInt() % 2 == 0) figA else figB]
                     if (below.isNotEmpty()) out.add(Note(role, q, minOf(unit * 1.8, r.at + hold - q), below[(under[j % 4] - 1).coerceAtMost(below.size - 1)], 0.4 * c.dynamic))
                     q += unit; j++
                 }

@@ -3,6 +3,7 @@ package com.storescore.engine.compose
 import com.storescore.engine.model.MelodyId
 import com.storescore.engine.model.MelodyId.*
 import com.storescore.engine.model.Rng
+import com.storescore.engine.model.RhythmId
 import kotlin.math.abs
 import kotlin.math.exp
 
@@ -40,9 +41,9 @@ internal object Profiles {
         MINIMAL_CELLS -> Profile(1.4, 4.0, tags(0.5, 0.1, 0.0, 0.5, 2.0, 0.6), 2.0, 0.8, 0.5, 0.9, 0.6, 0.0, 0.9, "tz", listOf("a a a a"))
         ORNAMENTED -> Profile(0.9, 2.4, tags(0.5, 1.0, 0.4, 0.7, 0.6, 0.6), 0.5, 1.4, 0.5, 0.8, 0.95, 0.35, 0.97, "tafr", listOf("a a- b c", "a b a+ c", "a _ b c", "a b b- c"))
         TAQSIM -> Profile(1.2, 3.2, tags(0.3, 0.4, 0.3, 0.8, 0.6, 1.0), 0.4, 1.5, 0.3, 0.6, 1.0, 0.0, 0.97, "tfa", listOf("a _ b c", "a a+ b c", "a b _ c", "a b b- c"))
-        NIGUN -> Profile(0.9, 2.3, tags(0.25, 1.1, 0.1, 0.25, 0.8, 0.5), 1.4, 0.8, 0.1, 1.0, 1.0, 0.5, 0.92, "pral", listOf("a a+ a++ c", "a a b c", "a a+ b c", "a b a c"))
+        NIGUN -> Profile(1.0, 2.7, tags(0.25, 1.1, 0.1, 0.25, 0.8, 0.5), 1.4, 0.8, 0.1, 1.0, 1.0, 0.5, 0.92, "pral", listOf("a a+ a++ c", "a a b c", "a a+ b c", "a b a c"))
         KLEZMER -> Profile(1.5, 3.6, tags(0.6, 1.2, 0.7, 1.2, 1.1, 0.4), 0.9, 0.9, 0.35, 0.9, 1.0, 0.5, 0.82, "tzfp", listOf("a a b c", "a b a c", "a a+ b c", "a a- b c"))
-        FOLK_DANCE -> Profile(1.8, 4.2, tags(0.15, 0.5, 0.1, 0.5, 1.9, 0.1), 0.9, 0.75, 0.4, 1.1, 1.0, 0.4, 0.86, "azlf", listOf("a b a c", "a a b c", "a b b- c", "a a+ b c"))
+        FOLK_DANCE -> Profile(2.2, 5.2, tags(0.15, 0.5, 0.1, 0.5, 1.9, 0.1), 0.9, 0.75, 0.4, 1.1, 1.0, 0.4, 0.86, "azlf", listOf("a b a c", "a a b c", "a b b- c", "a a+ b c"))
         CHANT -> Profile(0.5, 1.5, tags(0.05, 0.15, 0.0, 0.05, 1.0, 0.6), 0.8, 2.6, -0.1, 0.7, 0.55, 0.2, 1.0, "ppt", listOf("a b _ c", "a a b c", "a _ b c"))
         PLAYFUL -> Profile(1.2, 3.0, tags(0.4, 1.0, 0.2, 0.5, 1.2, 0.8), 1.2, 0.5, 0.3, 1.2, 1.0, 0.3, 0.6, "zlpa", listOf("a ae b c", "a _ a+ c", "a a+ b c", "a b a c"))
         CALL_RESPONSE -> Profile(1.1, 2.7, tags(1.1, 0.5, 0.3, 0.5, 0.7, 0.9), 0.9, 0.9, 0.3, 0.9, 0.9, 0.3, 0.88, "fatr", listOf("a _ a+ _", "a _ b c", "a ae b _", "a _ b _"))
@@ -78,13 +79,26 @@ internal object Profiles {
         )
     }
 
+    /** The tune speaks the groove's language: syncopated over Latin and urban rhythms, triplets over swing, square over marches. */
+    private fun accent(g: Groove, tag: Char): Double = when (tag) {
+        's' -> when (g.id) {
+            RhythmId.BOSSA, RhythmId.SAMBA, RhythmId.SON_CLAVE, RhythmId.CHA_CHA, RhythmId.AFROBEAT, RhythmId.REGGAE_ONE_DROP, RhythmId.FUNK, RhythmId.SOUL, RhythmId.HOUSE, RhythmId.DEEP_HOUSE, RhythmId.TANGO, RhythmId.RUMBA_FLAMENCA, RhythmId.RUMBA_BOLERO -> 4.0
+            RhythmId.SWING, RhythmId.JAZZ_WALTZ, RhythmId.LOFI_SWUNG, RhythmId.HIPHOP_CHILL, RhythmId.POP_STRAIGHT, RhythmId.DISCO, RhythmId.SYRTOS, RhythmId.YEMENITE_STEP, RhythmId.BULGAR -> 2.0
+            RhythmId.MARCH, RhythmId.WALTZ, RhythmId.POLKA, RhythmId.NONE, RhythmId.NONE_3, RhythmId.HASIDIC_WALTZ, RhythmId.TAIKO_SLOW -> 0.4
+            else -> 1.0
+        }
+        't' -> when (g.id) { RhythmId.SWING, RhythmId.SWING_BALLAD, RhythmId.SHUFFLE, RhythmId.JAZZ_WALTZ -> 2.0; RhythmId.HOUSE, RhythmId.SYNTHWAVE, RhythmId.FUNK, RhythmId.POLKA, RhythmId.SAMBA -> 0.1; else -> 1.0 }
+        'd' -> when (g.id) { RhythmId.TANGO, RhythmId.MARCH, RhythmId.HASAPIKO, RhythmId.HORA, RhythmId.NIGUN_WALK, RhythmId.KIDS_BOUNCE -> 1.8; RhythmId.SWING, RhythmId.SHUFFLE, RhythmId.BOSSA, RhythmId.SWING_BALLAD, RhythmId.LOFI_SWUNG -> 0.15; else -> 1.0 }
+        else -> 1.0
+    }
+
     /** Fills one metric group with a rhythm cell near the wanted density. */
-    private fun group(len: Double, perQuarter: Double, p: Profile, rng: Rng): List<Hit> {
+    private fun group(g: Groove, len: Double, perQuarter: Double, p: Profile, rng: Rng): List<Hit> {
         val cells = table[len] ?: return listOf(Hit(0.0, len))
         val w = FloatArray(cells.size) { i ->
             val c = cells[i]
             var x = exp(-Math.pow((c.hits.size / len - perQuarter) / 0.42, 2.0))
-            for (t in c.tag) x *= p.tags[t] ?: 1.0
+            for (t in c.tag) x *= (p.tags[t] ?: 1.0) * accent(g, t)
             (x + 1e-7).toFloat()
         }
         return cells[rng.weighted(w)].hits
@@ -111,7 +125,7 @@ internal object Profiles {
 
     fun rhythm(g: Groove, from: Double, to: Double, perQuarter: Double, p: Profile, rng: Rng): List<Hit> {
         val out = ArrayList<Hit>()
-        for ((a, b) in segments(g, from, to)) for (h in group(b - a, perQuarter, p, rng)) out.add(Hit(a - from + h.at, h.dur))
+        for ((a, b) in segments(g, from, to)) for (h in group(g, b - a, perQuarter, p, rng)) out.add(Hit(a - from + h.at, h.dur))
         // Low density: let notes sing across the group boundary instead of re-striking on every one.
         var i = 0
         while (i < out.size - 1) {

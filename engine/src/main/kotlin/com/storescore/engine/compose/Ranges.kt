@@ -12,7 +12,7 @@ internal object Ranges {
     // b = needs breath, d = the sound dies away, t = long notes are traditionally sustained by tremolo
     private val rows = listOf(
         Row("eastern_violin", 57, 79), Row("eastern_strings", 55, 77), Row("strings_pizz", 52, 76, "d"), Row("string", 52, 79),
-        Row("violin", 60, 84), Row("viola", 50, 74), Row("cello", 43, 67), Row("contrabass", 31, 50), Row("harpsichord", 57, 81, "d"), Row("harp", 52, 84, "d"),
+        Row("violin", 60, 82), Row("viola", 50, 74), Row("cello", 43, 67), Row("contrabass", 31, 50), Row("harpsichord", 57, 81, "d"), Row("harp", 52, 84, "d"),
         Row("oud", 45, 67, "dt"), Row("qanun", 57, 82, "dt"), Row("buzuq", 52, 76, "dt"), Row("bouzouki", 52, 76, "dt"), Row("saz", 50, 74, "dt"),
         Row("santur", 57, 81, "dt"), Row("kemenche", 57, 79), Row("rebab", 55, 74), Row("tanbur", 50, 74, "dt"),
         Row("pan_flute", 62, 84, "b"), Row("flute", 62, 86, "b"), Row("piccolo", 74, 96, "b"), Row("recorder", 67, 86, "b"), Row("whistle", 69, 88, "b"),
@@ -21,7 +21,7 @@ internal object Ranges {
         Row("duduk", 55, 72, "b"), Row("shakuhachi", 60, 79, "b"), Row("trumpet", 57, 77, "b"), Row("flugel", 55, 74, "b"), Row("horn", 46, 67, "b"),
         Row("trombone", 43, 64, "b"), Row("tuba", 29, 50, "b"), Row("brass", 48, 72, "b"), Row("harmonica", 60, 82, "b"), Row("melodica", 57, 79, "b"),
         Row("mandolin", 57, 81, "dt"), Row("banjo", 52, 76, "d"), Row("ukulele", 60, 79, "d"), Row("guitar", 52, 76, "d"), Row("clean_electric", 52, 76, "d"),
-        Row("bass", 28, 50), Row("music_box", 69, 91, "d"), Row("celesta", 67, 91, "d"), Row("glock", 72, 95, "d"), Row("xylo", 67, 91, "d"),
+        Row("bass", 28, 50), Row("music_box", 69, 91, "d"), Row("celesta", 65, 87, "d"), Row("glock", 72, 95, "d"), Row("xylo", 67, 91, "d"),
         Row("vibra", 57, 83, "d"), Row("marimba", 52, 79, "d"), Row("kalimba", 60, 84, "d"), Row("tubular", 60, 77, "d"), Row("bowl", 55, 79, "d"), Row("handpan", 50, 72, "d"),
         Row("steel_pan", 60, 81, "d"), Row("bell", 65, 88, "d"),
         Row("rhodes", 57, 81, "d"), Row("wurli", 57, 79, "d"), Row("clavinet", 52, 76, "d"), Row("organ", 55, 79), Row("accordion", 57, 81), Row("piano", 60, 84, "d"),

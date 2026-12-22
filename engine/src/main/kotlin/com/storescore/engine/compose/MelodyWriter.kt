@@ -4,6 +4,7 @@ import com.storescore.engine.model.Articulation
 import com.storescore.engine.model.MelodyId
 import com.storescore.engine.model.Rng
 import com.storescore.engine.model.Role
+import com.storescore.engine.model.ScaleId
 import kotlin.math.abs
 
 /** Register plan of a voice inside one section: usable steps, where the tonic lies, and where the line wants to be. */
@@ -22,9 +23,12 @@ internal class Tessitura(c: SectionContext, v: Voice) {
         // Modal tunes need the tonic near the bottom with an octave above it; tonal tunes may sit around it.
         var t = Math.floorDiv(a, size) * size
         while (t < a + (if (monodic) 1 else 0)) t += size
-        if (!monodic && t + size + size / 2 <= b && c.mode.pitch(t) < (v.lo + v.hi) / 2 - 7) t += size
+        // The comfortable middle, a little below the arithmetic one: background music should not sit in a bright top register.
+        val heart = (v.lo + v.hi) / 2 - 1.5
+        if (!monodic) t = (Math.floorDiv(a, size) - 1..Math.floorDiv(b, size) + 1).map { it * size }.filter { it >= a - 2 && it <= b - 2 }.minByOrNull { abs(c.mode.pitch(it) + 4 - heart) } ?: t
         tonic = t
-        val ideal = when (c.plan.stage) { 0 -> if (monodic) t + 1.5 else t + 2.0; 1 -> if (monodic) t + c.plan.scale.dominant + 0.5 else t + 4.0; 2 -> t + size - 0.5; else -> t + c.plan.scale.dominant * 0.7 }
+        val mid = (t + 2.5 + c.mode.nearestStep(heart)) / 2
+        val ideal = when (c.plan.stage) { 0 -> if (monodic) t + 1.5 else mid; 1 -> if (monodic) t + c.plan.scale.dominant + 0.5 else mid + 1.8 * size / 7; 2 -> t + size - 0.5; else -> t + c.plan.scale.dominant * 0.7 }
         centre = ideal.coerceIn(a + 2.0, b - 2.0)
         // Two octaves of compass sound like exercises; a tune lives in about a tenth.
         val reach = size * 0.95 + 1
@@ -54,7 +58,7 @@ internal object MelodyWriter {
     }
 
     fun perQuarter(c: SectionContext, p: Profile): Double {
-        val calm = 0.85 + 0.25 * c.plan.level + (if (c.plan.kind == Kind.SOLO) 0.18 else 0.0) - (if (c.plan.kind == Kind.INTERLUDE) 0.2 else 0.0)
+        val calm = 0.74 + 0.25 * c.style.energy + 0.25 * c.plan.level + (if (c.plan.kind == Kind.SOLO) 0.18 else 0.0) - (if (c.plan.kind == Kind.INTERLUDE) 0.2 else 0.0)
         return (lerp(p.slow, p.fast, c.style.density.toDouble()) * calm * c.qSec).coerceIn(0.2, 4.0)
     }
 
@@ -232,13 +236,20 @@ internal object MelodyWriter {
  */
 internal class LineSearch(private val c: SectionContext, private val t: Tessitura, private val p: Profile, private val rng: Rng) {
     private val w = t.high - t.low + 1
-    private val semis = DoubleArray(w) { c.mode.pitch(t.low + it) }
+    private var from = DoubleArray(0)
+    private var to = DoubleArray(0)
+    /** Augmented seconds are the flavour of Jewish, Balkan and Arabic modes and a blunder in classical minor. */
+    private val augmented = when (moodOf(c.plan.scale)) {
+        Mood.FREYGISH, Mood.UKRAINIAN -> 0.1
+        else -> if (c.world != HarmonicWorld.TRIADIC || c.mode.size < 7) 0.1 else if (Ornaments.dialect(c.style) == Ornaments.Dialect.JEWISH || Ornaments.dialect(c.style) == Ornaments.Dialect.FLAMENCO) 0.5 else 2.6
+    }
 
     fun solve(raws: List<Raw>, before: Int): IntArray {
         val n = raws.size
         val own = Array(n) { DoubleArray(w) }
         val tone = Array(n) { BooleanArray(w) }
         val leading = Array(n) { BooleanArray(w) }
+        val heard = Array(n) { DoubleArray(w) }
         for ((i, r) in raws.withIndex()) {
             val chord = if (r.at >= c.bodyQ - 1e-6) HarmonyWriter.homeChord(c) else c.harmony.at(r.at)
             val inBar = r.at - Math.floor(r.at / c.barQ + 1e-6) * c.barQ
@@ -246,11 +257,13 @@ internal class LineSearch(private val c: SectionContext, private val t: Tessitur
             val long = (r.dur * c.qSec / 0.9).coerceAtMost(1.5)
             for (s in 0 until w) {
                 val step = t.low + s
-                val pc = mod(c.mode.cents(step, chord), 1200)
+                val cents = c.mode.cents(step, chord)
+                heard[i][s] = cents / 100.0
+                val pc = mod(cents, 1200)
                 val isTone = chord.has(pc)
                 tone[i][s] = isTone
                 leading[i][s] = pc in 1090..1110 && chord.has(1100)
-                var x = abs(step - r.target) * 0.55 + rng.nextDouble() * 0.45
+                var x = abs(step - r.target) * 0.72 * 7 / t.size + rng.nextDouble() * 0.4
                 if (c.world == HarmonicWorld.MONODIC) {
                     // On a drone every degree is at home; the tonic, the ghammaz and the third are simply better places to stay.
                     val d = c.mode.degree(step)
@@ -260,11 +273,14 @@ internal class LineSearch(private val c: SectionContext, private val t: Tessitur
                     // A semitone above a chord tone is the one dissonance that sounds like a mistake when held.
                     if (chord.has(pc - 100)) x += 1.6 * (long + strength * 0.5)
                 }
+                // The blue fifth is a passing colour; leaning on it all night is tiring.
+                if (c.plan.scale == ScaleId.BLUES && c.mode.degree(step) == 3 && !isTone) x += 1.2 + 1.5 * strength
                 r.goal?.let { g -> x += if (c.mode.degree(step) in g) abs(step - r.target) * 0.1 else 9.0 }
                 own[i][s] = x
             }
         }
         val inf = 1e9
+        from = heard[0]; to = heard[0]
         var cur = Array(w) { DoubleArray(w) { inf } }
         val back = Array(n) { Array(w) { IntArray(w) } }
         for (s in 0 until w) { val b = if (before == Int.MIN_VALUE) s else (before - t.low).coerceIn(0, w - 1); val k = own[0][s] + (if (before == Int.MIN_VALUE) 0.0 else interval(b, s) * 0.5); if (k < cur[b][s]) cur[b][s] = k }
@@ -273,13 +289,15 @@ internal class LineSearch(private val c: SectionContext, private val t: Tessitur
             val gap = raws[i].at - (raws[i - 1].at + raws[i - 1].dur)
             val soften = if (gap >= 0.45) 0.55 else 1.0
             val wish = raws[i].wish
+            from = heard[i - 1]; to = heard[i]
+            val leaps = Array(w) { b -> DoubleArray(w) { s -> interval(b, s) * soften } }
             for (a in 0 until w) for (b in 0 until w) {
                 val base = cur[a][b]
                 if (base >= inf) continue
                 val l1 = b - a
                 for (s in 0 until w) {
                     val iv = s - b
-                    var k = interval(b, s) * soften
+                    var k = leaps[b][s]
                     if (wish != Int.MIN_VALUE) k += p.fidelity * minOf(3, abs(iv - wish))
                     if (abs(l1) >= 3) { if (iv == 0) k += 0.3 else if ((iv > 0) == (l1 > 0)) k += (if (abs(iv) >= 2) 2.6 else 0.9) * soften else if (abs(iv) >= 4) k += 1.0 }
                     if (iv == 0 && l1 == 0) k += 0.7 + p.repeat
@@ -301,10 +319,11 @@ internal class LineSearch(private val c: SectionContext, private val t: Tessitur
     }
 
     private fun interval(a: Int, b: Int): Double {
-        val d = abs(semis[b] - semis[a])
+        val d = abs(to[b] - from[a])
         val k = when {
             d < 0.1 -> return 0.35 + p.repeat
             d <= 2.6 -> return 0.0
+            abs(a - b) == 1 && d in 2.7..3.3 -> augmented
             d <= 4.6 -> if (abs(a - b) == 1) 0.15 else 0.45
             d <= 5.2 -> 0.75
             d <= 6.6 -> 1.9

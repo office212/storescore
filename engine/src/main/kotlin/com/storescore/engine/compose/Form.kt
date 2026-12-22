@@ -54,7 +54,7 @@ internal object Form {
         val total = durationSec.toLong() * SAMPLE_RATE
 
         val lo = min(style.bpmLow, style.bpmHigh).toDouble(); val hi = maxOf(style.bpmLow, style.bpmHigh).toDouble()
-        val base = (lo + (hi - lo) * (0.2 + 0.6 * rng.nextDouble())) * groove.beatQ
+        val base = (lo + (hi - lo) * (0.2 + 0.6 * rng.nextDouble()))
         fun barSec(qpm: Double) = groove.barQ * 60 / qpm
         val b0 = barSec(base)
         var phraseBars = if (b0 < 1.35) 8 else if (b0 < 3.7) 4 else 2
@@ -62,7 +62,7 @@ internal object Form {
         if (style.harmony == HarmonyId.BLUES_12) phraseBars = 4
 
         val tailMin = 3.4 + 0.8 * style.space; val tailMax = tailMin + 2.2
-        val movements = planMovements(style, rng, groove, world, durationSec - tailMin, base, lo * groove.beatQ, hi * groove.beatQ, phraseBars)
+        val movements = planMovements(style, rng, groove, world, durationSec - tailMin, base, lo, hi, phraseBars)
 
         val drafts = ArrayList<Pair<MovementPlan, Draft>>()
         for (m in movements) for (d in draftMovement(style, m, m.index == movements.size - 1, phraseBars, Rng(Rng.derive(seed, 11, m.index.toLong())))) drafts.add(m to d)
@@ -90,7 +90,8 @@ internal object Form {
             val owner = if (recall) 0 else m.index
             val occKey = "${m.index}${d.theme}"
             val occ = counts.getOrDefault(occKey, 0) + (if (recall) 5 else 0)
-            counts[occKey] = counts.getOrDefault(occKey, 0) + 1
+            // The intro only hints at the theme; the first full section is its first statement.
+            if (d.kind == Kind.THEME || d.kind == Kind.SOLO || d.kind == Kind.ENDING) counts[occKey] = counts.getOrDefault(occKey, 0) + 1
             val sr = Rng(Rng.derive(seed, 21, i.toLong()))
             val x = i / maxOf(1.0, drafts.size - 1.0)
             val mx = posInMovement / maxOf(1.0, size - 1.0)

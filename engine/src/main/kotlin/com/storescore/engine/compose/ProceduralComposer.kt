@@ -20,7 +20,7 @@ internal class ComposedPiece(override val request: PieceRequest, style: StyleSpe
     override val parts: List<PartSpec> = Balance.parts(style)
     override val space: Float = style.space
     override val sections: List<SectionInfo> = outline.sections.map {
-        SectionInfo(it.index, it.startFrame, it.endFrame, it.movement, it.label, (it.qpm / outline.groove.beatQ).toFloat(), it.energy, Math.round(it.tonic).toInt())
+        SectionInfo(it.index, it.startFrame, it.endFrame, it.movement, it.label, it.qpm.toFloat(), it.energy, Math.round(it.tonic).toInt())
     }
     override fun events(index: Int): List<NoteEvent> = SectionWriter.write(outline, outline.sections[index])
 }

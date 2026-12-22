@@ -158,14 +158,14 @@ internal object Progressions {
         l("IVM9 IVM9 vi7 V7s", "vi9 vi9 IVM9 Vs4", "ii9 ii9 IVM9 V7s"),
         l("IVM9 IVM9 IM9 IM9", "V7s V7s IM9 IM9", "ii9 IVM9 Ia9 Ia9"),
         l("vi9 vi9 iii7 iii7", "ii9 ii9 vi9 vi9", "bVIIM9 bVIIM9 IVM9 IVM9"),
-        l("IM9 IM9 IVM9 IVM9", "IM9 vi9 IVM9 vi9"),
+        l("IM9 IM9 IVM9 IVM9", "IM9 vi9 IVM9 vi9", "IVM9 IM9 ii9 IM9", "IM9 IVM9 vi9 V7s", "vi9 IVM9 IM9 IM9", "IM9 iii7 IVM9 IM9"),
     )
     private val ambMin = Cells(
         l("i9 i9 bVIM9 bVIM9", "i9 i9 iv9 iv9", "i9 bIIIM9 bVIM9 iv9"),
         l("bVIM9 bVIM9 iv9 v7", "iv9 iv9 bVIM9 bVIIs4", "bIIIM9 bIIIM9 iv9 v7"),
         l("bVIM9 bVIM9 i9 i9", "iv9 v7 i9 i9", "bVIIs2 bVIM9 i9 i9"),
         l("bIIIM9 bIIIM9 bVIIa9 bVIIa9", "iv9 iv9 bIIIM9 bIIIM9"),
-        l("i9 i9 bVIM9 bVIM9", "i9 iv9 i9 v7"),
+        l("i9 i9 bVIM9 bVIM9", "i9 iv9 i9 v7", "bVIM9 i9 iv9 i9", "i9 bIIIM9 bVIM9 bVIIa9", "iv9 bVIM9 i9 i9"),
     )
     private val minimalMaj = Cells(
         l("I I vi vi", "I I IV^5 IV^5", "I^3 I^3 IV IV", "Ia9 Ia9 iii iii"), l("vi vi IV Vs4", "IV IV V V", "ii ii V^3 V^3"),
@@ -316,10 +316,10 @@ internal object Progressions {
         GOSPEL -> Family(gosMaj, soulMin, 0.7, 1.2, false, setOf(Sub.APPLIED, Sub.PASSING_DIM, Sub.BORROWED))
     }
 
-    private val dorian = Cells(l("i IV i IV", "i i IV bVII", "i bVII IV i", "i ii bIII IV"), l("i bIII IV v", "i IV bVII v", "bVII IV i v"), l("IV bVII i i", "bVII v i i", "IV v i i"), l("bIII bVII IV i", "bVII bVII IV IV", "ii ii i i", "v IV bIII IV"), l("i IV i IV", "i bVII IV IV"))
-    private val phryg = Cells(l("i bII i bvii", "i i bII i", "i bIII bII i", "i bVI bII i"), l("i bIII iv bII", "bVI bIII bII bvii", "iv iv bII bvii"), l("bII bvii i i", "bIII bII i i", "iv bII i i"), l("bVI bIII bVI bII", "bIII bIII bVI bII", "iv bvii bIII bII"), l("i bII i bII", "i bII bIII bII"))
-    private val lyd = Cells(l("I II I II", "I I II iii", "I V II I", "I vii vi II"), l("I II iii V", "vi II V V", "I iii II V"), l("II V I I", "vii.V I I I", "II II I I"), l("iii II iii vii", "vi vi II II", "V V II II"), l("I II I II", "I I II II"))
-    private val mixo = Cells(l("I bVII IV I", "I v bVII IV", "I I bVII bVII", "I IV bVII IV"), l("I ii bVII v", "IV I ii v", "I bVII IV v"), l("bVII IV I I", "v bVII I I", "IV bVII I I"), l("IV IV bVII bVII", "v v IV IV", "ii ii bVII IV"), l("I bVII IV I", "I I bVII IV"))
+    private val dorian = Cells(l("i IV i IV", "i i IV bVII", "i bVII IV i", "i ii bIII IV"), l("i bIII IV v", "i IV bVII v", "bVII IV i v"), l("IV bVII i i", "bVII v i i", "IV v i i"), l("bIII bVII IV i", "bVII bVII IV IV", "ii ii i i", "v IV bIII IV"), l("i IV i IV", "i bVII IV IV", "i bIII IV i", "i v IV IV", "i ii bIII IV"))
+    private val phryg = Cells(l("i bII i bvii", "i i bII i", "i bIII bII i", "i bVI bII i"), l("i bIII iv bII", "bVI bIII bII bvii", "iv iv bII bvii"), l("bII bvii i i", "bIII bII i i", "iv bII i i"), l("bVI bIII bVI bII", "bIII bIII bVI bII", "iv bvii bIII bII"), l("i bII i bII", "i bII bIII bII", "i bVI bII bvii", "i iv bII i"))
+    private val lyd = Cells(l("I II I II", "I I II iii", "I V II I", "I vii vi II"), l("I II iii V", "vi II V V", "I iii II V"), l("II V I I", "vii.V I I I", "II II I I"), l("iii II iii vii", "vi vi II II", "V V II II"), l("I II iii II", "I I II II", "vi II I I", "I iii vi II", "I vii vi II"))
+    private val mixo = Cells(l("I bVII IV I", "I v bVII IV", "I I bVII bVII", "I IV bVII IV"), l("I ii bVII v", "IV I ii v", "I bVII IV v"), l("bVII IV I I", "v bVII I I", "IV bVII I I"), l("IV IV bVII bVII", "v v IV IV", "ii ii bVII IV"), l("I bVII IV I", "I I bVII IV", "I v IV I", "ii bVII I I"))
     private val bluesMood = Cells(l("I7 IV7 I7 I7", "I7 I7 IV7 I7"), l("IV7 IV7 I7 V7", "I7 IV7 I7 V7"), l("V7 IV7 I7 I7", "IV7 V7 I7 I7"), l("IV7 IV7 IV7 I7", "vi7 V7/V V7 V7"), l("I7 IV7 I7 IV7"))
 
     fun cells(h: HarmonyId, mood: Mood): Cells {

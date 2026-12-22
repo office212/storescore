@@ -23,8 +23,6 @@ internal class Groove(
     val barQ = id.beats * 4.0 / id.unit
     val steps = Math.round(barQ * 4).toInt()
     val compound = id.unit == 8 && groups.all { it == 1.5 }
-    /** Quarters per metronome beat: dotted quarters in 6/8 and 12/8, quarters everywhere else including the uneven eighth meters. */
-    val beatQ = if (compound) 1.5 else 1.0
     val starts = DoubleArray(groups.size).also { var x = 0.0; for (i in groups.indices) { it[i] = x; x += groups[i] } }
     /** Group boundary nearest the middle of the bar, where a second chord may enter. */
     val split: Double = if (groups.size == 1) (if (barQ == 3.0) 2.0 else barQ / 2) else starts.drop(1).minByOrNull { Math.abs(it - barQ / 2) }!!

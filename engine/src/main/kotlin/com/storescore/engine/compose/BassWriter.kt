@@ -159,21 +159,24 @@ internal class BassWriter(private val c: SectionContext) {
                 val start = if (q == s.start || rng.chance(0.4f)) root(q) else if (rng.chance(0.5f)) third(q) else fifth(q)
                 put(q, u * 0.9, start)
                 val target = if (e >= c.bodyQ - 0.01) place(0, start) else place(c.harmony.at(e).bass, start + (if (rng.chance(0.5f)) 4 else -4))
-                var cur = start
+                var cur = start; var before = Double.NaN
+                // A line of four or more notes first heads for a turning point, so it travels instead of hovering.
+                val turnAt = if (n >= 4) n / 2 else 0
+                val turn = if (start - v.lo < 5 || (start + 7 <= v.hi && rng.chance(0.55f))) start + rng.range(4, 8) else start - rng.range(3, 7)
                 for (i in 1 until n) {
                     val at = q + i * u
                     val left = n - i
                     val p = if (left == 1) (if (diatonic) scaleBefore(target, cur, at) else lead(target, at)) else {
-                        val ideal = cur + (target - cur) / left
+                        val ideal = if (i < turnAt) cur + (turn - cur) / (turnAt - i + 1) * 1.2 else cur + (target - cur) / left
                         val ch = s.chord
                         val lo = c.mode.nearestStep(cur) - 4
-                        (lo..lo + 8).map { c.mode.pitch(it, ch) }.filter { it in v.lo - 0.01..v.hi + 0.01 && abs(it - cur) > 0.4 }
+                        (lo..lo + 8).map { c.mode.pitch(it, ch) }.filter { it in v.lo - 0.01..v.hi + 0.01 && abs(it - cur) > 0.4 && !(abs(it - before) < 0.1 && n > 3) }.let { l -> l.ifEmpty { listOf(cur) } }
                             .minByOrNull { x -> abs(x - ideal) * 0.5 + abs(x - cur) * (if (diatonic) 0.5 else 0.2) + (if (ch.has(c.mode.centsOf(x))) 0.0 else if (i % 2 == 0) 2.0 else 0.6) + rng.nextDouble() * 1.8 } ?: cur
                     }
                     put(at, u * 0.9, p, if (i % 2 == 0) 0.95 else 0.88)
                     // The occasional skipped eighth keeps a walking line from marching.
                     if (!diatonic && !g.compound && g.id.unit == 4 && left > 1 && rng.chance(0.07f + 0.08f * c.style.energy)) { out.last().dur = 0.4; put(at + 0.5, 0.35, p, 0.62) }
-                    cur = p
+                    before = cur; cur = p
                 }
                 q = e
             }
