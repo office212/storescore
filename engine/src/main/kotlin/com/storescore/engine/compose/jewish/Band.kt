@@ -7,7 +7,7 @@ import kotlin.math.abs
 internal object Band {
     fun accompany(s: Scene) {
         val roles = s.sec.roles; val leader = s.outline.leader
-        for (r in listOf(Role.CHORDS, Role.ARP, Role.PAD, Role.BASS)) if (r in roles && r != leader) when (r) {
+        for (r in listOf(Role.CHORDS, Role.ARP, Role.PAD, Role.BASS)) if (r in roles && r != leader && r != s.helper) when (r) {
             Role.CHORDS -> harmony(s, r, s.style.accomp)
             Role.ARP -> harmony(s, r, if (s.style.accomp in FIGURES && Role.CHORDS !in s.style.instruments) s.style.accomp else AccompId.ARP_WAVE)
             Role.PAD -> held(s, r, 0.34, Articulation.NORMAL)
@@ -121,7 +121,7 @@ internal object Band {
         val soft = main.startsWith("5....") || main.startsWith("5...4")
         val strum = p.family == Family.PLUCK; val busy = busy(s)
         for ((i, b) in s.bars.withIndex()) {
-            val pat = if (busy[i]) main else if (pats.size > 1 && (i % 4 == 3 || r.chance(0.3f))) pats[1 + r.nextInt(pats.size - 1)] else main
+            val pat = if (s.twist == Twist.HALF) (if (main.length == 16) "6.......5......." else "6" + ".".repeat(main.length - 1)) else if (busy[i]) main else if (pats.size > 1 && (i % 4 == 3 || r.chance(0.3f))) pats[1 + r.nextInt(pats.size - 1)] else main
             var down = true
             for ((k, x) in pat.withIndex()) if (x != '.') {
                 val at = k * s.meter.units / pat.length.toDouble()
@@ -151,10 +151,33 @@ internal object Band {
                 // A quiet strain gets two voices, and the bow is lifted where the singer breathes.
                 val voices = if (s.level < 0.55 && s.sec.part != Part.INTRO) 2 else 3; val gap = if ((i + n) % 4 == 0 && h == b.chords.size - 1) 0.90 else 0.97
                 val swell = 0.07 * kotlin.math.sin(Math.PI * ((i % 4) + 0.5) / 4)
-                for ((k, y) in voicing(ch, s.sec.tonic, c, p.stops.coerceAtMost(3)).take(voices).withIndex()) s.add(role, at, len * gap, y, vel + swell + 0.12 * s.level - 0.05 - 0.02 * k, art)
+                val v = voicing(ch, s.sec.tonic, c, p.stops.coerceAtMost(3)); val slow = s.genre.mood == Mood.SLOW && s.strain != null
+                // Under a slow song: rising and falling with it, never over it, and moving where it stands still.
+                val follow = if (slow) 0.05 * height(s, at, len) - 0.05 else 0.0
+                val still = if (slow && v.size > voices) resting(s, at, len) else Double.NaN
+                for ((k, y) in v.take(voices).withIndex()) {
+                    val loud = vel + swell + follow + 0.12 * s.level - 0.05 - 0.02 * k
+                    if (k == voices - 1 && !still.isNaN()) { s.add(role, at, still - at, y, loud, art); s.add(role, still, at + len * gap - still, v[voices], loud + 0.03, Articulation.LEGATO) }
+                    else s.add(role, at, len * gap, y, loud, art)
+                }
                 if (h == b.chords.size - 1) i += n
             }
         }
+    }
+
+    /** Where the tune lies in its own compass during a chord, 0 to 1. */
+    private fun height(s: Scene, at: Double, len: Double): Double {
+        val all = s.strain!!.tones; val off = s.sec.fromBar * s.barQ; val lo = all.minOf { it.sem }; val hi = all.maxOf { it.sem }
+        val mine = all.filter { it.at * s.unitQ - off in at - 1e-6..at + len - 1e-6 }.ifEmpty { return 0.5 }
+        return (mine.sumOf { it.sem * it.dur }.toDouble() / mine.sumOf { it.dur } - lo) / maxOf(1, hi - lo)
+    }
+
+    /** The middle of a tone the tune holds for half a bar or longer within this chord, on the grid; NaN if it never rests. */
+    private fun resting(s: Scene, at: Double, len: Double): Double {
+        val off = s.sec.fromBar * s.barQ
+        for (t in s.strain!!.tones) { val from = t.at * s.unitQ - off; val q = t.dur * s.unitQ
+            if (t.dur * 2 >= s.meter.units && from >= at - 1e-6 && from + q <= at + len + 1e-6) return from + Math.ceil(t.dur / 2.0) * s.unitQ }
+        return Double.NaN
     }
 
     /** Broken chords, the piano's left hand, the guitar's fingers or the tsimbl's hammers. */
@@ -219,6 +242,7 @@ internal object Band {
                 }
             }
             when {
+                s.twist == Twist.HALF -> hit(0.0, u * 0.9, root, 0.55)
                 id == BassId.PEDAL -> if (i % 2 == 0 || !same(s, i)) hit(0.0, u * (if (i + 1 < s.bars.size && same(s, i + 1)) 1.95 else 0.96), if (s.genre.mood == Mood.SLOW && i < 2 && b.centre == 0) at(0) else root, 0.44)
                 id == BassId.ROOTS_LONG || id == BassId.ARCO_LINE || id == BassId.SUB_SPARSE -> {
                     val pass = id == BassId.ARCO_LINE || r.chance(0.35f)
@@ -280,7 +304,11 @@ internal object Poyk {
         val scale = (0.55 + 0.5 * s.level) * (if (both) 0.8 else 1.0) * (if (s.sec.texture == Texture.BREAK) 1.08 else 1.0)
         for (i in s.bars.indices) {
             val lastBar = i == s.bars.size - 1
+            val half = s.twist == Twist.HALF && s.meter.units == 8 && !(lastBar && s.level > 0.45)
             val text = when {
+                half -> if (i % 2 == 0) "B 8.......;L ......3." else "B 5.....4.;A 7......."
+                s.twist == Twist.CLAP && s.meter.units == 8 && !lastBar -> "B 9...7...;K ..8...8."
+                s.twist == Twist.CLAP && s.meter.units == 6 && !lastBar -> "B 8.....;K ..7.7."
                 b == null || s.meter.units !in intArrayOf(8, 6, 7) || s.meter.units != unitsOf(b.plain) && unitsOf(b.plain) != 16 -> groups(s.meter)
                 s.sec.part == Part.INTRO && i == 0 && s.sec.bars > 1 && s.level < 0.5 -> b.soft
                 lastBar && (s.level > 0.45 || r.chance(0.5f)) && s.sec.part != Part.TAG -> b.fill
@@ -308,6 +336,7 @@ internal object Poyk {
     }
 
     fun stroke(kit: String, k: Char, at: Int): DrumSound? = when {
+        k == 'K' -> DrumSound.CLAP
         "darbuka" in kit || "riq" in kit || "doumbek" in kit || "tar" in kit || "eastern" in kit || "zarb" in kit || "tombak" in kit -> when (k) { 'B' -> DrumSound.DUM; 'A' -> DrumSound.TEK; 'L' -> if (at % 2 == 0) DrumSound.TEK else DrumSound.KA; 'J', 'O' -> DrumSound.RIQ_JINGLE; else -> null }
         "frame" in kit || "daf" in kit || "bendir" in kit -> when (k) { 'B' -> DrumSound.BENDIR_DUM; 'A', 'O' -> DrumSound.BENDIR_TAK; 'L' -> DrumSound.KA; 'J' -> null; else -> DrumSound.DAF_DUM }
         "davul" in kit || "tapan" in kit -> when (k) { 'B' -> DrumSound.DAVUL_DUM; 'A', 'O' -> DrumSound.DAVUL_TEK; 'L' -> DrumSound.DAVUL_TEK; else -> null }

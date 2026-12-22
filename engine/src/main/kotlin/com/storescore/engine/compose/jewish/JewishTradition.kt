@@ -14,7 +14,7 @@ internal object JewishTradition : Tradition {
 
     override fun plays(style: StyleSpec): Boolean = !style.scale.maqam && (style.category == StyleCategory.HASIDIC || style.harmony in harmonies)
 
-    override fun compose(style: StyleSpec, request: PieceRequest): Piece = JewishPiece(style, request, SetPlan.plan(style, Rng.derive(request.seed, style.id), request.durationSec))
+    override fun compose(style: StyleSpec, request: PieceRequest): Piece = JewishPiece(style, request, SetPlan.plan(style, Rng.derive(request.seed, style.id), request.durationSec, request.seed))
 }
 
 internal class JewishPiece(val style: StyleSpec, override val request: PieceRequest, val outline: Outline) : Piece {

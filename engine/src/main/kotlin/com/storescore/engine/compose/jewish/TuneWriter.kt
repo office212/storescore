@@ -90,7 +90,8 @@ internal class TuneWriter(private val genre: Genre, private val meter: Meter, pr
     private fun rhythm(r: Rng, feel: Feel, like: IntArray?): IntArray {
         val book = (if (u == 6 && meter.groups[0] == 3) THREES else BARS[u]) ?: return cells(r, feel)
         val want = when (feel) { Feel.RUN -> perBar * 1.15; Feel.DOT, Feel.PUSH, Feel.AIR -> perBar; Feel.LONG, Feel.LAND -> perBar * 0.62 }
-        val all = book.getValue(feel).filter { x -> like == null || !x.contentEquals(like) }
+        // One long note is an arrival, not a motif.
+        val all = book.getValue(feel).filter { x -> x.count { it > 0 } > 1 && (like == null || !x.contentEquals(like)) }
         return all[r.weighted(FloatArray(all.size) { i -> val n = all[i].count { it > 0 }; (1.0 / (0.6 + (n - want) * (n - want))).toFloat() })]
     }
 
@@ -187,9 +188,11 @@ internal class TuneWriter(private val genre: Genre, private val meter: Meter, pr
     private fun plansFor(letter: Char, summit: Boolean, bars: Int): List<Pair<Float, String>> = when {
         bars == 4 -> PLANS4
         bars == 16 -> PLANS16
-        summit && letter != 'A' -> if (slow) PLANS_TOP.filter { !it.second.startsWith("L L") } else PLANS_TOP
-        else -> PLANS8
+        summit && letter != 'A' -> if (slow) PLANS_TOP.filter { !it.second.startsWith("L L") } else PLANS_TOP.filter { roomFor(it.second) }
+        else -> PLANS8.filter { roomFor(it.second) }
     }
+
+    private fun roomFor(plan: String) = dance && barSec < 1.0 || plan.split(' ').groupingBy { it }.eachCount().values.max() <= 3
 
     private fun harmony(text: String, bars: Int): Array<Bar> {
         val s = Schemes.parse(text, home)
@@ -231,7 +234,7 @@ internal class TuneWriter(private val genre: Genre, private val meter: Meter, pr
                         val n = f.degrees.size; val d = IntArray(n) { f.degrees[it] + oct }
                         if (d.any { on.sem(it, on.chords[0]) > top || on.sem(it, on.chords[0]) < low }) continue
                         if (f.lengths.any { it == 1 } && barSec / u < 0.13) continue
-                        val y = leap(last, on.sem(d[0], on.chords[0])) * 0.8 + (fit(on, scale(f.lengths), d, 0) * 0.4).coerceAtMost(3.0) + maxOf(0.0, abs(n - perBar * 0.7) - 2.0) * 0.45 + rng.nextDouble() * 4.2 + (if (f.text in used) 5.0 else 0.0) + (if (f.gait in gaits) 1.6 else 0.0)
+                        val y = leap(last, on.sem(d[0], on.chords[0])) * 0.8 + (fit(on, scale(f.lengths), d, 0) * 0.4).coerceAtMost(3.0) + maxOf(0.0, abs(n - perBar * 0.7) - 2.0) * 0.45 + rng.nextDouble() * 5.2 + (if (f.degrees.distinct().size == 1) 1.0 else 0.0) + (if (f.text in used) 5.0 else 0.0) + (if (f.gait in gaits) 1.6 else 0.0)
                         if (y < x) { x = y; pick = f; shift = oct }
                     }
                     cost += x.coerceAtMost(12.0); formulas.add(pick.text); gait = pick.gait
@@ -310,8 +313,51 @@ internal class TuneWriter(private val genre: Genre, private val meter: Meter, pr
                 }
             }
         }
+        cost += settle(scheme, tones)
         cost += judge(summit, tones, scheme, highest)
         return Attempt(scheme.toList(), tones, cost, formulas, gait, plan)
+    }
+
+    /** Notes the ear weighs against the chord, how heavily they stand outside it. A long or leaning note has to belong, or fall a step into place. */
+    private fun outside(tones: List<Tone>, bar: Bar, i: Int): Double {
+        val mine = tones.filter { it.bar == i }; var x = 0.0
+        for ((k, t) in mine.withIndex()) {
+            val c = bar.chord(t.at % u, u)
+            // The minor third against a major chord grates however short it is.
+            if (!c.minor && Math.floorMod(t.sem - c.root, 12) == 3 && t.dur * 4 >= u) x += 1.0
+            if (c.has(t.sem)) continue
+            val heavy = t.dur * 8 >= u * 3 || t.at % u == 0 && t.dur * 4 >= u
+            val n = mine.getOrNull(k + 1)
+            // A half step above a chord tone rubs, unless it falls into it.
+            val rubs = t.dur * 4 >= u && c.has(t.sem - 1) && !(n != null && n.sem == t.sem - 1)
+            x += if (!heavy) 0.12 * t.dur * 8 / u + (if (rubs) 1.0 else 0.0) else if (n != null && abs(n.degree - t.degree) == 1 && bar.chord(n.at % u, u).has(n.sem)) 0.5 else 3.0
+        }
+        return x
+    }
+
+    /** The band listens: where the tune leans on a note the planned chord does not hold, another chord of the mode is played, or two in the bar. */
+    private fun settle(scheme: Array<Bar>, tones: List<Tone>): Double {
+        var left = 0.0
+        val known = HashMap<String, Array<Chord>>()
+        for (i in scheme.indices) {
+            val bar = scheme[i]; val now = outside(tones, bar, i)
+            if (now < 1.0) continue
+            val same = "${bar.centre}/${bar.mode}/" + tones.filter { it.bar == i }.joinToString { "${it.sem}:${it.dur}" } + (if (i >= scheme.size - 2) "end$i" else "")
+            val chords = known.getOrPut(same) {
+                val all = CHORDS.getValue(bar.mode).map { Chord((it.root + bar.centre) % 12, it.minor, it.seventh) }
+                var best = now; var pick = bar.chords
+                fun weigh(c: Array<Chord>, price: Double) {
+                    val x = outside(tones, Bar(bar.centre, bar.mode, c), i) + price + (if (c.any { it.same(bar.chords[0]) }) -0.3 else 0.0) + (if (i > 0 && c[0].same(scheme[i - 1].chords.last())) 0.15 else 0.0)
+                    if (x < best - 0.2) { best = x; pick = c }
+                }
+                for (c in all) if (i < scheme.size - 2 || c.root != bar.centre) weigh(arrayOf(c), if (i == 0 && c.root != bar.centre) 1.0 else 0.4)
+                if (meter.groups.size != 3 && u % 2 == 0) for (c in all) for (d in all) if (!c.same(d) && (i != scheme.size - 1 || d.root == bar.centre) && (i != scheme.size - 2 || d.root != bar.centre)) weigh(arrayOf(c, d), 0.9)
+                pick
+            }
+            scheme[i] = Bar(bar.centre, bar.mode, chords)
+            left += outside(tones, scheme[i], i)
+        }
+        return left * 1.2
     }
 
     /** What a singer would object to in the whole strain. */
@@ -345,6 +391,10 @@ internal class TuneWriter(private val genre: Genre, private val meter: Meter, pr
         if (tones.none { it.bar < bars - 2 && it.dur * 2 >= u }) x += 2.5
         val kinds = (0 until bars).groupingBy { b -> tones.filter { it.bar == b }.joinToString(",") { "${it.at % u}" } }.eachCount()
         x += maxOf(0.0, kinds.values.max() / bars.toDouble() - 0.5) * 8
+        // The same bar four times in eight is a needle stuck in its groove, except where the dance is short of breath itself.
+        val words = (0 until bars).groupingBy { b -> tones.filter { it.bar == b }.joinToString(",") { "${it.at % u}:${it.sem}" } }.eachCount()
+        val often = if (dance && barSec < 1.0) 4 else 3
+        x += maxOf(0, words.values.max() - often * bars / 8) * 5.0
         // The colour tones that name the mode have to be sung, on a note one can hear.
         val f = scheme.count { it.centre == 0 && it.mode == home } > scheme.size / 2
         fun meets(a: Int, b: Int) = (1 until tones.size).any { val p = Math.floorMod(tones[it].sem, 12); val q = Math.floorMod(tones[it - 1].sem, 12); p == a && q == b || p == b && q == a }
@@ -503,6 +553,15 @@ internal class TuneWriter(private val genre: Genre, private val meter: Meter, pr
             Shteyger.MINOR to "5.1m", Shteyger.HARMONIC to "5.1m", Shteyger.MAGEN_AVOT to "b7.1m", Shteyger.DORIAN to "b7.1m", Shteyger.PHRYGIAN to "b2.1m",
             Shteyger.FREYGISH to "b7m.1", Shteyger.MI_SHEBERACH to "5m.1m", Shteyger.MAJOR to "5.1", Shteyger.MALACH to "5.1",
         )
+        /** The chords a band knows in each mode, by root in semitones over the centre. */
+        val CHORDS: Map<Shteyger, List<Chord>> = run {
+            // A star adds the seventh.
+            fun c(s: String) = s.split(' ').map { Chord(it.trimEnd('m', '*').toInt(), 'm' in it, '*' in it) }
+            mapOf(
+                Shteyger.MINOR to c("0m 5m 7 7* 3 10 8"), Shteyger.HARMONIC to c("0m 5m 7 7* 3 10 8"), Shteyger.MAGEN_AVOT to c("0m 5m 7m 10 3 8"), Shteyger.DORIAN to c("0m 5 7m 10 3"),
+                Shteyger.PHRYGIAN to c("0m 1 10m 5m 3 8"), Shteyger.FREYGISH to c("0 5m 10m 1 10m* 8"), Shteyger.MI_SHEBERACH to c("0m 2 7m 10 3 2*"), Shteyger.MAJOR to c("0 5 7 7* 9m 2m 4m"), Shteyger.MALACH to c("0 0* 5 7 10 2m 7m 9m"),
+            )
+        }
         /** Question and answer that begin alike come first; wandering plans are rare. */
         val PLANS8 = listOf(
             4f to "a b a c a b K F", 5f to "a b a H a b K F", 3f to "a b a* H a b K F", 2f to "a a b H a a K F", 1.5f to "a b a b a b K F", 1.5f to "a a b c a a K F", 0.6f to "a b c H a b K F",

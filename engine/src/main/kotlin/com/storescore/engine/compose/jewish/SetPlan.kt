@@ -11,6 +11,9 @@ internal enum class Part { INTRO, STRAIN, TAG, BRIDGE, FREE, ENDING }
 /** Who carries the tune in a section, and what the second voice does. */
 internal enum class Second { REST, ANSWER, THIRDS, TENOR, SHADOW, UNISON, LEADS, TRADES }
 
+/** What is different when a strain comes round the third time, so that nobody has to be told. */
+internal enum class Twist { NONE, /** The leader goes up or down an octave. */ OCTAVE, /** Thirds or sixths under the tune. */ THIRDS, /** Tune, bass and clapping hands. */ CLAP, /** The band at half the pace under the same tune. */ HALF }
+
 internal enum class Texture { FULL, LIGHT, /** Tune over drums or bass alone, the way a band drops out before it comes back. */ BREAK, /** The tune by itself with one accompanist. */ ALONE }
 
 /** One tune of the set: its key, tempo and shape. [seed] is shared when the opening tune comes home at the end. */
@@ -35,6 +38,7 @@ internal class Sec(
     var second = Second.REST
     var roles: Set<Role> = emptySet()
     var lift = 0
+    var twist = Twist.NONE
     val meter get() = tune.meter
     val quarters get() = bars * meter.barQ
     val tonic get() = tune.tonic + lift
@@ -47,14 +51,14 @@ internal object SetPlan {
     private val melodic = listOf(Role.LEAD, Role.COUNTER, Role.CHORDS, Role.ARP, Role.PAD, Role.BASS)
     private class Item(val part: Part, val letter: Char, val statement: Int, val first: Boolean, val fromBar: Int, val bars: Int)
 
-    fun plan(style: StyleSpec, seed: Long, durationSec: Int): Outline {
+    fun plan(style: StyleSpec, seed: Long, durationSec: Int, turn: Long = seed): Outline {
         val rng = Rng(Rng.derive(seed, "set"))
         val leader = melodic.firstOrNull { it in style.instruments }
         val solo = leader != null && melodic.count { it in style.instruments } == 1
         val exact = style.bpmLow == style.bpmHigh
         val total = durationSec.toDouble()
         val tailLow = if (style.energy > 0.6f) 2.4 else 3.0; val tailHigh = tailLow + 2.2
-        val tunes = tunes(style, rng, seed, total - tailLow, leader)
+        val tunes = tunes(style, rng, seed, total - tailLow, leader, turn)
 
         val items = ArrayList<Pair<TunePlan, Item>>()
         var used = 0.0
@@ -157,7 +161,10 @@ internal object SetPlan {
         }
     }
 
-    private fun tunes(style: StyleSpec, rng: Rng, seed: Long, music: Double, leader: Role?): List<TunePlan> {
+    private fun tunes(style: StyleSpec, rng: Rng, seed: Long, music: Double, leader: Role?, turn: Long): List<TunePlan> {
+        // Neighbouring proposals should not share a tempo or a key: steps of the golden ratio spread them over the whole range.
+        val base = Rng(Rng.derive(0, style.id)); val phase = base.nextDouble(); val phase2 = base.nextDouble(); val n0 = Math.floorMod(turn, 100_003L)
+        val spreadTempo = (phase + n0 * 0.6180339887) % 1.0; val spreadKey = (phase2 + n0 * 0.4142135623) % 1.0
         val lo = style.bpmLow.toDouble(); val hi = style.bpmHigh.toDouble().coerceAtLeast(lo)
         val home = Shteyger.of(style.scale)
         val g0 = Genre.of(style, Rng(Rng.derive(seed, "genre")), 0)
@@ -171,6 +178,11 @@ internal object SetPlan {
         val keyed = style.tonics.isNotEmpty()
         fun choose(r: Rng, near: Int?): Int {
             var best = 60; var x = Double.MAX_VALUE
+            if (near == null && !keyed) {
+                // Every key in which the tune sits in the voice, not only the most comfortable one.
+                val all = (vlo + 2..vhi - 11).filter { it - vlo in 2..maxOf(4, vhi - vlo - 11) }.ifEmpty { listOf(vlo + 2) }
+                return all.sortedBy { (it * 7) % 12 }[(spreadKey * all.size).toInt().coerceAtMost(all.size - 1)]
+            }
             for (t in vlo..vhi - 8) {
                 val pc = t % 12
                 if (keyed && pc !in style.tonics.map { it % 12 }) continue
@@ -195,9 +207,9 @@ internal object SetPlan {
             // A set warms up in waves of a few tunes; the still ones let the room breathe.
             val still = n >= 5 && i in 2..n - 3 && i != summit && (i - 2) % 5 == 1
             val wave = (i % 5) / 4.0
-            val place = if (n == 1) r.nextDouble() else (0.15 + 0.6 * wave + 0.25 * r.nextDouble() - (if (still) 0.3 else 0.0)).coerceIn(0.06, 0.94)
+            val place = if (n == 1) spreadTempo else if (i == 0) spreadTempo * 0.6 else (0.15 + 0.6 * wave + 0.25 * r.nextDouble() - (if (still) 0.3 else 0.0)).coerceIn(0.06, 0.94)
             // Room is left for the tune to gather speed and for the clock to be met.
-            val bpm = if (lo == hi) lo else lo + (hi - lo) * (0.10 + 0.76 * place)
+            val bpm = if (lo == hi) lo else lo + (hi - lo) * (0.06 + 0.84 * place)
             val barSec = meter.barQ * 60 / bpm
             val bars = if (barSec > 2.9 && (music < 100 || barSec > 5)) 4 else if (barSec < 2.3 && music * weights[i] / sum > 100 && meter.units <= 8 && r.chance(0.22f)) 16 else 8
             val form = from?.form ?: form(style, genre, bars * barSec, r)
@@ -277,6 +289,19 @@ internal object Arranger {
                     1 -> if (s.letter == 'B') Second.LEADS else r.pick(listOf(Second.ANSWER, Second.SHADOW))
                     2 -> if (s.letter == 'C' || s.letter == 'B' && s.statement > 1) Second.TRADES else r.pick(listOf(Second.ANSWER, Second.THIRDS, Second.TENOR))
                     else -> if (s.statement % 2 == 1) r.pick(listOf(Second.SHADOW, Second.UNISON)) else r.pick(listOf(Second.TENOR, Second.LEADS))
+                }
+            }
+            // The third hearing, and every other one after it.
+            if (s.part == Part.STRAIN && s.statement >= 2 && !s.tune.still) {
+                val round = if (s.tune.form.let { it.length > 1 && it[0] == it[1] }) s.statement / 2 else s.statement - 1
+                if (round >= 1) {
+                    val deck = ArrayList<Twist>(listOf(Twist.OCTAVE, Twist.THIRDS))
+                    if (s.tune.genre.mood == Mood.DANCE || s.tune.genre.mood == Mood.POP || s.tune.genre == Genre.MARCH) { if (all.any { it in drums }) { deck.add(Twist.CLAP); deck.add(Twist.CLAP) }; deck.add(Twist.HALF) } else deck.add(Twist.THIRDS)
+                    // Thirds are no news to a strain that began with them.
+                    if (secs.any { it.tune === s.tune && it.letter == s.letter && it.statement < 2 && it.second == Second.THIRDS }) deck.removeAll(listOf(Twist.THIRDS))
+                    s.twist = deck[((Rng(Rng.derive(s.tune.seed, "twist")).nextInt(deck.size) + round + s.letter.code) % deck.size)]
+                    if (s.twist == Twist.THIRDS && hasSecond) s.second = Second.THIRDS else if (s.twist == Twist.OCTAVE && s.second == Second.LEADS) s.second = Second.ANSWER
+                    if (s.twist != Twist.NONE) s.texture = if (s.twist == Twist.CLAP) Texture.BREAK else Texture.FULL
                 }
             }
             // By forty seconds, or the first refrain, every chosen instrument has been heard.
