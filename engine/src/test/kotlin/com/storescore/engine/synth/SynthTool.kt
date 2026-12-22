@@ -211,6 +211,17 @@ fun main(args: Array<String>) {
             val b = java.nio.ByteBuffer.allocate(x.size * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN); b.asFloatBuffer().put(x); File(args[1]).writeBytes(b.array())
         }
         // stems <dir> <style> <seed> <seconds>: the whole mix and every role alone, before mastering, for checking the balance.
+        // swap <folder> <style> <seed> <seconds> <id>...: the style with another lead, as a mix and the lead alone, to judge an instrument in music.
+        "swap" -> for (id in args.drop(5)) {
+            val base = com.storescore.engine.catalog.Styles.get(args[2]); val style = base.copy(instruments = base.instruments + (Role.LEAD to id)); File(args[1]).mkdirs()
+            val piece = com.storescore.engine.compose.ProceduralComposer.compose(style, PieceRequest(style.id, args[3].toLong(), args[4].toInt()))
+            for (solo in listOf(false, true)) {
+                val src = SynthRendererFactory.create(piece, if (solo) MixerState().with(Role.LEAD, PartMix(solo = true)) else MixerState(), 0); val x = FloatArray(args[4].toInt() * 2 * SR.toInt()); var at = 0
+                while (at < x.size / 2) { val n = src.render(x, at, minOf(4096, x.size / 2 - at)); if (n <= 0) break; at += n }
+                val top = x.maxOf { abs(it) }; for (i in x.indices) x[i] *= 0.7f / top
+                Lab.wav(File(args[1], "$id-${args[2]}-${if (solo) "alone" else "mix"}.wav"), x)
+            }
+        }
         "stems" -> {
             val style = com.storescore.engine.catalog.Styles.get(args[2]); val dir = File(args[1]).apply { mkdirs() }
             val piece = com.storescore.engine.compose.ProceduralComposer.compose(style, PieceRequest(style.id, args[3].toLong(), args[4].toInt()))

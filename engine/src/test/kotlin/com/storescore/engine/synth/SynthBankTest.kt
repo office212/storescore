@@ -68,7 +68,7 @@ class SynthBankTest {
     }
 
     /** Ranks of pipes beside each other, strings of a course, a bow drawn by hand: inside one note they lie up to 7 cents apart, and the ear hears that as life. */
-    private val LIVING = setOf("organ_church", "santur", "kemenche", "yayli_tanbur")
+    private val LIVING = setOf("organ_church", "santur", "kemenche")
     private val LOOSE = setOf("strings_pizz", "cello_pizz", "strings_tremolo", "muted_bass", "handpan_low", "bass_flute", "voice_lead", "voice_cantor", "voice_tenor")
 
     @Test fun pitchedInstrumentsAreInTuneIncludingQuarterTones() {

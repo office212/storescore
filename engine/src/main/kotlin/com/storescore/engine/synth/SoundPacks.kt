@@ -57,7 +57,18 @@ internal class Take(
     /** Where a tied note enters, past the attack. */
     @JvmField val attack: Int,
     @JvmField val dataA: Int, @JvmField val dataB: Int, @JvmField val indexA: Int, @JvmField val indexB: Int, @JvmField val env: Int,
-)
+) {
+    /** Gain at every [Ringing.STEP] frames for a take that dies too early, or null. */
+    @JvmField var lift: FloatArray? = null
+
+    fun lifted(frame: Int): Float {
+        val l = lift ?: return 1f
+        // A point stands for the middle of its window.
+        val at = frame - Ringing.STEP / 2; if (at <= 0) return l[0]
+        val i = at / Ringing.STEP; if (i >= l.size - 1) return l[l.size - 1]
+        return l[i] + (l[i + 1] - l[i]) * ((at - i * Ringing.STEP) / Ringing.STEP.toFloat())
+    }
+}
 
 /** Takes of one articulation, or of one drum sound: keys low to high, then layers soft to loud, then round robins. */
 internal class Takes(all: List<Take>) {
@@ -121,13 +132,15 @@ internal class Pack(val name: String, bytes: ByteBuffer) {
         val names = List(artCount) { ByteArray(b.get().toInt()).also { n -> b.get(n) }.toString(Charsets.US_ASCII) }
         b.position(after)
         val lists = List(artCount) { ArrayList<Take>() }
+        var before = -1; var labelBefore = 0f
         repeat(count) {
             val art = b.get().toInt(); val vel = b.get().toInt(); val turn = b.get().toInt(); val ch = b.get().toInt()
-            lists[art] += Take(vel, turn, ch == 2, b.float, b.float, b.float, b.int, b.int, b.int, b.int, b.int, b.int, b.int, b.int)
+            val label = b.float; val same = art * 65536 + vel * 256 + turn; val again = same == before && label == labelBefore; before = same; labelBefore = label
+            lists[art] += Take(vel, turn, ch == 2, Labels.key(name, names[art], label, vel, turn, again), b.float, b.float, b.int, b.int, b.int, b.int, b.int, b.int, b.int, b.int)
         }
         index = IntArray(indexSize) { b.int }
         envs = ByteArray(envBytes); b.get(envs)
-        arts = names.indices.associate { names[it] to Takes(lists[it]) }
+        arts = names.indices.associate { names[it] to Takes(if (names[it] == "pluck") Ringing.even(lists[it].filterNot { t -> Labels.spoiled(name, t.key, t.vel) }, ::curve) else lists[it]) }
         data = bytes.duplicate()
     }
 
@@ -139,6 +152,11 @@ internal class Pack(val name: String, bytes: ByteBuffer) {
         val n = (envs[t.env].toInt() and 255) or ((envs[t.env + 1].toInt() and 255) shl 8)
         val i = minOf(frame shr 12, n - 1)
         return DB[envs[t.env + 2 + i].toInt() and 255]
+    }
+
+    private fun curve(t: Take): FloatArray {
+        val n = (envs[t.env].toInt() and 255) or ((envs[t.env + 1].toInt() and 255) shl 8)
+        return FloatArray(n) { (envs[t.env + 2 + it].toInt() and 255) / -2f }
     }
 
     /** Copies bytes; several renderers may read one pack at the same time. */
