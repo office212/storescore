@@ -33,7 +33,7 @@ internal object Words {
     }
 
     fun tempo(pulse: Float): L10n = when {
-        pulse < 58 -> L10n("Very slow", "איטי מאוד"); pulse < 70 -> L10n("Slow", "איטי"); pulse < 82 -> L10n("Unhurried", "מתון"); pulse < 94 -> L10n("Easy-going", "נינוח")
+        pulse < 48 -> L10n("Very slow", "איטי מאוד"); pulse < 66 -> L10n("Slow", "איטי"); pulse < 82 -> L10n("Unhurried", "מתון"); pulse < 94 -> L10n("Easy-going", "נינוח")
         pulse < 106 -> L10n("Flowing", "זורם"); pulse < 118 -> L10n("Upbeat", "קצבי"); pulse < 132 -> L10n("Lively", "תוסס"); pulse < 150 -> L10n("Brisk", "נמרץ")
         else -> L10n("Fast", "מהיר")
     }
@@ -44,7 +44,7 @@ internal object Words {
         MelodyId.ARPEGGIO_TUNE -> L10n("rippling", "גלי"); MelodyId.CLASSICAL_PERIOD -> L10n("graceful", "חינני"); MelodyId.BAROQUE_SPIN -> L10n("spinning", "מסתלסל")
         MelodyId.MINIMAL_CELLS -> L10n("hypnotic", "מהפנט"); MelodyId.ORNAMENTED -> L10n("ornamented", "מסולסל"); MelodyId.TAQSIM -> L10n("improvising", "מאלתר")
         MelodyId.NIGUN -> L10n("like a nigun", "כמו ניגון"); MelodyId.KLEZMER -> L10n("klezmer-like", "כליזמרי"); MelodyId.FOLK_DANCE -> L10n("dancing", "ריקודי")
-        MelodyId.CHANT -> L10n("chanting", "מתנגן כתפילה"); MelodyId.PLAYFUL -> L10n("playful", "שובב"); MelodyId.CALL_RESPONSE -> L10n("in dialogue", "כשיחה בין כלים")
+        MelodyId.CHANT -> L10n("chanting", "מתנגן כתפילה"); MelodyId.PLAYFUL -> L10n("playful", "שובב"); MelodyId.CALL_RESPONSE -> L10n("conversational", "בשאלה ותשובה")
         MelodyId.AMBIENT_TONES -> L10n("floating", "מרחף")
     }
 
@@ -63,15 +63,25 @@ internal object Words {
 
     private val OWN_NAME = setOf(ScaleId.HIRAJOSHI, ScaleId.IN_SCALE, ScaleId.PELOG_LIKE, ScaleId.AHAVA_RABA, ScaleId.MI_SHEBERACH, ScaleId.ADONAI_MALACH, ScaleId.MAGEN_AVOT)
 
-    fun character(spec: StyleSpec, bpm: Int, tonic: Int, leader: InstrumentInfo?, alone: Boolean): L10n {
-        val pulse = if (spec.rhythm.inThree && spec.rhythm.unit == 8) bpm * 2f / 3f else bpm.toFloat()
+    fun character(spec: StyleSpec, bpm: Int, tonic: Int, leader: InstrumentInfo?, partner: InstrumentInfo?, cast: Cast, alone: Boolean): L10n {
+        val pulse = (if (spec.rhythm.inThree && spec.rhythm.unit == 8) bpm * 2f / 3f else bpm.toFloat()) *
+            // How fast music feels is also a matter of how much it pushes.
+            (.72f + .5f * spec.energy)
         val tempo = tempo(pulse)
         if (leader == null) return MusicTerms.rhythm(spec.rhythm).let { L10n("${tempo.en}, ${it.en}", "${tempo.he}, ${it.he}") }
-        val taqsim = spec.form == FormId.TAQSIM_THEN_TUNE
+        val taqsim = spec.form == FormId.TAQSIM_THEN_TUNE && cast != Cast.SOLO_OPENING
         val manner = manner(spec.melody); val who = inline(leader.name); val key = scale(spec.scale, tonic)
+        val other = partner?.let { inline(it.name) }
+        val players = when {
+            alone -> L10n("", "")
+            other == null || !cast.needsPartner -> L10n("${who.en} leads, ", "בהובלת ${who.he}, ")
+            cast == Cast.UNISON -> L10n("${who.en} and ${other.en} in unison, ", "${list(listOf(who, other)).he} יחד, ")
+            cast == Cast.DIALOGUE -> L10n("${who.en} and ${other.en} in dialogue, ", "דו-שיח של ${list(listOf(who, other)).he}, ")
+            else -> L10n("${other.en} opens, ${who.en} leads, ", "פתיחה של ${other.he}, בהובלת ${who.he}, ")
+        }
         return L10n(
-            tempo.en + (if (taqsim) ", opening with a taqsim, " else " and ${manner.en}, ") + "${if (alone) "" else "${who.en} leads, "}${key.en}",
-            tempo.he + (if (taqsim) ", פותח בתקסים, " else ", ${manner.he}, ") + "${if (alone) "" else "בהובלת ${who.he}, "}${key.he}",
+            tempo.en + (if (taqsim) ", opening with a taqsim, " else " and ${manner.en}, ") + "${players.en}${key.en}",
+            tempo.he + (if (taqsim) ", פותח בתקסים, " else ", ${manner.he}, ") + "${players.he}${key.he}",
         )
     }
 }

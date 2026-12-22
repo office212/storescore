@@ -1,0 +1,31 @@
+#!/bin/bash
+# Renders the fixed A/B set, or any part of it, in one JVM. About 2 to 4 s of work per minute of music.
+set -e
+usage() { cat >&2 <<U
+render_set ENGINE OUT_DIR [--only CAT,CAT] [--styles id,id] [--seeds 1,2] [--seconds 60] [--threads 2] [--solo ROLE] [--break MODE]
+  ENGINE  a self-contained engine jar, or a checkout where :engine:classes has been built
+  --solo  LEAD COUNTER CHORDS ARP PAD BASS DRUMS PERC
+  --break shuffle random detune clash equal wrongmode jitter sine (deliberate damage, for testing the judge)
+Existing files are kept; delete them to render again.
+U
+exit 2; }
+[ $# -ge 2 ] || usage
+here=$(dirname "$(readlink -f "$0")"); engine=$1; out=$2; shift 2
+only=; styles=; seeds=1,2; seconds=60; threads=2; solo=-; break=none
+while [ $# -gt 0 ]; do
+  [ $# -ge 2 ] || usage
+  case $1 in --only) only=$2;; --styles) styles=$2;; --seeds) seeds=$2;; --seconds) seconds=$2;; --threads) threads=$2;; --solo) solo=$2;; --break) break=$2;; *) usage;; esac
+  shift 2
+done
+if [ -d "$engine" ]; then
+  e=$engine/engine/build; [ -d "$e/classes/kotlin/main" ] || { echo "build :engine:classes in $engine first" >&2; exit 1; }
+  cp=$e/classes/kotlin/main:$e/resources/main
+  for j in kotlin-stdlib kotlinx-serialization-core-jvm kotlinx-serialization-json-jvm; do
+    cp=$cp:$(find ${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2 -name "$j-[0-9]*.jar" ! -name '*sources*' | sort -V | tail -1)
+  done
+else cp=$engine; fi
+{ if [ -n "$styles" ]; then for s in ${styles//,/ }; do
+      c=$(awk -v s="$s" '!/^#/{for(i=2;i<=NF;i++) if($i==s) print $1}' "$here/set.txt"); echo "${c:-OTHER} $s"; done
+  else awk -v o=",$only," '!/^#/ && (o==",," || index(o,","$1",")){for(i=2;i<=NF;i++) print $1,$i}' "$here/set.txt"; fi
+} | while read -r c s; do for n in ${seeds//,/ }; do echo "$c $s $n"; done; done |
+  env -u JAVA_TOOL_OPTIONS -u _JAVA_OPTIONS java -Xmx1500m -cp "$cp" "$here/Render.java" "$out" "$seconds" "$threads" "$break" "$solo"

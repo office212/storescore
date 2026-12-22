@@ -1,0 +1,12 @@
+audiobox_aesthetics==0.0.4
+librosa==0.11.0
+matplotlib==3.11.2
+numpy==1.26.4
+pyloudnorm==0.2.0
+scipy==1.17.1
+soundfile==0.14.0
+torch==2.16.0+cpu
+torchaudio==2.11.1+cpu
+torchlibrosa==0.1.0
+torchvision==0.29.2+cpu
+transformers==4.57.6

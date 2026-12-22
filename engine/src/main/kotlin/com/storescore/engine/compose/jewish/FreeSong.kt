@@ -10,14 +10,29 @@ internal object FreeSong {
     /** Notes are "degree:quarters" with s = slid into, t = trilled, k = krekhts after it, v = held and swelling; r is a rest. */
     private fun p(vararg x: String) = x.toList()
 
-    private val heads = p(
-        "4:2.5s 5:.25 4:.25 3:.25 4:.75k", "0:.5 1:.25 2:.25 4:2.5s 3:.5", "7:2.25s 6:.25 5:.25 6:.25 5:.25 4:.75k", "4:.5 4:.25 4:.25 4:.5 5:.5 4:.5 3:.25 4:.25 5:1k",
-        "2:.5 2:.25 2:.25 3:.5 4:1.25s 4:.25 5:.25 4:1k", "0:.25 1:.25 2:.25 3:.25 4:.25 5:.25 6:.25 7:2.25t", "4:.5 7:2.5s 8:.25 7:.25 6:.5", "4:1.5s 5:.25 6:.25 5:.5k 5:.25 4:.25 4:1k",
-        "0:1s 2:.5 1:.25 2:.25 3:.5 4:1.5v", "4:.33 5:.33 6:.34 7:2t 6:.25 5:.25 4:.5",
+    /** Where the song begins: low, near home, waking up. */
+    private val opening = p(
+        "0:1s 2:.5 1:.25 2:.25 3:.5 4:1.5v", "0:.25 1:.25 2:.25 3:.25 4:2.5s 5:.25 4:.25", "-3:.5 0:2.5s 1:.25 2:.25 1:.5", "0:.5 1:.25 2:.25 4:2.5s 3:.5", "4:3v 5:.25 4:.25 3:.25 4:.75k", "0:2v 2:.33 1:.33 0:.34 2:1k",
+        "0:.75 -1:.25 0:.5 2:.25 1:.25 2:2s",
     )
-    private val recitals = p(
-        "4:1.5s 4:.5 4:.5 5:.5 4:1v", "0:.75 0:.25 2:.5 2:.5 3:.5 4:1.5v", "4:.5 4:.5 4:.25 5:.25 4:.25 3:.25 4:2v", "7:2s 6:.5 5:.5 4:1k", "2:1s 3:.5 4:.5 5:1k 4:1", "4:.5 5:.25 6:.25 7:2v 6:.25 5:.25 4:.5",
+    /** Telling: a reciting tone on the fifth, circled and leaned upon. */
+    private val telling = p(
+        "4:2.5s 5:.25 4:.25 3:.25 4:.75k", "4:.5 4:.25 4:.25 4:.5 5:.5 4:.5 3:.25 4:.25 5:1k", "2:.5 2:.25 2:.25 3:.5 4:1.25s 4:.25 5:.25 4:1k", "4:1.5s 5:.25 6:.25 5:.5k 5:.25 4:.25 4:1k", "4:.33 3:.33 4:.34 5:1.5s 4:.25 3:.25 4:1.25",
+        "3:.25 4:.25 3:.25 4:.25 3:.25 4:2t 5:.25 4:.5", "4:.75 6:.25 5:.5k 5:.25 4:.25 3:.25 4:1.75v", "2:1s 4:.25 3:.25 2:.25 3:.25 4:2v",
     )
+    /** Up to the octave, by run or by leap. */
+    private val climbing = p(
+        "0:.25 1:.25 2:.25 3:.25 4:.25 5:.25 6:.25 7:2.25t", "4:.5 7:2.5s 8:.25 7:.25 6:.5", "4:.33 5:.33 6:.34 7:2t 6:.25 5:.25 4:.5", "4:.25 5:.25 6:.25 7:.25 6:.25 7:2.25v 6:.5k", "0:.5 4:.5 7:2.5s 6:.25 5:.25", "2:.25 3:.25 4:.5 6:.25 5:.25 6:.25 7:2.25t",
+    )
+    /** Above it, where the voice is thinnest, and falling. */
+    private val summit = p(
+        "7:2.25s 6:.25 5:.25 6:.25 5:.25 4:.75k", "7:.5 8:.25 9:1.75s 8:.25 7:.25 8:.25 7:.75k", "9:2v 8:.25 7:.25 6:.25 7:.25 6:.5 5:.5", "7:.25 8:.25 7:.25 8:.25 9:2t 8:.25 7:.25 6:.5", "8:1.5s 7:.25 8:.25 7:.5k 6:.5 5:.5 6:.5", "7:.5 7:.25 7:.25 7:.5 8:.5 7:1k 6:.25 5:.25 6:.5",
+    )
+    /** The cantor speaks where the clarinet runs. */
+    private val reciting = p(
+        "4:1.5s 4:.5 4:.5 5:.5 4:1v", "0:.75 0:.25 2:.5 2:.5 3:.5 4:1.5v", "4:.5 4:.5 4:.25 5:.25 4:.25 3:.25 4:2v", "2:1s 3:.5 4:.5 5:1k 4:1", "0:.5 0:.5 0:.5 1:.5 2:1k 1:1", "4:.5 4:.25 4:.25 5:.5 4:.5 3:.5 4:1.5v", "3:.75 3:.25 4:.5 3:.5 2:.5k 3:1.5v",
+    )
+    private val recitingHigh = p("7:2s 6:.5 5:.5 4:1k", "4:.5 5:.25 6:.25 7:2v 6:.25 5:.25 4:.5", "7:.5 7:.5 7:.5 8:.5 7:1.5v 6:.5k", "4:1 7:2s 8:.5 7:.5", "7:1s 8:.5 9:1v 8:.5 7:1k")
     /** By the degree they come to rest on. */
     private val tails = mapOf(
         4 to p("5:.25 6:.25 5:.25 4:.25 3:.5 4:2.25t", "3:.25 4:.25 5:.25 6:.25 5:.25 4:.25 5:.25 3:.25 4:2k", "6:.5k 5:.25 4:.25 5:.25 4:.25 3:.25 4:2v", "2:.25 3:.25 4:.5 5:.5k 4:2.25v"),
@@ -26,10 +41,23 @@ internal object FreeSong {
         0 to p("3:.5 2:.25 3:.25 2:.25 1:.25 2:.5k 1:.5 0:1.75v", "4:.25 3:.25 2:.25 1:.25 3:.25 2:.25 1:.25 0:.25 1:.5k 0:1.75v", "2:.75k 1:.25 2:.25 1:.25 0:.25 -1:.25 0:2.25v", "5:.25 4:.25 3:.25 2:.25 4:.25 3:.25 2:.25 1:.25 1:.5 0:1.75v", "4:.5k 3:.25 2:.25 1:.75k -1:.25 0:2.25v"),
     )
 
-    /** Rests of the two breaths, per section of the recitative. */
+    /** The arc: opening, telling, climbing, summit, home. The last section before the beat always closes. */
+    private fun stage(s: Scene): Int = if (s.next?.part != Part.FREE) (if (s.sec.statement < 2) 3 else 4) else minOf(s.sec.statement, 3)
+    /** Rests of the two breaths. */
     private fun goals(s: Scene): IntArray {
         val r = s.rng("goals")
-        return when (s.sec.statement % 5) { 0 -> intArrayOf(4, if (r.chance(0.5f)) 0 else 2); 1 -> intArrayOf(if (r.chance(0.5f)) 3 else 2, 4); 2 -> intArrayOf(4, 4); 3 -> intArrayOf(2, 0); else -> intArrayOf(3, 0) }
+        return when (stage(s)) { 0 -> intArrayOf(4, if (r.chance(0.6f)) 0 else 2); 1 -> intArrayOf(if (r.chance(0.5f)) 3 else 2, 4); 2 -> intArrayOf(4, if (r.chance(0.5f)) 4 else 3); 3 -> intArrayOf(3, if (s.next?.part != Part.FREE) 0 else 2); else -> intArrayOf(2, 0) }
+    }
+    /** The kinds of beginning for the two breaths of each stage. */
+    private fun pool(s: Scene, h: Int, sings: Boolean): List<String> {
+        val high = if (sings) recitingHigh else summit; val tell = if (sings) reciting + telling.take(4) else telling
+        return when (stage(s) * 2 + h) { 0 -> if (sings) reciting + opening.take(2) else opening; 1, 2 -> tell; 3, 4 -> if (sings) recitingHigh + climbing.take(2) else climbing; 5, 6 -> high; 7 -> if (sings) tell else climbing + telling; 8 -> high; else -> tell }
+    }
+    /** A deck, not dice: nothing is said twice before everything has been said once. */
+    private fun deal(s: Scene, list: List<String>, turn: Int, label: String): String {
+        val r = Rng(Rng.derive(s.sec.tune.seed, label)); val d = list.toMutableList()
+        for (i in d.size - 1 downTo 1) { val k = r.nextInt(i + 1); val x = d[i]; d[i] = d[k]; d[k] = x }
+        return d[turn % d.size]
     }
 
     fun harmony(s: Scene): List<Bar> {
@@ -54,9 +82,8 @@ internal object FreeSong {
             val r = s.rng("free")
             val p = s.player(who)
             for (h in 0 until 2) {
-                val climbs = s.sec.statement % 5 == 2 || h == 1 && s.sec.statement == 1
-                val pool = (if (sings) recitals + heads.take(5) else heads).filter { x -> !climbs || x.contains("7:") }.ifEmpty { heads }
-                sing(s, who, p, h * breath, breath, r.pick(pool) + " " + r.pick(tails.getValue(g[h])), r)
+                val turn = s.sec.statement * 2 + h
+                sing(s, who, p, h * breath, breath, deal(s, pool(s, h, sings), turn, "head") + " " + deal(s, tails.getValue(g[h]), turn, "tail${g[h]}"), r)
             }
             if (s.outline.solo) LeftHand.play(s, leader)
         }
@@ -68,7 +95,9 @@ internal object FreeSong {
         class N(val d: Int, val q: Double, val f: Char)
         val list = notes.map { n -> val (d, x) = n.split(':'); val f = if (x.last().isLetter()) x.last() else ' '; N(d.toInt(), x.trimEnd('s', 't', 'k', 'v').toDouble(), f) }
         // Eight quarters are written; the room may be another size, and a breath is left at the end.
-        val scale = (room - 0.45) / list.sumOf { it.q }
+        // The band is left alone for a moment before the next one.
+        val air = if (s.genre == Genre.KHAZONES || room > 7) 0.55 + 0.5 * r.nextDouble() else 0.45
+        val scale = (room - air) / list.sumOf { it.q }
         var at = from + (if (from == 0.0) 0.0 else 0.15)
         val tones = list.map { n -> val b = s.bars[((at - from + from) / s.barQ).toInt().coerceIn(0, s.bars.size - 1)]; Tone(0, 1, n.d, b.sem(n.d, s.home(s.tonicChord()).chords[0]), 0) }
         val base = if (role == Role.LEAD) s.sec.tonic.toDouble() else TunePlayers.octave(p, s.sec.tonic, tones)

@@ -8,6 +8,7 @@ import com.storescore.engine.compose.Ring
 import com.storescore.engine.compose.fold
 import com.storescore.engine.model.*
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.sin
 
 /** From the page to the room: one feel for the whole band, small human errors, and no holes in the air. */
@@ -18,9 +19,30 @@ internal class Performer(private val c: Stage) {
     fun perform(raw: List<Note>): List<NoteEvent> {
         val notes = ArrayList(raw.filter { it.at < c.bodyQ - 1e-6 && it.dur > 0 })
         sparate(notes)
+        unmask(notes)
         resonance(notes)
         if (s.final) close(notes)
         return events(notes)
+    }
+
+    /** Nothing may cover the tune: what sounds with it keeps a third away, or stops, or moves down, or is left out. */
+    private fun unmask(notes: ArrayList<Note>) {
+        val own = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<Note, Boolean>()).apply { addAll(c.tune); addAll(c.echo) }
+        val tune = notes.filter { it in own && it.role == s.tune && it.dur * c.qSec > 0.1 && it !in c.echo }.sortedBy { it.at }
+        if (tune.isEmpty()) return
+        val drop = HashSet<Note>(); var from = 0; val longest = tune.maxOf { it.dur }
+        for (n in notes.sortedBy { it.at }) {
+            if (n in own || n.role != s.tune && n.role != Role.CHORDS && n.role != Role.ARP && n.role != Role.PAD) continue
+            while (from < tune.size && tune[from].at + longest < n.at) from++
+            val gap = 0.1 * sec; val end = n.at + minOf(n.dur, audible(n) * sec)
+            fun bad(x: Double, m: Note) = if (c.over) x > m.pitch - 2.6 && x < m.pitch + 2.6 else x > m.pitch - 2.6
+            fun first(x: Double): Note? { for (i in from until tune.size) { val m = tune[i]; if (m.at > end - gap) break; if (m.at + m.dur > n.at + gap && bad(x, m)) return m }; return null }
+            val m = first(n.pitch) ?: continue
+            if (m.at - n.at > 0.4 * sec) { n.dur = m.at - n.at - 0.02; continue }
+            val low = n.pitch - 12; val p = c.band.of(n.role)
+            if (low >= maxOf(p.floor.toDouble(), 45.0) && first(low) == null && notes.none { it !== n && it !in drop && abs(it.at - n.at) < 0.1 && it.role != Role.DRUMS && it.role != Role.PERC && abs(it.pitch - low) < 2.6 }) n.pitch = low else drop.add(n)
+        }
+        if (drop.isNotEmpty()) notes.removeAll(drop)
     }
 
     /** Two parts on one instrument share its keys: the tune wins, and a key is not struck twice at once. */
@@ -61,9 +83,17 @@ internal class Performer(private val c: Stage) {
         var end = 0.0; val more = ArrayList<Note>()
         fun hole(a: Double, b: Double) {
             // First let what is sounding sound longer, then break the chord softly.
-            val near = notes.filter { it.role == r && it.at < a + 1e-6 && it.at + it.dur > a - 0.6 * sec && it.art != Articulation.STACCATO }
+            val latest = notes.filter { it.role == r && it.at < a + 1e-6 }.maxOfOrNull { it.at } ?: -99.0
+            // A stab stays a stab; something else has to fill the air after it.
+            val near = notes.filter { it.role == r && it.at > latest - 0.06 && it.at < a + 1e-6 && it.at + it.dur > a - 0.8 * sec && it.art != Articulation.STACCATO }
             if (!dies(r)) {
-                if (near.isNotEmpty() && b - a < 3 * sec) { val e = minOf(b, c.bodyQ); for (n in near) { if (r == s.tune && notes.any { m -> m.role == r && m.at > n.at + 1e-6 && m.at < e - 1e-6 }) continue; n.dur = maxOf(n.dur, e - n.at - (if (r == s.tune) 0.1 * sec else 0.0)) }; return }
+if (near.isNotEmpty() && b - a < 3 * sec) {
+                    // Written time, not sounded time: a swung note is written before it is heard.
+                    val last = near.maxOf { it.at }
+                    val to = notes.filter { it.role == r && it.at > last + 0.06 }.minOfOrNull { it.at } ?: c.bodyQ
+                    for (n in near) if (n.at > last - 0.06) n.dur = maxOf(n.dur, minOf(b, to) - n.at - (if (r == s.tune) 0.08 * sec else 0.0))
+                    return
+                }
                 var q = a
                 while (q < b - 0.05 * sec) {
                     val x = c.chart.spans[c.chart.index(q)]; val e = minOf(b, if (x.end - q > 0.4 * sec) x.end else b, q + 8 * sec)
@@ -121,7 +151,16 @@ internal class Performer(private val c: Stage) {
         // A plucked or struck last chord is gone long before a slow piece ends: touch it once more, higher and softer.
         val rest = ring * c.qSec
         val alive = here.any { r -> r != Role.DRUMS && r != Role.PERC && !c.band.of(r).decays }
-        if (!alive && rest > 5.2) { val r = c.band.harmonist ?: lead ?: return; val v = c.band.register(r); val at = q + 2.6 * sec; for ((i, pc) in home.pcs.take(3).withIndex()) notes.add(Note(r, at + i * 0.4 * sec, ring - (at - q) - i * 0.4 * sec, fold(s.tonic + pc / 100.0, v.lo + 4, v.hi), 0.3 * c.dynamic, free = true)) ; if (lead != null) notes.add(Note(lead, at + 1.4 * sec, ring - (at - q) - 1.4 * sec, notes.last { it.role == lead && it.at >= q - 1e-6 && Math.floorMod(Math.round((it.pitch - s.tonic) * 100), 1200L) == 0L }.pitch, 0.32 * c.dynamic, free = true)) }
+        if (!alive && rest > 3.6) {
+            val r = c.band.harmonist ?: lead ?: return; val v = c.band.register(r)
+            // While the first touch can still be heard, so that nobody takes the pause for the end.
+            val lasts = notes.filter { it.at >= q - 1e-6 && it.role != Role.DRUMS && it.role != Role.PERC }.maxOf { audible(it) + it.shift }
+            // All of it has to fit in front of the silence at the end.
+            val room = rest - 1.2; val after = minOf(2.6, lasts * 0.85, room - 1.0)
+            val at = q + after * sec; val step = minOf(0.4, (room - after) / 4, Ring.of(style.instruments.getValue(r), v.lo + 8) * 0.8) * sec
+            for ((i, pc) in home.pcs.take(3).let { if (lead == null) it.drop(1) + it.first() else it }.withIndex()) notes.add(Note(r, at + i * step, ring - (at - q) - i * step, fold(s.tonic + pc / 100.0, v.lo + 4, v.hi), 0.3 * c.dynamic, free = true))
+            if (lead != null) notes.add(Note(lead, at + 3 * step, ring - (at - q) - 3 * step, notes.last { it.role == lead && it.at >= q - 1e-6 && Math.floorMod(Math.round((it.pitch - s.tonic) * 100), 1200L) == 0L }.pitch, 0.32 * c.dynamic, free = true))
+        }
         for (r in listOf(Role.DRUMS, Role.PERC)) if (r in here && c.groove.id != RhythmId.NONE && c.groove.id != RhythmId.NONE_3) notes.add(Note(r, q, 2.0, (if (c.dance && style.energy > 0.5f) DrumSound.CRASH else DrumSound.TRIANGLE).ordinal.toDouble(), 0.3 * c.dynamic, free = true))
     }
 
@@ -172,7 +211,8 @@ internal class Performer(private val c: Stage) {
                 val f = s.startFrame + ((t0 + drift + noise + h.late + n.shift) * SAMPLE_RATE).toLong().coerceIn(0, maxOf(0, span - 1))
                 var end = f + maxOf(0.05, t1 - t0) * SAMPLE_RATE
                 end = if (closing) minOf(end, quietEnd - rng.nextDouble() * 0.4 * SAMPLE_RATE) else minOf(end, (total - SAMPLE_RATE / 2).toDouble())
-                val frames = (end - f).toInt(); if (frames < 900) continue
+                // The last chord is struck once; it may die, but it is not renewed.
+                val frames = (end - f).toInt().let { if (closing) minOf(it, SAMPLE_RATE * 15) else it }; if (frames < 900) continue
                 val vel = (n.vel * (1 + rng.gaussian() * (if (tight) 0.02 else 0.04))).coerceIn(0.03, 1.0)
                 out.add(NoteEvent(r, f, frames, n.pitch.toFloat(), vel.toFloat(), n.art, n.glide.toFloat()))
             }

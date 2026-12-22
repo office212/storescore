@@ -122,7 +122,14 @@ internal class Voicer(private val tonic: Double, private val lo: Double, private
     private var prev: DoubleArray? = null
     private var prevBass = 0
 
-    fun next(chord: Chord, voices: Int, rootless: Boolean): DoubleArray {
+    fun next(chord: Chord, voices: Int, rootless: Boolean, /** Lowered while a tune hangs low. */ hi: Double = this.hi): DoubleArray {
+        if (voices > 2) { val v = find(chord, voices, rootless, hi); return if (v != null) keep(v, chord) else next(chord, voices - 1, rootless, hi) }
+        return keep(find(chord, voices, rootless, hi) ?: DoubleArray(1) { val x = tonic + mod(chord.root + (chord.third ?: 0), 1200) / 100.0; val near = prev?.average() ?: ((lo + hi) / 2); (-4..5).map { x + 12 * it }.filter { it in lo - 0.01..maxOf(hi, lo + 12) }.minBy { abs(it - near) } }, chord)
+    }
+
+    private fun keep(v: DoubleArray, chord: Chord): DoubleArray { prev = v; prevBass = chord.bass; return v }
+
+    private fun find(chord: Chord, voices: Int, rootless: Boolean, hi: Double): DoubleArray? {
         var tones = chord.tones.toList()
         if (rootless && tones.size >= 4) tones = tones.filter { it != 0 }
         // With more tones than voices, the fifth goes first, then the root: third, seventh and colour name the chord.
@@ -141,19 +148,17 @@ internal class Voicer(private val tonic: Double, private val lo: Double, private
             while (base < lo) base += 12
             while (base <= hi - 3) {
                 for (drop in 0..1) {
-                    val v = stack(base, pcs, first, voices, drop == 1) ?: continue
+                    val v = stack(base, pcs, first, voices, drop == 1, hi) ?: continue
                     val c = cost(v, chord, centre)
                     if (c < bestCost) { bestCost = c; best = v }
                 }
                 base += 12
             }
         }
-        val v = best ?: DoubleArray(1) { fold(tonic + pcs[0], lo, hi) }
-        prev = v; prevBass = chord.bass
-        return v
+        return best
     }
 
-    private fun stack(base: Double, pcs: List<Double>, first: Int, voices: Int, spread: Boolean): DoubleArray? {
+    private fun stack(base: Double, pcs: List<Double>, first: Int, voices: Int, spread: Boolean, hi: Double): DoubleArray? {
         val sorted = pcs.map { mod(((it - pcs[first]) * 100).toInt(), 1200) / 100.0 }.sorted()
         val out = ArrayList<Double>()
         var i = 0
@@ -172,6 +177,8 @@ internal class Voicer(private val tonic: Double, private val lo: Double, private
             if (gap < 1.6) c += if (i == v.size - 1) 2.5 else if (i == 1 && v[0] < 57) 2.2 else 0.8
             if (open && gap < 2.6) c += 0.8
             if (gap > 12.5) c += 2.0
+            // Three neighbours in a row are a cluster; the ninth wants air on one side.
+            if (i > 1 && gap < 2.6 && v[i - 1] - v[i - 2] < 2.6) c += 4.0
         }
         val p = prev ?: return c
         if (p.size == v.size) for (i in v.indices) { val d = abs(v[i] - p[i]); c += if (d < 0.1) 0.0 else 0.5 + d * 0.55 }

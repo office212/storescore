@@ -1,0 +1,17 @@
+# The fixed A/B set: CATEGORY, two styles (four where the owner's verdict was hardest). Keep it stable, or old scores stop being comparable.
+CAFE bossa-cafe corner-piano
+RETAIL window-house indie-rack
+SPA floating-harp still-piano
+HOTEL lobby-piano cocktail-lounge
+OFFICE desk-guitar quiet-strings
+KIDS ukulele-jump music-box-nap
+MIDDLE_EASTERN cairo-cafe court-samai dusk-taqsim village-dabke
+HASIDIC dveykus-nigun hasidic-dance klezmer-set wedding-joy
+MEDITERRANEAN taverna beach-rumba
+JAZZ cool-brushes blue-ballad
+CLASSICAL string-quartet nocturne
+LOFI rainy-window bedroom-guitar
+ELECTRONIC soft-house slow-circuit
+ACOUSTIC campfire wooden-table
+WORLD irish-session kora-river
+SEASONAL winter-window ramadan-evening

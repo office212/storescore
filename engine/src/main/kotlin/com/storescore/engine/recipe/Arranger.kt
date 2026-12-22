@@ -3,18 +3,37 @@ package com.storescore.engine.recipe
 import com.storescore.engine.model.*
 import java.util.EnumMap
 import kotlin.math.abs
+import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /** A recipe turned into something a composer can play, plus the instruments that take turns because every role is taken. */
-internal class Arrangement(val spec: StyleSpec, /** Further players of a role, by role. */ val desks: Map<Role, List<String>>) {
+internal class Arrangement(
+    val spec: StyleSpec, /** Further players of a role, by role. */ val desks: Map<Role, List<String>>,
+    val cast: Cast = Cast.AS_WRITTEN, /** Who shares the tune with the leader, if [cast] needs somebody. */ val partner: String? = null,
+) {
     /** Everybody who has to be heard. */
     val instruments: Set<String> = LinkedHashSet<String>().apply { addAll(spec.instruments.values); desks.values.forEach(::addAll) }
+}
+
+/** How the players share the piece, beyond who has which role. */
+internal enum class Cast(val needsPartner: Boolean) {
+    AS_WRITTEN(false),
+    /** The leader begins with the rhythm only and the others join. */
+    SMALL_START(false),
+    /** Two play the tune together. */
+    UNISON(true),
+    /** The partner begins all alone. */
+    SOLO_OPENING(true),
+    /** The two take turns with the tune. */
+    DIALOGUE(true),
 }
 
 /**
  * Seats the chosen instruments and brings the style in line with them. All of them get something to do, nobody else is added.
  */
 internal class Arranger(private val bank: InstrumentBank, private val habits: Habits) {
+
+    private val kinship = Kinship(habits)
 
     /** The instruments of [recipe] that exist; the style's own if none was chosen. */
     fun instruments(recipe: MusicRecipe, style: StyleSpec): List<String> =
@@ -26,7 +45,7 @@ internal class Arranger(private val bank: InstrumentBank, private val habits: Ha
         val pitched = players.filter { it.nature.touch != Touch.KIT }
         val kits = players.filter { it.nature.touch == Touch.KIT }
 
-        val scale = recipe.scale ?: style.scale
+        val scale = recipe.scale ?: scale(style, (recipe.energy ?: style.energy), pitched, v)
         val harmony = harmony(style, scale)
         val rhythm = rhythm(recipe, style, harmony, kits, v)
         val seats = seat(pitched, kits, style, rhythm, v)
@@ -35,7 +54,11 @@ internal class Arranger(private val bank: InstrumentBank, private val habits: Ha
         // Whoever chooses a livelier version expects it to move more, not only to be louder.
         val lift = recipe.energy?.let { it.coerceIn(0f, 1f) - style.energy } ?: 0f
         val energy = (style.energy + lift + spread(v, Trait.ENERGY, .11f)).coerceIn(.03f, .97f)
-        val bpm = tempo(recipe, style, rhythm, lift, v)
+        val bpm = recipe.bpm?.coerceIn(30, 240) ?: range(style, rhythm, lift).let { r ->
+            // Calm music leans towards the slow end, lively music towards the fast one.
+            val t = v.at(Trait.TEMPO).pow(1.0 + 1.6 * (.5 - style.energy)).toFloat()
+            ((r.start + (r.endInclusive - r.start) * t) * (1 + .02f * v.a)).roundToInt()
+        }
 
         val chordPlayer = (roles[Role.CHORDS] ?: roles[Role.ARP])?.let { id -> players.first { it.id == id } }
         val accomp = if (chordPlayer == null) AccompId.NONE else choose(
@@ -69,7 +92,12 @@ internal class Arranger(private val bank: InstrumentBank, private val habits: Ha
             color = (style.color + .04f * v.b).coerceIn(.02f, .97f),
             instruments = roles, tonics = listOf(v.pick(Trait.TONIC, tonics(style, scale))),
         )
-        return Arrangement(spec, seats.desks)
+        val partners = pitched.filter { it.id != leader?.id && it.nature.touch != Touch.LOW && maxOf(it.nature.lead, it.nature.counter - .1f) >= .6f }
+        val beds = roles.any { (r, id) -> r in BEDS && id != leader?.id }
+        val casts = Cast.entries.filter { if (it.needsPartner) partners.isNotEmpty() else it != Cast.SMALL_START || beds }
+        val cast = if (leader == null) Cast.AS_WRITTEN else v.pick(Trait.CAST, casts)
+        val partner = if (cast.needsPartner) partners[v.turn("partner", partners.size)].id else null
+        return Arrangement(spec, seats.desks, cast, partner)
     }
 
     private fun spread(v: Variation, t: Trait, width: Float) = ((2 * v.at(t) - 1) * width).toFloat()
@@ -84,7 +112,7 @@ internal class Arranger(private val bank: InstrumentBank, private val habits: Ha
         val desks = EnumMap<Role, MutableList<String>>(Role::class.java)
         if (pitched.isNotEmpty()) {
             val leaders = leaders(pitched, style)
-            val leader = leaders[v.of(leaders.size)]
+            val leader = leaders[v.turn("leader", leaders.size)]
             roles[Role.LEAD] = leader.id
             val rest = pitched - leader
             val best = Seating(rest, style).best()
@@ -106,7 +134,7 @@ internal class Arranger(private val bank: InstrumentBank, private val habits: Ha
             else -> desks.getOrPut(if (i % 2 == 0) Role.PERC else Role.DRUMS) { ArrayList() } += d.id
         }
         // Whoever shares a role starts it in turn.
-        for ((_, d) in desks) if (d.size > 1) java.util.Collections.rotate(d, v.of(d.size))
+        for ((_, d) in desks) if (d.size > 1) java.util.Collections.rotate(d, v.turn("desk", d.size))
         return Seats(roles, desks)
     }
 
@@ -174,10 +202,18 @@ internal class Arranger(private val bank: InstrumentBank, private val habits: Ha
 
     // ---- the style, adapted ----
 
+    private fun scale(style: StyleSpec, energy: Float, pitched: List<Player>, v: Variation): ScaleId {
+        if (v.ownScale) return style.scale
+        val kin = kinship.of(style, energy, tempered = pitched.any { it.info.category == InstrumentCategory.PIANO_KEYS })
+        var x = (v.at(Trait.SCALE) - .5) * 2 * kin.sumOf { it.second.toDouble() }
+        for ((s, w) in kin) { x -= w; if (x < 0) return s }
+        return kin.lastOrNull()?.first ?: style.scale
+    }
+
     fun harmony(style: StyleSpec, scale: ScaleId): HarmonyId {
         if (scale == style.scale) return style.harmony
         val known = habits.harmony.known(scale)
-        if (scale.maqam && scale.cents.any { it % 100 != 0 }) // quarter tones know no chords
+        if (scale.quarterTones) // quarter tones know no chords
             return if (style.harmony == HarmonyId.MODAL_DRONE) HarmonyId.MODAL_DRONE else HarmonyId.MAQAM
         if ((known[style.harmony] ?: 0f) > 0f) return style.harmony
         return known.maxByOrNull { (h, share) -> share + 2 * habits.harmonyByCategory.of(style.category, h) }?.key ?: HarmonyId.MODAL_DRONE
@@ -197,17 +233,19 @@ internal class Arranger(private val bank: InstrumentBank, private val habits: Ha
         return v.pick(Trait.RHYTHM, ranked.take(3))
     }
 
-    private fun tempo(recipe: MusicRecipe, style: StyleSpec, rhythm: RhythmId, lift: Float, v: Variation): Int {
-        recipe.bpm?.let { return it.coerceIn(30, 240) }
-        var lo = style.bpmLow * .94f; var hi = style.bpmHigh * 1.06f
+    /** The slowest and the fastest that proposals are taken at. */
+    fun range(style: StyleSpec, rhythm: RhythmId, lift: Float): ClosedFloatingPointRange<Float> {
+        // Room is given on the side to which the style leans: nobody asks for a cafe to be faster than its style.
+        val calm = ((.6f - style.energy) / .4f).coerceIn(0f, 1f)
+        var lo = style.bpmLow * (.94f - .06f * calm); var hi = style.bpmHigh * (1.06f - .08f * calm)
         val usual = habits.tempo[rhythm]
         if (rhythm != style.rhythm && usual != null) {
             // Another dance, another tempo: the nearest one it is really danced at.
             val mid = (lo + hi) / 2; val to = mid.coerceIn(usual.first.toFloat(), usual.last.toFloat())
             lo *= to / mid; hi *= to / mid
         }
-        val t = v.at(Trait.TEMPO).toFloat()
-        return ((lo + (hi - lo) * t) * (1 + .22f * lift) * (1 + .02f * v.a)).roundToInt().coerceIn(30, 240)
+        val push = 1 + .22f * lift
+        return (lo * push).coerceIn(30f, 240f)..(hi * push).coerceIn(30f, 240f)
     }
 
     fun tonics(style: StyleSpec, scale: ScaleId): List<Int> = when {
@@ -242,6 +280,7 @@ internal class Arranger(private val bank: InstrumentBank, private val habits: Ha
         val TUNE_AND_BEDS = listOf(Role.LEAD) + BESIDE_THE_TUNE
         val QUIET = setOf(RhythmId.FRAME_DRUM_SLOW, RhythmId.SOFT_BACKBEAT, RhythmId.DOWNTEMPO, RhythmId.WAHDA, RhythmId.SLOW_6_8, RhythmId.WALTZ, RhythmId.SWING_BALLAD, RhythmId.NIGUN_WALK, RhythmId.POP_HALFTIME)
         /** Keys that lie well for most instruments. */
+        val BEDS = setOf(Role.CHORDS, Role.ARP, Role.PAD, Role.COUNTER)
         val WESTERN = listOf(0, 7, 2, 5, 9, 4, 10, 3)
         /** Where these modes are traditionally sung and played, so that the open strings of the takht ring. */
         val TONICS = mapOf(
