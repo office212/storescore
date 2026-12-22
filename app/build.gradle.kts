@@ -82,3 +82,21 @@ dependencies {
     androidTestImplementation(libs.androidx.test.rules)
     androidTestImplementation(libs.uiautomator)
 }
+
+// Robolectric would download its Android runtime from inside the tests, with no retry or cache. Gradle fetches it instead.
+val robolectricRuntime: Configuration by configurations.creating { isTransitive = false }
+dependencies {
+    // One per SDK level named in the tests: 35 (default) and 32.
+    robolectricRuntime("org.robolectric:android-all-instrumented:15-robolectric-13954326-i7")
+}
+val robolectricRuntime32: Configuration by configurations.creating { isTransitive = false }
+dependencies { robolectricRuntime32("org.robolectric:android-all-instrumented:12.1-robolectric-8229987-i7") }
+val robolectricJars by tasks.registering(Sync::class) {
+    from(robolectricRuntime, robolectricRuntime32)
+    into(layout.buildDirectory.dir("robolectric"))
+}
+tasks.withType<Test>().configureEach {
+    dependsOn(robolectricJars)
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("robolectric").get().asFile.path)
+}
