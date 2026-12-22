@@ -1,11 +1,13 @@
 package com.storescore.engine.master
 
 import com.storescore.engine.model.AudioSource
+import com.storescore.engine.model.SAMPLE_RATE
 import com.storescore.engine.model.TARGET_LUFS
 import kotlinx.serialization.Serializable
 import kotlin.math.log10
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sqrt
 import kotlin.math.tanh
 
 /**
@@ -184,9 +186,19 @@ class Mastering(
 
     private fun total(h: Int) = level[at(h)] + over[at(h)]
 
+    /**
+     * Strings and pads would hold the last chord as loud as the music and then stop. Players let it sink. Only ever turns down, so the peak control
+     * before it still holds.
+     */
+    private fun farewell(h: Int): Double {
+        val end = config.totalFrames ?: return 0.0
+        val x = 1 - (end - config.startFrame - h.toLong() * HOP) / (FAREWELL_SEC * SAMPLE_RATE)
+        return if (x <= 0) 0.0 else -FAREWELL_DB * minOf(x, 1.0) * sqrt(minOf(x, 1.0))
+    }
+
     private fun emit() {
         val src = (hop % ringHops) * HOP
-        val g0 = total(hop); val g1 = total(hop + 1)
+        val g0 = total(hop) + farewell(hop); val g1 = total(hop + 1) + farewell(hop + 1)
         var from = dbToGainF(g0 + gains[0])
         for (b in 0 until BLOCKS) {
             val to = dbToGainF(g0 + (g1 - g0) * (b + 1) / BLOCKS + gains[b + 1])
@@ -363,6 +375,8 @@ class Mastering(
 
     private companion object {
         const val SIZE = 512
+        const val FAREWELL_SEC = 4.5
+        const val FAREWELL_DB = 20.0
         const val MAX_LOOK = 120
         const val KEEP = BLOCKS - PeakControl.LOOK - 1
         const val UP_PER_HOP = 0.05

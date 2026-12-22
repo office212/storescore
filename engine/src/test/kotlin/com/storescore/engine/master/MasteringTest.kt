@@ -61,6 +61,15 @@ class MasteringTest {
         assertTrue("tail pumped by ${gain(58.0) - gain(48.0)}", gain(58.0) - gain(48.0) < 1.0) // mostly the peak compressor letting go
     }
 
+    @Test fun `a held last chord sinks instead of stopping at full level`() {
+        val raw = Signals.noise(7, 60.0) { -20.0 }.toArray()
+        val out = Mastering(raw.asSource(), MasterConfig(totalFrames = raw.size / 2L)).toArray()
+        fun level(sec: Double) = (sec * 44100).toInt().let { rmsDb(out.copyOfRange(2 * it, 2 * it + 22050)) }
+        val steps = listOf(55.0, 56.5, 57.5, 58.5, 59.5).map(::level)
+        assertTrue("$steps", steps.zipWithNext().all { (a, b) -> b < a - 0.5 })
+        assertTrue("$steps", steps.last() < steps.first() - 12)
+    }
+
     @Test fun `sections keep up to 3 dB of contrast`() {
         val out = Mastering(Signals.noise(12, 240.0) { t -> if ((t / 60).toInt() % 2 == 0) -28.0 else -18.0 }).toArray()
         fun lufs(from: Int, to: Int) = LoudnessMeter().also { it.process(out, from * 44100, (to - from) * 44100) }.integrated
