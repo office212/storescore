@@ -54,7 +54,7 @@ internal class Performer(private val c: Stage) {
             if (g.size < 2) continue
             val key = g.groupBy { Math.round(it.pitch * 100) }
             for (l in key.values) {
-                val o = l.sortedWith(compareBy({ it.at }, { if (it.role == s.tune) 0 else 1 }))
+                val o = l.sortedWith(compareBy({ it.at }, { if (it.role == s.tune) 0 else if (it.role == Role.BASS) 1 else 2 }))
                 for (i in 1 until o.size) {
                     val a = o[i - 1]; val b = o[i]
                     if (b.at - a.at < 0.03) { if (a.role != b.role || a.shift == b.shift) { drop.add(b); a.dur = maxOf(a.dur, b.dur) } }
@@ -70,7 +70,7 @@ internal class Performer(private val c: Stage) {
         if (n.role == Role.DRUMS) { val k = n.pitch.toInt(); return if (style.energy <= 0.5f && (k == DrumSound.HAT_CLOSED.ordinal || k == DrumSound.SNARE_GHOST.ordinal || k == DrumSound.TAMBOURINE.ordinal)) 0.0 else if (n.vel > 0.28) 0.16 else 0.0 }
         val held = n.dur * c.qSec * (if (n.art == Articulation.STACCATO) 0.55 else 1.0)
         if (n.art == Articulation.TREMOLO) return held
-        return minOf(held + 0.05, Ring.of(style.instruments.getValue(n.role), n.pitch) * (0.65 + 0.8 * n.vel).coerceAtMost(1.15))
+        return minOf(held + 0.05, Ring.of(style.instruments.getValue(n.role), n.pitch, n.vel))
     }
 
     private fun dies(r: Role) = Ring.of(c.band.of(r).id, 60.0).isFinite()
@@ -80,9 +80,20 @@ internal class Performer(private val c: Stage) {
         val order = listOf(Role.PAD, Role.CHORDS, Role.ARP, Role.COUNTER, Role.BASS, Role.LEAD).filter { c.band.has(it) }
         val r = order.filter { c.has(it) && it != s.tune }.let { l -> l.firstOrNull { !dies(it) } ?: l.firstOrNull() } ?: s.tune ?: order.firstOrNull() ?: return
         val p = c.band.of(r); val v = c.band.register(r)
+        // A soloist whose strings die quickly would have to pluck on and on under himself. If somebody in the band can hold a note, he holds it, far behind.
+        val halo = if (r == s.tune && dies(r)) order.firstOrNull { !c.has(it) && it != Role.BASS && it != r && c.band.of(it).id != p.id && c.band.of(it).polyphonic && !dies(it) } else null
+        val held = HashSet<Int>()
         val limit = (if (c.dance && style.energy > 0.42f || style.energy > 0.5f) 0.33 else 0.22) * sec
         var end = 0.0; val more = ArrayList<Note>()
         fun hole(a: Double, b: Double) {
+            if (halo != null) {
+                val h = c.band.register(halo)
+                for (k in c.chart.index(a + 1e-3)..c.chart.index(maxOf(a, b - 1e-3))) if (held.add(k)) {
+                    val x = c.chart.spans[k]; val from = maxOf(0.0, x.at); val to = minOf(c.bodyQ, x.end)
+                    for (pc in x.chord.pcs.take(3)) { var q = from; while (q < to - 0.05 * sec) { val e = minOf(to, q + 9 * sec); more.add(Note(halo, q, e - q, fold(s.tonic + pc / 100.0, h.lo, h.hi), 0.26 * c.dynamic.coerceAtLeast(0.6), Articulation.LEGATO)); q = e } }
+                }
+                return
+            }
             // First let what is sounding sound longer, then break the chord softly.
             val latest = notes.filter { it.role == r && it.at < a + 1e-6 }.maxOfOrNull { it.at } ?: -99.0
             // A stab stays a stab; something else has to fill the air after it.
@@ -102,7 +113,8 @@ if (near.isNotEmpty() && b - a < 3 * sec) {
                     q = e
                 }
             } else {
-                val ring = Ring.of(p.id, (v.lo + v.hi) / 2) * 0.85 + 0.12
+                val soft = maxOf(0.32 * c.dynamic, 0.2)
+                val ring = Ring.of(p.id, (v.lo + v.hi) / 2, soft) * 0.85 + 0.12
                 val unit = listOf(2.0, 1.0, 0.5, 0.25).firstOrNull { it * c.qSec <= ring } ?: 0.25
                 var q = if (a <= 0.0) 0.0 else Math.ceil((a + 0.02 * sec) / unit) * unit
                 if (q - a > limit * 0.9) q = a + 0.08 * sec
@@ -111,7 +123,7 @@ if (near.isNotEmpty() && b - a < 3 * sec) {
                 while (q < b - 0.12 * sec) {
                     val pcs = c.chart.at(q).pcs; val i = if (climb) k % 4 else (4 - k % 4) % 4
                     val x = fold(s.tonic + pcs[i % pcs.size] / 100.0, v.lo, v.hi).let { if (i >= pcs.size && it + 12 <= v.hi) it + 12 else it }
-                    more.add(Note(r, q, maxOf(unit * 1.4, 1.2 * sec).coerceAtMost(maxOf(unit, c.bodyQ - q)), x, (if (k == 0) 0.38 else 0.32) * c.dynamic)); q += if (s.ritard > 0 && q > c.bodyQ - 2.2) unit / 2 else unit; k++
+                    more.add(Note(r, q, maxOf(unit * 1.4, 1.2 * sec).coerceAtMost(maxOf(unit, c.bodyQ - q)), x, if (k == 0) soft * 1.18 else soft)); q += if (s.ritard > 0 && q > c.bodyQ - 2.2) unit / 2 else unit; k++
                 }
             }
         }

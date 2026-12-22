@@ -43,7 +43,8 @@ internal class Takht(private val band: Band, private val s: Sec, private val the
 
     /** Under somebody else's tune a player who also leads verses touches the strings lightly; so does the leader under theirs. */
     private fun stepBack() {
-        if (singing.isEmpty()) return
+        // Out of time the soft strokes of the others are the floor the soloist stands on, not something in his way.
+        if (singing.isEmpty() || s.part == Part.TAQSIM || s.part == Part.FLOURISH) return
         for (n in out) if (n.role !in singing && voices.any { it.role == n.role }) n.vel *= if (n.role == voices[0].role) 0.62 else 0.7
     }
 
@@ -57,9 +58,13 @@ internal class Takht(private val band: Band, private val s: Sec, private val the
         }
         val p = band.all.firstOrNull { it.hand == Hand.PLUCK || it.hand == Hand.KEYS || it.hand == Hand.QANUN } ?: band.all.firstOrNull() ?: return
         val y = low(p, 0); val step = min(1.5 * sec, rings(N(p.role, 0.0, 1.5 * sec, y, 0.4)) + 0.1 * sec)
+        val free = s.part == Part.TAQSIM || s.part == Part.FLOURISH
         val most = 0.4 * sec; var sound = 0.0; val add = ArrayList<N>()
-        fun close(to: Double) { if (to - sound > (if (sound == 0.0) most / 2 else most)) { var q = if (sound == 0.0) 0.0 else Math.ceil(sound * 2 - 1e-6) / 2; if (q - sound > 0.3 * sec) q = sound + 0.05 * sec; while (q < to - 0.15 * sec) { val d = min(to - q, step); add.add(N(p.role, q, d, y, 0.34 * dyn)); q += d } } }
-        for (n in out.filter { it.role != Role.DRUMS && it.role != Role.PERC }.sortedBy { it.q }) { close(n.q); sound = max(sound, n.q + rings(n)) }
+        fun close(to: Double) { if (to - sound > (if (sound == 0.0) most / 2 else most)) { var q = if (sound == 0.0) 0.0 else Math.ceil(sound * 2 - 1e-6) / 2; if (q - sound > 0.3 * sec) q = sound + 0.05 * sec; while (q < to - 0.15 * sec) { val d = min(to - q, step); add.add(N(p.role, q, d, y, (if (free) 0.46 else 0.34) * dyn)); q += d } } }
+        // Out of time no drum covers a pause: there a bass is too low to fill a room, and a softly touched string is gone sooner than a played one.
+        for (n in out.filter { it.role != Role.DRUMS && it.role != Role.PERC && !(free && band.all.size > 1 && it.role == Role.BASS) }.sortedBy { it.q }) {
+            close(n.q); sound = max(sound, n.q + rings(n) * (if (!free) 1.0 else if (n.role in singing) 0.85 else 0.55))
+        }
         close(s.quarters)
         out.addAll(add)
     }

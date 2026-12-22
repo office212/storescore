@@ -1,0 +1,31 @@
+name: Pages
+# Publishes the landing page. Works once Settings, Pages, Source is set to "GitHub Actions".
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", "docs/SOUNDS.md", "app/src/main/res/**", "app/src/main/kotlin/com/storescore/app/ui/**", "engine/src/main/resources/catalog_proof.json", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+concurrency:
+  group: pages
+  cancel-in-progress: true
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install pillow==11.0.0 fonttools==4.55.3 brotli==1.1.0
+      - run: python site/build.py build/site
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: build/site }
+      - id: deploy
+        uses: actions/deploy-pages@v4

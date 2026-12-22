@@ -187,7 +187,7 @@ internal fun CategoryBook.hasidic() {
         listOf(q(T.mode("Magen Avot", "מגן אבות"), s = S.MAGEN_AVOT, h = H.HASIDIC_MINOR), q(T.mode("Malach", "שטייגר ה' מלך"), s = S.ADONAI_MALACH, h = H.HASIDIC_MAJOR), q(T.walking(1.15f), r = R.NIGUN_WALK, m = M.NIGUN, a = A.BLOCK_SOFT, pc = I.KIT_FRAME_DRUMS)))
     base("sephardi-piyut", "Sephardi Piyut", "פיוט ספרדי", "Synagogue poetry of the East, in true maqam.", "פיוט של קהילות המזרח, במקאם אמיתי.",
         S.HIJAZ, H.MAQAM, R.WAHDA, 76..86, M.CHANT, A.HETEROPHONY, B.PEDAL, F.NIGUN_PARTS, C.SPARSE_TO_FULL, x(38, 42, 56, 6, 32), "spiritual warm",
-        v(I.MENS_CHOIR, co = I.EASTERN_VIOLIN, ch = I.QANUN, bs = I.UPRIGHT_BASS, pc = I.KIT_FRAME_DRUMS), listOf(v(I.OUD), v(I.EASTERN_VIOLIN, ch = I.OUD), v(I.NEY)),
+        v(I.EASTERN_VIOLIN, co = I.NEY, ch = I.QANUN, bs = I.UPRIGHT_BASS, pc = I.KIT_FRAME_DRUMS), listOf(v(I.OUD, co = I.EASTERN_VIOLIN), v(I.EASTERN_VIOLIN, ch = I.OUD), v(I.NEY, co = I.EASTERN_VIOLIN)),
         listOf(q(T.maqam("Sikah", "סיגה"), s = S.SIKAH, m = M.ORNAMENTED), q(T.maqam("Rast", "ראסט", 1.15f), s = S.RAST, r = R.MAQSUM), q(T.maqam("Bayati", "ביאת", .87f), s = S.BAYATI, a = A.DRONE)))
     base("sephardi-romance", "Sephardi Romance", "רומנסה ספרדית", "An old love song carried from Spain to Salonika.", "שיר אהבה עתיק שנדד מספרד לסלוניקי.",
         S.PHRYGIAN_DOMINANT, H.ANDALUSIAN, R.SLOW_6_8, 126..140, M.ORNAMENTED, A.FINGERPICK, B.ROOTS_LONG, F.STROPHIC_VARIATIONS, C.WAVES, x(34, 42, 46, 20, 34), "romantic nostalgic",

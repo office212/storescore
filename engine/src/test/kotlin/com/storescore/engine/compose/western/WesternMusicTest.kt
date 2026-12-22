@@ -211,4 +211,27 @@ class WesternMusicTest {
         assertTrue(rich(b.copy(harmony = HarmonyId.POP_DIATONIC, color = 1f)) > rich(b.copy(harmony = HarmonyId.POP_DIATONIC, color = 0f)) + 0.2)
         assertEquals(EnergyCurve.entries.size, EnergyCurve.entries.map { cv -> of(b.copy(curve = cv), 3, 300).sections.map { it.energy } }.distinct().size)
     }
+
+    /** What the app plays: a style with instruments the listener chose. Whoever is meant to have the tune gets its notes, and everybody chosen is heard. */
+    @Test fun chosenInstrumentsGetTheirMusic() {
+        val recipes = com.storescore.engine.recipe.Recipes(Styles, com.storescore.engine.synth.SynthBank, com.storescore.engine.compose.ProceduralComposer)
+        val bands = listOf(
+            listOf(Core.GRAND_PIANO), listOf(Core.FLUTE), listOf(Core.GRAND_PIANO, Core.STRING_ENSEMBLE), listOf(Core.NYLON_GUITAR, Core.UPRIGHT_BASS), listOf(Core.VIOLIN, Core.CELLO, Core.HARP),
+            listOf(Core.CLARINET, Core.VIBRAPHONE, Core.UPRIGHT_BASS, Core.KIT_BRUSH), listOf(Core.UPRIGHT_BASS, Core.KIT_BRUSH), listOf(Core.FLUTE, Core.VIOLIN, Core.CELLO, Core.GRAND_PIANO, Core.NYLON_GUITAR, Core.UPRIGHT_BASS, Core.KIT_BRUSH),
+        )
+        val bad = ArrayList<String>()
+        for (id in listOf("bossa-cafe", "campfire", "quiet-strings", "window-house", "lobby-piano", "taverna", "blue-ballad")) for (band in bands) for (seed in 1L..4L) {
+            val q = PieceRequest(id, seed, 120, recipe = MusicRecipe(id, band)); val p = recipes.compose(q)
+            val base = com.storescore.engine.compose.ProceduralComposer.compose(recipes.spec(q), q) as? WesternPiece ?: continue
+            val name = "$id $band seed $seed"; var sung = 0
+            for (x in base.plan.sections) {
+                val tune = x.tune ?: continue
+                val written = base.events(x.index).count { it.role == tune }; val played = p.events(x.index).count { it.role == tune }; sung += played
+                if (written == 0 || played < written) bad += "$name ${x.label}: $tune has $played of $written notes"
+            }
+            if (sung < 20) bad += "$name: $sung notes of tune in two minutes"
+            val heard = recipes.players(q); for (b in band) if (b !in heard) bad += "$name: $b does not play"
+        }
+        assertTrue(bad.take(30).joinToString("\n") + "\n${bad.size}", bad.isEmpty())
+    }
 }
