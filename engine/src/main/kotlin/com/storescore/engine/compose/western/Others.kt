@@ -122,6 +122,7 @@ internal object Answer {
 /** Drums: a groove that knows where the phrase ends. */
 internal object Drummer {
     private val backbeat = setOf(SNARE, RIM, CLAP, BRUSH_TAP)
+    private val lacework = setOf(HAT_CLOSED, SHAKER, BRUSH_TAP, BRUSH_SWEEP, TAMBOURINE, RIDE)
     private val noFills = setOf(RhythmId.NONE, RhythmId.NONE_3, RhythmId.RUBATO, RhythmId.FRAME_DRUM_SLOW)
 
     fun write(c: Stage, role: Role): List<Note> {
@@ -135,7 +136,7 @@ internal object Drummer {
         val level = c.level
         val sparse = level < 0.36 || c.s.kind == Kind.INTRO || c.s.kind == Kind.INTERLUDE
         val full = level > 0.62
-        val turn = th.chance(0.5f)
+        val turn = th.chance(0.5f); val lace = th.nextInt(4)
         var b = 0.0; var i = 0
         val lastBar = c.bodyQ - minOf(barQ, c.barQ * k)
         while (b < c.bodyQ - 0.05) {
@@ -146,8 +147,14 @@ internal object Drummer {
             if (still && c.barQ * c.qSec < 3 && i % 2 == 1) { b += barQ; i++; continue }
             val pattern: DrumPattern = if (!main) g.perc else if (sparse) (if (i % 4 == 2) g.b else g.a) else when (i % 4) { 1 -> if (turn) g.b else g.a; 3 -> if (turn) g.c else g.b; 2 -> if (full && turn) g.c else g.a; else -> g.a }
             val fill = if (!main || g.id in noFills || c.s.final && ends) 2.0 else if (ends && c.s.next != null) (if (full) 0.5 else 0.75) else if (closing && !sparse && r.chance(if (full) 0.7f else 0.35f)) 0.75 else 2.0
+            // A steady hat or shaker is a breath, not a machine: the finest strokes come and go over the phrase, and its end is lighter.
+            val airy = if (c.dance && c.style.energy > 0.5f) 0 else if (closing) 3 else if (i % 4 == lace) 0 else if (level > 0.8 && i % 2 == 1) 1 else 2
             fun add(p: DrumPattern, lo: Double, hi: Double) {
                 for (l in p.lines) for ((j, h) in l.hits.withIndex()) {
+                    val busy = l.sound in lacework && l.hits.count { it > 0 } * 2 > l.hits.size
+                    if (busy && airy > 0 && j % 2 == 1 && (airy != 1 || j % 4 == 3)) continue
+                    if (busy && airy == 3 && j >= l.hits.size * 3 / 4) continue
+                    if (airy > 1 && !c.dance && (l.sound == KICK || l.sound == KICK_SOFT) && h < 6 && r.chance(if (airy == 3) 0.8f else 0.4f)) continue
                     val f = j / g.steps.toDouble(); if (h == 0 || f < lo - 1e-9 || f >= hi - 1e-9) continue
                     val q = b + j * 0.25 * k; if (q >= c.bodyQ - 0.02 || q < from - 1e-6) continue
                     var s = l.sound
