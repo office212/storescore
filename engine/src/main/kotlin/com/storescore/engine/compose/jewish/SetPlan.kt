@@ -1,6 +1,7 @@
 package com.storescore.engine.compose.jewish
 
 import com.storescore.engine.compose.Ranges
+import com.storescore.engine.compose.Ring
 import com.storescore.engine.model.*
 import kotlin.math.abs
 import kotlin.math.ln
@@ -209,7 +210,11 @@ internal object SetPlan {
             val wave = (i % 5) / 4.0
             val place = if (n == 1) spreadTempo else if (i == 0) spreadTempo * 0.6 else (0.15 + 0.6 * wave + 0.25 * r.nextDouble() - (if (still) 0.3 else 0.0)).coerceIn(0.06, 0.94)
             // Room is left for the tune to gather speed and for the clock to be met.
-            val bpm = if (lo == hi) lo else lo + (hi - lo) * (0.06 + 0.84 * place)
+            val bpm = if (lo == hi) lo else {
+                // Room for the dance to gather speed inside the range asked for.
+                val room = minOf(lo * genre.gather / 2, (hi - lo) * 0.3)
+                lo + room + (hi - lo - 2 * room) * (0.06 + 0.84 * place)
+            }
             val barSec = meter.barQ * 60 / bpm
             val bars = if (barSec > 2.9 && (music < 100 || barSec > 5)) 4 else if (barSec < 2.3 && music * weights[i] / sum > 100 && meter.units <= 8 && r.chance(0.22f)) 16 else 8
             val form = from?.form ?: form(style, genre, bars * barSec, r)
@@ -276,6 +281,8 @@ internal object Arranger {
                 s.texture = if (all.any { it in drums } && r.chance(0.5f)) Texture.BREAK else Texture.LIGHT; broke = s.index
             }
             if (s.tune.still && s.part == Part.STRAIN) s.texture = if (s.statement == 0) Texture.ALONE else Texture.LIGHT
+            // A slow nigun begins with the singer over a drone, and the room joins him strain by strain.
+            if (s.part == Part.STRAIN && s.tune.genre == Genre.DVEYKES && s.statement == 0 && s.letter == 'A') s.texture = Texture.ALONE
             if (s.part == Part.TAG && s.tune.genre.mood == Mood.SLOW) s.texture = Texture.LIGHT
             s.second = when {
                 !hasSecond -> Second.REST
@@ -311,7 +318,7 @@ internal object Arranger {
                 Texture.FULL -> {}
                 Texture.LIGHT -> { roles.removeAll(drums); if (harmony.size > 1) roles.remove(harmony.last()) }
                 Texture.BREAK -> { roles.removeAll(harmony.toSet()); if (roles.none { it in drums } && Role.BASS !in roles) roles.addAll(harmony.take(1)) }
-                Texture.ALONE -> { roles.clear(); leader?.let { roles.add(it) }; harmony.firstOrNull()?.let { roles.add(it) } ?: run { if (Role.BASS in all) roles.add(Role.BASS) } }
+                Texture.ALONE -> { roles.clear(); leader?.let { roles.add(it) }; if (s.tune.genre == Genre.DVEYKES && Role.BASS in all && leader != Role.BASS && Ring.of(style.instruments.getValue(Role.BASS), 45.0).isInfinite()) roles.add(Role.BASS) else harmony.firstOrNull()?.let { roles.add(it) } ?: run { if (Role.BASS in all) roles.add(Role.BASS) } }
             }
             if (s.part == Part.STRAIN && s.index <= 2 && s.level < 0.55 && early && s.statement == 0 && s.letter == 'A') { roles.remove(Role.PAD); if (Role.DRUMS in roles && s.tune.genre.mood != Mood.DANCE) roles.remove(Role.PERC) }
             if (roles.isEmpty()) roles.addAll(all)

@@ -328,7 +328,7 @@ internal object TunePlayers {
             val arch = sin(PI * ((t.at % (4 * u)) + 0.5) / (4.0 * u))
             var v = 0.50 + 0.17 * s.level + 0.07 * arch + louder
             // Alone with a slow line, a singer grows as it climbs and gives way as it sinks.
-            if (song) v += 0.09 * (arch - 0.5) + 0.16 * ((t.sem - low).toDouble() / maxOf(5, hi - low) - 0.45)
+            if (song) v += 0.22 * (s.level - 0.5) + 0.09 * (arch - 0.5) + 0.16 * ((t.sem - low).toDouble() / maxOf(5, hi - low) - 0.45)
             if (x == 0) v += if (song) 0.03 else 0.07 else if (s.meter.strong[x]) v += 0.035 else v -= 0.03
             if (t.sem == hi && t.dur >= 2) v += 0.04
             if (end) v -= 0.03

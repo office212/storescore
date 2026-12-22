@@ -153,7 +153,7 @@ internal object Band {
                 val swell = 0.07 * kotlin.math.sin(Math.PI * ((i % 4) + 0.5) / 4)
                 val v = voicing(ch, s.sec.tonic, c, p.stops.coerceAtMost(3)); val slow = s.genre.mood == Mood.SLOW && s.strain != null
                 // Under a slow song: rising and falling with it, never over it, and moving where it stands still.
-                val follow = if (slow) 0.05 * height(s, at, len) - 0.05 else 0.0
+                val follow = if (slow) 0.06 * height(s, at, len) - 0.13 + 0.16 * (s.level - 0.45) else 0.0
                 val still = if (slow && v.size > voices) resting(s, at, len) else Double.NaN
                 for ((k, y) in v.take(voices).withIndex()) {
                     val loud = vel + swell + follow + 0.12 * s.level - 0.05 - 0.02 * k
