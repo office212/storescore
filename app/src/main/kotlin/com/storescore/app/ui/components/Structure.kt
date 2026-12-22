@@ -1,0 +1,248 @@
+package com.storescore.app.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import com.storescore.app.R
+import com.storescore.app.ui.theme.Elevation
+import com.storescore.app.ui.theme.Shape
+import com.storescore.app.ui.theme.Space
+import com.storescore.app.ui.theme.StoreTheme
+import com.storescore.app.ui.visual.CoverArt
+import com.storescore.app.ui.visual.CoverKey
+
+// --- Bars ---
+
+@Composable
+fun StoreTopBar(title: String, modifier: Modifier = Modifier, onBack: (() -> Unit)? = null, insets: WindowInsets = WindowInsets.statusBars, actions: @Composable RowScope.() -> Unit = {}) {
+    Row(
+        modifier.fillMaxWidth().windowInsetsPadding(insets).heightIn(min = 64.dp).padding(start = if (onBack != null) Space.xs else Space.lg, end = Space.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (onBack != null) StoreIconButton(StoreIcons.Back, stringResource(R.string.cmp_back), onBack)
+        Text(
+            title, Modifier.weight(1f).padding(start = if (onBack != null) Space.xs else Space.xxs, end = Space.sm).semantics { heading() },
+            style = if (onBack != null) StoreTheme.type.title else StoreTheme.type.headline, color = StoreTheme.colors.ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
+        )
+        actions()
+    }
+}
+
+@Immutable
+data class NavItem(val id: String, val label: String, val icon: ImageVector)
+
+@Composable
+fun StoreNavBar(items: List<NavItem>, selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier, insets: WindowInsets = WindowInsets.navigationBars) {
+    val c = StoreTheme.colors
+    Column(modifier.fillMaxWidth().background(c.surface)) {
+        Seam()
+        Row(Modifier.fillMaxWidth().windowInsetsPadding(insets).selectableGroup()) {
+            for (item in items) NavCell(item, item.id == selected, { onSelect(item.id) }, Modifier.weight(1f))
+        }
+    }
+}
+
+/** The same choices at the start side, for windows 600 dp and wider. */
+@Composable
+fun StoreNavRail(items: List<NavItem>, selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxHeight().width(92.dp).background(StoreTheme.colors.surface).padding(top = Space.xl).selectableGroup(), Arrangement.spacedBy(Space.sm)) {
+        for (item in items) NavCell(item, item.id == selected, { onSelect(item.id) }, Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
+private fun NavCell(item: NavItem, on: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    val c = StoreTheme.colors
+    Column(modifier.selectable(on, role = Role.Tab, onClick = onClick).heightIn(min = 64.dp).padding(horizontal = Space.xxs, vertical = Space.sm), Arrangement.spacedBy(Space.xxs), Alignment.CenterHorizontally) {
+        Box(Modifier.clip(Shape.medium).background(if (on) c.primarySoft else c.surface).padding(horizontal = Space.lg, vertical = Space.xs)) {
+            Icon(item.icon, null, Modifier.size(24.dp), tint = if (on) c.onPrimarySoft else c.inkMuted)
+        }
+        Text(item.label, style = StoreTheme.type.caption, color = if (on) c.ink else c.inkMuted, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+// --- Above the page ---
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun StoreDialog(
+    title: String,
+    confirm: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    text: String? = null,
+    dismiss: String? = null,
+    icon: ImageVector? = null,
+    danger: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit = {},
+) = Dialog(onDismiss) { DialogPanel(title, confirm, onConfirm, onDismiss, text, dismiss, icon, danger, content) }
+
+/** The dialog without its window. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun DialogPanel(
+    title: String,
+    confirm: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    text: String? = null,
+    dismiss: String? = null,
+    icon: ImageVector? = null,
+    danger: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit = {},
+) {
+    val c = StoreTheme.colors
+    Column(
+        Modifier.widthIn(max = 480.dp).fillMaxWidth().shadow(Elevation.dialog, Shape.large).clip(Shape.large).background(c.raised).semantics { paneTitle = title }
+            .padding(start = Space.xl, end = Space.xl, top = Space.xl, bottom = Space.lg),
+        Arrangement.spacedBy(Space.md),
+    ) {
+        if (icon != null) Icon(icon, null, Modifier.size(28.dp), tint = if (danger) c.danger else c.accent)
+        Text(title, Modifier.semantics { heading() }, style = StoreTheme.type.title, color = c.ink)
+        if (text != null) Text(text, style = StoreTheme.type.body, color = c.inkMuted)
+        content()
+        FlowRow(Modifier.fillMaxWidth().padding(top = Space.sm), Arrangement.spacedBy(Space.sm, Alignment.End), Arrangement.spacedBy(Space.sm)) {
+            if (dismiss != null) StoreButton(dismiss, onDismiss, style = ButtonStyle.Quiet)
+            StoreButton(confirm, onConfirm, style = if (danger) ButtonStyle.Danger else ButtonStyle.Primary)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun StoreSheet(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val c = StoreTheme.colors
+    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), shape = Shape.sheet, containerColor = c.raised, contentColor = c.ink, scrimColor = c.scrim, dragHandle = null) {
+        SheetPanel(title, onDismiss, content)
+    }
+}
+
+/** The sheet without its window. */
+@Composable
+fun SheetPanel(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val c = StoreTheme.colors
+    Column(Modifier.fillMaxWidth().clip(Shape.sheet).background(c.raised).padding(bottom = Space.lg)) {
+        Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp).size(36.dp, 4.dp).background(c.edge, Shape.round))
+        Row(Modifier.fillMaxWidth().padding(start = Space.lg, end = Space.xs, top = Space.xs), verticalAlignment = Alignment.CenterVertically) {
+            Text(title, Modifier.weight(1f).semantics { heading() }, style = StoreTheme.type.title, color = c.ink)
+            StoreIconButton(StoreIcons.Close, stringResource(R.string.cmp_close), onDismiss, tint = c.inkMuted)
+        }
+        content()
+    }
+}
+
+// --- Messages ---
+
+enum class BannerKind { Info, Success, Warning }
+
+/** Stays until solved or dismissed. A warning says what may happen to the music and offers the fix as its action. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun Banner(
+    title: String,
+    modifier: Modifier = Modifier,
+    kind: BannerKind = BannerKind.Info,
+    text: String? = null,
+    icon: ImageVector = when (kind) { BannerKind.Info -> StoreIcons.Info; BannerKind.Success -> StoreIcons.Check; BannerKind.Warning -> StoreIcons.Warning },
+    action: String? = null,
+    onAction: () -> Unit = {},
+    onDismiss: (() -> Unit)? = null,
+) {
+    val c = StoreTheme.colors
+    val warn = kind == BannerKind.Warning
+    val ink = if (warn) c.onWarningSoft else c.ink
+    Row(
+        modifier.fillMaxWidth().clip(Shape.medium).background(if (warn) c.warningSoft else c.surface).semantics { liveRegion = LiveRegionMode.Polite }
+            .padding(start = Space.lg, end = if (onDismiss != null) Space.xs else Space.lg),
+        Arrangement.spacedBy(Space.md),
+    ) {
+        Icon(icon, null, Modifier.padding(top = 14.dp).size(22.dp), tint = when (kind) { BannerKind.Warning -> c.warning; BannerKind.Success -> c.success; BannerKind.Info -> c.accent })
+        Column(Modifier.weight(1f).padding(top = Space.md, bottom = if (action != null) Space.xs else Space.md)) {
+            Text(title, style = StoreTheme.type.titleSmall, color = ink)
+            if (text != null) Text(text, Modifier.padding(top = Space.xxs), style = StoreTheme.type.bodySmall, color = if (warn) ink else c.inkMuted)
+            if (action != null) Box(
+                Modifier.heightIn(min = Space.touch).clip(Shape.small).clickable(role = Role.Button, onClick = onAction), Alignment.CenterStart,
+            ) { Text(action, style = StoreTheme.type.titleSmall, color = if (warn) c.warning else if (c.isDark) c.accent else c.primary) }
+        }
+        if (onDismiss != null) StoreIconButton(StoreIcons.Close, stringResource(R.string.cmp_close), onDismiss, tint = ink)
+    }
+}
+
+@Composable
+fun StoreSnackbarHost(state: SnackbarHostState, modifier: Modifier = Modifier) =
+    SnackbarHost(state, modifier) { Snack(it.visuals.message, action = it.visuals.actionLabel, onAction = it::performAction) }
+
+/** A short confirmation, with "Undo" where something was removed. */
+@Composable
+fun Snack(message: String, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) {
+    val c = StoreTheme.colors
+    val plate = if (c.isDark) c.recessed else c.ink; val ink = if (c.isDark) c.ink else c.background
+    Row(
+        modifier.padding(Space.md).widthIn(max = 560.dp).fillMaxWidth().shadow(Elevation.floating, Shape.medium).clip(Shape.medium).background(plate).heightIn(min = 52.dp).padding(start = Space.lg, end = Space.xs),
+        Arrangement.spacedBy(Space.md), Alignment.CenterVertically,
+    ) {
+        Text(message, Modifier.weight(1f).padding(vertical = Space.md), style = StoreTheme.type.bodySmall, color = ink)
+        if (action != null) Box(Modifier.heightIn(min = Space.touch).clip(Shape.small).clickable(role = Role.Button, onClick = onAction).padding(horizontal = Space.md), Alignment.Center) {
+            Text(action, style = StoreTheme.type.titleSmall, color = if (c.isDark) c.accent else androidx.compose.ui.graphics.Color(0xFFE6C27A))
+        }
+    }
+}
+
+/** Nothing here yet: says why, and what to do about it. */
+@Composable
+fun EmptyState(title: String, text: String, cover: CoverKey, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) {
+    val c = StoreTheme.colors
+    Column(modifier.fillMaxWidth().padding(horizontal = Space.xl, vertical = Space.xxl), Arrangement.spacedBy(Space.sm), Alignment.CenterHorizontally) {
+        CoverArt(cover, Modifier.size(112.dp), Shape.large)
+        Spacer(Modifier.size(Space.sm))
+        Text(title, Modifier.semantics { heading() }, style = StoreTheme.type.title, color = c.ink, textAlign = TextAlign.Center)
+        Text(text, Modifier.widthIn(max = 360.dp), style = StoreTheme.type.body, color = c.inkMuted, textAlign = TextAlign.Center)
+        if (action != null) StoreButton(action, onAction, Modifier.padding(top = Space.md))
+    }
+}
