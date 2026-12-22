@@ -67,6 +67,9 @@ internal object InstrumentDrawings {
         }
     }
 
+    /** How tall a drawing stands beside the others. Relatives look alike, and their size is what tells them apart. */
+    fun stature(name: String): Float = when (name) { "violin", "kemence", "rebab" -> 0.76f; "viola" -> 0.86f; "ukulele", "mandolin", "cumbus" -> 0.84f; "piccolo", "ocarina", "whistle", "zills" -> 0.8f; else -> 1f }
+
     fun known(id: String): Boolean { var k = id; while (k !in names) { if ('_' !in k) return false; k = k.substringBeforeLast('_') }; return true }
 
     @Synchronized fun layers(name: String): List<Layer> = parsed.getOrPut(name) {
@@ -88,7 +91,7 @@ internal fun lit(p: LightPalette, day: Boolean) =
 internal fun unlit(p: LightPalette, day: Boolean): InstrumentInk {
     val l = lit(p, day); val room = if (day) p.bounce else p.shade
     return if (day) InstrumentInk(lerp(l.bodyTop, room, 0.30f), lerp(l.bodyFoot, room, 0.28f), lerp(l.neckTop, room, 0.22f), lerp(l.neckFoot, room, 0.18f), lerp(l.hole, room, 0.12f), l.string)
-    else InstrumentInk(lerp(lerp(p.light, p.glow, 0.45f), room, 0.30f), lerp(p.glow, room, 0.52f), lerp(p.glow, room, 0.50f), lerp(p.glow, room, 0.76f), lerp(room, Color.Black, 0.2f), lerp(p.light, room, 0.22f))
+    else InstrumentInk(lerp(lerp(p.light, p.glow, 0.30f), room, 0.17f), lerp(p.glow, room, 0.36f), lerp(p.glow, room, 0.42f), lerp(p.glow, room, 0.74f), lerp(room, Color.Black, 0.2f), lerp(p.light, room, 0.22f))
 }
 
 private fun mix(a: InstrumentInk, b: InstrumentInk, t: Float) = if (t <= 0f) a else if (t >= 1f) b else
@@ -112,14 +115,14 @@ fun InstrumentArt(id: String, family: InstrumentCategory?, modifier: Modifier = 
     val palette = if (colors.isDark) category.world.night else category.world.day
     val inks = remember(palette, colors.isDark, colors.isCounter) { unlit(palette, !colors.isDark) to lit(palette, !colors.isDark) }
     Canvas(modifier.aspectRatio(W / H)) {
-        val k = size.height / H
+        val k = size.height / H; val tall = InstrumentDrawings.stature(name)
         if (stage && glow > 0f) {
             val c = Offset(size.width / 2, size.height * 0.56f); val r = size.height * 0.74f
             val pool = if (colors.isDark) palette.glow.copy(alpha = 0.55f) else lerp(palette.light, palette.glow, 0.25f)
             drawCircle(Brush.radialGradient(listOf(pool, pool.copy(alpha = pool.alpha * 0.45f), pool.copy(alpha = 0f)), c, r), r, c, alpha = glow)
-            shadow(layers, k, if (colors.isDark) Color.Black.copy(alpha = 0.50f * glow) else lerp(palette.shade, Color.Black, 0.35f).copy(alpha = 0.55f * glow))
+            withTransform({ scale(tall, tall, Offset(size.width / 2, 114f * k)) }) { shadow(layers, k, if (colors.isDark) Color.Black.copy(alpha = 0.50f * glow) else lerp(palette.shade, Color.Black, 0.35f).copy(alpha = 0.55f * glow)) }
         }
-        withTransform({ scale(k, k, Offset.Zero) }) { figure(layers, mix(inks.first, inks.second, glow)) }
+        withTransform({ scale(k, k, Offset.Zero); scale(tall, tall, Offset(W / 2, 114f)) }) { figure(layers, mix(inks.first, inks.second, glow)) }
     }
 }
 

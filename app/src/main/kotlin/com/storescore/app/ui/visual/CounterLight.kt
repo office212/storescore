@@ -37,7 +37,7 @@ import kotlinx.coroutines.withContext
  */
 @Composable
 fun CounterLight(category: StyleCategory, minute: Int, modifier: Modifier = Modifier) {
-    LocalContext.current.let { c -> remember(c) { LightTextures.attach(c) } }
+    LocalContext.current.let { c -> remember(c) { LightTextures.attach(c); true } }
     var size by remember { mutableStateOf(IntSize.Zero) }
     var picture by remember { mutableStateOf<ImageBitmap?>(null) }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl

@@ -47,7 +47,7 @@ fun InstrumentTile(
             ) { InstrumentArt(info.id, info.category, Modifier.height(stands), on, stage = true) }
             Text(
                 name, Modifier.padding(start = Space.xs, end = Space.xs, top = Space.sm, bottom = Space.sm), style = StoreTheme.type.caption,
-                color = if (on) c.ink else c.inkMuted, textAlign = TextAlign.Center, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                color = if (on) c.ink else c.inkMuted, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
         }
         corner()
