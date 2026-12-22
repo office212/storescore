@@ -12,21 +12,20 @@ import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.storescore.app.R
-import com.storescore.app.core.LanguageChoice
 import com.storescore.app.testing.*
 import com.storescore.app.ui.components.StoreDialog
 import com.storescore.app.ui.nav.*
 import com.storescore.app.ui.screens.*
 import com.storescore.app.ui.theme.StoreScoreTheme
 import com.storescore.app.ui.theme.ThemeMode
+import java.io.File
+import java.time.LocalDate
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.shadows.ShadowLooper
-import java.io.File
-import java.time.LocalDate
 
 /** Dialogs are windows of their own, so they need a real activity and a picture of the whole screen. */
 @RunWith(AndroidJUnit4::class)

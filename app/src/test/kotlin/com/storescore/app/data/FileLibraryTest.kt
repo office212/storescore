@@ -52,6 +52,12 @@ class FileLibraryTest {
         assertEquals(listOf("x"), b.programs.map { it.id }); assertEquals(a.playlists, b.playlists); assertEquals(a.week, b.week); assertEquals(a.favoriteStyles, b.favoriteStyles)
     }
 
+    @Test fun `nothing is written twice`() {
+        filled(); assertTrue(file.delete())
+        Thread.sleep(500) // The delayed write of the update comes after 150 ms.
+        assertTrue(!file.exists())
+    }
+
     @Test fun `rubbish becomes an empty library`() { file.writeText("\u0000\u0000"); assertEquals(0, FileLibrary(file).data.value.programs.size) }
 
     @Test fun `many quick changes from several threads all arrive`() {

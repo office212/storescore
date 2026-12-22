@@ -14,6 +14,8 @@ import androidx.lifecycle.lifecycleScope
 import com.storescore.app.core.AppGraph
 import com.storescore.app.core.LanguageChoice
 import com.storescore.app.ui.nav.AppLanguage
+import com.storescore.app.ui.theme.LightStoreColors
+import androidx.compose.ui.graphics.toArgb
 import com.storescore.app.ui.nav.AppRoot
 import com.storescore.app.ui.nav.HasGraph
 import com.storescore.app.ui.nav.Route
@@ -32,6 +34,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val theme = graph.library.data.value.settings.theme
+        val night = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        if (theme == com.storescore.app.core.ThemeChoice.LIGHT || theme == com.storescore.app.core.ThemeChoice.SYSTEM && !night) window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(LightStoreColors.background.toArgb()))
         // The window takes its direction from the phone's language, which may not be the language chosen here.
         window.decorView.layoutDirection = resources.configuration.layoutDirection
         // Building the catalog takes a moment on a weak phone; it must not hold up the first frame.

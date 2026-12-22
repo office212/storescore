@@ -1,5 +1,13 @@
 package com.storescore.app.ui.screens
 
+import com.storescore.app.ui.theme.InLight
+import com.storescore.app.ui.visual.LightField
+import androidx.compose.ui.text.style.TextOverflow
+import com.storescore.engine.model.MusicRecipe
+import com.storescore.app.ui.theme.world
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Brush
+import com.storescore.app.ui.theme.Lamplit
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -173,11 +181,22 @@ private fun Doors() {
     ) {
         if (count != null) item("count", full) { Text(plural(R.plurals.styles_proven, count), style = StoreTheme.type.bodySmall, color = c.inkMuted) }
         items(StyleCategory.entries, key = { it.name }) { cat ->
-            CategoryTile(cat.title.text(), StoreIcons.of(cat), { nav.go(Route.Category(cat.name)) }, Modifier.fillMaxHeight(), if (count != null) plural(R.plurals.styles, Styles.countByCategory[cat] ?: 0) else null, CoverKey(cat, "tile"))
+            Poster(CoverKey(cat, "tile"), cat.title.text(), { nav.go(Route.Category(cat.name)) }, Modifier.heightIn(min = 168.dp), if (count != null) plural(R.plurals.styles, Styles.countByCategory[cat] ?: 0) else null, large = true)
         }
         item("more", full) { SectionHeader(str(R.string.more_ways)) }
-        item("presets") { CategoryTile(str(R.string.home_mixes), StoreIcons.Star, { nav.go(Route.Presets) }, Modifier.fillMaxHeight(), null, CoverKey(StyleCategory.MEDITERRANEAN, "tile2")) }
-        item("instruments") { CategoryTile(str(R.string.all_instruments), StoreIcons.Mixer, { nav.go(Route.Instruments()) }, Modifier.fillMaxHeight(), plural(R.plurals.instruments, bank.all.size), CoverKey(StyleCategory.ACOUSTIC, "tile2")) }
+        item("presets") { Poster(CoverKey(StyleCategory.CAFE, "mixes"), str(R.string.home_mixes), { nav.go(Route.Presets) }, Modifier.heightIn(min = 120.dp), large = true) }
+        item("instruments") { Poster(CoverKey(StyleCategory.CLASSICAL, "players"), str(R.string.all_instruments), { nav.go(Route.Instruments()) }, Modifier.heightIn(min = 120.dp), plural(R.plurals.instruments, bank.all.size), large = true) }
+    }
+}
+
+/** The window of a genre with its name in the shade below, for the top of its page. */
+@Composable
+private fun Window(category: StyleCategory) = Box(Modifier.fillMaxWidth().height(236.dp)) {
+    LightField(category, 3, Modifier.matchParentSize(), calmTop = 4.dp, calmBottom = 172.dp)
+    val count = provenStyles()
+    Column(Modifier.align(Alignment.BottomStart).padding(horizontal = Space.lg, vertical = Space.sm), Arrangement.spacedBy(Space.xxs)) {
+        HeroTitle(category.title.text(), largest = 48.dp, maxLines = 2)
+        if (count != null) Text(plural(R.plurals.styles, Styles.countByCategory[category] ?: 0), style = StoreTheme.type.bodySmall, color = StoreTheme.colors.inkMuted)
     }
 }
 
@@ -188,7 +207,7 @@ fun CategoryScreen(name: String) {
     val favorites by library { it.favoriteStyles.toSet() }
     val playing by playingStyle()
     var tempo by rememberSaveable { mutableStateOf<String?>(null) }
-    Page(category.title.text()) {
+    InLight(category) { Box(Modifier.fillMaxSize().background(StoreTheme.colors.background)) { Page("") {
         if (!catalogReady()) return@Page
         val hits = remember(category, tempo) {
             Styles.families.filter { it.category == category }.mapNotNull { f ->
@@ -196,9 +215,12 @@ fun CategoryScreen(name: String) {
                 (if (tempo == null) all.first() else all.firstOrNull { TempoClass.of(it).name == tempo })?.let { FamilyHit(f, it) }
             }
         }
-        FilterBar(TempoClass.entries.map { ChipItem(it.name, it.title.text()) }, setOfNotNull(tempo), { tempo = if (tempo == it) null else it })
-        LazyVerticalGrid(GridCells.Adaptive(340.dp), contentPadding = PaddingValues(bottom = Space.xl)) { familyRows(hits, audition, favorites, playing) }
-    }
+        LazyVerticalGrid(GridCells.Adaptive(340.dp), contentPadding = PaddingValues(bottom = Space.xl)) {
+            item("light", { GridItemSpan(maxLineSpan) }) { Window(category) }
+            item("tempo", { GridItemSpan(maxLineSpan) }) { FilterBar(TempoClass.entries.map { ChipItem(it.name, it.title.text()) }, setOfNotNull(tempo), { tempo = if (tempo == it) null else it }) }
+            familyRows(hits, audition, favorites, playing)
+        }
+    } } }
 }
 
 /** Every ready mix, those for this business first. */
@@ -297,17 +319,25 @@ private fun StyleCard(s: StyleSpec, audition: AuditionView, favorite: Boolean) {
     val playing by playingStyle()
     var adding by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(Space.md)) {
-        CoverArt(s.cover(), Modifier.fillMaxWidth().height(148.dp).then(if (playing == s.id) Modifier.border(2.dp, c.metal, Shape.large) else Modifier), Shape.large)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), Arrangement.spacedBy(Space.xxs)) {
-                Text(s.versionName(he) ?: str(R.string.version_plain), Modifier.semantics { heading() }, style = StoreTheme.type.title, color = c.ink)
-                Text(s.category.title.text(), style = StoreTheme.type.bodySmall, color = c.inkMuted)
+        val shade = s.category.world.night.shade
+        Box(Modifier.fillMaxWidth().heightIn(min = 300.dp).clip(Shape.large).then(if (playing == s.id) Modifier.border(2.dp, c.metal, Shape.large) else Modifier), Alignment.BottomStart) {
+            CoverArt(s.cover(), Modifier.matchParentSize(), RectangleShape)
+            Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.3f to shade.copy(alpha = 0f), 0.75f to shade.copy(alpha = 0.82f), 1f to shade.copy(alpha = 0.96f))))
+            // Words on a picture of the night are lamplit in the light theme as well.
+            Lamplit(s.category) {
+                Row(Modifier.padding(start = Space.lg, end = Space.sm, bottom = Space.md, top = 120.dp), verticalAlignment = Alignment.Bottom) {
+                    Column(Modifier.weight(1f), Arrangement.spacedBy(Space.xs)) {
+                        Text(s.category.title.text(), style = StoreTheme.type.bodySmall, color = StoreTheme.colors.inkMuted)
+                        HeroTitle(s.versionName(he) ?: str(R.string.version_plain), largest = 38.dp, smallest = 24.dp)
+                    }
+                    AuditionButton(s.name.text(), audition.ofStyle(s.id), audition.progress, { graph.player.audition(s.id) })
+                    HeartButton(s.name.text(), favorite, { graph.toggleStyle(s.id) })
+                }
             }
-            AuditionButton(s.name.text(), audition.ofStyle(s.id), audition.progress, { graph.player.audition(s.id) })
-            HeartButton(s.name.text(), favorite, { graph.toggleStyle(s.id) })
         }
         Text(s.shortText(he), style = StoreTheme.type.body, color = c.ink)
         StoreButton(str(R.string.play_endless), { graph.playStyle(s); nav.go(Route.NowPlaying) }, Modifier.fillMaxWidth(), icon = StoreIcons.Play)
+        StoreButton(str(R.string.style_create), { graph.studio.open(MusicRecipe(s.id)); nav.go(Route.Create) }, Modifier.fillMaxWidth(), ButtonStyle.Secondary, StoreIcons.Create)
         Row(Modifier.height(IntrinsicSize.Max), Arrangement.spacedBy(Space.sm)) {
             StoreButton(str(R.string.exact_length), { nav.go(Route.NewPiece(s.id)) }, Modifier.weight(1f).fillMaxHeight(), ButtonStyle.Secondary)
             StoreButton(str(R.string.add_to_playlist), { adding = true }, Modifier.weight(1f).fillMaxHeight(), ButtonStyle.Secondary)
@@ -319,11 +349,12 @@ private fun StyleCard(s: StyleSpec, audition: AuditionView, favorite: Boolean) {
                 FactLine(str(R.string.scale), MusicTerms.scale(s.scale).text())
                 FactLine(str(R.string.rhythm), MusicTerms.rhythm(s.rhythm).text())
             }
-            Seam()
-            for ((role, id) in s.instruments.toSortedMap()) if (bank.has(id)) Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = Space.lg), Arrangement.spacedBy(Space.md), Alignment.CenterVertically) {
-                Icon(StoreIcons.of(bank.info(id).category), null, Modifier.size(24.dp), tint = c.inkMuted)
-                Text(instrumentName(id), Modifier.weight(1f), style = StoreTheme.type.body, color = c.ink)
-                Text(role.title.text(), style = StoreTheme.type.bodySmall, color = c.inkMuted)
+        }
+        SectionHeader(str(R.string.style_players))
+        FlowRow(Modifier.fillMaxWidth(), maxItemsInEachRow = 4) {
+            for ((role, id) in s.instruments.toSortedMap()) if (bank.has(id)) Column(Modifier.width(textual(84.dp)), horizontalAlignment = Alignment.CenterHorizontally) {
+                InstrumentTile(bank.info(id), instrumentName(id), true, { graph.player.auditionInstrument(id) }, selectable = false)
+                Text(role.title.text(), style = StoreTheme.type.caption, color = c.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

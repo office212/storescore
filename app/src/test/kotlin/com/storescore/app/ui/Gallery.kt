@@ -1,5 +1,6 @@
 package com.storescore.app.ui
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,25 +23,23 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.painterResource
-import com.storescore.app.R
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import com.storescore.app.R
 import com.storescore.app.ui.components.*
 import com.storescore.app.ui.theme.Shape
 import com.storescore.app.ui.theme.Space
 import com.storescore.app.ui.theme.StoreTheme
 import com.storescore.app.ui.visual.CoverArt
 import com.storescore.app.ui.visual.CoverKey
-import com.storescore.app.ui.visual.FlowField
-import com.storescore.app.ui.visual.FlowMode
-import com.storescore.app.ui.visual.woods
+import com.storescore.app.ui.visual.LightField
 import com.storescore.engine.model.InstrumentCategory
 import com.storescore.engine.model.StyleCategory
 import java.time.DayOfWeek
@@ -102,12 +100,12 @@ fun ButtonsPage() = Page {
 fun CardsPage() = Page {
     SectionHeader(l("For your cafe", "לבית הקפה שלך"), side, action = l("See all", "לכל הסגנונות"))
     Row(side.height(IntrinsicSize.Min), Arrangement.spacedBy(Space.md)) {
-        PresetCard(cafe, l("Morning Cafe", "בוקר בבית הקפה"), l("Soft guitar, light brushes", "גיטרה רכה ומברשות"), {}, Modifier.weight(1f).fillMaxHeight(), playing = true)
-        PresetCard(oud, l("Evening with Oud", "ערב עם עוד"), l("Oud, qanun and frame drum", "עוד, קאנון ותוף מסגרת"), {}, Modifier.weight(1f).fillMaxHeight())
+        Poster(cafe, l("Morning Cafe", "בוקר בבית הקפה"), {}, Modifier.weight(1f).heightIn(min = 168.dp), l("Soft guitar, light brushes", "גיטרה רכה ומברשות"), picked = true, large = true)
+        Poster(oud, l("Evening with Oud", "ערב עם עוד"), {}, Modifier.weight(1f).heightIn(min = 168.dp), l("Oud, qanun and frame drum", "עוד, קאנון ותוף מסגרת"), large = true)
     }
     Row(side.height(IntrinsicSize.Min), Arrangement.spacedBy(Space.md)) {
-        CategoryTile(l("Middle Eastern", "מזרחי"), StoreIcons.of(StyleCategory.MIDDLE_EASTERN), {}, Modifier.weight(1f).fillMaxHeight(), l("214 styles", "214 סגנונות"), oud)
-        CategoryTile(l("Hasidic and Jewish", "חסידי ויהודי"), StoreIcons.of(StyleCategory.HASIDIC), {}, Modifier.weight(1f).fillMaxHeight(), l("186 styles", "186 סגנונות"), CoverKey(StyleCategory.HASIDIC, "x"))
+        Poster(oud, l("Middle Eastern", "מזרחי"), {}, Modifier.weight(1f).heightIn(min = 140.dp), l("214 styles", "214 סגנונות"))
+        Poster(CoverKey(StyleCategory.HASIDIC, "x"), l("Hasidic and Jewish", "חסידי ויהודי"), {}, Modifier.weight(1f).heightIn(min = 140.dp), l("186 styles", "186 סגנונות"))
     }
     Column {
         StyleRow(cafe, l("Sunlit Bossa in D", "בוסה שטופת שמש ברה"), l("Slow · nylon guitar", "איטי · גיטרת ניילון"), {}, {}, {}, favorite = true, playing = true)
@@ -120,15 +118,15 @@ fun CardsPage() = Page {
 @Composable
 fun MixerPage() = Page {
     Column {
-        InstrumentRow(StoreIcons.of(InstrumentCategory.EASTERN_STRINGS), l("Oud", "עוד"), l("Melody", "מנגינה"), 0.8f, {}, false, {}, false, {}, {})
+        InstrumentRow("oud", InstrumentCategory.EASTERN_STRINGS, l("Oud", "עוד"), l("Melody", "מנגינה"), 0.8f, {}, false, {}, false, {}, {})
         Seam()
-        InstrumentRow(StoreIcons.of(InstrumentCategory.EASTERN_PERCUSSION), l("Darbuka and frame drums", "דרבוקה ותופי מסגרת"), l("Rhythm", "מקצב"), 0.45f, {}, true, {}, false, {}, {})
+        InstrumentRow("kit_darbuka", InstrumentCategory.EASTERN_PERCUSSION, l("Darbuka and frame drums", "דרבוקה ותופי מסגרת"), l("Rhythm", "מקצב"), 0.45f, {}, true, {}, false, {}, {})
         Seam()
-        InstrumentRow(StoreIcons.of(InstrumentCategory.BASS), l("Upright bass", "קונטרבס"), l("Bass", "בס"), 0.6f, {}, false, {}, true, {}, {})
+        InstrumentRow("upright_bass", InstrumentCategory.BASS, l("Upright bass", "קונטרבס"), l("Bass", "בס"), 0.6f, {}, false, {}, true, {}, {})
     }
     DurationPicker(75, {}, side)
     Column(side, Arrangement.spacedBy(Space.lg)) {
-        PlaybackProgress({ 0.34f }, { 0.52f }, TimeText.elapsed(431), TimeText.elapsed(1260), onSeek = {})
+        MelodyLine(remember { com.storescore.app.core.Tune(FloatArray(132) { 0.5f + 0.4f * kotlin.math.sin(it * 0.21f) * kotlin.math.cos(it * 0.07f) }) }, { 0.34f }, TimeText.elapsed(431), TimeText.elapsed(1260), rendered = { 0.52f })
         MiniPlayer(cafe, l("Morning Cafe", "בוקר בבית הקפה"), l("Until 12:00, then Lunch", "עד 12:00, ואז צהריים"), PlayState.Playing, { 0.4f }, {}, {}, {})
     }
     Column {
@@ -212,8 +210,8 @@ fun CoversPage() = Column(Modifier.padding(8.dp), Arrangement.spacedBy(8.dp)) {
 }
 
 @Composable
-fun PlayerPage(mode: FlowMode, key: CoverKey) = Box(Modifier.fillMaxSize()) {
-    FlowField({ floatArrayOf(0.7f, 0.5f, 0.4f, 0.3f, 0.5f, 0.2f) }, mode, Modifier.fillMaxSize(), key.woods())
+fun PlayerPage(key: CoverKey) = Box(Modifier.fillMaxSize()) {
+    LightField(key.category, key.seed, Modifier.fillMaxSize(), calmBottom = 420.dp)
     Column(Modifier.align(Alignment.TopStart).fillMaxWidth()) {
         StoreTopBar(l("Morning Cafe", "בוקר בבית הקפה"), onBack = {}) { StoreIconButton(StoreIcons.Counter, "", {}) }
     }

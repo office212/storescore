@@ -18,8 +18,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.storescore.app.ui.theme.LocalReducedMotion
 import com.storescore.app.ui.theme.Motion
-import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 /** Positions, as shares of the reach, visited in order. No two neighbours overlap a text stroke, and the centre is not favoured. */
 internal val BurnInPath = listOf(

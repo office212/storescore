@@ -4,7 +4,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.storescore.app.testing.*
 import com.storescore.app.ui.theme.ThemeMode
 import com.storescore.app.ui.visual.CoverKey
-import com.storescore.app.ui.visual.FlowMode
 import com.storescore.engine.model.StyleCategory
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,11 +27,9 @@ class GalleryScreenshotTest {
         capture("large-lists", small, 2000, fontScale = 1.5f) { ListsPage() }
     }
 
-    @Test fun flow() {
-        val both = Matrix(Lang.entries.zip(listOf(ThemeMode.Light, ThemeMode.Dark)).map { Triple(it.first, it.second, Shot.Normal) })
-        capture("flow-cafe", both) { PlayerPage(FlowMode.Still, CoverKey(StyleCategory.CAFE, "morning-cafe")) }
-        capture("flow-spa", both) { PlayerPage(FlowMode.Still, CoverKey(StyleCategory.SPA, "still-water")) }
-        capture("flow-counter", Matrix.of(Triple(Lang.En, ThemeMode.Counter, Shot.Normal))) { PlayerPage(FlowMode.Counter, CoverKey(StyleCategory.CAFE, "morning-cafe")) }
+    @Test fun light() {
+        val dark = Matrix.of(Triple(Lang.En, ThemeMode.Dark, Shot.Normal), Triple(Lang.He, ThemeMode.Light, Shot.Normal))
+        for (c in StyleCategory.entries) capture("light-${c.name.lowercase()}", dark) { com.storescore.app.ui.theme.InLight(c) { PlayerPage(CoverKey(c, "still")) } }
     }
 
     @Test fun launcher() = capture("sheet-launcher", Matrix.Compact, 400) { IconsOnLauncher() }

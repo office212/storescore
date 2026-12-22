@@ -3,7 +3,6 @@ package com.storescore.app.ui.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -51,11 +49,11 @@ import java.util.Locale
 @Composable
 fun StoreChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true) {
     val c = StoreTheme.colors
-    val fill by animateColorAsState(if (selected) c.primary else c.recessed, Motion.spec(Motion.QUICK), label = "chip")
+    val fill by animateColorAsState(if (selected) c.primary else c.primary.copy(alpha = 0f), Motion.spec(Motion.QUICK), label = "chip")
     val ink = if (selected) c.onPrimary else c.ink
     Box(modifier.heightIn(min = Space.touch).alpha(if (enabled) 1f else 0.45f).toggleable(selected, enabled = enabled, role = Role.Checkbox, interactionSource = null, indication = null) { onClick() }, Alignment.Center) {
         Row(
-            Modifier.heightIn(min = 36.dp).clip(Shape.round).background(fill).then(if (selected) Modifier else Modifier.border(1.dp, c.seam, Shape.round)).padding(horizontal = 12.dp, vertical = 6.dp),
+            Modifier.heightIn(min = 36.dp).clip(Shape.round).background(fill).then(if (selected) Modifier else Modifier.border(1.dp, c.edge, Shape.round)).padding(horizontal = 14.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
             if (icon != null) Icon(icon, null, Modifier.size(18.dp), tint = ink)
@@ -77,9 +75,10 @@ fun FilterBar(
     contentPadding: PaddingValues = PaddingValues(horizontal = Space.lg),
     activeFilters: Int = 0,
     onOpenFilters: (() -> Unit)? = null,
+    state: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(),
 ) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        LazyRow(Modifier.weight(1f), contentPadding = contentPadding, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+        LazyRow(Modifier.weight(1f), state, contentPadding = contentPadding, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             items(chips, key = { it.id }) { StoreChip(it.text, it.id in selected, { onToggle(it.id) }, icon = it.icon) }
         }
         if (onOpenFilters != null) StoreIconButton(StoreIcons.Filter, stringResource(R.string.cmp_filters_active, activeFilters), onOpenFilters, Modifier.padding(end = Space.xs), tint = if (activeFilters > 0) StoreTheme.colors.accent else StoreTheme.colors.ink)
@@ -89,7 +88,7 @@ fun FilterBar(
 @Composable
 fun SectionHeader(title: String, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) {
     Row(modifier.fillMaxWidth().heightIn(min = Space.touch), horizontalArrangement = Arrangement.spacedBy(Space.md), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, Modifier.weight(1f).semantics { heading() }, style = StoreTheme.type.title, color = StoreTheme.colors.ink)
+        Text(title, Modifier.weight(1f).semantics { heading() }, style = StoreTheme.type.headline, color = StoreTheme.colors.ink)
         if (action != null) StoreButton(action, onAction, style = ButtonStyle.Quiet)
     }
 }

@@ -7,6 +7,7 @@ import android.os.Bundle
 import androidx.work.Configuration
 import com.storescore.app.core.AppGraph
 import com.storescore.app.core.RealStudio
+import com.storescore.app.core.Tunes
 import com.storescore.app.data.FileLibrary
 import com.storescore.app.data.SessionStore
 import com.storescore.app.data.Storage
@@ -23,6 +24,7 @@ import com.storescore.app.reliability.RealHealth
 import com.storescore.app.reliability.Reliability
 import com.storescore.app.ui.nav.HasGraph
 import com.storescore.app.ui.nav.Instruments
+import com.storescore.app.ui.visual.LightTextures
 import com.storescore.app.widget.WidgetUpdates
 import com.storescore.engine.catalog.Presets
 import com.storescore.engine.catalog.Styles
@@ -66,7 +68,7 @@ open class StoreScoreApp : Application(), HasGraph, Configuration.Provider {
     val notices get() = Notices(this)
     override val graph: AppGraph by lazy {
         val player = RealPlayer(hub, samples, scope)
-        AppGraph(library, player, RealExporter(this, parts, SynthBank, library, { ExportService.carry(this) }), RealHealth(this, reliability), RealStudio(library, player, parts.recipes)).also {
+        AppGraph(library, player, RealExporter(this, parts, SynthBank, library, { ExportService.carry(this) }), RealHealth(this, reliability), RealStudio(library, player, parts.recipes), Tunes(parts::piece)).also {
             // The first look at the graph means that a person opened the app.
             hub.peek(safe = reliability.guard.verdict() != CrashGuard.Verdict.RESTART)
         }
@@ -78,6 +80,7 @@ open class StoreScoreApp : Application(), HasGraph, Configuration.Provider {
         super.onCreate()
         reliability.installCrashHandler()
         Instruments.bank = SynthBank
+        LightTextures.attach(this)
         SoundPacks.source = AssetPacks(assets)
         // The catalog and the instruments take a moment to build on a weak phone. Whoever taps "play" should find them ready.
         Thread({ Styles.all; Presets.all; SynthBank.all; SoundPacks.warm() }, "warm-up").apply { priority = Thread.NORM_PRIORITY - 1 }.start()

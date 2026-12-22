@@ -3,6 +3,7 @@ package com.storescore.app.widget
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.content.res.Resources
 import android.os.UserManager
 import android.util.Log
@@ -32,7 +33,6 @@ import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.updateAll
 import androidx.glance.background
-import androidx.glance.color.ColorProvider
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -51,25 +51,23 @@ import androidx.glance.semantics.semantics
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
-import android.content.Intent
+import androidx.glance.unit.ColorProvider
 import com.storescore.app.MainActivity
 import com.storescore.app.R
-import com.storescore.app.ui.nav.AppLanguage
 import com.storescore.app.data.isHebrew
 import com.storescore.app.di.StoreScoreApp
 import com.storescore.app.di.app
 import com.storescore.app.playback.Artwork
 import com.storescore.app.playback.PlaybackHub
 import com.storescore.app.playback.PlaybackService
+import com.storescore.app.ui.nav.AppLanguage
 import com.storescore.app.ui.theme.DarkStoreColors
-import com.storescore.app.ui.theme.LightStoreColors
-import com.storescore.app.ui.theme.StoreColors
+import java.time.LocalDateTime
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
-import java.time.LocalDateTime
 
 class MusicWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = MusicWidget()
@@ -95,13 +93,13 @@ class MusicWidget : GlanceAppWidget() {
     }
 }
 
-private fun pair(pick: (StoreColors) -> androidx.compose.ui.graphics.Color) = ColorProvider(day = pick(LightStoreColors), night = pick(DarkStoreColors))
-private val ink = pair { it.ink }
-private val muted = pair { it.inkMuted }
-private val onPrimary = pair { it.onPrimary }
-private val soft = pair { it.primarySoft }
-private val onSoft = pair { it.onPrimarySoft }
-private val accent = pair { it.accent }
+/** The widget is always lamplit, whatever the phone's theme: it is a window, not a panel. */
+private fun tone(c: androidx.compose.ui.graphics.Color) = ColorProvider(c)
+private val ink = tone(DarkStoreColors.ink)
+private val muted = tone(DarkStoreColors.ink.copy(alpha = 0.80f))
+private val onPrimary = tone(DarkStoreColors.onPrimary)
+private val soft = tone(DarkStoreColors.ink.copy(alpha = 0.14f))
+private val accent = tone(DarkStoreColors.accent)
 
 /**
  * Shapes are drawables and rounded bitmaps, because Android rounds the corners of a view only from version 12 on.
@@ -111,13 +109,16 @@ private val accent = pair { it.accent }
 internal fun WidgetBody(context: Context, m: WidgetModel, art: Artwork) {
     val size = LocalSize.current
     val open = actionStartActivity(Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_OPEN, MainActivity.OPEN_PLAYER).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP))
-    Box(GlanceModifier.fillMaxSize().background(ImageProvider(R.drawable.pb_widget_card)).clickable(open)) {
+    val rtl = Resources.getSystem().configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+    val tall = size.width < MusicWidget.MEDIUM.width
+    val wall = art.scene(m.styleId, (size.width.value * SHARP).toInt(), (size.height.value * SHARP).toInt(), 22 * SHARP, rtl, context.isHebrew, tall)
+    Box(GlanceModifier.fillMaxSize().background(ImageProvider(wall)).clickable(open)) {
         when {
-            size.width < MusicWidget.MEDIUM.width -> Small(context, m, art)
-            size.height < MusicWidget.LARGE.height -> Now(context, m, art, GlanceModifier.fillMaxSize())
+            size.width < MusicWidget.MEDIUM.width -> Small(context, m)
+            size.height < MusicWidget.LARGE.height -> Now(context, m, GlanceModifier.fillMaxSize())
             else -> Column(GlanceModifier.fillMaxSize()) {
-                Now(context, m, art, GlanceModifier.fillMaxWidth().height(110.dp))
-                Box(GlanceModifier.fillMaxWidth().height(1.dp).background(pair { it.seam })) {}
+                Now(context, m, GlanceModifier.fillMaxWidth().height(110.dp))
+                Box(GlanceModifier.fillMaxWidth().height(1.dp).background(soft)) {}
                 if (m.blocks.isNotEmpty()) Today(context, m) else Quick(context, m, art)
             }
         }
@@ -125,9 +126,8 @@ internal fun WidgetBody(context: Context, m: WidgetModel, art: Artwork) {
 }
 
 @Composable
-private fun Small(context: Context, m: WidgetModel, art: Artwork) = Column(GlanceModifier.fillMaxSize().padding(10.dp)) {
+private fun Small(context: Context, m: WidgetModel) = Column(GlanceModifier.fillMaxSize().padding(10.dp)) {
     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Cover(m.styleId, art, 44.dp)
         Spacer(GlanceModifier.defaultWeight())
         PlayButton(context, m, 48.dp)
     }
@@ -137,10 +137,9 @@ private fun Small(context: Context, m: WidgetModel, art: Artwork) = Column(Glanc
 }
 
 @Composable
-private fun Now(context: Context, m: WidgetModel, art: Artwork, modifier: GlanceModifier) = Row(modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-    Cover(m.styleId, art, 72.dp)
-    Column(GlanceModifier.defaultWeight().padding(start = 12.dp, end = 8.dp)) {
-        Words(m.title, 16.sp, ink, bold = true)
+private fun Now(context: Context, m: WidgetModel, modifier: GlanceModifier) = Row(modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(GlanceModifier.defaultWeight().padding(end = 8.dp)) {
+        Words(m.title, 19.sp, ink)
         if (m.line.isNotEmpty()) Words(m.line, 13.sp, muted)
         m.next?.let { Words(it, 12.sp, accent) }
     }
@@ -154,6 +153,9 @@ private fun Now(context: Context, m: WidgetModel, art: Artwork, modifier: Glance
 @Composable
 private fun Next(context: Context) = Tap(R.drawable.pb_next, context.getString(R.string.pb_skip), 48.dp, false, ink, service(context, PlaybackService.NEXT))
 
+/** Pixels per dp of the painted wall. Android limits what a widget may weigh, and light is soft. */
+private const val SHARP = 1.6f
+
 /** Today's program: what is on now, what comes, and one tap to start it. */
 @Composable
 private fun Today(context: Context, m: WidgetModel) = Column(GlanceModifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
@@ -163,9 +165,9 @@ private fun Today(context: Context, m: WidgetModel) = Column(GlanceModifier.fill
         GlanceModifier.fillMaxWidth().height(26.dp).let { if (b.now) it.background(soft).cornerRadius(6.dp) else it }.padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(b.time, style = TextStyle(color = if (b.now) onSoft else muted, fontSize = 12.sp, fontWeight = FontWeight.Medium), maxLines = 1)
+        Text(b.time, style = TextStyle(color = if (b.now) ink else muted, fontSize = 12.sp, fontWeight = FontWeight.Medium), maxLines = 1)
         Spacer(GlanceModifier.width(10.dp))
-        Words(b.name, 13.sp, if (b.now) onSoft else ink, bold = b.now, modifier = GlanceModifier.defaultWeight())
+        Words(b.name, 13.sp, if (b.now) ink else ink, bold = b.now, modifier = GlanceModifier.defaultWeight())
     }
     if (button) {
         Spacer(GlanceModifier.defaultWeight())
@@ -192,7 +194,7 @@ private fun Quick(context: Context, m: WidgetModel, art: Artwork) = Row(GlanceMo
 
 @Composable
 private fun Cover(styleId: String?, art: Artwork, size: Dp) {
-    val picture = art.rounded(styleId, 220, if (size > 60.dp) 0.09f else 0.12f)
+    val picture = art.rounded(styleId, 200, 0.12f)
     Image(ImageProvider(picture), null, GlanceModifier.size(size), ContentScale.Fit)
 }
 

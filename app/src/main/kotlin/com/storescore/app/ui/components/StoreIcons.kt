@@ -11,11 +11,11 @@ import com.storescore.engine.model.InstrumentCategory
 import com.storescore.engine.model.StyleCategory
 
 /**
- * Our own icon set: 24 grid, 3 unit margin, one 1.75 stroke, round caps and joins, like a line engraved in metal.
+ * Our own icon set: 24 grid, 3 unit margin, one 1.5 stroke, round caps and joins, as thin as the bars of a window.
  * Only transport controls are solid. Only [Back], [Chevron], [VolumeUp] and [VolumeOff] mirror in Hebrew.
  */
 object StoreIcons {
-    private const val STROKE = 1.75f
+    private const val STROKE = 1.5f
 
     private fun o(cx: Float, cy: Float, r: Float) = "M${cx - r} ${cy}a$r $r 0 1 0 ${2 * r} 0a$r $r 0 1 0 ${-2 * r} 0z"
     private fun dot(x: Float, y: Float) = "M$x ${y}h.01"
@@ -49,6 +49,10 @@ object StoreIcons {
     val Search by icon(o(10.5f, 10.5f, 6.5f), "M15.4 15.4l5.1 5.1")
     val Filter by icon("M4 7h16", "M7 12h10", "M10 17h4")
     val Home by icon("M4 11l8-6.8l8 6.8v8.5h-5.5v-5.5h-5v5.5h-5.5z")
+    /** The slanted window that our light falls through: the mark of the app, and of its styles. */
+    val Window by icon("M4.500 4h9.500l5.500 16h-9.500z", "M9.250 4l5.500 16", "M7.200 11.900h9.600")
+    /** A tune being drawn. */
+    val Create by icon("M3 15.500c1.800-7 4-7.500 5.700-2.600c1.600 4.800 3.500 5.300 5-.600c.900-3.500 2-5 3.800-5.300", "M18.500 13.500v6", "M15.500 16.500h6")
     val Library by icon("M4.5 4.5v15", "M9 4.5v15", "M13.2 5.3l4.6 14.2")
     val Playlist by icon("M4 6.5h16", "M4 11.5h9", "M4 16.5h9", "M17 11.8l4 2.6l-4 2.6z")
     val Queue by icon("M4 6.5h16", "M4 12h16", "M4 17.5h10")
@@ -216,7 +220,7 @@ object StoreIcons {
     internal val general: List<Pair<String, ImageVector>> by lazy(LazyThreadSafetyMode.NONE) {
         listOf(
             "Play" to Play, "Pause" to Pause, "Stop" to Stop, "Next" to Next, "Previous" to Previous, "Skip" to Skip, "Shuffle" to Shuffle, "Repeat" to Repeat,
-            "RepeatOne" to RepeatOne, "Heart" to Heart, "HeartFilled" to HeartFilled, "Search" to Search, "Filter" to Filter, "Home" to Home, "Library" to Library,
+            "RepeatOne" to RepeatOne, "Heart" to Heart, "HeartFilled" to HeartFilled, "Search" to Search, "Filter" to Filter, "Home" to Home, "Window" to Window, "Create" to Create, "Library" to Library,
             "Playlist" to Playlist, "Queue" to Queue, "Calendar" to Calendar, "Week" to Week, "Clock" to Clock, "SleepTimer" to SleepTimer, "Counter" to Counter,
             "Share" to Share, "Export" to Export, "Certificate" to Certificate, "Settings" to Settings, "Mixer" to Mixer, "Swap" to Swap, "VolumeUp" to VolumeUp,
             "VolumeOff" to VolumeOff, "Solo" to Solo, "Audition" to Audition, "DragHandle" to DragHandle, "Duplicate" to Duplicate, "Delete" to Delete, "Add" to Add, "Minus" to Minus, "Save" to Save,

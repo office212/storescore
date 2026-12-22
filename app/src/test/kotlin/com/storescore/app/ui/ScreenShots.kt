@@ -1,7 +1,6 @@
 package com.storescore.app.ui
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -51,7 +50,20 @@ class ScreenShots {
         override fun say(text: String, action: String?, onAction: () -> Unit) = Unit
     }
 
+    private val fresh get() = FakeLibrary(LibraryData(settings = Settings(theme = ThemeChoice.SYSTEM)))
+
+    /** The recipe the owner named: oud, qanun and darbuka in a Middle Eastern style. */
+    private fun takht(he: Boolean, playing: Boolean = true) = Shop.graph(he).also { g ->
+        g.graph.studio.open(MusicRecipe("cairo-cafe", listOf(Core.OUD, Core.QANUN, Core.KIT_DARBUKA)))
+        val p = g.graph.studio.state.value.feed!!.at(0)
+        if (playing) g.player.state.value = PlayerState(PlayerStatus.PLAYING, sourceTitle = p.title, now = NowPlaying(p.request, p.title, p.request.styleId, null, 210_000, 74_000, p.instruments.toList(), 1f))
+    }
+
     // All three sizes
+    @Test fun create() = page("create", Route.Create, Matrix.Full) { takht(it) }
+    @Test fun createCafe() = page("create-cafe", Route.Create) { he -> Shop.graph(he).also { it.graph.studio.open(MusicRecipe("bossa-cafe", listOf(Core.GRAND_PIANO, Core.VIOLIN, Core.CELLO, Core.UPRIGHT_BASS))) } }
+    @Test fun band() = page("band", Route.Band, Matrix.Full) { takht(it, false) }
+    @Test fun bandStyle() = page("band-style", Route.BandStyle) { takht(it, false) }
     @Test fun home() = page("home", Route.Home, Matrix.Full)
     @Test fun styles() = page("styles", Route.Styles, Matrix.Full)
     @Test fun nowPlaying() = page("now", Route.NowPlaying, Matrix.Full)
@@ -59,9 +71,9 @@ class ScreenShots {
     @Test fun mixer() = page("mixer", Route.Mixer, Matrix.Full)
     @Test fun counter() = page("counter", Route.Counter, Matrix.Full)
 
-    @Test fun welcome() = page("welcome", null, Matrix.Full) { FakeGraph() }
+    @Test fun welcome() = page("welcome", null, Matrix.Full) { FakeGraph(fresh) }
     @Test fun homeFirstDay() = page("home-first", Route.Home) {
-        FakeGraph(FakeLibrary(LibraryData(settings = Settings(businessType = "JUDAICA"))), FakePlayer(), health = FakeHealth(DeviceHealth(false, false, true, "samsung", 0)))
+        FakeGraph(FakeLibrary(LibraryData(settings = Settings(theme = ThemeChoice.SYSTEM, businessType = "JUDAICA"))), FakePlayer(), health = FakeHealth(DeviceHealth(false, false, true, "samsung", 0)))
     }
     @Test fun dayFirst() = page("day-first", Route.Day) { Shop.graph(it, Shop.playingPreset(), program = false) }
     @Test fun category() = page("category", Route.Category("MIDDLE_EASTERN"))
@@ -104,12 +116,12 @@ class ScreenShots {
     @Test fun notifications() = page("now-offer", Route.NowPlaying) { he -> Shop.graph(he, Shop.playingPreset()).let { FakeGraph(it.library, it.player, it.exporter, FakeHealth(DeviceHealth(true, true, false, null, 0))) } }
     @Test fun special() = page("counter-closed", Route.Counter) { Shop.graph(it, PlayerState(PlayerStatus.WAITING, SessionSource.Week(Shop.week(it)), L10n("Day program", "תוכנית יומית"), nextOpening = at(7))) }
     @Test fun mixerEmpty() = page("mixer-empty", Route.Mixer) { Shop.graph(it, PlayerState()) }
-    @Test fun favoritesEmpty() = page("favorites-empty", Route.Favorites) { FakeGraph() }
+    @Test fun favoritesEmpty() = page("favorites-empty", Route.Favorites) { FakeGraph(fresh) }
 
     @Test fun largeText() {
         for ((name, route) in listOf("home" to Route.Home, "styles" to Route.Styles, "now" to Route.NowPlaying, "day" to Route.Day, "mixer" to Route.Mixer, "counter" to Route.Counter, "new-piece" to Route.NewPiece("grand-lobby"), "playlist" to Route.Playlist("p1"), "settings" to Route.Settings, "library" to Route.Library))
             page("large-$name", route, large, 1.5f)
-        page("large-welcome", null, large, 1.5f) { FakeGraph() }
+        page("large-welcome", null, large, 1.5f) { FakeGraph(fresh) }
     }
 
     @Test fun landscape() {

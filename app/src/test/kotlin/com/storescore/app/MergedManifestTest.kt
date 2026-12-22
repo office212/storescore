@@ -5,7 +5,6 @@ import android.content.pm.PackageManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.storescore.app.ui.theme.DarkStoreColors
-import com.storescore.app.ui.theme.LightStoreColors
 import androidx.compose.ui.graphics.toArgb
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -33,7 +32,7 @@ class MergedManifestTest {
         assertEquals(emptyList<String>(), permissions.filter { !it.startsWith("android.permission.") && !it.startsWith(context.packageName) })
     }
 
-    @Test fun `resource colours are the design's`() = check(LightStoreColors)
+    @Test fun `resource colours are the design's`() = check(DarkStoreColors)
     @Test @Config(qualifiers = "night") fun `also at night`() = check(DarkStoreColors)
 
     private fun check(c: com.storescore.app.ui.theme.StoreColors) {

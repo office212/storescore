@@ -18,10 +18,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import com.storescore.engine.model.StyleCategory
 
 enum class ThemeMode { System, Light, Dark, Counter }
 
 val LocalStoreColors = staticCompositionLocalOf { LightStoreColors }
+/** Whose light falls into the room here. */
+val LocalLight = staticCompositionLocalOf { HouseLight }
 val LocalStoreType = staticCompositionLocalOf { storeType() }
 
 /** Shorthand for the tokens: `StoreTheme.colors.ink`, `StoreTheme.type.title`. */
@@ -31,11 +34,11 @@ object StoreTheme {
 }
 
 @Composable
-fun StoreScoreTheme(mode: ThemeMode = ThemeMode.System, reducedMotion: Boolean = systemReducedMotion(), content: @Composable () -> Unit) {
+fun StoreScoreTheme(mode: ThemeMode = ThemeMode.System, reducedMotion: Boolean = systemReducedMotion(), light: StyleCategory = HouseLight, content: @Composable () -> Unit) {
     val colors = when (mode) {
-        ThemeMode.System -> if (isSystemInDarkTheme()) DarkStoreColors else LightStoreColors
-        ThemeMode.Light -> LightStoreColors
-        ThemeMode.Dark -> DarkStoreColors
+        ThemeMode.System -> roomColors(light, isSystemInDarkTheme())
+        ThemeMode.Light -> roomColors(light, false)
+        ThemeMode.Dark -> roomColors(light, true)
         ThemeMode.Counter -> CounterStoreColors
     }
     // Counter mode is read from the other side of the counter, so the whole scale grows.
@@ -53,6 +56,7 @@ fun StoreScoreTheme(mode: ThemeMode = ThemeMode.System, reducedMotion: Boolean =
     MaterialTheme(colorScheme = remember(colors) { colors.toMaterial() }, typography = remember(type) { type.toMaterial() }, shapes = MaterialShapes) {
         CompositionLocalProvider(
             LocalStoreColors provides colors,
+            LocalLight provides light,
             LocalStoreType provides type,
             LocalReducedMotion provides reducedMotion,
             LocalContentColor provides colors.ink,
@@ -60,6 +64,23 @@ fun StoreScoreTheme(mode: ThemeMode = ThemeMode.System, reducedMotion: Boolean =
             content = content,
         )
     }
+}
+
+/** A page that stands in another light than the rest of the app: a style, a recipe, the music that plays. Counter mode stays as it is. */
+@Composable
+fun InLight(category: StyleCategory?, content: @Composable () -> Unit) {
+    val now = StoreTheme.colors
+    val colors = if (category == null || now.isCounter) now else roomColors(category, now.isDark)
+    MaterialTheme(colorScheme = remember(colors) { colors.toMaterial() }, typography = MaterialTheme.typography, shapes = MaterialShapes) {
+        CompositionLocalProvider(LocalStoreColors provides colors, LocalLight provides (category ?: LocalLight.current), LocalContentColor provides colors.ink, content = content)
+    }
+}
+
+/** For words on a picture: pictures always show the light of [category] by night. */
+@Composable
+fun Lamplit(category: StyleCategory, content: @Composable () -> Unit) {
+    val now = StoreTheme.colors
+    CompositionLocalProvider(LocalStoreColors provides if (now.isCounter) now else roomColors(category, true), LocalContentColor provides DarkStoreColors.ink, content = content)
 }
 
 private tailrec fun Context.activity(): Activity? = when (this) {

@@ -16,10 +16,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.key.Key
@@ -40,11 +37,12 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.storescore.app.ui.theme.Space
 import com.storescore.app.ui.theme.StoreTheme
+import kotlin.math.abs
 
 private val DefaultMarks = List(11) { it / 10f }
 
 /**
- * Our slider, drawn as a mixing-desk fader: groove, engraved marks, metal cap. Position is 0..1 and grows in reading
+ * Our slider: a line that is lit up to a round handle. Position is 0..1 and grows in reading
  * direction, so it mirrors in Hebrew. [valueText] is what a screen reader says; give it in the unit people think in.
  */
 @Composable
@@ -107,18 +105,15 @@ fun Fader(
         fun x(f: Float) = pad + span * (if (rtl) 1f - f else f)
         val alpha = if (enabled) 1f else 0.4f
         val f = position.coerceIn(0f, 1f)
-        for (m in marks) drawLine(c.edge, Offset(x(m), y + 13.dp.toPx()), Offset(x(m), y + 17.dp.toPx()), 1.dp.toPx(), alpha = alpha * 0.75f)
-        val groove = 4.dp.toPx()
-        drawLine(if (c.isDark) c.recessed else c.seam, Offset(pad, y), Offset(size.width - pad, y), groove, StrokeCap.Round)
-        if (f > 0f) drawLine(c.primary, Offset(x(0f), y), Offset(x(f), y), groove, StrokeCap.Round, alpha = alpha)
-        val w = (if (held) 16.dp else 14.dp).toPx(); val h = 26.dp.toPx(); val r = CornerRadius(4.dp.toPx())
-        val topLeft = Offset(x(f) - w / 2, y - h / 2)
-        drawRoundRect(c.background, topLeft - Offset(2.dp.toPx(), 2.dp.toPx()), Size(w + 4.dp.toPx(), h + 4.dp.toPx()), CornerRadius(6.dp.toPx()))
-        drawRoundRect(if (enabled) c.metal else c.edge, topLeft, Size(w, h), r)
-        drawRoundRect(Color.White, topLeft, Size(w, h), r, alpha = if (c.isCounter) 0.06f else 0.25f, style = Stroke(1.dp.toPx()))
-        drawLine(Color(0xFF2A1D06), Offset(x(f), y - 7.dp.toPx()), Offset(x(f), y + 7.dp.toPx()), 1.75.dp.toPx(), StrokeCap.Round, alpha = 0.85f)
-        if (focused) drawRoundRect(c.accent, topLeft - Offset(5.dp.toPx(), 5.dp.toPx()), Size(w + 10.dp.toPx(), h + 10.dp.toPx()), CornerRadius(9.dp.toPx()), style = Stroke(2.dp.toPx()))
+        for (m in marks) if (abs(m - f) > 0.02f) drawCircle(c.edge, 1.dp.toPx(), Offset(x(m), y + 11.dp.toPx()), alpha = alpha * 0.8f)
+        val line = 3.dp.toPx()
+        drawLine(if (c.isDark) c.edge else c.seam, Offset(pad, y), Offset(size.width - pad, y), 1.5.dp.toPx(), StrokeCap.Round, alpha = alpha)
+        if (f > 0f) drawLine(c.metal, Offset(x(0f), y), Offset(x(f), y), line, StrokeCap.Round, alpha = alpha)
+        val at = Offset(x(f), y); val r = (if (held) 12.dp else 10.dp).toPx()
+        if (held) drawCircle(c.metal, r * 1.7f, at, alpha = 0.25f)
+        drawCircle(if (enabled) c.primary else c.edge, r, at)
+        if (focused) drawCircle(c.accent, r + 4.dp.toPx(), at, style = Stroke(2.dp.toPx()))
     }
 }
 
-private val CAP_HALF = 8.dp
+private val CAP_HALF = 12.dp

@@ -27,7 +27,7 @@ class CertificatePagesTest {
         override fun title(request: PieceRequest): L10n { val i = Math.floorMod(request.seed, 5L).toInt(); return listOf(L10n("Lanterns over the harbour", "פנסים מעל הנמל"), L10n("Slow morning", "בוקר איטי"), L10n("The long way home", "הדרך הארוכה הביתה"), L10n("Copper and rain", "נחושת וגשם"), L10n("Window seat", "ליד החלון"))[i] }
         override fun instruments(request: PieceRequest) = listOf(L10n("Oud", "עוד"), L10n("Qanun", "קאנון"), L10n("Ney", "ניי"), L10n("Darbuka", "דרבוקה"), L10n("Upright bass", "קונטרבס"))
     }
-    private val certificates = Certificates(names, "1.0")
+    private val certificates = Certificates(names, com.storescore.app.BuildConfig.VERSION_NAME)
 
     private fun day(tracks: Int): TimedSession {
         val sec = 260L * 44100; val fade = 6L * 44100

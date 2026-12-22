@@ -12,23 +12,25 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.storescore.app.R
 import com.storescore.app.core.*
+import com.storescore.app.core.save
+import com.storescore.app.core.saved
 import com.storescore.app.ui.components.*
 import com.storescore.app.ui.nav.*
+import com.storescore.app.ui.theme.LocalLight
 import com.storescore.app.ui.theme.Shape
 import com.storescore.app.ui.theme.Space
 import com.storescore.app.ui.theme.StoreTheme
 import com.storescore.app.ui.visual.*
+import com.storescore.app.ui.visual.LightField
 import com.storescore.engine.catalog.Styles
-import com.storescore.engine.model.StyleCategory
+import com.storescore.engine.recipe.sameMusic
 
 /** When the music stops, in words. The sleep timer comes first because it wins. */
 @Composable
@@ -38,47 +40,40 @@ fun endText(s: PlayerState): String = when {
     else -> str(R.string.ends_never)
 }
 
+/** The music that plays, in its own light. The melody of this very piece is the time line. */
 @Composable
 fun NowPlayingScreen() {
-    val graph = LocalGraph.current; val nav = LocalNav.current
-    val style by player { it.now?.styleId ?: it.item?.let { i -> (i as? com.storescore.engine.session.PlayItem.Style)?.styleId } }
+    val graph = LocalGraph.current; val nav = LocalNav.current; val c = StoreTheme.colors
+    val at by player { s -> s.now?.let { it.styleId to it.request.seed } ?: (s.item as? com.storescore.engine.session.PlayItem.Style)?.let { it.styleId to it.seed } }
+    val playing by player { it.status == PlayerStatus.PLAYING }
+    val title by player { it.sourceTitle }
     val ready = catalogReady()
-    val woods = remember(style, ready) { if (ready) style?.let { styleCover(it).woods() } else null }
-    val size = windowDp()
-    val side = size.width > size.height && size.width >= 560.dp
-
-    @Composable fun picture(modifier: Modifier) = Box(modifier) {
-        FlowField(graph.player::levels, FlowMode.Live, Modifier.fillMaxSize(), woods)
-        Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Start)).padding(Space.sm)) {
-            Plate(StoreIcons.ChevronDown, str(R.string.close_player), nav::back)
+    val size = windowDp(); val side = size.width > size.height && size.width >= 560.dp
+    var words by remember { mutableStateOf(420.dp) }; val density = LocalDensity.current
+    val light = if (ready) at?.let { (id, seed) -> styleCover(id).category to seed } else null
+    Box(Modifier.fillMaxSize().background(c.background)) {
+        LightField(light?.first ?: LocalLight.current, light?.second ?: 0L, Modifier.fillMaxSize(), graph.player::levels, playing, calmTop = if (side) null else 72.dp, atStart = side, calmBottom = if (side) size.height * 0.68f else (size.height - words).coerceAtLeast(size.height * 0.26f))
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = Space.xs), Arrangement.spacedBy(Space.xs), Alignment.CenterVertically) {
+                StoreIconButton(StoreIcons.ChevronDown, str(R.string.close_player), nav::back)
+                Text(title?.text().orEmpty(), Modifier.weight(1f), style = StoreTheme.type.label, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            // On a small phone with large text the controls outgrow the page; they scroll.
+            Box(Modifier.weight(1f).fillMaxWidth(), Alignment.BottomCenter) {
+                Column(Modifier.verticalScroll(rememberScrollState()).onSizeChanged { words = with(density) { it.height.toDp() } }.navigationBarsPadding().padding(bottom = Space.sm).then(if (side) Modifier.fillMaxWidth() else Modifier.column())) {
+                    if (side) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) { Column(Modifier.weight(1f)) { Name(large = false) }; Column(Modifier.weight(1f)) { Controls() } }
+                    else { Name(large = size.height >= 700.dp); Controls() }
+                }
+            }
         }
-    }
-    if (side) Row(Modifier.fillMaxSize()) {
-        picture(Modifier.weight(1f).fillMaxHeight())
-        Column(Modifier.weight(1.1f).fillMaxHeight().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End)).padding(vertical = Space.md), Arrangement.Center) { Controls() }
-    } else Column(Modifier.fillMaxSize()) {
-        picture(Modifier.weight(1f).fillMaxWidth())
-        // On a small phone with large text the controls outgrow the screen; they scroll and the picture keeps a strip.
-        Column(Modifier.fillMaxWidth().heightIn(max = size.height - 132.dp).background(StoreTheme.colors.background).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(top = Space.lg, bottom = Space.sm).column()) { Controls() }
     }
 }
 
-/** A control over the picture always lies on its own plate. */
 @Composable
-private fun Plate(icon: ImageVector, description: String, onClick: () -> Unit) =
-    Box(Modifier.clip(Shape.medium).background(StoreTheme.colors.raised)) { StoreIconButton(icon, description, onClick) }
-
-@Composable
-private fun Controls() {
-    val graph = LocalGraph.current; val nav = LocalNav.current; val c = StoreTheme.colors; val he = isHebrew()
-    val s by player { p -> p.copy(now = p.now?.copy(positionMs = p.now.positionMs / 1000 * 1000, composed = (p.now.composed * 100).toInt() / 100f), audition = null) }
-    val played = player { p -> p.now?.let { if (it.durationMs > 0) it.positionMs.toFloat() / it.durationMs else 0f } ?: 0f }
-    val rendered = player { it.now?.composed ?: 0f }
+private fun Name(large: Boolean) {
+    val nav = LocalNav.current; val c = StoreTheme.colors
+    val s by player { p -> p.copy(now = p.now?.copy(positionMs = 0, composed = 0f), audition = null) }
     val now = s.now
-    val favorites by library { it.favoriteStyles }
-    val saved by library { d -> d.pieces.map { it.request } }
-    var sheet by rememberSaveable { mutableStateOf<String?>(null) }
-
     val title = when {
         now != null -> now.title.text()
         s.status == PlayerStatus.WAITING -> str(R.string.closed_now)
@@ -88,23 +83,37 @@ private fun Controls() {
     val small = when {
         s.status == PlayerStatus.PREPARING -> str(R.string.preparing)
         s.status == PlayerStatus.PAUSED -> str(R.string.paused)
-        now?.blockName != null -> now.blockName
-        else -> s.sourceTitle?.text().orEmpty()
+        else -> now?.blockName.orEmpty()
     }
-    Column(Modifier.fillMaxWidth().padding(horizontal = Space.lg), Arrangement.spacedBy(Space.xxs)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = Space.lg), Arrangement.spacedBy(Space.xs)) {
         if (small.isNotEmpty()) Text(small, style = StoreTheme.type.label, color = c.accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(title, Modifier.semantics { heading() }, style = StoreTheme.type.headline, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        HeroTitle(title, largest = if (large) 60.dp else 42.dp, maxLines = if (large) 3 else 2)
         val style = now?.let { Styles.find(it.styleId) }
         if (style != null) Row(Modifier.clip(Shape.small).clickable(role = Role.Button) { nav.go(Route.Style(style.id)) }.heightIn(min = Space.touch), Arrangement.spacedBy(Space.xs), Alignment.CenterVertically) {
-            Text(style.name.text(), Modifier.weight(1f, false), style = StoreTheme.type.body, color = c.inkMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Icon(StoreIcons.Chevron, null, Modifier.size(18.dp), tint = c.inkMuted)
+            Text(style.name.text(), Modifier.weight(1f, false), style = StoreTheme.type.body, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Icon(StoreIcons.Chevron, null, Modifier.size(18.dp), tint = c.ink)
         }
-        if (s.status == PlayerStatus.WAITING) Text(s.nextOpening?.let { str(R.string.starts_by_itself_at, clockText(it)) } ?: str(R.string.no_opening), style = StoreTheme.type.body, color = c.inkMuted)
+        if (s.status == PlayerStatus.WAITING) Text(s.nextOpening?.let { str(R.string.starts_by_itself_at, clockText(it)) } ?: str(R.string.no_opening), style = StoreTheme.type.body, color = c.ink)
         if (s.status == PlayerStatus.ERROR) Banner(str(R.string.player_error), Modifier.padding(vertical = Space.sm), kind = BannerKind.Warning, text = str(R.string.player_error_text))
     }
+}
+
+@Composable
+private fun Controls() {
+    val graph = LocalGraph.current; val nav = LocalNav.current; val c = StoreTheme.colors; val he = isHebrew()
+    val s by player { p -> p.copy(now = p.now?.copy(positionMs = p.now.positionMs / 1000 * 1000, composed = (p.now.composed * 100).toInt() / 100f), audition = null) }
+    val played = player { p -> p.now?.let { if (it.durationMs > 0) it.positionMs.toFloat() / it.durationMs else 0f } ?: 0f }
+    val rendered = player { it.now?.composed ?: 0f }
+    val now = s.now
+    val favorites by library { it.favoriteStyles }
+    val saved by library { d -> now != null && d.saved(now.request)?.kept == true }
+    var sheet by rememberSaveable { mutableStateOf<String?>(null) }
+    val title = now?.title?.text().orEmpty()
+    val tune = rememberTune(graph.tunes, now?.request)
+
     Column(Modifier.fillMaxWidth().padding(horizontal = Space.lg)) {
         if (now != null) {
-            PlaybackProgress({ played.value }, { rendered.value }, TimeText.elapsed((now.positionMs / 1000).toInt()), TimeText.elapsed((now.durationMs / 1000).toInt()), Modifier.padding(top = Space.xs))
+            MelodyLine(tune, { played.value }, TimeText.elapsed((now.positionMs / 1000).toInt()), TimeText.elapsed((now.durationMs / 1000).toInt()), Modifier.padding(top = Space.sm), rendered = { rendered.value })
             if (now.durationMs > 600_000 && now.composed < 1f) Text(str(R.string.composed_so_far, (now.composed * 100).toInt()), Modifier.padding(top = Space.xxs), style = StoreTheme.type.bodySmall, color = c.inkMuted)
         }
         val saveName = str(R.string.save_track); val savedText = str(R.string.track_saved); val unsaved = str(R.string.track_removed); val undo = str(R.string.undo)
@@ -112,45 +121,32 @@ private fun Controls() {
             Row(Modifier.fillMaxWidth().padding(vertical = Space.sm), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 if (now != null) HeartButton(Styles.find(now.styleId)?.name?.get(he) ?: title, now.styleId in favorites, { graph.toggleStyle(now.styleId) }) else Spacer(Modifier.size(Space.touch))
                 TransportControls(s.status.button, graph::togglePlay, graph.player::next)
-                if (now != null) {
-                    val on = now.request in saved
-                    StoreIconButton(if (on) StoreIcons.Check else StoreIcons.Save, saveName, {
-                        val before = graph.library.data.value.pieces
-                        if (on) { graph.library.update { d -> d.copy(pieces = d.pieces.filter { it.request != now.request }) }; nav.say(unsaved, undo) { graph.library.update { it.copy(pieces = before) } } }
-                        else {
-                            val piece = SavedPiece(fresh.id(), now.title.get(he), now.request, System.currentTimeMillis())
-                            graph.library.update { it.copy(pieces = listOf(piece) + it.pieces) }
-                            nav.say(savedText, undo) { graph.library.update { d -> d.copy(pieces = d.pieces.filter { it.id != piece.id }) } }
-                        }
-                    }, selected = on, tint = c.inkMuted)
-                } else Spacer(Modifier.size(Space.touch))
+                if (now != null) StoreIconButton(if (saved) StoreIcons.Check else StoreIcons.Save, saveName, {
+                    val before = graph.library.data.value.pieces
+                    if (saved) graph.library.update { d -> d.copy(pieces = d.pieces.filterNot { it.request.sameMusic(now.request) }) } else graph.library.save(now.request, now.title.get(he))
+                    nav.say(if (saved) unsaved else savedText, undo) { graph.library.update { it.copy(pieces = before) } }
+                }, selected = saved, tint = c.ink) else Spacer(Modifier.size(Space.touch))
             }
         }
     }
     NotificationOffer(s.status == PlayerStatus.PLAYING, Modifier.padding(horizontal = Space.lg, vertical = Space.xs))
-    s.next?.let { n ->
-        UpNextRow(styleCover(n.styleId), n.title.text(), str(R.string.up_next) + (n.blockName?.takeIf { it != n.title.get(he) }?.let { " · $it" } ?: ""), time = n.startsAt?.let { clockText(it) })
+    Row(Modifier.fillMaxWidth().padding(horizontal = Space.sm)) {
+        Deed(StoreIcons.Mixer, str(R.string.instruments), Modifier.weight(1f), enabled = now != null) { nav.go(Route.Mixer) }
+        Deed(StoreIcons.SleepTimer, str(R.string.sleep_timer), Modifier.weight(1f), if (s.sleepEndsAt != null) true else null, s.active) { sheet = "sleep" }
+        Deed(StoreIcons.Export, str(R.string.save_file), Modifier.weight(1f), enabled = now != null) { now?.let { nav.export(ExportTarget.Piece(it.request, it.title.get(he))) } }
+        Deed(StoreIcons.Counter, str(R.string.counter_short), Modifier.weight(1f)) { nav.go(Route.Counter) }
     }
-    if (s.active) Fact(StoreIcons.Clock, endText(s), Modifier.padding(horizontal = Space.lg, vertical = Space.xs))
-    Row(Modifier.fillMaxWidth().padding(horizontal = Space.sm).height(IntrinsicSize.Max)) {
-        Tool(StoreIcons.Mixer, str(R.string.instruments), now != null, Modifier.weight(1f)) { nav.go(Route.Mixer) }
-        Tool(StoreIcons.SleepTimer, str(R.string.sleep_timer), s.active, Modifier.weight(1f), s.sleepEndsAt != null) { sheet = "sleep" }
-        Tool(StoreIcons.Export, str(R.string.save_file), now != null, Modifier.weight(1f)) { now?.let { nav.export(ExportTarget.Piece(it.request, it.title.get(he))) } }
-        Tool(StoreIcons.Counter, str(R.string.counter_short), true, Modifier.weight(1f)) { nav.go(Route.Counter) }
+    if (s.active) Column(Modifier.fillMaxWidth().padding(horizontal = Space.lg, vertical = Space.xs), Arrangement.spacedBy(Space.xxs)) {
+        s.next?.let { n ->
+            val name = n.blockName ?: n.title.text()
+            Text(n.startsAt?.let { str(R.string.next_at, name, clockText(it)) } ?: str(R.string.next_is, name), style = StoreTheme.type.bodySmall, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Text(endText(s), style = StoreTheme.type.bodySmall, color = c.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
     if (sheet == "sleep") {
         val set = str(R.string.sleep_set)
         ChoiceDialog(str(R.string.sleep_timer), listOf(15, 30, 60, 90, 120).map<Int, Pair<Int?, String>> { it to durationText(it) } + (null to str(R.string.sleep_off)), if (s.sleepEndsAt == null) null else -1, { sheet = null }, str(R.string.sleep_text)) {
             graph.player.setSleepTimer(it); if (it != null) nav.say(set)
         }
-    }
-}
-
-@Composable
-private fun Tool(icon: ImageVector, label: String, enabled: Boolean, modifier: Modifier, on: Boolean = false, onClick: () -> Unit) {
-    val c = StoreTheme.colors; val tint = if (!enabled) c.edge else if (on) c.accent else c.ink
-    Column(modifier.fillMaxHeight().clip(Shape.medium).clickable(enabled = enabled, role = Role.Button, onClick = onClick).heightIn(min = 64.dp).padding(horizontal = Space.xxs, vertical = Space.sm), Arrangement.spacedBy(Space.xs), Alignment.CenterHorizontally) {
-        Icon(icon, null, Modifier.size(24.dp), tint = tint)
-        IconLabels { Text(label, style = StoreTheme.type.caption, color = if (on) c.accent else c.inkMuted, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis) }
     }
 }
