@@ -50,7 +50,7 @@ class RealMusicHeavyTest {
     /** Four hours of store mode per preset: no two tracks share a tune, and no tune comes back within a track beyond ordinary form. */
     @Test fun fourHoursOfStoreModeHaveNoRecognisableRepeat() {
         val problems = ArrayList<String>()
-        for (preset in Presets.beginner) {
+        for (preset in Presets.all) {
             val plan = TrackPlanner(Source).plan(SessionSource.Endless(PlayItem.Preset("x", preset.id, 99)), Instant.EPOCH, ZoneOffset.UTC)
             val tracks = plan.from(0).takeWhile { it.startFrame < 4L * 3600 * SAMPLE_RATE }.toList()
             assertEquals("seeds", tracks.size, tracks.map { it.request.seed }.toSet().size)

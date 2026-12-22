@@ -128,7 +128,20 @@ internal class BassWriter(private val c: SectionContext) {
             }
             BassId.PEDAL -> {
                 val pedal = if (c.plan.theme == 'B' && c.world != HarmonicWorld.STACKED && c.mode.inScale(700)) 700 else 0
-                for (b in 0 until bars) { val q = st(b); put(q, c.barQ * 0.95, place(pedal, v.lo + 5), if (b % 2 == 0) 0.95 else 0.85); if (!thin && b % 4 == 3) { out.last().dur = g.split * 0.95; put(q + g.split, (c.barQ - g.split) * 0.9, place(pedal, v.lo + 5) + (if (last + 12 <= v.hi + 1) 12 else 0), 0.75) } }
+                val still = g.id == RhythmId.NONE || g.id == RhythmId.NONE_3 || g.id == RhythmId.RUBATO || thin || c.style.melody == MelodyId.AMBIENT_TONES
+                val shape = theme.nextInt(3)
+                for (b in 0 until bars) {
+                    val q = st(b); val r = place(pedal, v.lo + 5)
+                    val e = q + c.barQ; val m = q + g.split
+                    val high = if (r + 12 <= v.hi + 1) r + 12 else place(c.harmony.at(q).pcs.last(), r + 5)
+                    if (still) { put(q, c.barQ * 0.95, r, if (b % 2 == 0) 0.95 else 0.85); if (!thin && b % 4 == 3) { out.last().dur = g.split * 0.95; put(m, (c.barQ - g.split) * 0.9, high, 0.75) }; continue }
+                    when ((b + shape) % 4) {
+                        0 -> put(q, c.barQ * 0.95, r)
+                        1 -> { put(q, g.split * 0.95, r, 0.95); put(m, (c.barQ - g.split) * 0.9, high, 0.76) }
+                        2 -> { put(q, g.split * 0.75, r, 0.95); put(m - 0.5, 0.45, r, 0.7); put(m, (c.barQ - g.split) * 0.9, r, 0.85) }
+                        else -> { put(q, g.split * 0.95, r, 0.95); if (b + 1 < bars) home(e, r, m) else put(m, (c.barQ - g.split) * 0.9, high, 0.75) }
+                    }
+                }
             }
             BassId.OOM -> for (b in 0 until bars) {
                 val seg = Profiles.segments(g, st(b), st(b) + c.barQ)
@@ -195,23 +208,44 @@ internal class BassWriter(private val c: SectionContext) {
         return if (best < v.lo) b else if (best > v.hi) a else best
     }
 
-    /** The bass speaks with the dums; between them it may touch the note below the tonic or the ghammaz on a tek. */
+    /** Walks into [r] at [e] by step, from below or from above, starting no earlier than [from]. */
+    private fun home(e: Double, r: Double, from: Double) {
+        val n = minOf(3, ((e - from) / 0.5 + 1e-6).toInt())
+        val st = c.mode.nearestStep(r)
+        val up = c.mode.pitch(st - n) >= v.lo - 0.01 && rng.chance(0.65f)
+        for (i in n downTo 1) put(e - i * 0.5, 0.45, c.mode.pitch(if (up) st - i else st + i, null, !up).let { if (it > v.hi) it - 12 else it }, 0.72 + 0.05 * (n - i))
+    }
+
+    /**
+     * The bass speaks with the dums and answers on the teks: octave, ghammaz, or the note under the tonic.
+     * Which teks it takes changes from half phrase to half phrase, and every fourth bar walks into the next ground.
+     */
     private fun eastern() {
         val dums = g.a.lines.firstOrNull { it.sound == DUM } ?: g.a.lines.firstOrNull { it.sound == BENDIR_DUM || it.sound == DAVUL_DUM || it.sound == KICK || it.sound == KICK_SOFT || it.sound == CAJON_BASS } ?: g.a.lines.first()
         val teks = g.a.lines.firstOrNull { it.sound == TEK || it.sound == BENDIR_TAK || it.sound == DAVUL_TEK || it.sound == SNARE || it.sound == RIM }
-        val hits = (dums.hits.indices.filter { dums.hits[it] >= 5 }.map { it to 0 } + (teks?.hits?.indices?.filter { teks.hits[it] >= 7 }?.map { it to 1 } ?: emptyList())).sortedBy { it.first }.distinctBy { it.first }
-        val useTek = BooleanArray(g.steps) { theme.chance(0.55f) }
-        val answer = theme.nextInt(3)
-        for (b in 0 until c.plan.bars) for ((i, h) in hits.withIndex()) {
-            if (h.second == 1 && !(useTek[h.first] && c.plan.level > 0.3)) continue
-            val q = b * c.barQ + h.first * 0.25
-            val e = b * c.barQ + (hits.getOrNull(i + 1)?.first ?: g.steps) * 0.25
-            val r = place(c.harmony.at(q).root, v.lo + 6)
-            val below = c.mode.pitch(c.mode.nearestStep(r) - 1, null, true)
-            // The last dum of each half phrase lifts to the octave or the ghammaz, so the pattern breathes in fours.
-            val lift = b % 4 == 3 && h.second == 0 && h.first > 0 && c.plan.level > 0.3 && i >= hits.size - 2
-            val p = if (lift) (if (r + 12 <= v.hi && rng.chance(0.5f)) r + 12 else fifth(q)) else if (h.second == 0) r else when (if (b % 4 == 3) (answer + 1) % 3 else answer) { 0 -> fifth(q); 1 -> if (below >= v.lo) below else fifth(q); else -> if (r + 12 <= v.hi) r + 12 else fifth(q) }
-            put(q, minOf(e - q, 1.6) * 0.88, p, if (h.first == 0) 1.0 else if (h.second == 0) 0.93 else 0.78)
+        val hits = (dums.hits.indices.filter { dums.hits[it] >= 5 }.map { it to 0 } + (teks?.hits?.indices?.filter { teks.hits[it] >= 6 }?.map { it to 1 } ?: emptyList())).sortedBy { it.first }.distinctBy { it.first }
+        // Two patterns belong to the theme, a third one to this section alone.
+        val use = List(3) { i -> BooleanArray(g.steps) { (if (i < 2) theme else rng).chance(if (i == 0) 0.45f else 0.7f) } }
+        val answers = List(3) { i -> IntArray(4) { (if (i < 2) theme else rng).nextInt(4) } }
+        val busy = c.plan.level > 0.3
+        val period = if (c.barQ * c.qSec < 1.3) 8 else 4
+        for (b in 0 until c.plan.bars) {
+            val sel = when { b % 4 < 2 -> 0; b % 8 < 4 -> 1; else -> 2 }
+            val walk = busy && b % period == period - 1 && b + 1 < c.plan.bars
+            val end = (b + 1) * c.barQ
+            val walkFrom = if (walk) end - minOf(1.5, c.barQ / 2) else end
+            for ((i, h) in hits.withIndex()) {
+                if (h.second == 1 && !(use[sel][h.first] && busy)) continue
+                val q = b * c.barQ + h.first * 0.25
+                if (q >= walkFrom - 1e-6) continue
+                val e = minOf(walkFrom, b * c.barQ + (hits.getOrNull(i + 1)?.first ?: g.steps) * 0.25)
+                val r = place(c.harmony.at(q).root, v.lo + 6)
+                val below = c.mode.pitch(c.mode.nearestStep(r) - 1, null, true)
+                val octave = if (r + 12 <= v.hi + 1) r + 12 else if (r - 12 >= v.lo) r - 12 else fifth(q)
+                val p = if (h.second == 0) (if (h.first > 0 && b % 4 == 1 && busy && answers[sel][0] == 2) octave else r) else when (answers[sel][i % 4]) { 0 -> fifth(q); 1 -> if (below >= v.lo) below else fifth(q); 2 -> octave; else -> r }
+                put(q, minOf(e - q, 1.6) * 0.88, p, if (h.first == 0) 1.0 else if (h.second == 0) 0.93 else 0.78)
+            }
+            if (walk) home(end, place(c.harmony.at(minOf(end, c.bodyQ - 0.01)).root, v.lo + 6), walkFrom)
         }
     }
 

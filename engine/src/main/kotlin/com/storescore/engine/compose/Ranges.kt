@@ -26,7 +26,7 @@ internal object Ranges {
         Row("steel_pan", 60, 81, "d"), Row("bell", 65, 88, "d"),
         Row("rhodes", 57, 81, "d"), Row("wurli", 57, 79, "d"), Row("clavinet", 52, 76, "d"), Row("organ", 55, 79), Row("accordion", 57, 81), Row("piano", 60, 84, "d"),
         Row("koto", 52, 76, "d"), Row("sitar", 52, 74, "d"), Row("kora", 52, 79, "d"), Row("erhu", 62, 81), Row("pluck", 60, 82, "d"),
-        Row("mens_choir", 43, 62, "b"), Row("choir", 55, 74, "b"), Row("voice", 55, 74, "b"), Row("lead", 60, 81), Row("pad", 52, 76), Row("drone", 36, 60),
+        Row("mens_choir", 43, 62, "b"), Row("choir", 55, 74, "b"), Row("voice", 55, 74, "b"), Row("lead", 60, 81), Row("pad", 52, 76, "", 48), Row("drone", 36, 60),
     )
     private val fallback = Row("", 57, 79)
 

@@ -63,7 +63,10 @@ internal object MelodyWriter {
     }
 
     private fun phrased(c: SectionContext, role: Role, t: Tessitura, voice: Voice): List<Note> {
-        val p = Profiles.of(c.style.melody)
+        val p = if (c.simcha) Profiles.simcha else Profiles.of(c.style.melody)
+        // The low and the high parts of a dance: the first stays home, the later ones climb.
+        val climb = c.simcha && (c.plan.theme == 'B' || c.plan.theme == 'C')
+        val book = if (climb) Profiles.climbing else p.schemes
         val theme = c.themeRng("motifs"); val fresh = c.rng("melody")
         val pq = perQuarter(c, p)
         val occ = c.plan.occurrence
@@ -74,7 +77,7 @@ internal object MelodyWriter {
         // a names the theme; b contrasts with it. They belong to the theme letter, so every return is recognisable.
         val a = make(theme, slotA, 0.95)
         val b = make(theme, slotB, 1.15)
-        val schemes = List(4) { theme.pick(p.schemes) }
+        val schemes = List(4) { theme.pick(book) }
         val shapes = List(4) { theme.nextInt(4) }
         val b2 = if (occ % 2 == 1 || solo) make(fresh, slotB, 1.2) else b
         val a2 = if (solo) make(fresh, slotA, 1.1) else if (occ >= 2 && fresh.chance(0.35f)) a.inverted() else a
@@ -87,8 +90,8 @@ internal object MelodyWriter {
         for (ph in 0 until n) {
             val finalPhrase = c.plan.final && ph == n - 1
             var scheme = if (ph % 2 == 1 && !solo && fresh.chance(0.5f)) schemes[0] else schemes[ph % 4]
-            if (solo) scheme = fresh.pick(p.schemes)
-            if (occ > 0 && ph == n - 1 && fresh.chance(0.5f)) scheme = fresh.pick(p.schemes)
+            if (solo) scheme = fresh.pick(book)
+            if (occ > 0 && ph == n - 1 && fresh.chance(0.5f)) scheme = fresh.pick(book)
             var tokens = scheme.split(" ")
             if (tokens[0] == "_" && ph == 0 && !c.has(Role.CHORDS) && !c.has(Role.ARP) && !c.has(Role.PAD)) tokens = listOf("a") + tokens.drop(1)
             if (finalPhrase) tokens = listOf("a", "b", "b-", "w")
@@ -98,7 +101,7 @@ internal object MelodyWriter {
             if (ph > 0 && tokens[0] != "_" && fresh.chance(p.pickup.toFloat())) pickup(c, ph, raws, t, arc[0], fresh, scaleK)
             for ((s, tok) in tokens.withIndex()) {
                 val from = c.slotStart(ph, s); val to = c.slotEnd(ph, s)
-                val anchor = t.centre + (arc[s] * p.span + lift) * scaleK
+                val anchor = t.centre + (arc[s] * p.span + lift + (if (climb) 0.9 * minOf(ph, 3) else 0.0)) * scaleK
                 when (tok[0]) {
                     '_', '=' -> {}
                     'c' -> cadence(c, raws, from, to, anchor, t, p, pq, fresh, ph == n - 1)
@@ -138,8 +141,8 @@ internal object MelodyWriter {
     }
 
     private fun pickup(c: SectionContext, ph: Int, raws: MutableList<Raw>, t: Tessitura, level: Double, rng: Rng, k: Double) {
-        val unit = if (c.qSec < 0.42 && c.groove.id.unit != 8) 1.0 else 0.5
-        val n = 1 + rng.nextInt(if (unit == 0.5) 3 else 2)
+        val unit = if (c.simcha) (if (rng.chance(0.65f)) 0.25 else 0.5) else if (c.qSec < 0.42 && c.groove.id.unit != 8) 1.0 else 0.5
+        val n = if (c.simcha && unit == 0.25) 2 + rng.nextInt(2) else 1 + rng.nextInt(if (unit == 0.5) 3 else 2)
         val start = c.phraseStart(ph)
         for (i in n downTo 1) raws.add(Raw(start - i * unit, unit, t.centre + (level - i) * k, if (i == n) Int.MIN_VALUE else 1, soft = true))
     }

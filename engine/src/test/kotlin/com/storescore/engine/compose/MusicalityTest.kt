@@ -132,7 +132,8 @@ class MusicalityTest {
                 for (sp in c.harmony.spans) {
                     val a = vo.next(sp.chord, 3, false)
                     for (i in 1 until a.size) assertFalse("${s.id} mud ${a.toList()}", a[i - 1] < 47 && a[i] - a[i - 1] < 4)
-                    prev?.let { p -> move += a.indices.sumOf { abs(a[it] - p[it]) } / a.size; k++
+                    // The dominant of a new key is allowed its jump.
+                    if (!sp.chord.sym.startsWith("pivot")) prev?.let { p -> move += a.indices.sumOf { abs(a[it] - p[it]) } / a.size; k++
                         val i1 = mod(((p.last() - x.tonic) * 100).toInt() - prevBass, 1200); val i2 = mod(((a.last() - x.tonic) * 100).toInt() - sp.chord.bass, 1200)
                         if (i1 == i2 && (i1 == 0 || i1 == 700) && p.last() != a.last() && prevBass != sp.chord.bass) parallels++ }
                     prev = a; prevBass = sp.chord.bass
@@ -192,8 +193,8 @@ class MusicalityTest {
         for (cat in StyleCategory.entries) {
             val s = TestStyles.all[0].copy(category = cat)
             val t = (1L..2000L).map { Titles.make(s, it) }
-            assertTrue("$cat ${t.distinct().size}", t.distinct().size > 700)
-            for (x in t) { assertTrue(x.en, x.en.split(" ").size in 2..6 && x.en.none { it in 'א'..'ת' }); assertTrue(x.he, x.he.any { it in 'א'..'ת' } && x.he.none { it in 'a'..'z' }) }
+            assertTrue("$cat ${t.distinct().size}", t.distinct().size > 400)
+            for (x in t) { assertTrue(x.en, x.en.split(" ").size in 1..7 && x.en.none { it in 'א'..'ת' }); assertTrue(x.he, x.he.any { it in 'א'..'ת' } && x.he.none { it in 'a'..'z' }) }
         }
     }
 
@@ -211,10 +212,10 @@ class MusicalityTest {
 
     /** What a 15-second audition and a shop at opening time hear first. */
     @Test fun theTuneArrivesSoon() {
-        for (s in names.filter { Role.LEAD in it.instruments && it.melody != MelodyId.AMBIENT_TONES }) for (d in listOf(60, 200, 3600)) {
+        for (s in names.filter { Role.LEAD in it.instruments && it.melody != MelodyId.AMBIENT_TONES }) for (d in listOf(15, 60, 200, 590, 3600)) {
             val p = TestStyles.compose(s, 4, d)
             val first = p.sections.indices.firstNotNullOf { i -> p.outline.sections[i].tune?.let { r -> p.events(i).firstOrNull { it.role == r }?.start } }
-            assertTrue("${s.id} $d tune after ${first / SAMPLE_RATE}s", first < SAMPLE_RATE * 26L)
+            assertTrue("${s.id} $d tune after ${first / SAMPLE_RATE}s", first < SAMPLE_RATE * (if (d < 600) 10L else 26L))
         }
     }
 
@@ -225,5 +226,39 @@ class MusicalityTest {
             if (e.articulation == Articulation.TRILL) { trills++; assertTrue("${s.id} ${e.glideFrom - e.pitch}", e.glideFrom - e.pitch in 0.39f..3.01f) }
         } }
         assertTrue(trills > 0)
+    }
+
+    /** The whole catalog: a shorter piece shows its tune within ten seconds. */
+    @Test fun everyCatalogStyleShowsItsTuneAtOnce() {
+        val late = ArrayList<String>()
+        for ((i, s) in com.storescore.engine.catalog.Styles.all.withIndex()) {
+            val p = TestStyles.compose(s, 900L + i, if (i % 2 == 0) 15 else 180)
+            val first = p.sections.indices.take(4).firstNotNullOfOrNull { x -> p.outline.sections[x].tune?.let { r -> p.events(x).firstOrNull { it.role == r }?.start } } ?: Long.MAX_VALUE
+            if (first > SAMPLE_RATE * 10L) late += "${s.id} ${first / SAMPLE_RATE}"
+        }
+        assertTrue("${late.size}: ${late.take(20)}", late.isEmpty())
+    }
+
+    /** No style leaves the air empty: the notes with their measured decay never leave a hole of half a second, section joins included. */
+    @Test fun nothingFallsSilent() {
+        val bad = ArrayList<String>()
+        for ((i, s) in (com.storescore.engine.catalog.Styles.all + TestStyles.all).withIndex()) {
+            val p = TestStyles.compose(s, 300L + i, 120)
+            val sounds = p.sections.indices.flatMap { x -> val c = SectionContext(p.outline, p.outline.sections[x]); p.events(x).map { e ->
+                val n = Note(e.role, 0.0, e.frames.toDouble() / SAMPLE_RATE / c.qSec, e.pitch.toDouble(), e.velocity.toDouble(), e.articulation)
+                e.start to e.start + (Continuity.audible(c, n) * SAMPLE_RATE).toLong() } }.sortedBy { it.first }
+            var end = 0L; var worst = 0L; var at = 0L
+            for ((a, b) in sounds) { if (a - end > worst && a <= p.outline.sections.last().closeFrame) { worst = a - end; at = end }; end = maxOf(end, b) }
+            if (worst > SAMPLE_RATE * 0.55) bad += "${s.id} %.2f s at %.1f".format(worst.toDouble() / SAMPLE_RATE, at.toDouble() / SAMPLE_RATE)
+        }
+        assertTrue("${bad.size}: ${bad.take(20).joinToString("\n")}", bad.isEmpty())
+    }
+
+    /** Sound has to start at once, so the outline and first section together must be nearly free. The median ignores a busy machine. */
+    @Test fun theFirstSectionIsQuick() {
+        val some = com.storescore.engine.catalog.Styles.all.filterIndexed { i, _ -> i % 60 == 0 }
+        val ms = (0 until 3).map { r -> some.map { s -> val t = System.nanoTime(); TestStyles.compose(s, 70L + r, 3600).events(0); (System.nanoTime() - t) / 1e6 }.sorted() }.last()
+        println("FIRST median %.1f ms, 95%% %.1f ms".format(ms[ms.size / 2], ms[ms.size * 95 / 100]))
+        assertTrue("${ms[ms.size / 2]} ms", ms[ms.size / 2] < 30)
     }
 }

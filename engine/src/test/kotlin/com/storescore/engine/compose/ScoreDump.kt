@@ -41,9 +41,18 @@ internal object ScoreDump {
 }
 
 class ScoreDumpTest {
+    private fun name(p: Double) = ScoreDump.name(p)
     @Test fun writeScores() {
         val dir = System.getenv("SCORE_DUMP") ?: return
         File(dir).mkdirs()
+        // Titles, and the plan of hour-long pieces with two of their movements, for judging by eye.
+        val all = com.storescore.engine.catalog.Styles.all
+        File(dir, "titles.txt").writeText((0 until 208).joinToString("\n") { k -> val g = all.filter { it.category == StyleCategory.entries[k % 16] }; val s = g[(k * 7919) % g.size]; Titles.make(s, k * 31L).let { "${s.id}\t${it.en}\t${it.he}" } })
+        for (id in listOf("cairo-cafe", "nocturne", "deep-work", "bossa-cafe", "singing-bowls", "wedding-joy", "desk-guitar")) all.firstOrNull { it.id == id }?.let { s ->
+            val p = TestStyles.compose(s, 5, 3600)
+            File(dir, "hour_$id.txt").writeText(p.outline.sections.joinToString("\n") { x -> "%6.0fs mv%d %-10s %-9s occ%d %s on %s qpm %.0f lvl %.2f %s tune %s".format(x.startFrame.toDouble() / SAMPLE_RATE, x.movement, x.label, x.kind, x.occurrence, x.scale, name(x.tonic), x.qpm, x.level, x.roles, x.tune) } +
+                "\n\n" + p.outline.sections.filter { it.movement == 4 || it.movement == 8 }.joinToString("\n") { ScoreDump.section(p, it.index) })
+        }
         for (s in TestStyles.all) File(dir, s.id + ".txt").writeText(ScoreDump.dump(s, 7, 150))
         for (g in com.storescore.engine.catalog.Styles.all.groupBy { it.category }) for (k in 0..1) {
             val s = g.value[g.value.size * (2 * k + 1) / 4]

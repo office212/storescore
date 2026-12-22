@@ -1,6 +1,8 @@
 package com.storescore.engine.compose
 
 import com.storescore.engine.model.Articulation
+import com.storescore.engine.model.MelodyId
+import com.storescore.engine.model.Rng
 import com.storescore.engine.model.Role
 import kotlin.math.abs
 import kotlin.math.sin
@@ -152,49 +154,94 @@ internal object FreeMelody {
         return out
     }
 
-    /** Steady broken chords whose top notes sing. The upper line is searched like any tune, then the harmony is folded in beneath it. */
+    /**
+     * A tune carried by its own accompaniment, as a guitarist or pianist plays alone. The tune is made of motifs like any other;
+     * the hand fills the time between its notes with figures invented for each phrase, runs that lead into the next tune note, and the odd silence.
+     */
     fun arpeggioTune(c: SectionContext, role: Role, t: Tessitura): List<Note> {
         val p = Profiles.of(c.style.melody)
         val rng = c.rng("arp"); val th = c.themeRng("arp")
         val out = ArrayList<Note>()
         val unit = if (c.groove.id.unit == 8) 0.5 else if (c.qSec > 0.7 && c.style.density > 0.55f) 0.25 else 0.5
-        val shapeA = Profiles.shape("aftr"[th.nextInt(4)], 8, th)
-        val shapeB = Profiles.shape("aftr"[th.nextInt(4)], 8, th)
-        // Two figures per section, alternating by bar, drawn from the theme so each piece has its own hand pattern.
-        val figures = arrayOf(intArrayOf(1, 2, 1, 2), intArrayOf(2, 1, 2, 1), intArrayOf(1, 2, 3, 2), intArrayOf(3, 2, 1, 2), intArrayOf(2, 3, 1, 3), intArrayOf(3, 1, 2, 1), intArrayOf(1, 3, 2, 3), intArrayOf(2, 1, 3, 1), intArrayOf(3, 1, 3, 2), intArrayOf(1, 2, 3, 1))
-        val figA = (th.nextInt(10) + c.plan.occurrence * 3) % 10; val figB = (figA + 1 + th.nextInt(9)) % 10
+        // The tune itself moves at a singing pace whatever the hand does underneath.
+        val pace = ((0.75 + 0.75 * c.style.density + 0.25 * c.plan.level) * c.qSec).coerceIn(0.3, 1.5)
+        val singing = Profiles.of(MelodyId.LYRICAL)
+        fun motif(r: Rng, s: Int, k: Double) = Profiles.motif(c.groove, c.slotStart(0, s), c.slotEnd(0, s), pace * k, singing, r)
+        val a = motif(th, 0, 0.9); val b = motif(th, 1, 1.15)
+        val schemes = List(3) { th.pick(p.schemes) }
+        val own = List(2) { figure(th) }
         var last = Int.MIN_VALUE
         for (ph in 0 until c.plan.phrases) {
-            val raws = ArrayList<Raw>()
-            val cad = c.slotStart(ph, 3)
-            val shape = if (ph % 2 == 0) shapeA else shapeB
-            var k = 0
-            for ((a, b) in Profiles.segments(c.groove, c.phraseStart(ph), cad)) {
-                val parts = if (b - a >= 2 && c.qSec * 2 > 1.1) 2 else 1
-                for (j in 0 until parts) { raws.add(Raw(a + j * (b - a) / parts, (b - a) / parts, t.centre + shape[k % 8] * 0.8 + (if (ph == c.plan.phrases - 1) 0.5 else 0.0), if (k == 0) Int.MIN_VALUE else shape[k % 8] - shape[(k - 1) % 8])); k++ }
-            }
             val close = ph == c.plan.phrases - 1
-            val home = c.harmony.at(cad).root == 0
-            raws.add(Raw(cad, (c.slotEnd(ph, 3) - cad) * 0.7, t.centre - 0.5, Int.MIN_VALUE, goal = if (close && home) intArrayOf(0) else (0 until c.mode.size).filter { c.harmony.at(cad).has(c.mode.cents(it, c.harmony.at(cad))) }.toIntArray().orTonic()))
+            val raws = ArrayList<Raw>()
+            // The third phrase brings a new idea, and later verses more of them.
+            val other = if (ph % 4 == 2 || (c.plan.occurrence > 0 && rng.chance(0.45f))) motif(rng, 1, rng.range(0.85f, 1.3f).toDouble()) else b
+            val scheme = (if (rng.chance(0.3f)) rng.pick(p.schemes) else schemes[ph % 3]).split(" ")
+            val lift = if (close) 0.5 else doubleArrayOf(0.0, 1.0, 2.0, 0.5)[ph % 4]
+            for (s in 0..2) {
+                val from = c.slotStart(ph, s); val room = c.slotEnd(ph, s) - from
+                val m = if (scheme[s][0] == 'a') a else other
+                val shift = scheme[s].count { it == '+' } - scheme[s].count { it == '-' } + lift + rng.nextDouble() * 0.8
+                for ((i, h) in m.hits.withIndex()) if (h.at < room - 0.1) raws.add(Raw(from + h.at, minOf(h.dur, room - h.at), t.centre + shift + m.shape[i], if (i == 0) Int.MIN_VALUE else m.shape[i] - m.shape[i - 1]))
+            }
+            val cad = c.slotStart(ph, 3); val end = c.slotEnd(ph, 3)
+            val chord3 = c.harmony.at(cad)
+            raws.add(Raw(cad, end - cad, t.centre - 0.5, Int.MIN_VALUE, goal = if (close && chord3.root == 0) intArrayOf(0) else (0 until c.mode.size).filter { chord3.has(c.mode.cents(it, chord3)) }.toIntArray().orTonic()))
+            // A held note is never longer than the string would sing.
+            var i = 0
+            while (i < raws.size) { val r = raws[i]; if (r.goal == null && r.dur >= 2 && r.dur * c.qSec > 2.2) { raws[i] = Raw(r.at, r.dur / 2, r.target, r.wish); raws.add(i + 1, Raw(r.at + r.dur / 2, r.dur / 2, r.target + rng.range(-1, 2), Int.MIN_VALUE)) }; i++ }
             val steps = LineSearch(c, t, p, rng).solve(raws, last); last = steps.last()
-            for ((i, r) in raws.withIndex()) {
-                val cadence = i == raws.size - 1
-                val top = c.mode.pitch(steps[i], c.harmony.at(r.at))
-                val hold = if (cadence) r.dur else r.dur
-                out.add(Note(role, r.at, hold, top, (if (cadence) 0.56 else 0.62) * c.dynamic, Articulation.LEGATO))
-                val stop = if (cadence) minOf(r.dur, 1.5) else r.dur
-                var q = r.at + unit; var j = 0
-                while (q < r.at + stop - 1e-6) {
+
+            val fig = if (ph < 2 && c.plan.occurrence == 0) own[ph % 2] else if (rng.chance(0.3f)) own[rng.nextInt(2)] else figure(rng)
+            val turn = rng.chance(0.5f)
+            val away = rng.nextInt(4) // how the hand leaves the cadence: up, down, held chord, or the figure goes on
+            for ((n, r) in raws.withIndex()) {
+                val cadence = n == raws.size - 1
+                // The hand lifts before the next phrase.
+                val until = if (cadence) end - minOf(0.28 / c.qSec, (end - cad) * 0.3) else raws[n + 1].at
+                val top = c.mode.pitch(steps[n], c.harmony.at(r.at))
+                out.add(Note(role, r.at, until - r.at, top, (if (cadence) 0.58 else 0.62 + 0.05 * c.groove.strength(r.at - Math.floor(r.at / c.barQ + 1e-6) * c.barQ)) * c.dynamic, Articulation.LEGATO))
+                val next = if (cadence) Int.MIN_VALUE else steps[n + 1]
+                val gap = if (cadence) 0 else next - steps[n]
+                // Steps between two tune notes a third or more apart, or a neighbour before a repeated one.
+                val links = if (cadence || !rng.chance(0.5f)) 0 else if (abs(gap) >= 2) minOf(abs(gap) - 1, 2) else if (gap == 0) 1 else 0
+                val slots = Math.ceil((until - r.at) / unit - 1e-6).toInt()
+                for (j in 1 until slots) {
+                    val q = r.at + j * unit
+                    if (q >= until - 0.05) break
                     val chord = c.harmony.at(q)
+                    val left = slots - j
+                    if (left <= links) {
+                        val st = if (gap == 0) steps[n] + (if (turn) 1 else -1) else next - left * (if (gap > 0) 1 else -1)
+                        out.add(Note(role, q, unit, c.mode.pitch(st, chord, gap < 0), 0.48 * c.dynamic, Articulation.LEGATO)); continue
+                    }
+                    if (rng.chance(0.07f)) continue
                     val below = chordTonesBelow(c, chord, top)
-                    val under = figures[if ((q / c.barQ + 1e-6).toInt() % 2 == 0) figA else figB]
-                    if (below.isNotEmpty()) out.add(Note(role, q, minOf(unit * 1.8, r.at + hold - q), below[(under[j % 4] - 1).coerceAtMost(below.size - 1)], 0.4 * c.dynamic))
-                    q += unit; j++
+                    if (below.isEmpty()) continue
+                    val k = Math.round(q / unit).toInt()
+                    val x = if (cadence) when (away) { 0 -> maxOf(1, 5 - j); 1 -> minOf(j, 5); 2 -> if (j > 3) continue else 4 - j; else -> fig[mod(k, fig.size)] } else fig[mod(if (turn && k / fig.size % 2 == 1) -k else k, fig.size)]
+                    if (cadence && j * unit * c.qSec > 2.6 && j % 2 == 1) continue
+                    out.add(Note(role, q, minOf(unit * 2.2, until - q), below[(x - 1).let { i -> val turnRound = maxOf(1, 2 * (below.size - 1)); val m = i % turnRound; if (m < below.size) m else turnRound - m }], (if (c.groove.strength(q - Math.floor(q / c.barQ + 1e-6) * c.barQ) > 0.6) 0.42 else 0.36) * c.dynamic))
                 }
             }
         }
         if (c.plan.final) finalTone(c, role, t, out)
         return out
+    }
+
+    /** A hand pattern: which chord tone below the tune comes next, 1 the nearest. Lengths other than the bar make it wander over the beat. */
+    private fun figure(r: Rng): IntArray {
+        val n = r.pick(listOf(4, 6, 8, 8, 8, 12, 16, 7))
+        val f = IntArray(n)
+        var dir = if (r.chance(0.5f)) 1 else -1
+        f[0] = 1 + r.nextInt(4)
+        for (i in 1 until n) {
+            if (r.chance(0.4f)) dir = -dir
+            var x = f[i - 1] + dir * (if (r.chance(0.3f)) 2 else 1)
+            if (x !in 1..5) { dir = -dir; x = f[i - 1] + dir }
+            f[i] = x
+        }
+        return f
     }
 
     fun chordTonesBelow(c: SectionContext, chord: Chord, top: Double): List<Double> {

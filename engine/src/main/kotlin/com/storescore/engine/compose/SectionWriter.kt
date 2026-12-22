@@ -11,6 +11,13 @@ internal object SectionWriter {
         if (tuneRole != null) {
             val v = c.voice(tuneRole)
             c.tune = MelodyWriter.write(c, tuneRole, v)
+            // An opening may only hint at the tune: the accompaniment is alone for a moment and the motif comes in on a slot line.
+            if (c.plan.hint) { val at = c.introQ + c.hintQ; c.tune = c.tune.filter { it.at > at - 0.3 } }
+            // Sparse styles may roll a long rest first; at the start of a shorter piece the first tone does not wait.
+            if (plan.index == 0 && o.brief) (c.tune.minByOrNull { it.at } ?: Note(tuneRole, c.bodyQ, 3.0 / c.qSec, (v.lo + v.hi) / 2, 0.5 * c.dynamic)).let { n ->
+                val latest = 6.0 / c.qSec
+                if (n.at > latest && latest < c.bodyQ - 1) c.tune = listOf(Note(n.role, latest, minOf(n.dur, maxOf(1.0, n.at - latest)), c.harmony.at(latest).let { ch -> c.plan.tonic + ch.pcs.minByOrNull { pc -> val d = mod(((n.pitch - c.plan.tonic) * 100).toInt() - pc, 1200); minOf(d, 1200 - d) }!! / 100.0 }.let { fold(it, n.pitch - 6, n.pitch + 6) }, n.vel, Articulation.LEGATO)) + c.tune
+            }
             notes += c.tune
         }
         for (r in plan.roles) when (r) {
@@ -22,7 +29,8 @@ internal object SectionWriter {
         }
         if (plan.lastOfMovement) settle(c, notes)
         if (plan.final) EndingWriter.write(c, notes)
-        fillHoles(c, notes)
+        if (c.simcha && !c.plan.final && c.plan.level > 0.35 && c.plan.kind != Kind.TAQSIM && c.plan.kind != Kind.INTRO) tutti(c, notes)
+        Continuity.fill(c, notes)
         for (n in notes) if (n.role != Role.DRUMS && n.role != Role.PERC) c.style.instruments[n.role]?.let { n.pitch = Ranges.playable(it, n.pitch) }
         return Humanizer.events(c, notes)
     }
@@ -35,27 +43,35 @@ internal object SectionWriter {
         if (quiet) notes.removeAll { it.at > from + 1e-6 && (it.role == Role.DRUMS || it.role == Role.PERC) && it.vel < 0.5 }
     }
 
-    /** Silence longer than about a bar reads as a fault in a shop, so the softest suitable player covers it. */
-    private fun fillHoles(c: SectionContext, notes: MutableList<Note>) {
-        val limit = minOf(c.barQ * 1.05, 2.8 / c.qSec)
-        val r = listOf(Role.PAD, Role.CHORDS, Role.ARP, Role.BASS, Role.COUNTER, Role.LEAD).firstOrNull { c.has(it) } ?: return
-        val pitched = notes.filter { it.role != Role.DRUMS && it.role != Role.PERC && it.at < c.bodyQ }.sortedBy { it.at }
-        val holes = ArrayList<Pair<Double, Double>>()
-        var end = 0.0
-        val opening = if (c.plan.index == 0) 0.25 / c.qSec else 0.6 / c.qSec
-        for (n in pitched) { if (n.at - end > (if (end == 0.0) opening else limit)) holes.add(end to n.at); end = maxOf(end, n.at + n.dur) }
-        if (c.bodyQ - end > limit * 0.6) holes.add(end to c.bodyQ)
-        val v = c.voice(r)
-        for ((a, b) in holes) {
-            var q = a
-            while (q < b - 0.2) {
-                val ch = c.harmony.at(q)
-                val d = minOf(b - q, 5.0 / c.qSec)
-                for ((i, pc) in ch.pcs.take(2).withIndex()) if (r != Role.LEAD && r != Role.COUNTER && r != Role.BASS || i == 0)
-                    notes.add(Note(r, q, d, fold(c.plan.tonic + pc / 100.0, v.lo, v.hi), 0.36 * c.dynamic, shift = i * 0.02))
-                q += d
+    /**
+     * Simcha: the band stops on a shared rhythm at the end of a part, the dominant or tonic hammered in unison while the tune holds its last note,
+     * and a snare run throws everyone into the next one.
+     */
+    private fun tutti(c: SectionContext, notes: MutableList<Note>) {
+        val rng = c.rng("tutti")
+        val from = c.bodyQ - c.barQ
+        if (c.plan.bars < 4 || c.barQ < 2) return
+        notes.removeAll { it.at >= from - 1e-6 && it.role != c.plan.tune }
+        for (n in notes) if (n.role != c.plan.tune && n.at + n.dur > from) n.dur = maxOf(0.1, from - n.at - 0.02)
+        val base = c.barQ - 2
+        val hits = rng.pick(listOf(doubleArrayOf(0.0, 0.5, 1.0), doubleArrayOf(0.0, 0.75, 1.0), doubleArrayOf(0.0, 1.0), doubleArrayOf(0.0, 0.25, 0.5, 1.0)))
+        val beats = if (base >= 2) doubleArrayOf(0.0, 1.0) + hits.map { it + base }.toDoubleArray() else hits
+        for (x in beats) {
+            val q = from + x
+            val ch = c.harmony.at(q)
+            for (r in c.plan.roles) if (r != c.plan.tune) {
+                val v = c.voice(r)
+                fun p(cents: Int) = fold(c.plan.tonic + cents / 100.0, v.lo, v.hi)
+                when (r) {
+                    Role.BASS -> notes.add(Note(r, q, 0.42, p(ch.bass), 0.66 * c.dynamic, Articulation.ACCENT))
+                    Role.CHORDS, Role.ARP, Role.PAD -> for (pc in ch.pcs.take(3)) notes.add(Note(r, q, 0.42, p(pc), 0.56 * c.dynamic, Articulation.ACCENT))
+                    Role.COUNTER, Role.LEAD -> notes.add(Note(r, q, 0.42, p(ch.pcs[0]), 0.5 * c.dynamic, Articulation.ACCENT))
+                    Role.DRUMS -> { notes.add(Note(r, q, 0.5, DrumSound.KICK.ordinal.toDouble(), 0.7 * c.dynamic)); notes.add(Note(r, q, 0.3, DrumSound.SNARE.ordinal.toDouble(), 0.6 * c.dynamic)) }
+                    Role.PERC -> notes.add(Note(r, q, 0.3, DrumSound.TAMBOURINE.ordinal.toDouble(), 0.42 * c.dynamic))
+                }
             }
         }
+        if (c.has(Role.DRUMS)) for (i in 0..2) notes.add(Note(Role.DRUMS, c.bodyQ - 0.75 + i * 0.25, 0.2, (if (i == 2) DrumSound.TOM_LOW else DrumSound.SNARE).ordinal.toDouble(), (0.4 + 0.08 * i) * c.dynamic))
     }
 }
 
