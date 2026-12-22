@@ -113,7 +113,7 @@ private fun Controls() {
 
     Column(Modifier.fillMaxWidth().padding(horizontal = Space.lg)) {
         if (now != null) {
-            MelodyLine(tune, { played.value }, TimeText.elapsed((now.positionMs / 1000).toInt()), TimeText.elapsed((now.durationMs / 1000).toInt()), Modifier.padding(top = Space.sm), rendered = { rendered.value })
+            MelodyLine(tune, { played.value }, TimeText.elapsed((now.positionMs / 1000).toInt()), TimeText.elapsed((now.durationMs / 1000).toInt()), Modifier.padding(top = Space.sm), if (windowDp().height < 480.dp) 40.dp else 56.dp, rendered = { rendered.value })
             if (now.durationMs > 600_000 && now.composed < 1f) Text(str(R.string.composed_so_far, (now.composed * 100).toInt()), Modifier.padding(top = Space.xxs), style = StoreTheme.type.bodySmall, color = c.inkMuted)
         }
         val saveName = str(R.string.save_track); val savedText = str(R.string.track_saved); val unsaved = str(R.string.track_removed); val undo = str(R.string.undo)

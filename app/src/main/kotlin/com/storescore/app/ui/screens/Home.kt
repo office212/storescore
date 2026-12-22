@@ -1,5 +1,7 @@
 package com.storescore.app.ui.screens
 
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawWithContent
 import com.storescore.app.ui.theme.LocalLight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -181,7 +183,7 @@ private fun OwnMusic() {
             Text(str(R.string.home_create_title), Modifier.padding(horizontal = Space.lg).semantics { heading() }, style = StoreTheme.type.headline, color = c.ink)
             // The band stands in the light of its own style, ready to play.
             Box(Modifier.fillMaxWidth().height(264.dp)) {
-                LightField(Styles.find(recipe.styleId)?.category ?: LocalLight.current, 7, Modifier.matchParentSize(), calmTop = 12.dp, calmBottom = 176.dp)
+                LightField(Styles.find(recipe.styleId)?.category ?: LocalLight.current, 7, Modifier.matchParentSize().drawWithContent { drawContent(); drawRect(Brush.verticalGradient(0f to c.background, 0.22f to c.background.copy(alpha = 0f), 0.80f to c.background.copy(alpha = 0f), 1f to c.background)) }, calmTop = 12.dp, calmBottom = 176.dp)
                 Row(Modifier.align(Alignment.BottomStart).padding(horizontal = Space.lg), Arrangement.spacedBy(Space.md), Alignment.Bottom) {
                     players.take(if (windowDp().width < 600.dp) 4 else 8).forEach { id -> InstrumentArt(id, if (bank.has(id)) bank.info(id).category else null, Modifier.weight(1f, false).heightIn(max = 124.dp), stage = true) }
                 }

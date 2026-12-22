@@ -107,7 +107,7 @@ class CertificatePages(context: Context, private val text: CertificateText, priv
         y += 5
         put(lay(text.subject, subject, wide, lines = 3), 0f, wide)
         val bottom = y
-        val picture = cover?.let { renderCover(it, 420, 420, 3f).asAndroidBitmap() }
+        val picture = cover?.let { renderCover(it, 420, 420, rtl).asAndroidBitmap() }
         pages.last() += { c ->
             val box = RectF(x(wide + gap, art), top + 3, x(wide + gap, art) + art, top + 3 + art)
             if (picture != null) {

@@ -94,7 +94,7 @@ private fun BandTray(chosen: List<String>, onTurn: (String) -> Unit, onHear: () 
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = Space.lg), Arrangement.spacedBy(Space.md), Alignment.CenterVertically) {
-            Text(str(R.string.band_count, chosen.size, MusicRecipe.MAX_INSTRUMENTS), Modifier.weight(1f), style = StoreTheme.type.label, color = c.inkMuted)
+            IconLabels { Text(str(R.string.band_count, chosen.size, MusicRecipe.MAX_INSTRUMENTS), Modifier.weight(1f), style = StoreTheme.type.label, color = c.inkMuted, maxLines = 2) }
             StoreButton(str(R.string.band_hear), onHear, icon = StoreIcons.Play)
         }
     }

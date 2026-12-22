@@ -31,14 +31,14 @@ import com.storescore.engine.model.InstrumentInfo
 @Composable
 fun InstrumentTile(
     info: InstrumentInfo, name: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, stands: Dp = 104.dp,
-    selectable: Boolean = true, state: String? = null, sample: (() -> Float)? = null, corner: @Composable BoxScope.() -> Unit = {},
+    selectable: Boolean = true, state: String? = null, sample: (() -> Float)? = null, corner: (@Composable BoxScope.() -> Unit)? = null,
 ) {
     val c = StoreTheme.colors
     val press = remember { MutableInteractionSource() }
     Box(modifier.clickable(press, ripple(bounded = true), role = Role.Button, onClick = onClick).semantics { if (selectable) selected = on; if (state != null) stateDescription = state }) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
-                Modifier.fillMaxWidth().padding(top = Space.lg).drawBehind {
+                Modifier.fillMaxWidth().padding(top = if (corner != null) 36.dp else Space.lg).drawBehind {
                     val y = size.height - stands.toPx() * 0.055f; val w = 1.dp.toPx()
                     drawLine(c.seam, Offset(0f, y), Offset(size.width, y), w)
                     if (sample != null) { val f = sample().coerceIn(0f, 1f) * size.width; drawLine(c.metal, Offset(0f, y), Offset(f, y), 2 * w) }
@@ -50,6 +50,6 @@ fun InstrumentTile(
                 color = if (on) c.ink else c.inkMuted, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
         }
-        corner()
+        corner?.invoke(this)
     }
 }
