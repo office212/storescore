@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>StoreScore: background music for shops, composed on your phone</title>
+<meta name="description" content="Choose a style and who plays. StoreScore composes original background music for your business on the phone itself. Offline, no subscription, no royalties.">
+<meta property="og:title" content="StoreScore: music for your shop, composed on the spot">
+<meta property="og:description" content="Listen to pieces composed by the app. Free, offline, no royalties. Hebrew and English.">
+<meta property="og:image" content="https://office212.github.io/storescore/img/share.jpg">
+<meta name="theme-color" content="#151b2a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='24 24 60 60'%3E%3Crect x='24' y='24' width='60' height='60' rx='14' fill='%23121726'/%3E%3Cpath fill='%23ffc98c' fill-rule='evenodd' d='M31.92,31.66Q31.50,29.50 33.70,29.50L65.30,29.50Q67.50,29.50 67.92,31.66L76.58,76.34Q77.00,78.50 74.80,78.50L43.20,78.50Q41.00,78.50 40.58,76.34zM56.72,64.17L56.61,65.06L56.30,65.95L55.78,66.82L55.08,67.63L54.22,68.35L53.23,68.96L52.14,69.44L51.01,69.77L49.86,69.94L48.73,69.94L47.67,69.77L46.72,69.44L45.90,68.96L45.25,68.34L44.79,67.62L44.53,66.81L44.49,65.94L44.67,65.04L45.05,64.16L45.64,63.30L46.39,62.52L47.30,61.83L48.33,61.26L49.43,60.83L50.58,60.55L51.72,60.44L52.83,60.50L53.86,60.72L54.56,61.00L54.62,38.95L56.72,38.95C57.14,44.41 66.38,46.09 63.02,55.75C63.02,51.13 59.24,48.61 56.72,48.19z'/%3E%3C/svg%3E">
+<link rel="preload" href="font/plex_light.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>{const q=new URLSearchParams(location.search).get('lang'),l=q||(/^(he|iw)/.test(navigator.language)?'he':'en'),h=document.documentElement;h.lang=l=='he'?'he':'en';h.dir=l=='he'?'rtl':'ltr'}</script>
+</head>
+<body>
+<div class="room" aria-hidden="true"><canvas></canvas><canvas></canvas><i></i></div>
+
+<header>
+  <a class="mark" href="#top"><svg viewBox="28 26 52 56" aria-hidden="true"><path fill-rule="evenodd" d="M31.92,31.66Q31.50,29.50 33.70,29.50L65.30,29.50Q67.50,29.50 67.92,31.66L76.58,76.34Q77.00,78.50 74.80,78.50L43.20,78.50Q41.00,78.50 40.58,76.34zM56.72,64.17L56.61,65.06L56.30,65.95L55.78,66.82L55.08,67.63L54.22,68.35L53.23,68.96L52.14,69.44L51.01,69.77L49.86,69.94L48.73,69.94L47.67,69.77L46.72,69.44L45.90,68.96L45.25,68.34L44.79,67.62L44.53,66.81L44.49,65.94L44.67,65.04L45.05,64.16L45.64,63.30L46.39,62.52L47.30,61.83L48.33,61.26L49.43,60.83L50.58,60.55L51.72,60.44L52.83,60.50L53.86,60.72L54.56,61.00L54.62,38.95L56.72,38.95C57.14,44.41 66.38,46.09 63.02,55.75C63.02,51.13 59.24,48.61 56.72,48.19z"/></svg>StoreScore</a>
+  <nav>
+    <a href="#listen"><span lang="en">Listen</span><span lang="he">האזנה</span></a>
+    <a href="#rooms"><span lang="en">Styles</span><span lang="he">סגנונות</span></a>
+    <a href="#rights"><span lang="en">Rights</span><span lang="he">זכויות</span></a>
+    <a href="https://github.com/office212/storescore">GitHub</a>
+  </nav>
+  <button id="lang" type="button"><span lang="en">עברית</span><span lang="he">English</span></button>
+</header>
+
+<main id="top">
+<section class="hero">
+  <div class="say">
+    <h1><span lang="en">Music for your shop, composed on the spot</span><span lang="he">מוזיקה לעסק, שמולחנת במקום</span></h1>
+    <p><span lang="en">Choose a style and who plays. New pieces keep coming, composed on your phone. No subscription, no internet, no royalties.</span><span lang="he">בוחרים סגנון ומי מנגן, וקטעים חדשים ממשיכים להגיע. הכול מולחן בטלפון שלך: בלי מנוי, בלי אינטרנט ובלי תמלוגים.</span></p>
+    <a class="pill" href="https://github.com/office212/storescore/releases/latest"><span lang="en">Download for Android</span><span lang="he">הורדה לאנדרואיד</span></a>
+  </div>
+  <div class="player" id="feed">
+    <div class="choices" role="group" id="choices"></div>
+    <div class="piece">
+      <button class="disc" id="play" type="button"></button>
+      <div class="about"><b id="title"></b><small id="character"></small></div>
+      <button class="next" id="next" type="button"><span lang="en">Next proposal</span><span lang="he">ההצעה הבאה</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+    </div>
+    <div class="tune" id="tune" role="slider" tabindex="0" aria-valuemin="0"></div>
+    <div class="times"><span id="now">0:00</span><span id="end"></span></div>
+  </div>
+</section>
+
+<section class="band" id="listen">
+  <h2><span lang="en">Then and now</span><span lang="he">לפני ואחרי</span></h2>
+  <p class="lead"><span lang="en">The same style and the same seed in version 0.9.0 and in the new one. Switch while it plays and judge for yourself.</span><span lang="he">אותו סגנון ואותו מספר יוצר, בגרסה 0.9.0 ובגרסה החדשה. אפשר להחליף תוך כדי ניגון, ולשפוט לבד.</span></p>
+  <ul class="pairs" id="pairs"></ul>
+  <p class="legend"><i class="recorded"></i><span lang="en">recorded instrument</span><span lang="he">כלי מוקלט</span><i class="relative"></i><span lang="en">recorded from a close relative</span><span lang="he">הוקלט מכלי קרוב</span><i class="computed"></i><span lang="en">computer-made</span><span lang="he">צליל ממוחשב</span></p>
+</section>
+
+<section class="band" id="rooms">
+  <h2><span lang="en">{{STYLES}} styles in sixteen rooms</span><span lang="he">{{STYLES}} סגנונות בשישה־עשר חדרים</span></h2>
+  <p class="lead"><span lang="en">Every kind of music has its own window, and its light fills the app while it plays. An automatic test renders every style and compares them by a model of hearing: no two are alike.</span><span lang="he">לכל סוג מוזיקה חלון משלו, והאור שלו ממלא את האפליקציה בזמן הניגון. בדיקה אוטומטית מפיקה כל סגנון ומשווה ביניהם במודל שמיעה: אין שניים זהים.</span></p>
+  <div class="windows" id="windows"></div>
+</section>
+
+<section class="band" id="app">
+  <h2><span lang="en">It runs your day</span><span lang="he">מנהלת את היום בעסק</span></h2>
+  <div class="phones">
+    <figure><img data-shot="create" alt="" loading="lazy" width="600" height="1333"><figcaption><b><span lang="en">Your own band</span><span lang="he">הרכב משלך</span></b><span lang="en">Swap a player and the proposals change at once.</span><span lang="he">מחליפים כלי, וההצעות משתנות מיד.</span></figcaption></figure>
+    <figure><img data-shot="home" alt="" loading="lazy" width="600" height="1333"><figcaption><b><span lang="en">Two taps to music</span><span lang="he">שתי נגיעות ויש מוזיקה</span></b><span lang="en">Choose your kind of business, and it plays.</span><span lang="he">בוחרים את סוג העסק, והיא מנגנת.</span></figcaption></figure>
+    <figure><img data-shot="day" alt="" loading="lazy" width="600" height="1333"><figcaption><b><span lang="en">A program for the week</span><span lang="he">תוכנית לשבוע</span></b><span lang="en">Calm mornings, lively noons, short Fridays, closed holidays.</span><span lang="he">בוקר רגוע, צהריים תוססים, שישי קצר וסגור בחג.</span></figcaption></figure>
+    <figure><img data-shot="counter" alt="" loading="lazy" width="600" height="1333"><figcaption><b><span lang="en">Counter mode</span><span lang="he">מצב דלפק</span></b><span lang="en">Black and dim, for a phone that stays on all day.</span><span lang="he">שחור ועמום, לטלפון שדולק כל היום.</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="band" id="sound">
+  <h2><span lang="en">{{SOUNDS}} instruments, {{RECORDED}} of them recorded</span><span lang="he">{{SOUNDS}} כלים, {{RECORDED}} מהם מוקלטים</span></h2>
+  <div class="shelf" id="shelf" aria-hidden="true"></div>
+  <p class="lead"><span lang="en">Wherever a freely licensed recording exists, a real instrument plays, usually recorded at several strengths. The other {{COMPUTED}} are made by the computer, and the app says so beside each one. <a href="https://github.com/office212/storescore/blob/main/docs/SOUNDS.md">Every source and licence</a></span><span lang="he">בכל מקום שיש הקלטה ברישיון חופשי, מנגן כלי אמיתי, בדרך כלל בכמה עוצמות נגינה. {{COMPUTED}} הכלים האחרים ממוחשבים, והאפליקציה מציינת זאת ליד כל אחד. <a href="https://github.com/office212/storescore/blob/main/docs/SOUNDS.md">כל המקורות והרישיונות</a></span></p>
+</section>
+
+<section class="band" id="rights">
+  <h2><span lang="en">Yours to play, in the shop and in your videos</span><span lang="he">שלך להשמעה, בעסק ובסרטונים</span></h2>
+  <dl>
+    <div><dt><span lang="en">No royalties to StoreScore</span><span lang="he">בלי תמלוגים ל־StoreScore</span></dt><dd><span lang="en">The maker claims no copyright in music the app composes for you, and no payment for it.</span><span lang="he">היוצר לא טוען לזכויות במוזיקה שהאפליקציה מלחינה לך, ולא מבקש עליה תשלום.</span></dd></div>
+    <div><dt><span lang="en">A certificate for every file</span><span lang="he">תעודה לכל קובץ</span></dt><dd><span lang="en">Export MP3 or WAV with a PDF in Hebrew and English that lists each piece. It states where the music came from; it is not legal advice.</span><span lang="he">ייצוא ל־MP3 או WAV עם תעודת PDF בעברית ובאנגלית שמפרטת כל קטע. היא מציינת מאיפה המוזיקה, ואינה ייעוץ משפטי.</span></dd></div>
+    <div><dt><span lang="en">Nothing leaves the phone</span><span lang="he">שום דבר לא יוצא מהטלפון</span></dt><dd><span lang="en">The app has no internet permission, no account and no ads.</span><span lang="he">לאפליקציה אין הרשאת אינטרנט, אין חשבון ואין פרסומות.</span></dd></div>
+    <div><dt><span lang="en">Open source</span><span lang="he">קוד פתוח</span></dt><dd><span lang="en">MIT licence. Read it, build it, change it.</span><span lang="he">רישיון MIT. אפשר לקרוא, לבנות ולשנות.</span></dd></div>
+  </dl>
+</section>
+
+<section class="band last">
+  <h2><span lang="en">Open the shop. Press play.</span><span lang="he">פותחים את העסק, לוחצים נגן</span></h2>
+  <a class="pill" href="https://github.com/office212/storescore/releases/latest"><span lang="en">Download for Android</span><span lang="he">הורדה לאנדרואיד</span></a>
+  <p><span lang="en">Android 8 or newer. Free.</span><span lang="he">אנדרואיד 8 ומעלה. חינם.</span></p>
+</section>
+</main>
+<footer><span lang="en">The light on this page is computed by the app's own program and moves with the music you play.</span><span lang="he">את האור בדף מחשבת התוכנית של האפליקציה עצמה, והוא נע עם המוזיקה שמתנגנת.</span></footer>
+<script src="data.js"></script>
+<script src="page.js"></script>
+</body>
+</html>
