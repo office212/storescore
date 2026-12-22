@@ -243,4 +243,15 @@ class WesternMusicTest {
         }
         assertTrue(bad.take(30).joinToString("\n") + "\n${bad.size}", bad.isEmpty())
     }
+
+    /** A brush sweep is a long hiss. Drawn on every beat at the strength of the taps it buried a whole ballad band. */
+    @Test fun brushSweepsStayUnderTheTaps() {
+        for (seed in 1L..4L) {
+            val p = of(Styles.get("blue-ballad"), seed, 120)
+            val hits = p.plan.sections.flatMap { p.events(it.index) }.filter { it.role == Role.DRUMS }
+            fun mean(d: DrumSound) = hits.filter { Math.round(it.pitch) == d.ordinal }.map { it.velocity }.average()
+            val sweep = mean(DrumSound.BRUSH_SWEEP); val tap = mean(DrumSound.BRUSH_TAP)
+            assertTrue("seed $seed: sweeps $sweep, taps $tap", sweep < tap * 0.7)
+        }
+    }
 }

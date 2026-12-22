@@ -171,6 +171,8 @@ internal object Drummer {
                     var vel = (0.09 + h * 0.092) * (if (main) 0.86 else 0.66) * (0.78 + 0.32 * level)
                     vel *= if (h >= 6) 0.97 + 0.06 * r.nextDouble() else 0.86 + 0.28 * r.nextDouble()
                     if (!main && c.band.has(Role.DRUMS)) vel *= 0.92
+                    // A sweep hisses for most of a second. It is the floor the taps stand on; as loud as they are it covers the whole band.
+                    if (brushes && s == BRUSH_SWEEP) vel *= 0.4
                     out.add(Note(role, q, length(s), s.ordinal.toDouble(), vel.coerceIn(0.04, 1.0), shift = if (s in backbeat) g.drag else 0.0))
                 }
             }
