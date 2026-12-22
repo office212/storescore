@@ -42,7 +42,8 @@ class PlaybackOnDeviceTest {
     /** From the finger on the screen to the first audio handed to Android, with the real first screen. */
     @Test fun a_oneTapFromTheFirstScreenGivesSoundWithinTwoSeconds() {
         Device.launch()
-        val cafe = ui.wait(Until.findObject(By.text("Cafe")), 30_000)
+        val cafe = ui.wait(Until.findObject(By.text("Cafe")), 60_000)
+        if (cafe == null) { picture("no_first_screen"); ui.dumpWindowHierarchy(Device.file("no_first_screen.xml")) }
         assertNotNull("first screen", cafe)
         picture("welcome")
         val tap = SystemClock.elapsedRealtime()

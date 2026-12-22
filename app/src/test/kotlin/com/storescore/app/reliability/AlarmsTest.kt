@@ -90,6 +90,7 @@ class AlarmsTest {
         val n = shadowOf(app.getSystemService(android.app.NotificationManager::class.java)).getNotification(Notices.TAP_ID)
         assertEquals("Tap to start the music", n.extras.getString("android.title"))
         assertEquals(PlaybackService.RESUME, shadowOf(n.contentIntent).savedIntent.action)
+        assertNotNull("and tries again by itself", alarm(Alarms.Kind.BOOT))
     }
 
     @Test fun `a crash while music plays is written down and asks for a restart`() {

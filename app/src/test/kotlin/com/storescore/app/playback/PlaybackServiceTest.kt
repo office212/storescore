@@ -156,6 +156,22 @@ class PlaybackServiceTest {
         assertTrue(shadowOf(controller.get()).isStoppedBySelf)
     }
 
+    @Test fun `music asked for while the service is on its way out is not paused by it`() {
+        app.graph.player.play(ENDLESS, L10n("a", "a"))
+        waitFor("sound") { playing() }
+        send(PlaybackService.CARRY); send(PlaybackService.STOP)
+        waitFor("end of service") { !PlaybackService.foreground }
+        while (shadowOf(app).nextStartedService != null) Unit
+        app.graph.player.play(ENDLESS, L10n("b", "b"))
+        waitFor("music") { app.hub.state.value.status.let { it == EngineStatus.PREPARING || it == EngineStatus.PLAYING } }
+        controller.destroy()
+        waitFor("sound") { app.hub.state.value.status == EngineStatus.PLAYING }
+        repeat(50) { shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(20) }
+        assertEquals(EngineStatus.PLAYING, app.hub.state.value.status)
+        assertEquals(PlaybackService.CARRY, shadowOf(app).nextStartedService?.action)
+        controller = Robolectric.buildService(PlaybackService::class.java).create()
+    }
+
     @Test fun `a strange intent from another app does no harm`() {
         controller.get().onStartCommand(PlaybackService.intent(app, PlaybackService.RECOVER), 0, 1)
         controller.get().onStartCommand(PlaybackService.intent(app, PlaybackService.PLAY_PRESET).putExtra(PlaybackService.PRESET, "nonsense"), 0, 2)

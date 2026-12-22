@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Process
+import android.os.SystemClock
 import android.util.Log
 import com.storescore.app.core.LibraryData
 import com.storescore.engine.catalog.BusinessType
@@ -50,7 +51,9 @@ class Preparation(context: Context, private val parts: EngineParts, private val 
         val seconds = if (library().settings.businessType == null) 1.5 else 3.0
         for (s in sources) {
             if (!wanted || busy()) return
+            val t = SystemClock.elapsedRealtime()
             guarded { parts.readiness.prepare(s, Instant.now(), ZoneId.systemDefault(), seconds) }
+            Log.i("StoreScore", "opening ready after ${SystemClock.elapsedRealtime() - t} ms")
         }
         // Programs are only ready for the next few minutes.
         if (sources.any { it.scheduled }) handler.postDelayed(::round, Readiness.FRESH.toMillis())

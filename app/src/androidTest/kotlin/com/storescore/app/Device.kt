@@ -39,7 +39,7 @@ object Device {
     fun waitFor(what: String, seconds: Int, done: () -> Boolean) {
         val until = SystemClock.elapsedRealtime() + seconds * 1000L
         while (!done()) {
-            if (SystemClock.elapsedRealtime() > until) { picture("failed"); throw AssertionError("no $what within $seconds s; ${app.hub.state.value.copy(source = null)}") }
+            if (SystemClock.elapsedRealtime() > until) { picture("failed"); throw AssertionError("no $what within $seconds s; ${app.hub.state.value.run { "$status, pause $pause, session ${source != null}, continue $offerContinue, now $now" }}") }
             Thread.sleep(50)
         }
     }

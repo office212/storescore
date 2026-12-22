@@ -109,11 +109,11 @@ class PlaybackHub(
 
     // ---- commands, any thread ----
 
-    fun play(source: SessionSource, title: L10n?) = act(true) { engine.play(source, title) }
-    fun resume() = act(true) { load(); engine.resume() }
-    fun pause() = act { engine.pause() }
-    fun stop() = act { load(); engine.stop() }
-    fun next() = act(true) { load(); if (states.value.status == EngineStatus.IDLE) engine.resume() else engine.next() }
+    fun play(source: SessionSource, title: L10n?) = act(true, "play") { engine.play(source, title) }
+    fun resume() = act(true, "resume") { load(); engine.resume() }
+    fun pause() = act(name = "pause") { engine.pause() }
+    fun stop() = act(name = "stop") { load(); engine.stop() }
+    fun next() = act(true, "next") { load(); if (states.value.status == EngineStatus.IDLE) engine.resume() else engine.next() }
     fun setMixer(m: MixerState) = nudge { engine.setMixer(m) }
     fun setVolume(v: Float) = nudge { engine.setVolume(v) }
     fun setSleep(minutes: Int?) = act { engine.setSleepTimer(minutes?.let { Duration.ofMinutes(it.toLong()) }) }
@@ -140,7 +140,7 @@ class PlaybackHub(
      * After a restart, a boot or an alarm. [done] is told, on the control thread, whether music plays now. [safe] leaves out everything that might have
      * caused repeated crashes: the user's mixer and the track that was playing.
      */
-    fun recover(reason: RestartReason, safe: Boolean, done: (playing: Boolean) -> Unit) = act(true) {
+    fun recover(reason: RestartReason, safe: Boolean, done: (playing: Boolean) -> Unit) = act(true, "recover: $reason") {
         val before = states.value.status
         if (before != EngineStatus.IDLE && before != EngineStatus.ERROR && before != EngineStatus.WAITING) {
             // Alive and busy: with music somebody chose, or resting because of somebody. An alarm does not overrule that.
@@ -154,7 +154,8 @@ class PlaybackHub(
 
     // ---- control thread ----
 
-    private fun act(starts: Boolean = false, what: () -> Unit) {
+    private fun act(starts: Boolean = false, name: String? = null, what: () -> Unit) {
+        if (name != null) Log.i(TAG, "command $name")
         if (starts) askedMs = SystemClock.elapsedRealtime()
         control.post { settings(); what(); if (engine.state().source != null) loaded = true; settle(true) }
     }

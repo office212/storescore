@@ -24,6 +24,7 @@ import com.storescore.app.R
 import com.storescore.app.ui.nav.AppLanguage
 import com.storescore.app.di.app
 import com.storescore.app.reliability.CrashGuard
+import com.storescore.app.reliability.Alarms
 import com.storescore.app.reliability.Notices
 import com.storescore.app.reliability.Restart
 import com.storescore.engine.catalog.Presets
@@ -59,6 +60,9 @@ class PlaybackService : MediaSessionService() {
     private lateinit var words: Context
     private val hub get() = app.hub
     private var shown: Any? = null
+    private var newest = 0
+    /** This instance ends because there was nothing left to do, not because somebody stopped it from outside. */
+    private var leaving = false
 
     override fun onCreate() {
         super.onCreate()
@@ -98,6 +102,7 @@ class PlaybackService : MediaSessionService() {
     override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) = Unit
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        newest = startId; leaving = false
         // First of all, whatever comes: the system kills an app that was started this way and does not show itself.
         val allowed = goForeground(hub.state.value)
         when (val action = intent?.action) {
@@ -106,7 +111,7 @@ class PlaybackService : MediaSessionService() {
             RECOVER -> {
                 // The service is open to other apps, so nothing about an intent can be taken for granted.
                 val reason = RestartReason.entries.firstOrNull { it.name == intent.getStringExtra(REASON) } ?: RestartReason.SYSTEM_KILL
-                if (allowed) recover(reason) else refused()
+                if (allowed) recover(reason) else refused(reason)
             }
             CARRY -> if (!allowed) refused()
             RESUME -> { hub.resume(); app.notices.clearTap() }
@@ -141,15 +146,16 @@ class PlaybackService : MediaSessionService() {
     /** After a sticky restart some versions do not let us back into the foreground, but an exact alarm may. */
     private fun retryByAlarm() {
         Log.w(TAG, "restart not allowed in the foreground, trying again through an alarm")
-        app.reliability.alarms.after(2000, com.storescore.app.reliability.Alarms.Kind.KILLED)
+        app.reliability.alarms.after(2000, Alarms.Kind.KILLED)
         stopSelf()
     }
 
-    private fun refused() { app.notices.tapToStart(Notices.Why.REFUSED); if (!hub.state.value.status.sounds) stopSelf() }
+    private fun refused(reason: RestartReason? = null) { if (reason != null) insist(app, reason.name); app.notices.tapToStart(Notices.Why.REFUSED); if (!hub.state.value.status.sounds) stopSelf() }
 
     private fun goForeground(s: EngineState): Boolean = try {
         ServiceCompat.startForeground(this, Notices.MUSIC_ID, notification.build(s, session), if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0)
         foreground = true
+        refusals = 0
         true
     } catch (e: IllegalStateException) { Log.w(TAG, "foreground refused", e); false }
 
@@ -175,7 +181,9 @@ class PlaybackService : MediaSessionService() {
     private fun leave() {
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         foreground = false
-        stopSelf()
+        leaving = true
+        // With the number: music that was asked for in this very moment keeps the service.
+        stopSelf(newest)
     }
 
     /** Swiping the app out of the list of recent apps means "tidy up", not "stop the shop's music". */
@@ -191,6 +199,7 @@ class PlaybackService : MediaSessionService() {
         scope.cancel()
         session.release(); player.release()
         super.onDestroy()
+        if (leaving) { if (hub.state.value.status.sounds) carry(app); return } // New music began while this instance was on its way out.
         // Stopped from outside while music plays, for example by "stop" in the list of active apps: then it has to be silent, not run on uncared for.
         if (hub.state.value.status.sounds) hub.pause()
     }
@@ -202,6 +211,15 @@ class PlaybackService : MediaSessionService() {
         /** One tap from outside the app: the program of the week, or a preset named by the extra [PRESET]. */
         const val PLAY_TODAY = "com.storescore.app.PLAY_TODAY"; const val PLAY_PRESET = "com.storescore.app.PLAY_PRESET"; const val PRESET = "preset"
         private const val REASON = "reason"
+        /** An alarm opens the door for ten seconds only, and a phone that has just started can be busier than that. So the door is knocked on again. */
+        private val RETRY_MS = longArrayOf(5_000, 15_000, 30_000, 60_000, 120_000)
+        private var refusals = 0
+        private fun insist(context: Context, reason: String?) {
+            // Not with the kind of the opening or the watchdog: those alarms have their own next time.
+            val kind = if (reason == RestartReason.CRASH.name || reason == RestartReason.SYSTEM_KILL.name) Alarms.Kind.KILLED else Alarms.Kind.BOOT
+            if (refusals < RETRY_MS.size) context.app.reliability.alarms.after(RETRY_MS[refusals++], kind)
+        }
+
         private const val REST_MS = 10 * 60_000L
 
         /** Same process, so a flag is enough. */
@@ -221,6 +239,7 @@ class PlaybackService : MediaSessionService() {
             try { ContextCompat.startForegroundService(context, intent) } catch (e: RuntimeException) {
                 if (Build.VERSION.SDK_INT >= 31 && e !is ForegroundServiceStartNotAllowedException) throw e
                 Log.w(TAG, "start refused", e)
+                if (intent.action == RECOVER) insist(context, intent.getStringExtra(REASON))
                 context.app.notices.tapToStart(Notices.Why.REFUSED)
             }
         }
