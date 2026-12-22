@@ -107,6 +107,7 @@ data class StyleSpec(
     val scale: ScaleId,
     val harmony: HarmonyId,
     val rhythm: RhythmId,
+    /** Quarter notes per minute in every meter, so an eighth lasts 30/bpm seconds in 6/8, 7/8 or 10/8 too. */
     val bpmLow: Int,
     val bpmHigh: Int,
     /** 0 straight .. 1 full triplet swing */
