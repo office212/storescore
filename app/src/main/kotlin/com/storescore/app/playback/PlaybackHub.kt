@@ -64,7 +64,8 @@ class PlaybackHub(
 
     private val engine: SessionEngine = SessionEngine(
         parts, Instant::now, SystemClock::elapsedRealtime, ZoneId::systemDefault, latencyFrames = { output.latencyFrames() },
-        onRenderThreadStart = { Process.setThreadPriority(Process.THREAD_PRIORITY_FOREGROUND) },
+        // Not as low as BACKGROUND: Android puts such threads on a small share of the processor, too little for a weak phone.
+        onRenderPace = { urgent -> Process.setThreadPriority(if (urgent) Process.THREAD_PRIORITY_FOREGROUND else 5) },
         onProblem = { Log.e(TAG, "music could not be made", it) },
     )
     private val output: AudioOutput = AudioOutput(object : PcmFeed {

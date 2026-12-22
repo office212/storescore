@@ -29,6 +29,8 @@ android {
         }
     }
     buildTypes {
+        // Android runs debuggable apps several times slower. On the emulator the app has to run as it does on a customer's phone.
+        debug { isDebuggable = !providers.gradleProperty("trialRelease").isPresent }
         release {
             isMinifyEnabled = true
             isShrinkResources = true

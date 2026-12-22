@@ -144,6 +144,19 @@ class RenderAheadTest {
         assertTrue(maxStep(out, frames) <= 0.5 * 32767 * 2 * PI * 220 / 44100 * 1.45 + 3)
     }
 
+    @Test fun `hurries only while little is buffered or a change waits`() {
+        val calls = java.util.concurrent.LinkedBlockingQueue<Pair<Boolean, String>>()
+        fun next() = calls.poll(20, java.util.concurrent.TimeUnit.SECONDS)
+        val r = RenderAhead(wave(300.0, 0.5, 0), capacitySec = 60.0, onPace = { calls.add(it to Thread.currentThread().name) })
+        assertEquals(true to "render-ahead", next())
+        assertEquals("plenty in hand", false to "render-ahead", next())
+        while (r.bufferedFrames < 50L * 44100) Thread.sleep(5)
+        r.replaceFrom { wave(400.0, 0.5, it) }
+        assertEquals("a change is wanted at once", true, next()?.first)
+        assertEquals(false, next()?.first)
+        r.close()
+    }
+
     @Test fun `consumer does not allocate`() {
         val r = manual(wave(300.0, 0.5, 0)); r.fill()
         val bean = java.lang.management.ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean

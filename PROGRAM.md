@@ -128,4 +128,8 @@ The same logs showed that export ran without foreground protection on Android 15
 (2) The restart test had rebooted before Android had saved the exact alarm permission, so it passed only when the boot was quick; the script now saves it, and Android 14 and older no longer need it at boot.
 (3) The emulator's own "System UI isn't responding" window covered the first screen: the test now closes it. Branches that touch playback now have to pass three rounds per Android version.
 
+First three-round run (51026508668): Android 16 3/3, Android 14 2/3. The lost round was a "not responding" verdict: the main thread was alive, the two processors were not enough for the debug build.
+Changed: (1) the render thread has raised priority only below 8 s of buffered music (until 20 s are in hand) or while a change waits, before that always;
+(2) the build under test on the emulator is no longer debuggable, because Android runs debuggable apps several times slower than what a customer gets.
+
 Open: no person has listened yet; no real Samsung or Xiaomi phone; certificate wording needs a native reader and a lawyer.

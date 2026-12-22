@@ -51,7 +51,8 @@ class SessionEngine(
     private val latencyFrames: () -> Long = { 0 },
     private val threaded: Boolean = true,
     private val bufferSec: Double = 90.0,
-    private val onRenderThreadStart: (() -> Unit)? = null,
+    /** See [RenderAhead]: whether the render thread is in a hurry. */
+    private val onRenderPace: ((urgent: Boolean) -> Unit)? = null,
     private val onProblem: (Throwable) -> Unit = {},
 ) {
     private val planner = TrackPlanner(parts.presets)
@@ -439,7 +440,7 @@ class SessionEngine(
             val line = make(0, null)
             lines = listOf(line)
             swapsDone = swapsAsked
-            ahead = RenderAhead(line, 0, bufferSec, threaded = threaded, onThreadStart = onRenderThreadStart, onError = { problem = it })
+            ahead = RenderAhead(line, 0, bufferSec, threaded = threaded, onPace = onRenderPace, onError = { problem = it })
             update()
             return
         }

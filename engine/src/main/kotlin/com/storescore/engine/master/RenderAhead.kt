@@ -25,8 +25,11 @@ class RenderAhead(
     capacitySec: Double = 90.0,
     private val readyMs: Int = 400,
     private val threaded: Boolean = true,
-    /** Runs first on the producer thread; the app sets its priority here. */
-    private val onThreadStart: (() -> Unit)? = null,
+    /**
+     * Runs on the producer thread: true at the start and whenever little is buffered or a change waits, false once there is plenty.
+     * The app sets the thread's priority here, so that filling the buffer does not take the processor from the screen.
+     */
+    private val onPace: ((urgent: Boolean) -> Unit)? = null,
     private val onError: ((Throwable) -> Unit)? = null,
 ) : AutoCloseable {
     private val capacity = max((capacitySec * SAMPLE_RATE).toInt(), 4 * SAMPLE_RATE)
@@ -165,12 +168,18 @@ class RenderAhead(
     // ---- producer side ----
 
     private fun loop() {
-        onThreadStart?.invoke()
+        var urgent = true
+        onPace?.invoke(true)
         while (!closed) {
+            val now = isUrgent(urgent)
+            if (now != urgent) { urgent = now; onPace?.invoke(now) }
             if (!pump()) LockSupport.parkNanos(this, IDLE_NANOS)
         }
         source = null
     }
+
+    private fun isUrgent(before: Boolean): Boolean =
+        pending.get() != null || !sourceEnded && bufferedFrames < (if (before) PLENTY else SCARCE)
 
     /** One unit of work: a swap, a seek or one chunk. Returns false when there is nothing to do. */
     fun pump(): Boolean {
@@ -325,6 +334,8 @@ class RenderAhead(
         const val MARGIN = SAMPLE_RATE * 100 / 1000L
         const val CUSHION = SAMPLE_RATE * 200 / 1000
         const val SIDE = 2 * SAMPLE_RATE
+        const val PLENTY = 20L * SAMPLE_RATE
+        const val SCARCE = 8L * SAMPLE_RATE
         const val IDLE_NANOS = 5_000_000_000L // only a safety net; reads and requests wake the thread
     }
 }
