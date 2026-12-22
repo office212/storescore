@@ -85,6 +85,29 @@ class RecipeTest {
         }
     }
 
+    @Test fun `handing the parts round never silences the music`() {
+        // The composer may give the tune to any part. Whoever deals the parts out must not take the only voice away.
+        val sets = listOf(listOf("oud", "qanun", "kit_darbuka"), listOf("grand_piano", "violin", "cello"), listOf("violin", "clarinet", "accordion"), listOf("nylon_guitar", "flute", "upright_bass"), listOf("oud", "ney"))
+        val bad = ArrayList<String>(); var pieces = 0; val sec = SAMPLE_RATE.toDouble()
+        fun tones(e: List<NoteEvent>) = e.filter { it.role != Role.DRUMS && it.role != Role.PERC }.sortedBy { it.start }
+        val styles = Styles.all.filterIndexed { i, _ -> i % 37 == 0 }.map { it.id } + "cairo-cafe" + "corner-piano"
+        for ((k, id) in styles.withIndex()) for (set in listOf(sets[k % sets.size], sets[(k + 2) % sets.size])) for (i in 0 until 3) {
+            val request = recipes.feed(MusicRecipe(id, set), 7, 60).at(i).request
+            val a = recipes.arrangement(request); val base = ProceduralComposer.compose(a.spec, request); val heard = recipes.compose(request, a); pieces++
+            for (s in base.sections) {
+                val written = tones(base.events(s.index)); val played = tones(heard.events(s.index))
+                // Longest stretch without a new or a ringing note, against what was written there.
+                var end = s.startFrame
+                for (n in played.map { it.start to it.end } + (s.endFrame to s.endFrame)) {
+                    if (n.first - end > 2 * SAMPLE_RATE && written.count { it.start > end + SAMPLE_RATE / 4 && it.start < n.first - SAMPLE_RATE / 4 } >= 3)
+                        bad.add("$id $set $i ${s.label} silent %.1f to %.1f".format(end / sec, n.first / sec))
+                    end = maxOf(end, n.second)
+                }
+            }
+        }
+        println("NEVER SILENT: ${bad.size} holes in $pieces pieces"); assertTrue("${bad.size} in $pieces: ${bad.take(8)}", bad.isEmpty())
+    }
+
     @Test fun `quarter tones never get western harmony, and a drum brings a beat`() {
         for (s in ScaleId.entries.filter { m -> m.maqam && m.cents.any { it % 100 != 0 } }) for (c in StyleCategory.entries) {
             val h = recipes.spec(recipes.feed(MusicRecipe(style(c = c), listOf(Core.GRAND_PIANO), scale = s), 1).request(0)).harmony
