@@ -148,7 +148,7 @@ internal fun CategoryBook.hasidic() {
     base("wedding-joy", "Wedding Joy", "שמחת חתונה", "A full modern simcha band at the height of the dancing.", "להקת שמחות מודרנית בשיא הריקודים.",
         S.MINOR, H.HASIDIC_MINOR, R.DISCO, 126..136, M.HOOK, A.BLOCK_RHYTHMIC, B.OCTAVES, F.VERSE_CHORUS, C.WAVES, x(86, 58, 28, 25, 14), "festive energetic",
         v(I.BRASS_SECTION, ch = I.CLEAN_ELECTRIC, pad = I.STRING_ENSEMBLE, bs = I.FINGER_BASS, dr = I.KIT_ACOUSTIC), listOf(v(I.KLEZMER_CLARINET, co = I.BRASS_SECTION), v(I.SYNTH_LEAD), v(I.VIOLIN, ch = I.GRAND_PIANO)),
-        listOf(q(T.HALF, r = R.POP_HALFTIME, a = A.SUSTAINED), q(T.mode("major", "מז'ור"), s = S.MAJOR, h = H.HASIDIC_MAJOR), q(T.TWO_STEP, r = R.HASIDIC_DANCE, b = B.OOM)))
+        listOf(q(T.HALF, r = R.POP_HALFTIME, a = A.SUSTAINED), q(T.mode("major", "מז'ור"), s = S.MAJOR, h = H.HASIDIC_MAJOR, a = A.HOUSE_STABS, b = B.POP_EIGHTHS), q(T.TWO_STEP, r = R.HASIDIC_DANCE, b = B.OOM)))
     base("chuppah-walk", "Chuppah Walk", "בדרך לחופה", "Tender processional for the walk to the canopy.", "ליווי ענוג לצעדים אל החופה.",
         S.MAJOR, H.HASIDIC_MAJOR, R.NONE, 62..72, M.LYRICAL, A.BROKEN_TENTHS, B.ARCO_LINE, F.TERNARY, C.SLOW_BUILD, x(28, 34, 24, 42, 44), "romantic spiritual elegant",
         v(I.VIOLIN, ch = I.GRAND_PIANO, pad = I.STRING_ENSEMBLE, bs = I.CELLO), listOf(v(I.FLUTE, ch = I.HARP), v(I.KLEZMER_CLARINET), v(I.NYLON_GUITAR, ch = I.HARP)),
