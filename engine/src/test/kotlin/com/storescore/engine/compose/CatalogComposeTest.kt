@@ -21,4 +21,10 @@ class CatalogComposeTest {
         val bad = out.filterValues { it[1] + it[2] > it[0] * 0.02 }.map { "${it.key}: ${it.value.toList()}" }
         assertTrue(bad.joinToString("\n", "\n"), bad.isEmpty())
     }
+
+    /** A listener may give any instrument the tune, so each needs a register of its own that it really has. */
+    @Test fun everyInstrumentHasARegister() {
+        val bad = SynthBank.all.filter { !it.kit }.mapNotNull { i -> val v = Ranges.voice(i.id); if (v.lo < i.low || v.hi > i.high || v.hi - v.lo < 12) "${i.id} has ${i.low}..${i.high}, written ${v.lo}..${v.hi}" else null }
+        assertTrue(bad.joinToString("\n", "\n"), bad.isEmpty())
+    }
 }
