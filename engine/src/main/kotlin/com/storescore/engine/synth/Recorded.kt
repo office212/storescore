@@ -65,6 +65,7 @@ internal object Recorded {
         rec("fiddle", "Recorded: the solo violin with quick bows, nasal and dry", RecPatch("violin", held = true, soft = 0.4f, attackMs = 2f, releaseMs = 90f, glideMs = 45f), body = CLOSE_VIOLIN + listOf(boom(1100.0, 3.5), Biquad.highpass(260.0)))
         rec("violin_pizz", "Recorded: solo violin, plucked", RecPatch("violin", only = "pluck"))
         rec("viola", "Recorded: solo viola in three dynamics", RecPatch("viola", held = true), width = 0.1)
+        rec("drone", "Recorded relative: open low string of a cello, bowed without a break, dark", RecPatch("cello", held = true, dark = 0.45f, loud = 0.5f, attackMs = 900f, releaseMs = 1600f, vibCents = 0f), width = 0.3, body = listOf(boom(140.0, 2.0)))
         rec("cello", "Recorded: solo cello in three dynamics", RecPatch("cello", held = true), width = 0.08)
         rec("cello_soft", "Recorded: the solo cello, quiet dynamics only, darkened as by a mute", RecPatch("cello", held = true, loud = 0.5f, dark = 0.35f, attackMs = 40f), width = 0.08)
         rec("viola_da_gamba", "Recorded relative: the solo cello without vibrato, taken from lower strings to sound smaller", RecPatch("cello", held = true, bigger = -3f, vibCents = 2f, loud = 0.7f), width = 0.1, body = listOf(boom(900.0, 2.5), Biquad.highpass(90.0)))

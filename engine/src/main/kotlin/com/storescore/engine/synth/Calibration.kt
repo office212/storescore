@@ -90,11 +90,11 @@ internal object Calibration {
         "kit_march:2.9 kit_folk:1.7 kit_kids:-1.1 kit_sleigh:-0.1 timpani:-1.4 kit_darbuka:0.2 " +
         "kit_darbuka_metal:0.5 kit_doholla:-1.0 kit_riq:1.6 kit_riq_soft:5.9 kit_frame_drums:0.5 kit_bendir:0.9 " +
         "kit_daf:1.1 kit_tar_frame:-0.4 kit_mazhar:-0.2 kit_davul:1.0 kit_dohol:2.8 kit_tombak:3.5 " +
-        "kit_sagat:2.9 kit_khaliji:2.0 kit_takht:0.4 kit_mizrahi_stage:0.9 vibraphone:-2.9 vibraphone_dry:-4.1 " +
-        "vibraphone_bowed:-0.8 marimba:-1.9 marimba_bass:-3.3 balafon:0.5 xylophone:-0.7 wood_xylophone:-2.4 " +
-        "glockenspiel:-0.0 glockenspiel_soft:0.4 kalimba:-0.5 mbira:-1.7 tubular_bells:-2.7 hand_bells:-3.8 " +
-        "glass_harp:-6.6 koto:-1.4 guzheng:-0.7 cuatro:-1.5 cimbalom:-3.2 bagpipes:-5.3 " +
-        "didgeridoo:-7.9 handpan:-2.4 handpan_low:-4.6 tongue_drum:-1.8 kit_djembe:0.1"
+        "kit_sagat:2.9 kit_khaliji:2.0 kit_takht:0.4 kit_mizrahi_stage:0.9 drone:1.5 vibraphone:-2.9 " +
+        "vibraphone_dry:-4.1 vibraphone_bowed:-0.8 marimba:-1.9 marimba_bass:-3.3 balafon:0.5 xylophone:-0.7 " +
+        "wood_xylophone:-2.4 glockenspiel:-0.0 glockenspiel_soft:0.4 kalimba:-0.5 mbira:-1.7 tubular_bells:-2.7 " +
+        "hand_bells:-3.8 glass_harp:-6.6 koto:-1.4 guzheng:-0.7 cuatro:-1.5 cimbalom:-3.2 " +
+        "bagpipes:-5.3 didgeridoo:-7.9 handpan:-2.4 handpan_low:-4.6 tongue_drum:-1.8 kit_djembe:0.1"
     private fun read(s: String): Map<String, Float> = s.split(' ').filter { it.isNotEmpty() }.associate { it.substringBefore(':') to it.substringAfter(':').toFloat() }
     private val map = read(DATA)
     private val takes = read(RECORDED)
