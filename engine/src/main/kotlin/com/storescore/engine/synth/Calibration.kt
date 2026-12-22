@@ -60,18 +60,18 @@ internal object Calibration {
         "zurna:-24.8 bagpipes:-24.6 mijwiz:-25.0 erhu:-25.8 sarangi:-26.4 didgeridoo:-23.4 " +
         "steel_pan:-21.2 handpan:-23.6 handpan_low:-23.2 tongue_drum:-24.2 kit_taiko:-22.1 kit_tabla:-20.7 " +
         "kit_djembe:-19.9"
-    private const val RECORDED = "grand_piano:-1.9 concert_grand:-2.6 bright_piano:-2.6 soft_piano:-2.4 felt_piano:-3.0 upright_piano:-2.4 " +
+    private const val RECORDED = "grand_piano:-1.9 concert_grand:-2.6 bright_piano:-2.6 soft_piano:-2.4 felt_piano:-3.0 upright_piano:-2.3 " +
         "honky_tonk:-1.5 tack_piano:-0.9 parlour_piano:-2.6 lofi_piano:-3.5 muted_piano:0.1 fm_piano:-2.7 " +
         "harpsichord:-3.1 harpsichord_octave:-2.5 harpsichord_lute:-2.5 organ_church:-3.8 organ_flute:-2.6 organ_reed:-4.5 " +
         "harmonium:-4.2 accordion:-5.1 accordion_dry:-5.2 melodica:-3.1 celesta:-1.1 violin:-2.6 " +
         "violin_mute:4.0 violin_ponticello:-7.6 violin_romantic:-3.9 fiddle:-4.4 viola:-1.6 cello:-6.1 " +
         "cello_soft:-0.2 contrabass_arco:-2.4 viola_da_gamba:-2.2 nyckelharpa:-4.0 string_ensemble:-3.6 strings_chamber:-3.8 " +
         "strings_soft:2.4 strings_tremolo:-7.1 strings_low:-5.4 strings_high:-2.6 strings_vintage:-3.6 strings_marcato:-1.7 " +
-        "strings_pizz:-0.9 violin_pizz:0.1 cello_pizz:-3.3 harp:-1.6 harp_near_board:2.7 oud:-0.4 " +
-        "oud_soft:-0.7 oud_turkish:-2.0 oud_bass:-2.7 qanun:-0.4 qanun_muted:-0.6 eastern_violin:-4.9 " +
+        "strings_pizz:-1.0 violin_pizz:-0.7 cello_pizz:-3.3 harp:-1.7 harp_near_board:2.9 oud:-0.4 " +
+        "oud_soft:-0.7 oud_turkish:-2.0 oud_bass:-2.7 qanun:-0.5 qanun_muted:-0.6 eastern_violin:-4.9 " +
         "kemenche:-3.9 kemenche_black_sea:-5.9 kamancheh:-5.1 rebab:-4.9 joza:-6.7 yayli_tanbur:-8.1 " +
-        "eastern_strings:-1.7 buzuq:-0.1 saz:-0.1 saz_electric:-2.5 cura:-1.4 tar_lute:-1.9 " +
-        "setar:-2.4 tanbur:-0.3 santur:-1.6 santur_soft:-1.2 yemeni_oud:-1.2 flute:-4.4 " +
+        "eastern_strings:-1.7 buzuq:0.2 saz:0.0 saz_electric:-2.3 cura:-1.4 tar_lute:-1.6 " +
+        "setar:-2.4 tanbur:-0.2 santur:-1.7 santur_soft:-1.2 yemeni_oud:-1.2 flute:-4.4 " +
         "alto_flute:-5.1 bass_flute:-3.5 piccolo:-4.0 flute_wood:-6.7 clarinet:-4.0 bass_clarinet:-3.9 " +
         "klezmer_clarinet:-2.7 turkish_clarinet:-4.0 oboe:-4.9 english_horn:-3.3 bassoon:-3.7 ney:-4.6 " +
         "ney_turkish:-4.2 kaval:-6.6 soprano_sax:-6.2 alto_sax:-5.0 tenor_sax:-5.2 baritone_sax:-5.8 " +
@@ -79,12 +79,12 @@ internal object Calibration {
         "harmonica:-2.6 chromatic_harmonica:-3.4 woodwind_ensemble:-4.7 trumpet:-6.0 trumpet_soft:-4.4 trumpet_muted:-2.6 " +
         "trumpet_cup:-3.5 flugelhorn:-4.4 cornet:-3.3 french_horn:-5.7 horn_section:-3.7 horn_stopped:-5.7 " +
         "trombone:1.7 trombones:-3.0 euphonium:-4.3 brass_section:-3.3 brass_soft:-2.3 brass_mizrahi:-5.4 " +
-        "alphorn:-6.9 nylon_guitar:-1.4 nylon_bright:-2.5 nylon_soft:-1.8 steel_guitar:-1.5 steel_fingers:-2.3 " +
-        "twelve_string:-2.8 steel_muted:2.2 resonator_guitar:-4.3 parlor_guitar:-2.6 jazz_guitar:-2.5 clean_electric:-3.5 " +
-        "tremolo_guitar:0.2 ambient_guitar:-1.1 surf_guitar:-6.6 lofi_guitar:-1.4 funk_guitar:-0.0 pedal_steel:-3.6 " +
-        "hawaiian_guitar:-2.4 mandolin:-0.7 mandola:-2.5 banjo:-0.2 banjo_open:-1.5 ukulele:-1.4 " +
-        "ukulele_baritone:-2.1 bouzouki:-0.1 baglamas:0.8 lute:-2.9 zither:-1.8 celtic_harp:-2.1 " +
-        "upright_bass:-3.3 jazz_bass_soft:-3.3 acoustic_bass:-4.8 finger_bass:-3.4 vintage_bass:-1.0 pick_bass:-3.5 " +
+        "alphorn:-6.9 nylon_guitar:-1.2 nylon_bright:-2.4 nylon_soft:-1.6 steel_guitar:-1.4 steel_fingers:-2.3 " +
+        "twelve_string:-2.8 steel_muted:2.2 resonator_guitar:-4.2 parlor_guitar:-2.6 jazz_guitar:-2.5 clean_electric:-3.5 " +
+        "tremolo_guitar:0.2 ambient_guitar:-1.1 surf_guitar:-6.6 lofi_guitar:-1.3 funk_guitar:-0.0 pedal_steel:-3.6 " +
+        "hawaiian_guitar:-2.4 mandolin:-0.6 mandola:-2.4 banjo:-0.4 banjo_open:-1.3 ukulele:-1.4 " +
+        "ukulele_baritone:-1.9 bouzouki:-0.1 baglamas:0.8 lute:-2.8 zither:-1.8 celtic_harp:-2.1 " +
+        "upright_bass:-3.2 jazz_bass_soft:-4.2 acoustic_bass:-4.8 finger_bass:-3.4 vintage_bass:-1.0 pick_bass:-3.5 " +
         "muted_bass:-1.1 fretless_bass:-4.3 guitarron:-0.1 tuba:-4.0 kit_acoustic:-0.3 kit_jazz:0.2 " +
         "kit_brush:1.3 kit_rods:-0.3 kit_vintage:4.1 kit_studio_big:-0.6 kit_soft_perc:2.1 kit_cajon:1.2 " +
         "kit_latin:1.4 kit_bossa:-4.0 kit_afro:0.2 kit_lofi:3.7 kit_orchestral:0.9 kit_march:2.9 " +
@@ -94,10 +94,10 @@ internal object Calibration {
         "kit_khaliji:2.0 kit_takht:0.4 kit_mizrahi_stage:0.9 drone:1.5 choir_ah:-4.1 choir_oo:-5.1 " +
         "choir_oh:-3.8 mens_choir:-4.7 mens_choir_oy:-4.5 womens_choir:-3.7 doo_choir:-3.4 voice_lead:-4.9 " +
         "voice_tenor:-1.1 voice_cantor:-2.1 vibraphone:-2.9 vibraphone_dry:-4.1 vibraphone_bowed:-0.8 marimba:-1.9 " +
-        "marimba_bass:-3.3 balafon:0.5 xylophone:-0.7 wood_xylophone:-2.4 glockenspiel:-0.0 glockenspiel_soft:0.4 " +
-        "kalimba:-0.5 mbira:-1.7 tubular_bells:-2.7 church_bell:-2.3 hand_bells:-3.8 gong:-4.1 " +
-        "wind_chimes:-2.6 glass_harp:-6.6 temple_blocks:0.5 cowbells_tuned:0.2 koto:-1.4 guzheng:-0.7 " +
-        "cuatro:-1.5 cimbalom:-3.2 bagpipes:-5.3 didgeridoo:-7.9 handpan:-2.4 handpan_low:-4.6 " +
+        "marimba_bass:-3.3 balafon:0.5 xylophone:-0.7 wood_xylophone:-2.4 glockenspiel:0.0 glockenspiel_soft:0.4 " +
+        "kalimba:-0.4 mbira:-1.7 tubular_bells:-2.7 church_bell:-2.3 hand_bells:-3.1 gong:-4.1 " +
+        "wind_chimes:-2.6 glass_harp:-6.6 temple_blocks:0.5 cowbells_tuned:0.2 koto:-1.2 guzheng:-0.8 " +
+        "cuatro:-1.4 cimbalom:-3.2 bagpipes:-5.3 didgeridoo:-7.9 handpan:-2.4 handpan_low:-4.6 " +
         "tongue_drum:-1.8 kit_tabla:-0.4 kit_djembe:0.1"
     private fun read(s: String): Map<String, Float> = s.split(' ').filter { it.isNotEmpty() }.associate { it.substringBefore(':') to it.substringAfter(':').toFloat() }
     private val map = read(DATA)

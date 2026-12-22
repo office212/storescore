@@ -44,7 +44,7 @@ internal object Recorded {
         rec("muted_piano", "Recorded: Yamaha upright with the strings damped", RecPatch("upright", loud = 0.8f, dark = 0.55f, damp = 16f, releaseMs = 120f))
         rec("fm_piano", "Recorded: electric piano of a Yamaha TX81Z FM synthesiser", RecPatch("fm_piano"), width = 0.18, motion = Motion(1.2, 0.04f, 0.2f))
         rec("harpsichord", "Recorded: French double-manual harpsichord with the click of the returning jacks", RecPatch("harpsichord"))
-        rec("harpsichord_octave", "Recorded: the high register of a Flemish harpsichord", RecPatch("harpsichord_octave"))
+        rec("harpsichord_octave", "Recorded: the high register of a Flemish harpsichord", RecPatch("harpsichord_octave"), body = listOf(Biquad.highpass(40.0), Biquad.highpass(40.0)))
         rec("harpsichord_lute", "Recorded: lute stop of an English harpsichord", RecPatch("harpsichord_lute"))
         rec("organ_church", "Recorded: church pipe organ, full principal chorus, pedal in the bass", RecPatch("organ_church", held = true))
         rec("organ_flute", "Recorded: church pipe organ, quiet flue stops", RecPatch("organ_flute", held = true))

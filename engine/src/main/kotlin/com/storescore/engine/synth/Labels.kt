@@ -18,9 +18,19 @@ internal object Labels {
         "clarinet" -> if (abs(key - 90f) < 0.02f) 89.05f else key
         "nylon_guitar" -> if (vel == 2 && abs(key - 43.67f) < 0.02f) 55.82f else if (vel > 0) key else if (abs(key - 58.66f) < 0.02f) 57.91f else if (abs(key - 68.26f) < 0.02f) 80.26f else if (abs(key - 70.36f) < 0.02f) 68.91f else key
         "upright" -> if (key > 25 || art != "pluck") key else if (abs(key - 23.81f) < 0.02f) 22.56f else if (key > 24.3f) 22.19f else key
+        // Read from the stroke alone; the ring of the strings lies a little higher.
+        "santur" -> if (vel == 2 && turn == 0 && abs(key - 65f) < 0.02f) 65.04f else key
         // Two of the drums were taken for others. Two strokes share a key; the turn tells them apart.
         "timpani" -> if (key > 57.5f && key < 58.2f) 49.95f else if (DRUM.any { abs(key - it) < 0.004f } && !(key > 52.07f && key < 52.08f && turn > 0)) 47.5f else key
         else -> key
+    }
+
+    /** Single strokes that die far too early in a way their level curve does not show; the notes beside them are played instead. */
+    fun spoiled(pack: String, key: Float, vel: Int): Boolean = when (pack) {
+        // Under the string lies a rumble of 19 Hz, which is louder than its end.
+        "harpsichord_octave" -> abs(key - 73f) < 0.3f
+        "grand_yamaha" -> vel == 0 && abs(key - 102.3f) < 0.3f
+        else -> false
     }
 
     private val DRUM = floatArrayOf(52.0405f, 52.0581f, 52.0757f, 52.1197f, 52.3203f, 52.3723f)

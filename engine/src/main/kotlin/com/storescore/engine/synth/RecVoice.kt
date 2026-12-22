@@ -149,7 +149,7 @@ internal class RecVoice : Voice() {
         // Same dynamic as the note it ends.
         val row = l.firstOrNull { it[0].vel == src.vel } ?: l[minOf(l.size - 1, src.vel)]
         val t = row[Math.floorMod(n.turn, row.size)]
-        val now = of.gain / src.gain * (if (of.held) of.last / maxOf(of.gain, 1e-9f) else k.level(src, of.reader.frame) * of.release)
+        val now = of.gain / src.gain * (if (of.held) of.last / maxOf(of.gain, 1e-9f) else k.level(src, of.reader.frame) * src.lifted(of.reader.frame) * of.release)
         val semis = of.pitch + of.detune
         begin(n, k, t, 0)
         note = -1; pitch = semis.toFloat(); end = Long.MAX_VALUE
@@ -168,7 +168,7 @@ internal class RecVoice : Voice() {
     /** A note may be tied to this one: it still sounds, or has only just ended. */
     fun canTie(n: Note) = active && !dying && held && part === n.part && note >= 0 && start < n.start - 900 && end > n.start - 4400
 
-    override fun loudness(now: Long): Float { val t = take ?: return 0f; return gain / t.gain * release * fadeGain * pack!!.level(t, reader.frame) * (if (now > end) 0.3f else 1f) }
+    override fun loudness(now: Long): Float { val t = take ?: return 0f; return gain / t.gain * release * fadeGain * pack!!.level(t, reader.frame) * t.lifted(reader.frame) * (if (now > end) 0.3f else 1f) }
 
     override fun block(now: Long, off: Int, n: Int, audio: Boolean) {
         val t = take!!; val p = part!!
@@ -199,7 +199,7 @@ internal class RecVoice : Voice() {
         if (dying) fadeGain = maxOf(0f, fadeGain - fadeStep)
         // Equal power where two notes overlap.
         val fi = if (fadeIn < 1f) Lut.sin(fadeIn * 0.25) else 1f; val fo = if (fadeGain < 1f) Lut.sin(fadeGain * 0.25) else 1f
-        g *= release * fi * fo
+        g *= release * fi * fo * t.lifted(reader.frame)
         val inc = (Lut.exp2(semis / 12) * 4294967296.0).toLong()
         val g0 = if (since <= 0 && fadeInStep == 0f) g else last
         if (audio) reader.mix(inc, p.left, p.right, off, n, g0 * panL, (g - g0) * panL / n, g0 * panR, (g - g0) * panR / n, tiltNow, z)
