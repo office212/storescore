@@ -89,15 +89,17 @@ internal class Ensemble(private val base: Piece, arrangement: Arrangement, priva
             val here = guests[Phrase(index, number)]?.filter { it.role == role }.orEmpty()
             if (here.none { !it.doubled }) {
                 val solo = cast == Cast.SOLO_OPENING && opening >= 0 && (index < opening || index == opening && number <= soloPhrase)
-                val together = cast == Cast.UNISON && opening >= 0 && index >= opening && (index - opening) % 2 == 0
-                val answers = cast == Cast.DIALOGUE && opening >= 0 && index >= opening && (index + number - opening) % 2 == 1
+                // Only a tune in the lead can change hands. Elsewhere it is somebody else's, perhaps in a part of the partner.
+                val free = s.tune == null || s.tune == Role.LEAD
+                val together = free && cast == Cast.UNISON && opening >= 0 && index >= opening && (index - opening) % 2 == 0
+                val answers = free && cast == Cast.DIALOGUE && opening >= 0 && index >= opening && (index + number - opening) % 2 == 1
                 when {
                     solo || answers || together -> if (role == Role.LEAD) {
                         if (together) play(turn(role, index, number), phrase, out)
                         play(partner, if (together) phrase.map { later(it, s) } else phrase, out)
                     } else if (!(solo && index == opening && number == soloPhrase) && (solo || role !in dropped)) play(turn(role, index, number), phrase, out)
                     else if (!solo) play(turn(role, index, number), phrase.filter { apart(it, tune) }, out)
-                    cast == Cast.SMALL_START && index >= opening && opening >= 0 && (index - opening) % 4 == 0 && role in BEDS && chairs[turn(role, index, number)].spec.instrumentId != leader -> Unit
+                    cast == Cast.SMALL_START && index >= opening && opening >= 0 && (index - opening) % 4 == 0 && role in BEDS && role != s.tune && chairs[turn(role, index, number)].spec.instrumentId != leader -> Unit
                     else -> play(turn(role, index, number), phrase, out)
                 }
             }

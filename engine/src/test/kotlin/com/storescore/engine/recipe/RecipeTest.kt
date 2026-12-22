@@ -96,6 +96,11 @@ class RecipeTest {
             val a = recipes.arrangement(request); val base = ProceduralComposer.compose(a.spec, request); val heard = recipes.compose(request, a); pieces++
             for (s in base.sections) {
                 val written = tones(base.events(s.index)); val played = tones(heard.events(s.index))
+                val tune = s.tune
+                if (tune != null && tune != Role.LEAD) {
+                    val want = written.count { it.role == tune }; val got = played.count { it.role == tune }
+                    if (got < want) bad.add("$id $set $i ${s.label} tune in $tune: $got of $want notes")
+                }
                 // Longest stretch without a new or a ringing note, against what was written there.
                 var end = s.startFrame
                 for (n in played.map { it.start to it.end } + (s.endFrame to s.endFrame)) {

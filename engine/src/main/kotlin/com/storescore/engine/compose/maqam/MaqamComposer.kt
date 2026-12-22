@@ -27,7 +27,7 @@ internal class MaqamPiece(val style: StyleSpec, override val request: PieceReque
 
     private fun frame(sec: Double) = Math.round(sec * SAMPLE_RATE)
     override val sections: List<SectionInfo> = plan.sections.map { s ->
-        SectionInfo(s.index, if (s.index == 0) 0 else frame(s.startSec), if (s.last) totalFrames else frame(plan.sections[s.index + 1].startSec), s.movement, s.label, s.qpm.toFloat(), s.level.toFloat(), Math.round(s.tonic).toInt())
+        SectionInfo(s.index, if (s.index == 0) 0 else frame(s.startSec), if (s.last) totalFrames else frame(plan.sections[s.index + 1].startSec), s.movement, s.label, s.qpm.toFloat(), s.level.toFloat(), Math.round(s.tonic).toInt(), band.voices.getOrNull(if (s.tutti) 0 else s.leader)?.role)
     }
 
     private val themes = ConcurrentHashMap<Idea, Theme>()
