@@ -16,7 +16,7 @@ def string(A,key,sd,gain,B):
     def lev(f,h): return (d[h][0] if h in d else float(np.interp(h,hh,L,right=L[-3:].mean()-3*max(0,h-hh[-1]))-3))+r.normal(0,.8)
     tq={}
     def t60(f): h=int(round(f/hz(key))); t=d[h][1] if h in d else float(np.interp(h,hh,T)); return float(np.clip(t,.25,4.5))
-    return together(A,key,lev,t60,B,4.0,sd)*gain, A['resid']*gain
+    return together(A,key,lev,t60,B,4.0,sd)*gain, scrape(A)*gain
 def one(key,v,rr,t,n1=3):
     sd=int(key*10)*100+v*10+rr+t*100003; r=np.random.default_rng(sd); near=sorted([a for a in PO if a['v']==v],key=lambda a:abs(a['m']-key)+r.uniform(0,1.6))[:n1]; r.shuffle(near); B=float(np.clip(np.median([a['B'] for a in near]),0,1.3e-4))
     y=np.zeros(int(4.1*SR)); at=0.
