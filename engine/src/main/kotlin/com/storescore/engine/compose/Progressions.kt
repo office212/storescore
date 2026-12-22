@@ -142,9 +142,9 @@ internal object Progressions {
         l("bIII bVII bVI bIII", "bVI bVII7 bIII V7/iv", "bVI V7/bVI bVI V7", "iv bVII7 bIIIM7 bVIM7"),
     )
     private val impMaj = Cells(
-        l("IM9 bVII9 IM9 ii9", "IM9 iii7 bIIIM7 bIIM7", "IM9 v9 IVM9 iv9", "IM9 IVM9 bVII13 IM9"),
+        l("IM9 bVII9 IM9 ii9", "IM9 iii7 bIIIM7 bIIM7", "IM9 v9 IVM9 iv9", "IM9 IVM9 bVII13 IM9", "IM9 iii7 IVM9 ii9", "IM9 vi9 ii9 IVM9"),
         l("IVM9 iii7 bVIM9 bVII13", "ii9 bIII6 IVM9 V7s", "bVIM9 IVM9 ii9 V7s"),
-        l("bVIM9 bVII13 IM9 IM9", "ii9 V7s I6 IM9", "IVM9 iv9 IM9 IM9", "bIIM7 bVIM9 IM9 IM9"),
+        l("bVIM9 bVII13 IM9 IM9", "ii9 V7s I6 IM9", "IVM9 iv9 IM9 IM9", "bIIM7 bVIM9 IM9 IM9", "ii9 V7s IM9 IM9", "IVM9 iii7 ii9.V7s IM9"),
         l("bIIIM9 bIIM9 bIIIM9 IVM9", "bVIM9 bVIIM9 IVM9 iii7", "vi9 II9#11 IVM9 v9"),
     )
     private val impMin = Cells(

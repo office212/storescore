@@ -39,7 +39,8 @@ internal object Arranger {
                 notes += Bass(c, tune).write().filter { n -> sung.none { it.at < n.at + n.dur + 0.4 && it.at + minOf(it.dur, 2.0) > n.at - 0.05 } }.onEach { it.vel *= 0.8 }
             }
             notes += c.tune
-            if (c.band.of(tune).id in thirds && c.plan.world == com.storescore.engine.compose.HarmonicWorld.TRIADIC && s.kind == Kind.THEME && (s.theme != 'A' || s.occurrence % 2 == 1)) inThirds(c, notes)
+            if (c.band.of(tune).id in thirds && c.plan.world == com.storescore.engine.compose.HarmonicWorld.TRIADIC && s.kind == Kind.THEME && (s.theme == 'B' || s.theme == 'A' && s.occurrence >= 2 && s.occurrence % 3 == 2)) inThirds(c, notes)
+            else if (bells(c, tune)) underBells(c, notes)
             else if (s.texture == Texture.OCTAVES || s.summit) doubled(c, notes)
         }
         for (r in Role.entries) {
@@ -79,6 +80,17 @@ internal object Arranger {
             val x = listOf(2, 3).map { c.s.tonic + c.mode.cents(st - it, ch) / 100.0 }.let { l -> if (n.dur * c.qSec > 0.5) l.firstOrNull { ch.has(Math.round((it - c.s.tonic) * 100).toInt()) } ?: l[0] else l[0] }
             if (x >= v.lo - 0.1) echo.add(Note(tune, n.at, n.dur, x, n.vel * 0.74, n.art, shift = 0.006))
         }
+        c.echo = echo; notes += echo
+    }
+
+    /** Glockenspiels and small bells have no body: in a real arrangement they put the shine on a line that somebody else sings an octave below. */
+    private fun bells(c: Stage, tune: Role) = tune == Role.LEAD && c.band.of(tune).voice.lo >= 72 && c.s.kind != Kind.SOLO && carrier(c) != null
+    private fun carrier(c: Stage): Role? = c.band.harmonist?.takeIf { r -> r != Role.LEAD && c.has(r) && c.band.of(r).polyphonic && c.band.of(r).let { it.voice.lo <= 66 && it.hands != Hands.FRETS } }
+
+    private fun underBells(c: Stage, notes: MutableList<Note>) {
+        val by = carrier(c) ?: return; val v = c.band.of(by).voice
+        val echo = ArrayList<Note>()
+        for (n in c.tune) if (n.dur * c.qSec > 0.14 && n.shift > -0.03) { val x = n.pitch - 12; if (x in v.lo - 2..v.hi + 2) { echo.add(Note(by, n.at, n.dur, x, minOf(0.8, n.vel * 1.05), n.art, shift = 0.004)); n.vel *= 0.62 } }
         c.echo = echo; notes += echo
     }
 

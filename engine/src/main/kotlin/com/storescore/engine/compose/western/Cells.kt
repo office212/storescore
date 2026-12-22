@@ -202,7 +202,8 @@ internal object Cells {
         if (style.melody == MelodyId.PLAYFUL && byRhythm !in setOf(Speech.SWING, Speech.LATIN)) return Speech.PLAY
         if (style.melody == MelodyId.FOLK_DANCE && byRhythm == null) return Speech.FOLK
         return byRhythm ?: when (h) {
-            CLASSICAL_FUNCTIONAL -> Speech.CLASSIC
+            // A lullaby is sung, whatever its chords.
+            CLASSICAL_FUNCTIONAL -> if (style.melody == MelodyId.LYRICAL && style.category == com.storescore.engine.model.StyleCategory.KIDS) Speech.LYRIC else Speech.CLASSIC
             BAROQUE_SEQUENCE -> Speech.BAROQUE
             AMBIENT_FLOAT, MODAL_DRONE -> if (style.density < 0.3f) Speech.AMBIENT else Speech.LYRIC
             FOLK_SIMPLE, CELTIC, COUNTRY, ITALIAN, GREEK -> if (style.melody == MelodyId.LYRICAL) Speech.LYRIC else Speech.FOLK

@@ -49,6 +49,10 @@ internal class Plan(val style: StyleSpec, val seed: Long, val clock: Clock, val 
     val small = band.harmonist?.let { it != band.leader && band.of(it).floor >= 50 && band.of(it).polyphonic } == true
     val lone = band.pitched.size == 1 && band.leader?.let { band.of(it).hands == Hands.LOW && it != Role.BASS } == true
     private val themes = HashMap<Long, Theme>()
+    /** Themes that never get more room than a phrase are written that short, with a beginning and an end; a listener must not enter in the middle of a tune. */
+    private val short = HashMap<Long, Int>()
+    private fun key(letter: Char, owner: Int) = owner * 1000L + letter.code
+    fun shorten(letter: Char, owner: Int, units: Int) = synchronized(themes) { short[key(letter, owner)] = units; themes.clear() }
     /** With the key given, the tune has to be written for the compass of whoever plays it; otherwise the key follows the tune. */
     private val reach: ClosedFloatingPointRange<Double>? = band.leader?.takeIf { style.tonics.size == 1 }?.let { r ->
         val v = band.of(r).voice; val sweet = band.sweet(r)
@@ -60,11 +64,11 @@ internal class Plan(val style: StyleSpec, val seed: Long, val clock: Clock, val 
 
     /** Themes are written when first needed and belong to this piece alone. */
     fun theme(letter: Char, owner: Int): Theme = synchronized(themes) {
-        themes.getOrPut(owner * 1000L + letter.code) {
+        themes.getOrPut(key(letter, owner)) {
             val w = ThemeWriter(style, clock, speech, reach)
             // The refrain of a song is a tune of its own; a bridge is there to lead away and back.
             val contrast = letter == 'C' || letter == 'B' && style.form != FormId.VERSE_CHORUS && style.form != FormId.NIGUN_PARTS
-            w.write(if (blues) WesternForm.bluesUnits(clock) else clock.phraseUnits * 2, contrast && !blues, blues, themeSeed(letter, owner), if (letter == 'A') null else theme('A', owner))
+            w.write(if (blues) WesternForm.bluesUnits(clock) else short[key(letter, owner)] ?: (clock.phraseUnits * 2), contrast && !blues, blues, themeSeed(letter, owner), if (letter == 'A') null else theme('A', owner))
         }
     }
 }
@@ -150,6 +154,18 @@ internal object WesternForm {
             for (x in d) drafts.add(m to x)
         }
 
+        // Two minutes or fewer often leave a theme only a phrase. Then it is composed for that phrase.
+        var moved = 0.0
+        if (!plan.blues) {
+            val block = clock.phraseUnits * 2
+            for ((k, l) in drafts.filter { it.second.cut != Cut.NONE }.groupBy { it.first.index to it.second.theme }) {
+                if (l.any { (m, d) -> d.broad || m.character == Character.CHORALE || m.character == Character.SOLILOQUY }) continue
+                val most = l.maxOf { it.second.units }
+                if (most in 2 until block) plan.shorten(k.second, k.first, most)
+                if (most in 2 until block && n == 1 && k.second == 'A') { plan.home = homeKey(plan, Rng(Rng.derive(seed, "home"))); moved = plan.home - home }
+            }
+        }
+
         val out = ArrayList<Sec>(); val counts = HashMap<String, Int>()
         val sizes = drafts.groupingBy { it.first.index }.eachCount(); val firsts = HashMap<Int, Int>()
         var t = 0.0; var prior: Set<Role> = emptySet()
@@ -180,7 +196,7 @@ internal object WesternForm {
                 occ % 3 == 2 -> Manner.PARAPHRASED
                 else -> Manner.ORNAMENTED
             }
-            val s = Sec(i, m.index, d.label, d.kind, d.theme, owner, d.cut, d.units, d.extra, occ, m.tonic + visit, lv, roles, tune, manner, if (d.texture == Texture.ARPEGGIO && style.instruments.size >= 5) Texture.OWN else d.texture, Rng.derive(seed, 31, i.toLong()), at == size - 1 && !final, final)
+            val s = Sec(i, m.index, d.label, d.kind, d.theme, owner, d.cut, d.units, d.extra, occ, m.tonic + moved + visit, lv, roles, tune, manner, if (d.texture == Texture.ARPEGGIO && style.instruments.size >= 5) Texture.OWN else d.texture, Rng.derive(seed, 31, i.toLong()), at == size - 1 && !final, final)
             s.character = m.character
             s.qpm = m.qpm
             s.energy = (style.energy * 0.6f + 0.4f * lv.toFloat()).coerceIn(0f, 1f)

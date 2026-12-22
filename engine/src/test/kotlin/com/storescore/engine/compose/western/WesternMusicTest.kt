@@ -119,6 +119,15 @@ class WesternMusicTest {
         assertTrue("$home of $n open at home", home >= n * 0.85)
     }
 
+    /** Whoever hears one minute hears a tune from its first note on, not its second half. */
+    @Test fun aPieceBeginsWithTheBeginningOfItsTune() {
+        for (s in styles) for (seed in 1L..6L) for (sec in listOf(30, 45, 60, 75, 90)) {
+            val p = of(s, seed, sec).plan; if (p.blues) continue
+            val x = p.sections.firstOrNull { it.kind == com.storescore.engine.compose.Kind.THEME && it.units >= 2 } ?: continue
+            assertEquals("${s.id} $seed $sec s enters its tune late", 0, Stage(p, x).firstUnit())
+        }
+    }
+
     @Test fun phrasesComeToRest() {
         for (s in styles) for (seed in 1L..6L) {
             val t = of(s, seed, 60).plan.theme('A', 0); if (p0(s).blues) continue
