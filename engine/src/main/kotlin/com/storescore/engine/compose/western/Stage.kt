@@ -35,7 +35,7 @@ internal class Stage(val plan: Plan, val s: Sec) {
             field = x
             val p = x.filter { it.dur * qSec > 0.12 }.map { it.pitch }.sorted()
             tuneLow = if (p.isEmpty()) null else p[p.size / 6]; tuneHigh = if (p.isEmpty()) null else p[p.size - 1 - p.size / 8]
-            over = p.isNotEmpty() && p[p.size / 2] < 59.5
+            over = p.isNotEmpty() && (p[p.size / 2] < 63 || plan.small && tuneLow!! - 3 < band.of(band.harmonist!!).let { it.floor + (if (it.tuning != null) 17 else 9) })
         }
     /** The tune doubled by its own player. */
     var echo: List<Note> = emptyList()
@@ -284,8 +284,8 @@ internal object Singer {
         val r = c.rng("play-$role")
         val low = line.minOf { it.cents } / 100.0; val high = line.maxOf { it.cents } / 100.0
         val mean = line.sumOf { it.cents * it.dur } / line.sumOf { it.dur } / 100.0
-        // Another statement may lie an octave away, where the instrument has the room.
-        val shift = (-2..4).map { it * 12.0 }.minBy { o -> val a = c.s.tonic + o + low; val b = c.s.tonic + o + high; maxOf(0.0, v.lo - a) * 1.5 + maxOf(0.0, b - v.hi) * 1.5 + maxOf(0.0, b - 81) * 0.7 * (if (v.lo >= 65) 0.0 else 1.0) + abs(c.s.tonic + o + mean - centre) * 0.45 }
+        // Another statement may lie an octave away, where the instrument has the room. Better the whole tune there than a line broken over two registers.
+        val shift = (-2..4).map { it * 12.0 }.minBy { o -> val a = c.s.tonic + o + low; val b = c.s.tonic + o + high; maxOf(0.0, v.lo - a) * 1.5 + maxOf(0.0, b - v.hi) * 1.5 + (if (b > v.hi + 1.6 || a < v.lo - 2.1) 5.0 else 0.0) + maxOf(0.0, b - 81) * 0.7 * (if (v.lo >= 65) 0.0 else 1.0) + abs(c.s.tonic + o + mean - centre) * 0.45 }
         // What does not fit goes an octave away phrase by phrase, never in the middle of one.
         val octave = DoubleArray(line.size); var g0 = 0
         for (i in 1..line.size) if (i == line.size || line[i - 1].close) {

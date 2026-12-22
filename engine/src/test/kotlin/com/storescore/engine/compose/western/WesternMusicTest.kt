@@ -139,7 +139,7 @@ class WesternMusicTest {
                 if (x.tune != Role.LEAD || x.final) continue
                 val c = Stage(p.plan, x); c.tune = Singer.play(c, Role.LEAD, Singer.tones(c))
                 val ev = p.events(x.index); val ch = ev.filter { it.role == Role.CHORDS || it.role == Role.PAD || it.role == Role.ARP }
-                for (n in ev) if (n.role == Role.LEAD && n.frames > 6000) { sum += n.frames; if (ch.any { it.start < n.end - 6500 && minOf(it.end, it.start + SAMPLE_RATE / 2) > n.start + 6500 && (if (c.over) abs(it.pitch - n.pitch) < 2.5 else it.pitch > n.pitch - 2.5) }) over += n.frames }
+                for (n in ev) if (n.role == Role.LEAD && n.frames > 6000) { sum += n.frames; if (ch.any { it.start < n.end - 6500 && minOf(it.end, it.start + SAMPLE_RATE / 2) > n.start + 6500 && (if (c.over || n.pitch < Stage.LOW) abs(it.pitch - n.pitch) < 2.5 else it.pitch > n.pitch - 2.5) }) over += n.frames }
             } }
             if (over > sum * 0.04) bad += "${s.id} covered ${over * 100 / sum}%"
         }

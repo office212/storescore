@@ -23,7 +23,8 @@ internal class Backing(private val c: Stage, private val role: Role) {
     private val shared = c.s.tune != null && c.style.instruments[role] == c.style.instruments[c.s.tune]
     private val reg: Voice = c.band.register(role).let { r ->
         val t = c.tuneLow ?: return@let r
-        if (c.over && !shared && p.voice.hi >= 74) { val lo = maxOf(r.lo, c.tuneHigh!! + 3); Voice(lo, minOf(p.voice.hi, lo + 14), r.breathes, r.decays, r.tremolo) }
+        if (c.over && !shared && p.voice.hi >= maxOf(74.0, c.tuneHigh!! + 13)) { val lo = maxOf(r.lo, c.tuneHigh!! + 3); Voice(lo, minOf(p.voice.hi, lo + 14), r.breathes, r.decays, r.tremolo) }
+        else if (c.over && !shared) Voice(r.lo, maxOf(r.hi, minOf(p.voice.hi, r.lo + 15)), r.breathes, r.decays, r.tremolo)
         else if (t - 3 < r.lo + 11) Voice(maxOf(minOf(p.floor.toDouble(), r.lo), 43.0, minOf(r.lo, t - 15)), maxOf(r.lo + 6, t - 3, if (p.hands == Hands.KEYS && p.floor < 48) 59.0 else 0.0), r.breathes, r.decays, r.tremolo) else r
     }
     private val alone = role == c.s.tune
@@ -131,7 +132,7 @@ internal class Backing(private val c: Stage, private val role: Role) {
         if (held) return when (id) { ARP_UP, ARP_WAVE, ALBERTI, BROKEN_TENTHS, FINGERPICK, MUSIC_BOX_FIGURE, STRUM_FOLK, OSTINATO, HETEROPHONY, DRONE, NONE -> SUSTAINED; STRUM_POP, BOSSA_GUITAR, STRIDE, RASGUEADO -> if (p.voices <= 2) SUSTAINED else BLOCK_SOFT; JAZZ_COMP -> if (p.hands == Hands.ORGAN) JAZZ_COMP else SUSTAINED; else -> if (p.voices <= 2) SUSTAINED else id }
         val byHands = when (p.hands) {
             Hands.KEYS, Hands.MALLETS -> when (id) { STRUM_FOLK, STRUM_POP -> if (c.dance || style.energy > 0.45f) BLOCK_RHYTHMIC else ARP_WAVE; RASGUEADO -> BLOCK_RHYTHMIC; FINGERPICK -> ARP_WAVE; BOSSA_GUITAR -> BOSSA_GUITAR; TREMOLO_BED -> BLOCK_SOFT; else -> id }
-            Hands.FRETS -> when (id) { BLOCK_RHYTHMIC -> if (c.clock.metre == Metre.QUAD && style.harmony in setOf(HarmonyId.GREEK, HarmonyId.ITALIAN, HarmonyId.COUNTRY, HarmonyId.FOLK_SIMPLE)) STRUM_FOLK else id; ALBERTI, BROKEN_TENTHS, ARP_UP, ARP_WAVE -> FINGERPICK; BLOCK_SOFT -> if (p.voice.lo < 58 && c.clock.metre != Metre.ODD && !c.clock.swung) FINGERPICK else BLOCK_SOFT; STRIDE -> OOM_PAH; MONTUNO -> STRUM_POP; else -> id }
+            Hands.FRETS -> when (id) { TREMOLO_BED, SUSTAINED -> if (!c.has(Role.BASS) && p.tuning!![0] <= 50 && c.clock.metre != Metre.ODD) FINGERPICK else BLOCK_SOFT; BLOCK_RHYTHMIC -> if (c.clock.metre == Metre.QUAD && style.harmony in setOf(HarmonyId.GREEK, HarmonyId.ITALIAN, HarmonyId.COUNTRY, HarmonyId.FOLK_SIMPLE)) STRUM_FOLK else id; ALBERTI, BROKEN_TENTHS, ARP_UP, ARP_WAVE -> FINGERPICK; BLOCK_SOFT -> if (p.voice.lo < 58 && c.clock.metre != Metre.ODD && !c.clock.swung) FINGERPICK else BLOCK_SOFT; STRIDE -> OOM_PAH; MONTUNO -> STRUM_POP; else -> id }
             Hands.HARP -> when (id) { STRUM_FOLK, STRUM_POP, JAZZ_COMP, FUNK_STABS, HOUSE_STABS, SKANK, STRIDE, RASGUEADO, MONTUNO, BLOCK_SOFT -> if (style.energy > 0.55f) BLOCK_RHYTHMIC else ARP_WAVE; else -> id }
             else -> id
         }
@@ -142,7 +143,9 @@ internal class Backing(private val c: Stage, private val role: Role) {
 
     /** Long chords; common tones stay where they are. */
     fun held(v: Double, art: Articulation = Articulation.NORMAL) {
-        val most = maxOf(c.barQ, Math.floor(8.0 / c.qSec / c.barQ) * c.barQ)
+        // A bow has an end, and so has a singer's breath; a pad has neither.
+        val bowed = p.hands == Hands.BOW || p.hands == Hands.ENSEMBLE && ("string" in p.id || "choir" in p.id || "brass" in p.id) || p.breathes
+        val most = maxOf(if (bowed && c.barQ * c.qSec > 6) c.barQ / 2 else c.barQ, Math.floor((if (bowed) 4.6 else 8.0) / c.qSec / c.barQ) * c.barQ)
         val open = HashMap<Long, Note>()
         for ((i, s) in c.chart.spans.withIndex()) {
             val g = grips[i]
@@ -155,7 +158,9 @@ internal class Backing(private val c: Stage, private val role: Role) {
                 while (q < s.end - 0.1) {
                     val d = if (s.end - q <= most * 1.3) s.end - q else most
                     val n0 = out.size
-                    put(maxOf(q, start), q + d - maxOf(q, start), x, v * (0.94 + 0.06 * rng.nextDouble()), if (art == Articulation.NORMAL && p.hands != Hands.ORGAN && i > 0) Articulation.LEGATO else art, shift = if (art == Articulation.NORMAL && p.hands == Hands.ENSEMBLE) -0.03 else 0.0)
+                    // The upper voice may use the new bow for another note of the chord.
+                    val turn = if (bowed && q > s.at && x == g.last() && g.size >= 3 && rng.chance(0.6f)) s.chord.pcs.map { fold(c.s.tonic + it / 100.0, x - 5.5, x + 6.4) }.filter { it != x && it > g[g.size - 2] + 2.5 && it <= maxOf(lid, x) && it - 0.1 <= reg.hi }.minByOrNull { abs(it - x) } ?: x else x
+                    put(maxOf(q, start), q + d - maxOf(q, start), turn, v * (if (bowed && q > s.at) 0.9 else 1.0) * (0.94 + 0.06 * rng.nextDouble()), if (art == Articulation.NORMAL && p.hands != Hands.ORGAN && i > 0) Articulation.LEGATO else art, shift = if (art == Articulation.NORMAL && p.hands == Hands.ENSEMBLE) -0.03 else 0.0)
                     if (out.size > n0) open[k] = out.last()
                     q += d
                 }

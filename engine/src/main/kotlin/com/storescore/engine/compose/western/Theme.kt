@@ -219,7 +219,7 @@ internal class ThemeWriter(private val style: StyleSpec, private val clock: Cloc
     private fun motif(want: Double, r: Rng, from: List<Cell>, not: Motif?): Motif {
         var best: Motif? = null
         repeat(5) {
-            val c = Cells.toward(Cells.pick(from, want, r, not?.cell), want, clock, r).let { if (r.chance(0.4f)) Cells.vary(it, clock, speech, r) else it }.let { Cells.lilting(it, clock) }
+            val c = Cells.toward(Cells.pick(from, want, r, not?.cell), want, clock, r).let { if (r.chance(0.4f)) Cells.vary(it, clock, speech, r) else it }.let { if (speech == Speech.REEL) it else Cells.lilting(it, clock) }
             val s = shape(c, r, not?.let { o -> o.shape.last() > 0 })
             var w = worth(c, s) + r.nextDouble() * 0.6
             if (not != null) w += 0.12 * minOf(5, Cells.distance(c, not.cell))
@@ -451,6 +451,8 @@ internal class ThemeWriter(private val style: StyleSpec, private val clock: Cloc
         }
         val zig = (1 until d.size).count { d[it] * d[it - 1] < 0 }.toDouble() / d.size
         s -= 2.0 * maxOf(0.0, zig - 0.45)
+        // After a leap the ear wants steps; leap upon leap is an exercise, not a song.
+        if (n == 7 && speech != Speech.AMBIENT && speech != Speech.MINIMAL) s -= 4.0 * maxOf(0.0, (1 until d.size).count { abs(d[it]) >= 3 && abs(d[it - 1]) >= 2 || abs(d[it]) >= 2 && abs(d[it - 1]) >= 3 }.toDouble() / d.size - 0.08)
         return s
     }
 }

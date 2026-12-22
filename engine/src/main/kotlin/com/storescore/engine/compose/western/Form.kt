@@ -45,6 +45,8 @@ internal class Plan(val style: StyleSpec, val seed: Long, val clock: Clock, val 
     val speech = Cells.speech(style)
     val blues = WesternForm.blues(style, clock)
     val world = harmonicWorld(style.harmony, style.scale)
+    /** Chords on a ukulele, a mandolin or a vibraphone have nowhere to go but among the notes of the tune. */
+    val small = band.harmonist?.let { it != band.leader && band.of(it).floor >= 50 && band.of(it).polyphonic } == true
     val lone = band.pitched.size == 1 && band.leader?.let { band.of(it).hands == Hands.LOW && it != Role.BASS } == true
     private val themes = HashMap<Long, Theme>()
     /** With the key given, the tune has to be written for the compass of whoever plays it; otherwise the key follows the tune. */
