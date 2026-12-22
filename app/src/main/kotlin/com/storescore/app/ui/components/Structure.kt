@@ -105,17 +105,21 @@ fun StoreNavRail(items: List<NavItem>, selected: String, onSelect: (String) -> U
     // On a phone on its side all five still have to be in sight. (Not measured from inside: the shell asks the rail for its natural size.)
     val low = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480
     Column(modifier.fillMaxHeight().width(92.dp).padding(top = if (low) 0.dp else Space.lg).selectableGroup(), if (low) Arrangement.SpaceEvenly else Arrangement.spacedBy(Space.sm)) {
-        for (item in items) NavCell(item, item.id == selected, { onSelect(item.id) }, Modifier.fillMaxWidth(), if (low) 0.dp else Space.sm)
+        for (item in items) NavCell(item, item.id == selected, { onSelect(item.id) }, Modifier.fillMaxWidth(), if (low) 0.dp else Space.sm, rail = true)
     }
 }
 
-/** A streak of light lies above the page one is on. */
+/** A streak of light lies above the page one is on; in the rail it stands at the edge, since above would be below the neighbour. */
 @Composable
-private fun NavCell(item: NavItem, on: Boolean, onClick: () -> Unit, modifier: Modifier, air: Dp = Space.sm) {
+private fun NavCell(item: NavItem, on: Boolean, onClick: () -> Unit, modifier: Modifier, air: Dp = Space.sm, rail: Boolean = false) {
     val c = StoreTheme.colors
     val lit by animateFloatAsState(if (on) 1f else 0f, Motion.spec(), label = "tab")
-    Column(modifier.selectable(on, role = Role.Tab, onClick = onClick).heightIn(min = if (air > 0.dp) 64.dp else 56.dp).padding(horizontal = Space.xxs, vertical = air), Arrangement.spacedBy(Space.xs, Alignment.CenterVertically), Alignment.CenterHorizontally) {
-        Box(Modifier.size(26.dp, 2.5.dp).drawBehind { if (lit > 0f) drawLine(c.metal, Offset(center.x - size.width / 2 * lit, center.y), Offset(center.x + size.width / 2 * lit, center.y), size.height, StrokeCap.Round) })
+    Column(modifier.selectable(on, role = Role.Tab, onClick = onClick).drawBehind {
+        if (!rail || lit == 0f) return@drawBehind
+        val x = if (layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl) size.width - 5.dp.toPx() else 5.dp.toPx(); val h = 14.dp.toPx() * lit
+        drawLine(c.metal, Offset(x, center.y - h), Offset(x, center.y + h), 2.5.dp.toPx(), StrokeCap.Round)
+    }.heightIn(min = if (air > 0.dp) 64.dp else 56.dp).padding(horizontal = Space.xxs, vertical = air), Arrangement.spacedBy(Space.xs, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+        if (!rail) Box(Modifier.size(26.dp, 2.5.dp).drawBehind { if (lit > 0f) drawLine(c.metal, Offset(center.x - size.width / 2 * lit, center.y), Offset(center.x + size.width / 2 * lit, center.y), size.height, StrokeCap.Round) })
         Icon(item.icon, null, Modifier.size(24.dp), tint = if (on) c.ink else c.inkMuted)
         IconLabels { Text(item.label, style = StoreTheme.type.caption, color = if (on) c.ink else c.inkMuted, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis) }
     }

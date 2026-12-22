@@ -21,7 +21,7 @@ internal object Recorded {
 
     /** Every note has its own key, bar or bell. */
     private val FIXED = setOf("grand_steinway", "grand_yamaha", "grand_soft", "upright", "upright_old", "honky_tonk", "fm_piano", "harpsichord", "harpsichord_octave", "harpsichord_lute", "organ_church", "organ_flute", "organ_renaissance",
-        "accordion", "harp", "folk_harp", "bagpipe", "vibraphone", "vibraphone_bowed", "marimba", "balafon", "xylophone", "glockenspiel", "tubular_bells", "hand_chimes", "kalimba", "mbira", "handpan", "wine_glass", "timpani", "santur")
+        "accordion", "harp", "folk_harp", "bagpipe", "vibraphone", "vibraphone_bowed", "marimba", "balafon", "xylophone", "glockenspiel", "tubular_bells", "hand_chimes", "kalimba", "mbira", "handpan", "wine_glass", "timpani", "santur", "gong", "cowbells", "wind_tubes")
     private val WOW = 0.7f
     private fun air(db: Double) = listOf(Biquad.shelf(3200.0, db))
     /** Recorded at arm's length: more bow and edge than anybody hears across a room. */
@@ -65,6 +65,27 @@ internal object Recorded {
         rec("fiddle", "Recorded: the solo violin with quick bows, nasal and dry", RecPatch("violin", held = true, soft = 0.4f, attackMs = 2f, releaseMs = 90f, glideMs = 45f), body = CLOSE_VIOLIN + listOf(boom(1100.0, 3.5), Biquad.highpass(260.0)))
         rec("violin_pizz", "Recorded: solo violin, plucked", RecPatch("violin", only = "pluck"))
         rec("viola", "Recorded: solo viola in three dynamics", RecPatch("viola", held = true), width = 0.1)
+        // Twenty singers were recorded one by one; every choir note is a group of them. No choir was recorded.
+        rec("choir_ah", "Recorded singers: mixed choir on ah, built from single recorded singers", RecPatch("choir_ah", held = true, attackMs = 60f), width = 0.5)
+        rec("choir_oo", "Recorded singers: mixed choir on oo, built from single recorded singers", RecPatch("choir_oo", held = true, attackMs = 60f), width = 0.5)
+        rec("choir_oh", "Recorded singers: men's choir on oh, women's part transposed, built from single recorded singers", RecPatch("choir_men_oh", held = true, attackMs = 60f), width = 0.5)
+        rec("mens_choir", "Recorded singers: men's choir on ah, built from single recorded singers", RecPatch("choir_men_ah", held = true, attackMs = 45f), width = 0.5)
+        rec("mens_choir_oy", "Recorded singers: men's choir on a dark oh, built from single recorded singers", RecPatch("choir_men_oh", held = true, attackMs = 30f, dark = 0.12f), width = 0.4)
+        rec("womens_choir", "Recorded singers: women's choir on ah, built from single recorded singers", RecPatch("choir_women_ah", held = true, attackMs = 60f), width = 0.5)
+        rec("doo_choir", "Recorded singers: the oo choir, entering at once", RecPatch("choir_oo", held = true, attackMs = 12f, releaseMs = 110f, damp = 5f), width = 0.4)
+        rec("voice_lead", "Recorded: one mezzo-soprano on oh", RecPatch("voice_woman", held = true), width = 0.05)
+        rec("voice_tenor", "Recorded: one tenor on oh", RecPatch("voice_man", held = true), width = 0.05)
+        rec("voice_cantor", "Recorded: the tenor, louder, with deeper slides", RecPatch("voice_man", held = true, soft = 0.5f, glideMs = 130f, scoopCents = -60f), width = 0.05, body = listOf(boom(2700.0, 3.0)))
+        rec("gong", "Recorded relative: one large gong, moved to the other notes", RecPatch("gong"), width = 0.2)
+        rec("cowbells_tuned", "Recorded relative: two cowbells, moved to the other notes", RecPatch("cowbells"), width = 0.15)
+        rec("wind_chimes", "Recorded relative: thin steel tubes of a tubular glockenspiel, ringing freely", RecPatch("wind_tubes", releaseMs = 2500f), width = 0.3)
+        rec("temple_blocks", "Recorded relative: wooden bars of a balafon, damped until they only knock", RecPatch("balafon", damp = 9f), width = 0.15, body = listOf(Biquad.highpass(160.0)))
+        rec("church_bell", "Recorded relative: orchestral tubular bells taken from a fifth above, darker and further away", RecPatch("tubular_bells", bigger = 7f, dark = 0.25f, releaseMs = 4000f), width = 0.3)
+        rec("kamancheh", "Recorded relative: solo violin through the body of a small fiddle, thinner and breathier; no recording of a kamancheh", RecPatch("kemenche", held = true, bigger = -2f, dark = 0.12f, scoopCents = -25f), width = 0.06, body = listOf(boom(620.0, 3.0), Biquad.highpass(200.0)))
+        rec("joza", "Recorded relative: the same small fiddle, brighter and drier; no recording of a joza", RecPatch("kemenche", held = true, bigger = -4f, soft = 0.3f, vibCents = 10f, glideMs = 60f), width = 0.05, body = listOf(boom(980.0, 4.0), Biquad.highpass(260.0)))
+        rec("rebab", "Recorded relative: the small fiddle on a low, covered string, raw and without vibrato; no recording of a rababa", RecPatch("kemenche", held = true, bigger = 5f, vibCents = 0f, dark = 0.2f, scoopCents = -35f), width = 0.04, body = listOf(boom(430.0, 4.0), Biquad.shelf(4200.0, -4.0)))
+        rec("yayli_tanbur", "Recorded relative: the small fiddle taken from an octave above, long and dark; no recording of a bowed tanbur", RecPatch("kemenche", held = true, bigger = 12f, dark = 0.15f, vibCents = 9f), width = 0.06, body = listOf(boom(300.0, 2.5)))
+        rec("yemeni_oud", "Recorded relative: the built oud, smaller, shorter and nasal like a skin top; no recording of a qanbus", RecPatch("oud_built", bigger = -4f, damp = 3.5f), width = 0.04, body = listOf(boom(720.0, 4.0), Biquad.highpass(130.0)))
         rec("drone", "Recorded relative: open low string of a cello, bowed without a break, dark", RecPatch("cello", held = true, dark = 0.45f, loud = 0.5f, attackMs = 900f, releaseMs = 1600f, vibCents = 0f), width = 0.3, body = listOf(boom(140.0, 2.0)))
         rec("cello", "Recorded: solo cello in three dynamics", RecPatch("cello", held = true), width = 0.08)
         rec("cello_soft", "Recorded: the solo cello, quiet dynamics only, darkened as by a mute", RecPatch("cello", held = true, loud = 0.5f, dark = 0.35f, attackMs = 40f), width = 0.08)
@@ -259,6 +280,14 @@ internal object Recorded {
     /** The clay darbuka was recorded from afar: tek and ka have about 10 dB less above 8 kHz than the slap, part of which was recorded close. */
     private val CLOSER = listOf(Biquad.shelf(5000.0, 8.0))
     private val JAZZ = "kit_jazz"; private val BRUSH = "kit_brush"; private val PERC = "percussion"; private val HANDS = "goblet_drums"; private val PIT = "orchestral_drums"
+    /** Everything on the two drums: a tabla player has no jingles, so quick finger strokes stand in where other kits ring. */
+    private fun tabla(): Map<DrumSound, RecHit> {
+        fun t(s: String, gain: Double = 0.0) = h("kit_tabla", s, 0.0, gain)
+        val ti = t("TI", -5.0); val ke = t("KE", -6.0)
+        return hand(t("DUM"), t("TEK"), ti, t("SAK"), t("ROLL", -3.0), ti, t("OPEN")) + mapOf(
+            RIQ_JINGLE to ti, TAMBOURINE to ti, SHAKER to ke, SAGAT to t("RING", -3.0), RIDE_BELL to t("RING", -3.0), DAF_DUM to t("DUM"), DAF_RING to t("OPEN"), BENDIR_DUM to t("DUM"), BENDIR_TAK to t("TEK"),
+            DAVUL_DUM to t("DUM"), DAVUL_TEK to t("TIN"), BONGO_LOW to t("KA", -3.0), BONGO_HIGH to t("TIN"), COWBELL to t("RING"), CLAVE to t("TEK"), WOODBLOCK to ke, TRIANGLE to t("RING", -5.0), SLEIGH_BELLS to ke)
+    }
     private fun h(pack: String, sound: String, semis: Double = 0.0, gain: Double = 0.0, ring: Double = 0.0, dark: Double = 0.0) = RecHit(pack, sound, semis.toFloat(), gain.toFloat(), ring.toFloat(), dark.toFloat())
 
     /** What every western kit shares: hand percussion, and an answer to each eastern stroke. */
@@ -308,6 +337,7 @@ internal object Recorded {
         val bells = h(PERC, "SLEIGH_BELLS")
         kit("kit_sleigh", "Recorded: sleigh bells, brushes and a soft bass drum", brush(0.0, 0.15), KICK to h(JAZZ, "KICK_SOFT", 0.0, 0.0, 0.0, 0.3), HAT_CLOSED to bells, HAT_OPEN to bells, RIDE to bells, SHAKER to bells, TAMBOURINE to bells)
         kit("kit_darbuka", "Recorded: clay darbuka: dum, tek, ka and sak, three dynamics; middle layer and some takes made from the recorded ones; treble raised by an equaliser, because the microphone stood far away", darbuka(), eq = CLOSER)
+        kit("kit_tabla", "Recorded: tabla, single strokes of professional players: open, closed and rim strokes with several takes, one dynamic", tabla())
         kit("kit_darbuka_metal", "Recorded relative: the darbuka tuned up, treble raised", darbuka(2.0), eq = listOf(Biquad.shelf(2500.0, 4.0)))
         kit("kit_doholla", "Recorded relative: the darbuka tuned down by a fourth, the size of a doholla", darbuka(-5.0, 0.1), eq = listOf(boom(90.0, 2.0)))
         kit("kit_tombak", "Recorded relative: the darbuka a little lower and duller, towards a wooden shell", darbuka(-1.5, 0.3, 420.0), eq = listOf(boom(320.0, 2.5)))

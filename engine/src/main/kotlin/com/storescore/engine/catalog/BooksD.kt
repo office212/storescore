@@ -26,15 +26,15 @@ internal fun CategoryBook.lofi() {
         listOf(q(T.NIGHT, s = S.MELODIC_MINOR, b = B.ROOTS_LONG), q(T.WALTZ, r = R.JAZZ_WALTZ, a = A.BROKEN_TENTHS), q(T.BLUESY, s = S.BLUES, h = H.BLUES_12)), sw = .6f)
     base("bedroom-guitar", "Bedroom Guitar", "גיטרה בחדר", "Soft guitar loop, soft drums, soft blanket.", "לופ גיטרה רך, תופים רכים, שמיכה רכה.",
         S.MAJOR, H.POP_DIATONIC, R.LOFI_SWUNG, 74..84, M.LYRICAL, A.FINGERPICK, B.ROOTS_LONG, F.VERSE_CHORUS, C.STEADY, x(28, 34, 10, 36, 24), "calm warm dreamy",
-        v(I.CLEAN_ELECTRIC, ch = I.NYLON_GUITAR, bs = I.FINGER_BASS, dr = I.KIT_LOFI), listOf(v(I.VOICE_LEAD), v(I.GLOCKENSPIEL), v(I.RHODES)),
+        v(I.CLEAN_ELECTRIC, ch = I.NYLON_GUITAR, bs = I.FINGER_BASS, dr = I.KIT_LOFI), listOf((v(I.CHOIR_OO) was "voice"), v(I.GLOCKENSPIEL), v(I.RHODES)),
         listOf(q(T.MINOR, s = S.MINOR, h = H.LOFI_LOOP), q(T.QUIET, r = R.NONE, m = M.SPARSE), q(T.LIVELY, r = R.SOFT_BACKBEAT, a = A.STRUM_POP)), sw = .35f)
     base("vinyl-soul", "Vinyl Soul", "סול מתקליט", "Chopped soul chords, like a favourite old record.", "אקורדי סול חתוכים, כמו מתקליט ישן ואהוב.",
         S.MIXOLYDIAN, H.GOSPEL, R.HIPHOP_CHILL, 82..92, M.CALL_RESPONSE, A.BLOCK_RHYTHMIC, B.SYNCOPATED, F.GROOVE_LAYERS, C.WAVES, x(44, 36, 18, 58, 20), "groovy nostalgic warm",
-        v(I.WURLI, ch = I.STRING_ENSEMBLE, bs = I.FINGER_BASS, dr = I.KIT_LOFI), listOf(v(I.BRASS_SECTION, ch = I.WURLI), v(I.ORGAN_JAZZ, ch = I.CLEAN_ELECTRIC), v(I.VOICE_LEAD, ch = I.RHODES)),
+        v(I.WURLI, ch = I.STRING_ENSEMBLE, bs = I.FINGER_BASS, dr = I.KIT_LOFI), listOf(v(I.BRASS_SECTION, ch = I.WURLI), v(I.ORGAN_JAZZ, ch = I.CLEAN_ELECTRIC), (v(I.CHOIR_OO, ch = I.RHODES) was "voice")),
         listOf(q(T.MINOR, s = S.DORIAN, h = H.SOUL_7THS), q(T.NIGHT, r = R.TRIPHOP, a = A.BLOCK_SOFT), q(T.LIVELY, r = R.SOUL, m = M.HOOK)), sw = .4f)
     base("tokyo-train", "Tokyo Night Train", "רכבת לילה בטוקיו", "Pentatonic keys watching neon slide by.", "קלידים פנטטוניים מול אורות ניאון חולפים.",
         S.MINOR_PENTATONIC, H.LOFI_LOOP, R.LOFI_SWUNG, 84..94, M.ARPEGGIO_TUNE, A.OSTINATO, B.SUB_SPARSE, F.GROOVE_LAYERS, C.WAVES, x(36, 40, 8, 48, 34), "dreamy nostalgic",
-        v(I.KOTO, ch = I.RHODES, bs = I.SUB_BASS, dr = I.KIT_LOFI), listOf(v(I.SOFT_LEAD), v(I.MUSIC_BOX), v(I.SHAKUHACHI, ch = I.FELT_PIANO)),
+        v(I.KOTO, ch = I.RHODES, bs = I.SUB_BASS, dr = I.KIT_LOFI), listOf(v(I.SOFT_LEAD), (v(I.GLOCKENSPIEL).named("bells", "פעמונים") was "music box"), (v(I.ALTO_FLUTE, ch = I.FELT_PIANO) was "shakuhachi")),
         listOf(q(T.QUIET, r = R.NONE, a = A.SUSTAINED), q(T.MAJOR, s = S.MAJOR_PENTATONIC, h = H.POP_DIATONIC), q(T.LIVELY, r = R.BREAKBEAT_SOFT, b = B.POP_EIGHTHS)), sw = .4f)
     base("sunday-loop", "Sunday Loop", "לופ של שבת", "Late breakfast, slow kettle, no plans.", "ארוחת בוקר מאוחרת, קומקום איטי, בלי תוכניות.",
         S.LYDIAN, H.SOUL_7THS, R.LOFI_SWUNG, 68..78, M.HOOK, A.ARP_WAVE, B.SYNCOPATED, F.GROOVE_LAYERS, C.STEADY, x(26, 30, 8, 60, 26), "calm warm bright",
@@ -57,7 +57,7 @@ internal fun CategoryBook.lofi() {
 internal fun CategoryBook.electronic() {
     base("soft-house", "Soft House", "האוס רך", "Rounded kick, warm chords, no sharp edges.", "קיק עגול ואקורדים חמים, בלי פינות חדות.",
         S.DORIAN, H.SOUL_7THS, R.DEEP_HOUSE, 116..122, M.HOOK, A.HOUSE_STABS, B.HOUSE_OFFBEAT, F.GROOVE_LAYERS, C.WAVES, x(56, 34, 6, 64, 28), "groovy warm",
-        v(I.VOICE_LEAD, ch = I.RHODES, pad = I.WARM_PAD, bs = I.SYNTH_BASS, dr = I.KIT_HOUSE), listOf(v(I.VIBRAPHONE), v(I.FLUTE), v(I.CLEAN_ELECTRIC, ch = I.ANALOG_PAD)),
+        v(I.CHOIR_OO, ch = I.RHODES, pad = I.WARM_PAD, bs = I.SYNTH_BASS, dr = I.KIT_HOUSE), listOf(v(I.VIBRAPHONE), v(I.FLUTE), v(I.CLEAN_ELECTRIC, ch = I.ANALOG_PAD)),
         listOf(q(T.EVENING, b = B.SUB_SPARSE, a = A.SUSTAINED), q(T.LATIN, r = R.SON_CLAVE, b = B.TUMBAO, pc = I.KIT_LATIN), q(T.MAJOR, s = S.MAJOR, m = M.ARPEGGIO_TUNE)))
     base("night-drive", "Night Drive", "נסיעת לילה", "Retro synths, empty highway, pink horizon.", "סינתיסייזרים מהאייטיז, כביש ריק ואופק ורוד.",
         S.MINOR, H.SYNTHWAVE, R.SYNTHWAVE, 88..98, M.HOOK, A.ARP_UP, B.POP_EIGHTHS, F.VERSE_CHORUS, C.SLOW_BUILD, x(58, 42, 4, 26, 36), "nostalgic energetic",
@@ -69,7 +69,7 @@ internal fun CategoryBook.electronic() {
         listOf(q(T.MAJOR, s = S.LYDIAN, h = H.MINIMALIST), q(T.QUIET, r = R.NONE, a = A.SUSTAINED), q(T.LIVELY, r = R.BREAKBEAT_SOFT, b = B.SYNCOPATED)))
     base("glow", "Glow", "זוהר", "Light without a source: soft pads and distance.", "אור בלי מקור: פדים רכים ומרחק.",
         S.MAJOR, H.AMBIENT_FLOAT, R.NONE, 58..68, M.AMBIENT_TONES, A.SUSTAINED, B.PEDAL, F.AMBIENT_ARC, C.GENTLE_ARCH, x(14, 14, 0, 44, 72), "dreamy calm",
-        v(I.GLOCKENSPIEL, ch = I.ANALOG_PAD, pad = I.GLASS_PAD, bs = I.SUB_BASS), listOf(v(I.VOICE_LEAD), v(I.CLEAN_ELECTRIC), v(I.RHODES)),
+        v(I.GLOCKENSPIEL, ch = I.ANALOG_PAD, pad = I.GLASS_PAD, bs = I.SUB_BASS), listOf((v(I.CHOIR_OO) was "voice"), v(I.CLEAN_ELECTRIC), v(I.RHODES)),
         listOf(q(T.MINOR, s = S.DORIAN, a = A.DRONE), q(T.FLOWING, a = A.ARP_UP, m = M.MINIMAL_CELLS), q(T.BUILD, r = R.DOWNTEMPO, f = F.GROOVE_LAYERS, dr = I.KIT_ELECTRONIC)))
     base("broken-beat", "Broken Beat", "ביט שבור", "Skipping drums under liquid jazz chords.", "תופים מדלגים מתחת לאקורדי ג'אז נוזליים.",
         S.DORIAN, H.JAZZ_MODAL, R.BREAKBEAT_SOFT, 112..124, M.SPARSE, A.JAZZ_COMP, B.SYNCOPATED, F.GROOVE_LAYERS, C.WAVES, x(58, 40, 14, 70, 26), "groovy energetic",
@@ -81,7 +81,7 @@ internal fun CategoryBook.electronic() {
         listOf(q(T.EVENING, r = R.DOWNTEMPO, b = B.SYNCOPATED), q(T.MAJOR, s = S.MAJOR, h = H.GOSPEL), q(T.GROOVE, r = R.FUNK, a = A.FUNK_STABS)))
     base("tribal-dusk", "Tribal Dusk", "תופים בשקיעה", "Hand drums and hypnotic motifs at sundown.", "תופי יד ומוטיבים מהפנטים עם רדת השמש.",
         S.PHRYGIAN, H.MODAL_DRONE, R.DEEP_HOUSE, 112..118, M.RIFF, A.OSTINATO, B.SUB_SPARSE, F.GROOVE_LAYERS, C.SLOW_BUILD, x(56, 34, 18, 12, 36), "mysterious groovy",
-        v(I.KALIMBA, ch = I.DRONE, bs = I.SUB_BASS, dr = I.KIT_HOUSE, pc = I.KIT_FRAME_DRUMS), listOf(v(I.DUDUK), v(I.VOICE_LEAD), v(I.HANDPAN)),
+        v(I.KALIMBA, ch = I.DRONE, bs = I.SUB_BASS, dr = I.KIT_HOUSE, pc = I.KIT_FRAME_DRUMS), listOf((v(I.CLARINET) was "duduk"), (v(I.CHOIR_OO) was "voice"), v(I.HANDPAN)),
         listOf(q(T.EVENING, r = R.DOWNTEMPO, m = M.SPARSE), q(T.AFRO, r = R.AFROBEAT, b = B.SYNCOPATED, s = S.DORIAN), q(T.MINOR, s = S.MINOR_PENTATONIC, m = M.CHANT)))
     base("quiet-machine", "Quiet Machine", "מכונה שקטה", "Minimal pulse with tiny, precise changes.", "דופק מינימלי עם שינויים זעירים ומדויקים.",
         S.MINOR, H.MINIMALIST, R.HOUSE, 118..124, M.MINIMAL_CELLS, A.OSTINATO, B.SUB_SPARSE, F.GROOVE_LAYERS, C.STEADY, x(52, 40, 0, 18, 26), "focus mysterious",
@@ -89,7 +89,7 @@ internal fun CategoryBook.electronic() {
         listOf(q(T.DEEP, r = R.DEEP_HOUSE, a = A.SUSTAINED), q(T.MAJOR, s = S.LYDIAN, m = M.ARPEGGIO_TUNE), q(T.LIVELY, b = B.POP_EIGHTHS, a = A.ARP_UP)))
     base("tropical-air", "Tropical Air", "אוויר טרופי", "Short bright plucks and a beach-bar groove.", "פריטות קצרות ובהירות וגרוב של בר על החוף.",
         S.MAJOR, H.POP_DIATONIC, R.HOUSE, 104..112, M.HOOK, A.HOUSE_STABS, B.SYNCOPATED, F.VERSE_CHORUS, C.WAVES, x(60, 44, 4, 26, 24), "bright energetic",
-        v(I.MARIMBA, ch = I.SYNTH_PLUCK, pad = I.WARM_PAD, bs = I.SYNTH_BASS, dr = I.KIT_HOUSE), listOf(v(I.PAN_FLUTE), v(I.STEEL_PAN), v(I.ALTO_SAX, ch = I.GRAND_PIANO)),
+        v(I.MARIMBA, ch = I.SYNTH_PLUCK, pad = I.WARM_PAD, bs = I.SYNTH_BASS, dr = I.KIT_HOUSE), listOf((v(I.RECORDER) was "pan flute"), (v(I.HANDPAN) was "steel pan"), v(I.ALTO_SAX, ch = I.GRAND_PIANO)),
         listOf(q(T.EVENING, r = R.DOWNTEMPO, a = A.ARP_WAVE), q(T.LATIN, r = R.REGGAE_ONE_DROP, a = A.SKANK, b = B.REGGAE), q(T.MINOR, s = S.MINOR, h = H.POP_MINOR)))
     base("piano-lift", "Piano Lift", "פסנתר על הרחבה", "Bright piano chords with a gospel smile.", "אקורדי פסנתר בהירים, עם חיוך של גוספל.",
         S.MAJOR, H.GOSPEL, R.HOUSE, 118..126, M.CALL_RESPONSE, A.HOUSE_STABS, B.OCTAVES, F.VERSE_CHORUS, C.SLOW_BUILD, x(74, 44, 8, 40, 22), "energetic festive bright",
@@ -112,11 +112,11 @@ internal fun CategoryBook.acoustic() {
         listOf(q(T.EVENING, m = M.LYRICAL, a = A.FINGERPICK), q(T.WALTZ, r = R.WALTZ, a = A.OOM_PAH), q(T.MODAL, s = S.MIXOLYDIAN, h = H.CELTIC)))
     base("slow-river", "Slow River", "נהר איטי", "Fingerstyle folk that follows the water.", "פולק בפריטת אצבעות, בקצב המים.",
         S.MAJOR, H.FOLK_SIMPLE, R.SOFT_BACKBEAT, 72..82, M.LYRICAL, A.FINGERPICK, B.ROOTS_LONG, F.STROPHIC_VARIATIONS, C.WAVES, x(28, 40, 14, 20, 28), "calm warm wistful",
-        v(I.STEEL_GUITAR, ch = I.STEEL_GUITAR, bs = I.ACOUSTIC_BASS, pc = I.KIT_SOFT_PERC), listOf(v(I.CELLO), v(I.VOICE_LEAD), v(I.WHISTLE)),
+        v(I.STEEL_GUITAR, ch = I.STEEL_GUITAR, bs = I.ACOUSTIC_BASS, pc = I.KIT_SOFT_PERC), listOf(v(I.CELLO), (v(I.CHOIR_OO) was "voice"), v(I.WHISTLE)),
         listOf(q(T.MINOR, s = S.DORIAN, h = H.CELTIC), q(T.SIX, r = R.SLOW_6_8, a = A.ARP_WAVE), q(T.SUNNY, r = R.FOLK_STOMP, a = A.STRUM_FOLK)))
     base("campfire", "Campfire", "מדורה", "Three chords, wool blankets and everybody humming.", "שלושה אקורדים, שמיכות צמר וכולם מזמזמים.",
         S.MAJOR, H.FOLK_SIMPLE, R.FOLK_STOMP, 92..104, M.HOOK, A.STRUM_FOLK, B.ROOT_FIFTH, F.VERSE_CHORUS, C.SPARSE_TO_FULL, x(48, 42, 8, 8, 18), "warm nostalgic",
-        v(I.VOICE_LEAD, ch = I.STEEL_GUITAR, bs = I.ACOUSTIC_BASS, pc = I.KIT_CAJON), listOf(v(I.CLARINET), v(I.MANDOLIN), v(I.VIOLIN, ch = I.BANJO)),
+        v(I.CHOIR_OO, ch = I.STEEL_GUITAR, bs = I.ACOUSTIC_BASS, pc = I.KIT_CAJON), listOf(v(I.CLARINET), v(I.MANDOLIN), v(I.VIOLIN, ch = I.BANJO)),
         listOf(q(T.QUIET, r = R.NONE, a = A.FINGERPICK), q(T.MINOR, s = S.MINOR, h = H.POP_MINOR), q(T.LIVELY, r = R.TRAIN, m = M.FOLK_DANCE)))
     base("country-lane", "Country Lane", "דרך כפרית", "Easy two-beat country with a bright twang.", "קאנטרי נינוח בשתי פעימות, עם צליל מתכתי בהיר.",
         S.MAJOR, H.COUNTRY, R.SHUFFLE, 104..116, M.HOOK, A.STRUM_FOLK, B.ROOT_FIFTH, F.SONG_AABA, C.STEADY, x(52, 48, 22, 12, 16), "bright warm nostalgic",
@@ -155,11 +155,11 @@ internal fun CategoryBook.world() {
         listOf(q(T.MODAL, s = S.DORIAN, m = M.ORNAMENTED), q(T.SIX, r = R.JIG, f = F.STROPHIC_VARIATIONS), q(T.EVENING, a = A.FINGERPICK, m = M.LYRICAL)))
     base("celtic-harp", "Celtic Harp", "נבל קלטי", "Slow air from a green coast.", "מנגינה איטית מחוף ירוק.",
         S.DORIAN, H.CELTIC, R.RUBATO, 60..70, M.ORNAMENTED, A.ARP_WAVE, B.NONE, F.STROPHIC_VARIATIONS, C.WAVES, x(20, 34, 42, 18, 48), "calm wistful dreamy",
-        v(I.HARP, ch = I.HARP), listOf(v(I.WHISTLE), v(I.VIOLIN), v(I.VOICE_LEAD, pad = I.AIR_PAD)),
+        v(I.HARP, ch = I.HARP), listOf(v(I.WHISTLE), v(I.VIOLIN), (v(I.CHOIR_OO, pad = I.AIR_PAD) was "voice")),
         listOf(q(T.MAJOR, s = S.MAJOR, m = M.LYRICAL), q(T.WALTZ, r = R.NONE_3, a = A.BROKEN_TENTHS), q(T.drum(1.15f), r = R.SLOW_6_8, m = M.FOLK_DANCE, pc = I.KIT_FRAME_DRUMS)))
-    base("kora-river", "Kora River", "נהר אפריקאי", "West African plucked patterns, endlessly cascading.", "תבניות פריטה מערב אפריקאיות בזרימה אינסופית.",
+    base("kora-river", "Harp River", "נהר אפריקאי", "West African plucked patterns on a small harp, endlessly cascading.", "תבניות פריטה מערב אפריקאיות על נבל קטן, בזרימה אינסופית.",
         S.LYDIAN, H.MODAL_DRONE, R.AFRO_6_8, 120..134, M.ARPEGGIO_TUNE, A.OSTINATO, B.PEDAL, F.STROPHIC_VARIATIONS, C.WAVES, x(40, 64, 30, 10, 30), "bright calm",
-        v(I.KORA, ch = I.KORA, bs = I.ACOUSTIC_BASS, pc = I.KIT_SOFT_PERC), listOf(v(I.VOICE_LEAD), v(I.FLUTE), v(I.MARIMBA)),
+        v(I.CELTIC_HARP, ch = I.CELTIC_HARP, bs = I.ACOUSTIC_BASS, pc = I.KIT_SOFT_PERC), listOf((v(I.CHOIR_OO) was "voice"), v(I.FLUTE), v(I.MARIMBA)),
         listOf(q(T.QUIET, r = R.NONE, m = M.SPARSE), q(T.mode("Mixolydian", "גוון מיקסולידי"), s = S.MIXOLYDIAN, m = M.CALL_RESPONSE), q(T.GROOVE, r = R.AFROBEAT, b = B.SYNCOPATED)))
     base("lagos-groove", "Lagos Groove", "גרוב מלאגוס", "Sharp riffs over tireless interlocking drums.", "ריפים חדים מעל תופים משתלבים ובלתי נלאים.",
         S.DORIAN, H.FUNK_VAMP, R.AFROBEAT, 104..116, M.RIFF, A.SKANK, B.FUNK, F.GROOVE_LAYERS, C.SLOW_BUILD, x(74, 52, 14, 30, 14), "groovy energetic",
@@ -167,15 +167,15 @@ internal fun CategoryBook.world() {
         listOf(q(T.EVENING, m = M.SPARSE, a = A.BLOCK_SOFT), q(T.SIX, r = R.AFRO_6_8, b = B.PEDAL), q(T.MAJOR, s = S.MIXOLYDIAN, m = M.CALL_RESPONSE)))
     base("savanna-morning", "Savanna Morning", "בוקר בסוואנה", "Mallets, voices and a rolling twelve.", "מקושיות, קולות ומקצב מתגלגל של שתים עשרה.",
         S.MAJOR_PENTATONIC, H.FOLK_SIMPLE, R.AFRO_6_8, 132..148, M.CALL_RESPONSE, A.OSTINATO, B.ROOT_FIFTH, F.NIGUN_PARTS, C.SPARSE_TO_FULL, x(62, 54, 10, 6, 20), "bright festive warm",
-        v(I.MARIMBA, co = I.CHOIR_AH, ch = I.KALIMBA, bs = I.FINGER_BASS, pc = I.KIT_LATIN), listOf(v(I.CHOIR_AH, co = I.MARIMBA), v(I.PAN_FLUTE), v(I.CLEAN_ELECTRIC)),
+        v(I.MARIMBA, co = I.CHOIR_AH, ch = I.KALIMBA, bs = I.FINGER_BASS, pc = I.KIT_LATIN), listOf(v(I.CHOIR_AH, co = I.MARIMBA), (v(I.RECORDER) was "pan flute"), v(I.CLEAN_ELECTRIC)),
         listOf(q(T.SLOW, m = M.LYRICAL, a = A.ARP_WAVE), q(T.DANCE, r = R.AFROBEAT, b = B.SYNCOPATED), q(T.MINOR, s = S.MINOR_PENTATONIC, m = M.CHANT)))
     base("kyoto-rain", "Kyoto Rain", "גשם בקיוטו", "Sparse Japanese phrases and a deep, patient pulse.", "צלילים יפניים דלילים ודופק עמוק וסבלני.",
         S.HIRAJOSHI, H.MODAL_DRONE, R.TAIKO_SLOW, 66..76, M.SPARSE, A.ARP_UP, B.PEDAL, F.THROUGH_COMPOSED, C.WAVES, x(30, 32, 38, 10, 46), "mysterious calm",
-        v(I.KOTO, ch = I.KOTO, bs = I.CELLO, pc = I.KIT_FRAME_DRUMS), listOf(v(I.SHAKUHACHI), v(I.ERHU), v(I.FLUTE, ch = I.HARP)),
+        v(I.KOTO, ch = I.KOTO, bs = I.CELLO, pc = I.KIT_FRAME_DRUMS), listOf((v(I.ALTO_FLUTE) was "shakuhachi"), (v(I.EASTERN_VIOLIN) was "erhu"), v(I.FLUTE, ch = I.HARP)),
         listOf(q(T.FREE, r = R.RUBATO, m = M.TAQSIM), q(T.MODAL, s = S.IN_SCALE, a = A.OSTINATO), q(T.ELECTRIC, r = R.DOWNTEMPO, b = B.SUB_SPARSE, bs = I.SUB_BASS, pad = I.AIR_PAD)))
     base("raga-evening", "Raga Evening", "ראגה לערב", "A melody unfolds slowly, then the pulse arrives.", "מנגינה שנפתחת לאט, ואז מגיע הדופק.",
         S.MIXOLYDIAN, H.MODAL_DRONE, R.INDIAN_KEHERWA, 84..96, M.TAQSIM, A.DRONE, B.PEDAL, F.TAQSIM_THEN_TUNE, C.SLOW_BUILD, x(42, 52, 66, 4, 34), "spiritual mysterious",
-        v(I.SITAR, ch = I.DRONE, bs = I.FRETLESS_BASS, pc = I.KIT_SOFT_PERC), listOf(v(I.FLUTE), v(I.VIOLIN), v(I.SANTUR)),
+        v(I.SAZ, ch = I.DRONE, bs = I.FRETLESS_BASS, pc = I.KIT_SOFT_PERC), listOf(v(I.FLUTE), v(I.VIOLIN), v(I.SANTUR)),
         listOf(q(T.FREE, r = R.RUBATO, f = F.THROUGH_COMPOSED), q(T.mode("double harmonic", "סולם הרמוני כפול"), s = S.DOUBLE_HARMONIC, m = M.ORNAMENTED), q(T.LIVELY, s = S.DORIAN, m = M.FOLK_DANCE)))
     base("kingston-sun", "Kingston Sun", "שמש בקינגסטון", "Roots reggae with a patient bass.", "רגאיי שורשי עם בס סבלני.",
         S.MAJOR, H.REGGAE, R.REGGAE_ONE_DROP, 72..82, M.HOOK, A.SKANK, B.REGGAE, F.VERSE_CHORUS, C.STEADY, x(48, 40, 10, 18, 24), "warm groovy bright",
@@ -183,15 +183,15 @@ internal fun CategoryBook.world() {
         listOf(q(T.MINOR, s = S.MINOR, m = M.SPARSE), q(T.on("ska", "סקא", 1.8f, 14), r = R.SKA, b = B.WALKING), q(T.SLOW, a = A.BLOCK_SOFT, b = B.ROOTS_LONG)))
     base("rio-street", "Rio Street", "רחוב בריו", "Samba that smiles before it runs.", "סמבה שמחייכת לפני שהיא רצה.",
         S.MAJOR, H.BOSSA, R.SAMBA, 96..108, M.HOOK, A.BOSSA_GUITAR, B.TUMBAO, F.VERSE_CHORUS, C.SPARSE_TO_FULL, x(76, 58, 18, 46, 16), "festive energetic groovy",
-        v(I.FLUTE, ch = I.NYLON_GUITAR, bs = I.FINGER_BASS, pc = I.KIT_LATIN), listOf(v(I.TROMBONE), v(I.VOICE_LEAD), v(I.ACCORDION, ch = I.UKULELE)),
+        v(I.FLUTE, ch = I.NYLON_GUITAR, bs = I.FINGER_BASS, pc = I.KIT_LATIN), listOf(v(I.TROMBONE), (v(I.CHOIR_OO) was "voice"), v(I.ACCORDION, ch = I.UKULELE)),
         listOf(q(T.EVENING, r = R.BOSSA, m = M.LYRICAL), q(T.MINOR, s = S.MELODIC_MINOR, a = A.MONTUNO), q(T.LIVELY, b = B.OCTAVES, m = M.CALL_RESPONSE)))
     base("cuban-night", "Cuban Night", "לילה קובני", "Swaying montuno from an open doorway.", "מונטונו מתנדנד מפתח דלת פתוחה.",
         S.MAJOR, H.LATIN_MONTUNO, R.SON_CLAVE, 88..100, M.CALL_RESPONSE, A.MONTUNO, B.TUMBAO, F.VERSE_CHORUS, C.SPARSE_TO_FULL, x(62, 52, 26, 28, 16), "groovy warm festive",
-        v(I.TRUMPET, ch = I.STEEL_GUITAR, bs = I.UPRIGHT_BASS, pc = I.KIT_LATIN), listOf(v(I.STEEL_GUITAR, ch = I.UPRIGHT_PIANO), v(I.FLUTE, ch = I.GRAND_PIANO), v(I.VOICE_LEAD)),
+        v(I.TRUMPET, ch = I.STEEL_GUITAR, bs = I.UPRIGHT_BASS, pc = I.KIT_LATIN), listOf(v(I.STEEL_GUITAR, ch = I.UPRIGHT_PIANO), v(I.FLUTE, ch = I.GRAND_PIANO), (v(I.CHOIR_OO) was "voice")),
         listOf(q(T.MINOR, s = S.HARMONIC_MINOR, m = M.HOOK), q(T.SLOW, r = R.RUMBA_BOLERO, a = A.ARP_WAVE), q(T.LIVELY, r = R.CHA_CHA, h = H.JAZZ_FUNCTIONAL)))
     base("andes-wind", "Andes Wind", "רוח מהאנדים", "Mountain tunes at high altitude.", "מנגינות הרים מגובה רב.",
         S.MINOR_PENTATONIC, H.FOLK_SIMPLE, R.FOLK_STOMP, 86..98, M.FOLK_DANCE, A.STRUM_FOLK, B.ROOT_FIFTH, F.VERSE_CHORUS, C.WAVES, x(50, 48, 24, 8, 32), "wistful bright",
-        v(I.PAN_FLUTE, ch = I.UKULELE, bs = I.ACOUSTIC_BASS, pc = I.KIT_FRAME_DRUMS), listOf(v(I.MANDOLIN), v(I.RECORDER, ch = I.STEEL_GUITAR), v(I.HARP)),
+        v(I.OCARINA, ch = I.UKULELE, bs = I.ACOUSTIC_BASS, pc = I.KIT_FRAME_DRUMS), listOf(v(I.MANDOLIN), v(I.RECORDER, ch = I.STEEL_GUITAR), v(I.HARP)),
         listOf(q(T.SLOW, r = R.SLOW_6_8, m = M.LYRICAL), q(T.MAJOR, s = S.MAJOR, h = H.POP_DIATONIC), q(T.QUIET, r = R.NONE, a = A.ARP_WAVE)))
     base("tango-corner", "Tango Corner", "פינת טנגו", "Sharp steps, long looks.", "צעדים חדים ומבטים ארוכים.",
         S.HARMONIC_MINOR, H.ROMANTIC, R.TANGO, 118..130, M.CLASSICAL_PERIOD, A.BLOCK_RHYTHMIC, B.ROOT_FIFTH, F.TERNARY, C.WAVES, x(58, 52, 36, 38, 22), "romantic mysterious elegant",
@@ -199,15 +199,15 @@ internal fun CategoryBook.world() {
         listOf(q(T.SLOW, a = A.ARP_WAVE, m = M.LYRICAL), q(T.WALTZ, r = R.WALTZ, a = A.OOM_PAH), q(T.ELECTRIC, r = R.DOWNTEMPO, b = B.SUB_SPARSE, bs = I.SUB_BASS, m = M.SPARSE)))
     base("silk-lantern", "Silk Lantern", "פנס משי", "Graceful Chinese-style melody under paper lamps.", "מנגינה חיננית ברוח סינית, תחת פנסי נייר.",
         S.MAJOR_PENTATONIC, H.MODAL_DRONE, R.NONE, 64..76, M.ORNAMENTED, A.ARP_WAVE, B.PEDAL, F.STROPHIC_VARIATIONS, C.WAVES, x(30, 40, 50, 8, 40), "elegant wistful",
-        v(I.ERHU, ch = I.KOTO, bs = I.CELLO), listOf(v(I.FLUTE), v(I.KOTO, ch = I.HARP), v(I.SANTUR, ch = I.KOTO)),
+        v(I.EASTERN_VIOLIN, ch = I.KOTO, bs = I.CELLO), listOf(v(I.FLUTE), v(I.KOTO, ch = I.HARP), v(I.SANTUR, ch = I.KOTO)),
         listOf(q(T.MINOR, s = S.MINOR_PENTATONIC, m = M.LYRICAL), q(T.LIVELY, m = M.FOLK_DANCE, a = A.OSTINATO), q(T.drum(1.2f), r = R.TAIKO_SLOW, f = F.VERSE_CHORUS, pc = I.KIT_FRAME_DRUMS)))
-    base("trinidad-pans", "Trinidad Pans", "תופי פלדה בטרינידד", "Steel pans dancing in the shade.", "תופי פלדה רוקדים בצל.",
+    base("trinidad-pans", "Island Handpans", "האנדפאן באיים", "Handpans dancing in the shade.", "צלילי האנדפאן רוקדים בצל.",
         S.MAJOR, H.POP_DIATONIC, R.SAMBA, 88..98, M.PLAYFUL, A.TREMOLO_BED, B.TUMBAO, F.VERSE_CHORUS, C.WAVES, x(66, 58, 12, 14, 22), "festive bright playful",
-        v(I.STEEL_PAN, ch = I.STEEL_PAN, bs = I.FINGER_BASS, pc = I.KIT_LATIN), listOf(v(I.TRUMPET), v(I.FLUTE), v(I.MARIMBA)),
+        v(I.HANDPAN, ch = I.HANDPAN, bs = I.FINGER_BASS, pc = I.KIT_LATIN), listOf(v(I.TRUMPET), v(I.FLUTE), v(I.MARIMBA)),
         listOf(q(T.EVENING, r = R.REGGAE_ONE_DROP, a = A.SKANK, b = B.REGGAE), q(T.MINOR, s = S.MINOR, m = M.HOOK), q(T.LIVELY, r = R.SKA, b = B.WALKING)))
     base("caucasus-gate", "Caucasus Gate", "שער הקווקז", "Mountain melody and frame drum in a stately six.", "מנגינת הרים ותוף מסגרת במשקל שש חגיגי.",
         S.HARMONIC_MINOR, H.MODAL_DRONE, R.SLOW_6_8, 112..126, M.ORNAMENTED, A.DRONE, B.PEDAL, F.STROPHIC_VARIATIONS, C.SLOW_BUILD, x(40, 40, 50, 10, 38), "wistful mysterious",
-        v(I.DUDUK, ch = I.DRONE, bs = I.FRETLESS_BASS, pc = I.KIT_FRAME_DRUMS), listOf(v(I.CLARINET, ch = I.ACCORDION), v(I.KEMENCHE), v(I.SAZ)),
+        v(I.CELLO, ch = I.DRONE, bs = I.FRETLESS_BASS, pc = I.KIT_FRAME_DRUMS), listOf(v(I.CLARINET, ch = I.ACCORDION), v(I.KEMENCHE), v(I.SAZ)),
         listOf(q(T.FREE, r = R.RUBATO, m = M.TAQSIM), q(T.mode("eastern mode", "גוון מזרחי"), s = S.PHRYGIAN_DOMINANT, m = M.CHANT), q(T.LIVELY, m = M.FOLK_DANCE, a = A.OSTINATO)))
 }
 
@@ -234,7 +234,7 @@ internal fun CategoryBook.seasonal() {
         listOf(q(T.QUIET, r = R.NONE, a = A.ARP_WAVE), q(T.MODAL, s = S.LYDIAN, h = H.IMPRESSIONIST), q(T.LATIN, r = R.BOSSA, b = B.BOSSA)))
     base("summer-terrace", "Summer Terrace", "מרפסת קיץ", "Iced drinks, bare feet, slow samba.", "משקאות קרים, רגליים יחפות וסמבה איטית.",
         S.MAJOR, H.SOUL_7THS, R.SAMBA, 78..88, M.HOOK, A.STRUM_POP, B.SYNCOPATED, F.VERSE_CHORUS, C.WAVES, x(52, 44, 14, 44, 20), "bright warm groovy",
-        v(I.NYLON_GUITAR, ch = I.UKULELE, bs = I.ACOUSTIC_BASS, pc = I.KIT_LATIN), listOf(v(I.STEEL_PAN, ch = I.NYLON_GUITAR), v(I.ALTO_SAX), v(I.WHISTLE)),
+        v(I.NYLON_GUITAR, ch = I.UKULELE, bs = I.ACOUSTIC_BASS, pc = I.KIT_LATIN), listOf((v(I.HANDPAN, ch = I.NYLON_GUITAR) was "steel pan"), v(I.ALTO_SAX), v(I.WHISTLE)),
         listOf(q(T.EVENING, r = R.RUMBA_BOLERO, a = A.ARP_WAVE), q(T.DANCE, r = R.HOUSE, b = B.HOUSE_OFFBEAT), q(T.MINOR, s = S.DORIAN, h = H.BOSSA)))
     base("autumn-path", "Autumn Path", "שביל בסתיו", "Amber light, slow steps, wandering thoughts.", "אור ענבר, צעדים איטיים ומחשבות נודדות.",
         S.MELODIC_MINOR, H.ROMANTIC, R.NONE, 68..80, M.LYRICAL, A.ARP_WAVE, B.ROOTS_LONG, F.SONG_AABA, C.DESCENDING, x(26, 34, 22, 44, 36), "wistful warm nostalgic",
@@ -242,7 +242,7 @@ internal fun CategoryBook.seasonal() {
         listOf(q(T.MAJOR, s = S.MAJOR, h = H.POP_DIATONIC), q(T.SWING, r = R.SWING_BALLAD, h = H.JAZZ_FUNCTIONAL, sw = .6f), q(T.WALTZ, r = R.NONE_3, a = A.BROKEN_TENTHS)))
     base("ramadan-evening", "Ramadan Evening", "ערב רמדאן", "Lantern-lit warmth after the fast is broken.", "חום של פנסים אחרי שבירת הצום.",
         S.RAST, H.MAQAM, R.WAHDA, 82..92, M.CHANT, A.HETEROPHONY, B.PEDAL, F.NIGUN_PARTS, C.GENTLE_ARCH, x(38, 42, 50, 6, 34), "spiritual warm festive",
-        v(I.NEY, co = I.OUD, ch = I.QANUN, bs = I.UPRIGHT_BASS, pc = I.KIT_FRAME_DRUMS), listOf(v(I.VOICE_LEAD), v(I.QANUN, ch = I.OUD), v(I.EASTERN_VIOLIN)),
+        v(I.NEY, co = I.OUD, ch = I.QANUN, bs = I.UPRIGHT_BASS, pc = I.KIT_FRAME_DRUMS), listOf((v(I.MENS_CHOIR) was "voice"), v(I.QANUN, ch = I.OUD), v(I.EASTERN_VIOLIN)),
         listOf(q(T.QUIET, r = R.FRAME_DRUM_SLOW, m = M.TAQSIM), q(T.maqam("Huzam", "הוזאם"), s = S.HUZAM, m = M.ORNAMENTED), q(T.LIVELY, r = R.MAQSUM, m = M.CALL_RESPONSE)))
     base("eid-morning", "Eid Morning", "בוקר עיד", "New clothes, sweets and a festive rhythm.", "בגדים חדשים, ממתקים ומקצב חגיגי.",
         S.AJAM, H.MAQAM, R.MAQSUM, 106..118, M.FOLK_DANCE, A.HETEROPHONY, B.ROOT_FIFTH, F.VERSE_CHORUS, C.SPARSE_TO_FULL, x(70, 54, 42, 8, 18), "festive bright energetic",
@@ -266,7 +266,7 @@ internal fun CategoryBook.seasonal() {
         listOf(q(T.QUIET, r = R.NONE, m = M.NIGUN), q(T.mode("Freygish", "פרייגיש"), s = S.AHAVA_RABA, h = H.HASIDIC_FREYGISH), q(T.LIVELY, r = R.HORA, a = A.STRUM_FOLK)))
     base("honey-apple", "Honey and Apple", "תפוח בדבש", "Soft new-year hopes for the Jewish autumn holidays.", "תקוות רכות לשנה חדשה, לחגי תשרי.",
         S.ADONAI_MALACH, H.HASIDIC_MAJOR, R.NONE, 76..88, M.LYRICAL, A.ARP_WAVE, B.ROOTS_LONG, F.TERNARY, C.GENTLE_ARCH, x(28, 38, 24, 28, 36), "warm spiritual calm",
-        v(I.CLARINET, ch = I.HARP, bs = I.CELLO), listOf(v(I.VIOLIN), v(I.VOICE_LEAD, ch = I.NYLON_GUITAR), v(I.FLUTE)),
+        v(I.CLARINET, ch = I.HARP, bs = I.CELLO), listOf(v(I.VIOLIN), (v(I.CHOIR_OO, ch = I.NYLON_GUITAR) was "voice"), v(I.FLUTE)),
         listOf(q(T.MINOR, s = S.MAGEN_AVOT, h = H.HASIDIC_MINOR), q(T.WALTZ, r = R.HASIDIC_WALTZ, m = M.NIGUN), q(T.SUNNY, r = R.NIGUN_WALK, a = A.FINGERPICK)))
     base("harvest-day", "Harvest Day", "חג הביכורים", "White clothes, baskets and country dances.", "בגדים לבנים, טנא וריקודי שדה.",
         S.DORIAN, H.FOLK_SIMPLE, R.HORA, 108..120, M.FOLK_DANCE, A.STRUM_FOLK, B.ROOT_FIFTH, F.VERSE_CHORUS, C.WAVES, x(58, 54, 24, 8, 20), "festive bright nostalgic",

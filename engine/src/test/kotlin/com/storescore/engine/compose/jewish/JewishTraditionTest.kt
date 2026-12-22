@@ -96,6 +96,24 @@ class JewishTraditionTest {
         assertTrue(bad.entries.joinToString("\n") { "${it.key} ${it.value.toList()}" }, bad.isEmpty())
     }
 
+    /** A long or leaning note is in its chord or falls a step into it; and no bar is said four times in eight outside the quick dances. */
+    @Test fun longNotesBelong() {
+        var n = 0; var bad = 0
+        for ((i, s) in mine.withIndex()) { val p = make(s, 70L + i, 180); for (t in p.outline.tunes) for (x in p.tune(t).strains.values) { val (a, b) = Belonging.strange(x, t.meter.units); n += a; bad += b } }
+        println("steps and strange long notes $bad of $n"); assertTrue("$bad of $n", bad <= n / 200)
+    }
+
+    /** The third hearing of a strain is not the first one again: a quarter of the notes of the tune's voices, or of the whole band, are others. */
+    @Test fun thirdTimeIsDifferent() {
+        var n = 0; val dull = ArrayList<String>()
+        for ((i, s) in mine.withIndex()) { val p = make(s, 40L + i, 300); for (q in p.outline.sections) if (q.twist != Twist.NONE) {
+            val first = p.outline.sections.first { it.tune === q.tune && it.letter == q.letter && it.part == Part.STRAIN }
+            val (tune, band) = Belonging.alike(p, first, q); n++
+            if (tune > 0.75 && band > 0.75) dull += "${s.id} ${q.index} ${q.letter} ${q.twist} %.2f %.2f".format(tune, band)
+        } }
+        println("steps and third times: ${dull.size} of $n too like the first"); assertTrue(dull.take(20).joinToString("\n"), n > 100 && dull.size <= n / 20)
+    }
+
     @Test fun everyStyleShort() = all(mine, { 60 + it % 7 * 17 })
     @Test fun everyStyleThreeMinutes() = all(mine, { 180 }, 1L..2L)
     @Test fun longSets() = all(mine.filterIndexed { i, _ -> i % 17 == 3 }, { intArrayOf(900, 3600, 7205, 14400)[it % 4] })

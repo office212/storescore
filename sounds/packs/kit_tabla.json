@@ -1,0 +1,14 @@
+{
+ "id": "kit_tabla",
+ "sources": [
+  {
+   "title": "Tabla strokes dataset",
+   "author": "Subodh Deolekar",
+   "url": "https://zenodo.org/record/4327350",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "changes": "strokes selected, trimmed, levelled, faded at the end, re-encoded"
+  }
+ ],
+ "samples": 63
+}

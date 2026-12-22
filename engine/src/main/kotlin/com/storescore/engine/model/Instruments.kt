@@ -92,6 +92,8 @@ object Core {
     // World
     const val KOTO = "koto"; const val SITAR = "sitar"; const val SHAKUHACHI = "shakuhachi"; const val PAN_FLUTE = "pan_flute"
     const val STEEL_PAN = "steel_pan"; const val DUDUK = "duduk"; const val KORA = "kora"; const val HANDPAN = "handpan"; const val ERHU = "erhu"
+    // Recorded instruments that styles use where the ones above are only computer-made.
+    const val ALTO_FLUTE = "alto_flute"; const val OCARINA = "ocarina"; const val CELTIC_HARP = "celtic_harp"; const val VIBRAPHONE_BOWED = "vibraphone_bowed"
 
     val ids: List<String> = listOf(
         GRAND_PIANO, FELT_PIANO, UPRIGHT_PIANO, RHODES, WURLI, HARPSICHORD, ORGAN_JAZZ, ORGAN_CHURCH, ACCORDION, CELESTA, CLAVINET,
@@ -105,5 +107,6 @@ object Core {
         CHOIR_AH, CHOIR_OO, MENS_CHOIR, VOICE_LEAD,
         VIBRAPHONE, MARIMBA, GLOCKENSPIEL, MUSIC_BOX, KALIMBA, TUBULAR_BELLS, XYLOPHONE, SINGING_BOWL,
         KOTO, SITAR, SHAKUHACHI, PAN_FLUTE, STEEL_PAN, DUDUK, KORA, HANDPAN, ERHU,
+        ALTO_FLUTE, OCARINA, CELTIC_HARP, VIBRAPHONE_BOWED,
     )
 }

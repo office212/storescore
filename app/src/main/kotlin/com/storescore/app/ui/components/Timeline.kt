@@ -160,7 +160,7 @@ private fun BlockCard(b: TimeBlock, live: Boolean, is24: Boolean, nowLine: Int?,
             content = {
                 val ink = if (live) c.onPrimarySoft else c.ink; val quiet = if (live) c.onPrimarySoft else c.inkMuted
                 Text(b.title, style = type.titleSmall, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(time, style = type.bodySmall, color = quiet, maxLines = 1, softWrap = false)
+                Text(time, style = type.bodySmall, color = quiet, maxLines = 2)
                 Text(b.subtitle, style = type.bodySmall, color = quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
             },
             Modifier.weight(1f).padding(horizontal = Space.md),

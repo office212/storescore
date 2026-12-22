@@ -93,6 +93,7 @@ internal object Voices {
         a(Core.KALIMBA, "kalimba", "קלימבה"); a(Core.TUBULAR_BELLS, "bells", "פעמונים", "tubular bells", "פעמונים צינוריים"); a(Core.XYLOPHONE, "xylophone", "קסילופון"); a(Core.SINGING_BOWL, "singing bowl", "קערה טיבטית", "singing bowls", "קערות טיבטיות")
         a(Core.KOTO, "koto", "קוטו"); a(Core.SITAR, "sitar", "סיטאר"); a(Core.SHAKUHACHI, "shakuhachi", "שקוהאצ'י"); a(Core.PAN_FLUTE, "pan flute", "חליל פאן")
         a(Core.STEEL_PAN, "steel pan", "תוף פלדה"); a(Core.DUDUK, "duduk", "דודוק"); a(Core.KORA, "kora", "קורה", "kora", "קורה אפריקאית"); a(Core.HANDPAN, "handpan", "האנדפאן"); a(Core.ERHU, "erhu", "ארהו")
+        a(Core.ALTO_FLUTE, "alto flute", "חליל אלט"); a(Core.OCARINA, "ocarina", "אוקרינה"); a(Core.CELTIC_HARP, "small harp", "נבל קטן"); a(Core.VIBRAPHONE_BOWED, "bowed vibraphone", "ויברפון בקשת")
     }
 }
 

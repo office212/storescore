@@ -69,32 +69,36 @@ internal object Calibration {
         "strings_soft:2.4 strings_tremolo:-7.1 strings_low:-5.4 strings_high:-2.6 strings_vintage:-3.6 strings_marcato:-1.7 " +
         "strings_pizz:-0.9 violin_pizz:0.1 cello_pizz:-3.3 harp:-1.6 harp_near_board:2.7 oud:-0.4 " +
         "oud_soft:-0.7 oud_turkish:-2.0 oud_bass:-2.7 qanun:-0.4 qanun_muted:-0.6 eastern_violin:-4.9 " +
-        "kemenche:-3.9 kemenche_black_sea:-5.9 eastern_strings:-1.7 buzuq:-0.1 saz:-0.1 saz_electric:-2.5 " +
-        "cura:-1.4 tar_lute:-1.9 setar:-2.4 tanbur:-0.3 santur:-1.6 santur_soft:-1.2 " +
-        "flute:-4.4 alto_flute:-5.1 bass_flute:-3.5 piccolo:-4.0 flute_wood:-6.7 clarinet:-4.0 " +
-        "bass_clarinet:-3.9 klezmer_clarinet:-2.7 turkish_clarinet:-4.0 oboe:-4.9 english_horn:-3.3 bassoon:-3.7 " +
-        "ney:-4.6 ney_turkish:-4.2 kaval:-6.6 soprano_sax:-6.2 alto_sax:-5.0 tenor_sax:-5.2 " +
-        "baritone_sax:-5.8 sax_section:-3.9 recorder:-4.9 bass_recorder:-2.6 whistle:-5.7 low_whistle:-4.6 " +
-        "ocarina:-3.8 harmonica:-2.6 chromatic_harmonica:-3.4 woodwind_ensemble:-4.7 trumpet:-6.0 trumpet_soft:-4.4 " +
-        "trumpet_muted:-2.6 trumpet_cup:-3.5 flugelhorn:-4.4 cornet:-3.3 french_horn:-5.7 horn_section:-3.7 " +
-        "horn_stopped:-5.7 trombone:1.7 trombones:-3.0 euphonium:-4.3 brass_section:-3.3 brass_soft:-2.3 " +
-        "brass_mizrahi:-5.4 alphorn:-6.9 nylon_guitar:-1.3 nylon_bright:-2.4 nylon_soft:-1.6 steel_guitar:-1.5 " +
-        "steel_fingers:-2.3 twelve_string:-2.8 steel_muted:2.2 resonator_guitar:-4.3 parlor_guitar:-2.6 jazz_guitar:-2.5 " +
-        "clean_electric:-3.5 tremolo_guitar:0.2 ambient_guitar:-1.1 surf_guitar:-6.6 lofi_guitar:-1.4 funk_guitar:-0.0 " +
-        "pedal_steel:-3.6 hawaiian_guitar:-2.4 mandolin:-0.7 mandola:-2.5 banjo:-0.2 banjo_open:-1.5 " +
-        "ukulele:-1.4 ukulele_baritone:-2.1 bouzouki:-0.1 baglamas:0.8 lute:-2.4 zither:-1.8 " +
-        "celtic_harp:-2.1 upright_bass:-0.8 jazz_bass_soft:0.1 acoustic_bass:-4.8 finger_bass:-3.4 vintage_bass:-1.0 " +
-        "pick_bass:-3.5 muted_bass:-1.1 fretless_bass:-4.3 guitarron:-0.4 tuba:-4.0 kit_acoustic:-0.3 " +
-        "kit_jazz:0.2 kit_brush:1.3 kit_rods:-0.3 kit_vintage:4.1 kit_studio_big:-0.6 kit_soft_perc:2.1 " +
-        "kit_cajon:1.2 kit_latin:1.4 kit_bossa:-4.0 kit_afro:0.2 kit_lofi:3.7 kit_orchestral:0.9 " +
-        "kit_march:2.9 kit_folk:1.7 kit_kids:-1.1 kit_sleigh:-0.1 timpani:-1.4 kit_darbuka:0.2 " +
-        "kit_darbuka_metal:0.5 kit_doholla:-1.0 kit_riq:1.6 kit_riq_soft:5.9 kit_frame_drums:0.5 kit_bendir:0.9 " +
-        "kit_daf:1.1 kit_tar_frame:-0.4 kit_mazhar:-0.2 kit_davul:1.0 kit_dohol:2.8 kit_tombak:3.5 " +
-        "kit_sagat:2.9 kit_khaliji:2.0 kit_takht:0.4 kit_mizrahi_stage:0.9 drone:1.5 vibraphone:-2.9 " +
-        "vibraphone_dry:-4.1 vibraphone_bowed:-0.8 marimba:-1.9 marimba_bass:-3.3 balafon:0.5 xylophone:-0.7 " +
-        "wood_xylophone:-2.4 glockenspiel:-0.0 glockenspiel_soft:0.4 kalimba:-0.5 mbira:-1.7 tubular_bells:-2.7 " +
-        "hand_bells:-3.8 glass_harp:-6.6 koto:-1.4 guzheng:-0.7 cuatro:-1.5 cimbalom:-3.2 " +
-        "bagpipes:-5.3 didgeridoo:-7.9 handpan:-2.4 handpan_low:-4.6 tongue_drum:-1.8 kit_djembe:0.1"
+        "kemenche:-3.9 kemenche_black_sea:-5.9 kamancheh:-5.1 rebab:-4.9 joza:-6.7 yayli_tanbur:-3.3 " +
+        "eastern_strings:-1.7 buzuq:-0.1 saz:-0.1 saz_electric:-2.5 cura:-1.4 tar_lute:-1.9 " +
+        "setar:-2.4 tanbur:-0.3 santur:-1.6 santur_soft:-1.2 yemeni_oud:-1.2 flute:-4.4 " +
+        "alto_flute:-5.1 bass_flute:-3.5 piccolo:-4.0 flute_wood:-6.7 clarinet:-4.0 bass_clarinet:-3.9 " +
+        "klezmer_clarinet:-2.7 turkish_clarinet:-4.0 oboe:-4.9 english_horn:-3.3 bassoon:-3.7 ney:-4.6 " +
+        "ney_turkish:-4.2 kaval:-6.6 soprano_sax:-6.2 alto_sax:-5.0 tenor_sax:-5.2 baritone_sax:-5.8 " +
+        "sax_section:-3.9 recorder:-4.9 bass_recorder:-2.6 whistle:-5.7 low_whistle:-4.6 ocarina:-3.8 " +
+        "harmonica:-2.6 chromatic_harmonica:-3.4 woodwind_ensemble:-4.7 trumpet:-6.0 trumpet_soft:-4.4 trumpet_muted:-2.6 " +
+        "trumpet_cup:-3.5 flugelhorn:-4.4 cornet:-3.3 french_horn:-5.7 horn_section:-3.7 horn_stopped:-5.7 " +
+        "trombone:1.7 trombones:-3.0 euphonium:-4.3 brass_section:-3.3 brass_soft:-2.3 brass_mizrahi:-5.4 " +
+        "alphorn:-6.9 nylon_guitar:-1.3 nylon_bright:-2.4 nylon_soft:-1.6 steel_guitar:-1.5 steel_fingers:-2.3 " +
+        "twelve_string:-2.8 steel_muted:2.2 resonator_guitar:-4.3 parlor_guitar:-2.6 jazz_guitar:-2.5 clean_electric:-3.5 " +
+        "tremolo_guitar:0.2 ambient_guitar:-1.1 surf_guitar:-6.6 lofi_guitar:-1.4 funk_guitar:-0.0 pedal_steel:-3.6 " +
+        "hawaiian_guitar:-2.4 mandolin:-0.7 mandola:-2.5 banjo:-0.2 banjo_open:-1.5 ukulele:-1.4 " +
+        "ukulele_baritone:-2.1 bouzouki:-0.1 baglamas:0.8 lute:-2.4 zither:-1.8 celtic_harp:-2.1 " +
+        "upright_bass:-0.8 jazz_bass_soft:0.1 acoustic_bass:-4.8 finger_bass:-3.4 vintage_bass:-1.0 pick_bass:-3.5 " +
+        "muted_bass:-1.1 fretless_bass:-4.3 guitarron:-0.4 tuba:-4.0 kit_acoustic:-0.3 kit_jazz:0.2 " +
+        "kit_brush:1.3 kit_rods:-0.3 kit_vintage:4.1 kit_studio_big:-0.6 kit_soft_perc:2.1 kit_cajon:1.2 " +
+        "kit_latin:1.4 kit_bossa:-4.0 kit_afro:0.2 kit_lofi:3.7 kit_orchestral:0.9 kit_march:2.9 " +
+        "kit_folk:1.7 kit_kids:-1.1 kit_sleigh:-0.1 timpani:-1.4 kit_darbuka:0.2 kit_darbuka_metal:0.5 " +
+        "kit_doholla:-1.0 kit_riq:1.6 kit_riq_soft:5.9 kit_frame_drums:0.5 kit_bendir:0.9 kit_daf:1.1 " +
+        "kit_tar_frame:-0.4 kit_mazhar:-0.2 kit_davul:1.0 kit_dohol:2.8 kit_tombak:3.5 kit_sagat:2.9 " +
+        "kit_khaliji:2.0 kit_takht:0.4 kit_mizrahi_stage:0.9 drone:1.5 choir_ah:-4.1 choir_oo:-5.1 " +
+        "choir_oh:-3.8 mens_choir:-4.7 mens_choir_oy:-4.5 womens_choir:-3.7 doo_choir:-3.4 voice_lead:-4.9 " +
+        "voice_tenor:-1.1 voice_cantor:-2.1 vibraphone:-2.9 vibraphone_dry:-4.1 vibraphone_bowed:-0.8 marimba:-1.9 " +
+        "marimba_bass:-3.3 balafon:0.5 xylophone:-0.7 wood_xylophone:-2.4 glockenspiel:-0.0 glockenspiel_soft:0.4 " +
+        "kalimba:-0.5 mbira:-1.7 tubular_bells:-2.7 church_bell:-2.3 hand_bells:-3.8 gong:-4.1 " +
+        "wind_chimes:-2.6 glass_harp:-6.6 temple_blocks:0.5 cowbells_tuned:0.2 koto:-1.4 guzheng:-0.7 " +
+        "cuatro:-1.5 cimbalom:-3.2 bagpipes:-5.3 didgeridoo:-7.9 handpan:-2.4 handpan_low:-4.6 " +
+        "tongue_drum:-1.8 kit_tabla:-0.4 kit_djembe:0.1"
     private fun read(s: String): Map<String, Float> = s.split(' ').filter { it.isNotEmpty() }.associate { it.substringBefore(':') to it.substringAfter(':').toFloat() }
     private val map = read(DATA)
     private val takes = read(RECORDED)

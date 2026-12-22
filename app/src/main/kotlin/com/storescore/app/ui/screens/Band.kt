@@ -73,19 +73,27 @@ fun BandScreen() {
         }
         var about by remember { mutableStateOf<InstrumentInfo?>(null) }
         about?.let { SoundDialog(it, it.name.text(), isHebrew()) { about = null } }
-        InstrumentShelves(bank.all, suggested = usual) { i ->
+        val shelves = @Composable { column: ColumnScope -> with(column) { InstrumentShelves(bank.all, suggested = usual) { i ->
             val sounding = audition.ofInstrument(i.id) != AuditionState.Idle
             InstrumentTile(i, i.name.text(), i.id in lit, { turn(i.id) }, sample = if (sounding) audition.progress else null, onAbout = { about = i })
-        }
-        BandTray(chosen, ::turn) { graph.player.stopAudition(); nav.back(); graph.studio.state.value.feed?.let { f -> graph.studio.play(f.at(0)) } }
+        } } }
+        val hear = { graph.player.stopAudition(); nav.back(); graph.studio.state.value.feed?.let { f -> graph.studio.play(f.at(0)) }; Unit }
+        if (windowDp().height < 480.dp) Row(Modifier.weight(1f)) { Column(Modifier.weight(1f)) { shelves(this) }; BandTray(chosen, ::turn, Modifier.width(232.dp).fillMaxHeight(), side = true, onHear = hear) }
+        else { shelves(this); BandTray(chosen, ::turn, Modifier.fillMaxWidth(), onHear = hear) }
     }
 }
 
 /** Those who were chosen, always in view. A tap lets one go. */
 @Composable
-private fun BandTray(chosen: List<String>, onTurn: (String) -> Unit, onHear: () -> Unit) {
+private fun BandTray(chosen: List<String>, onTurn: (String) -> Unit, modifier: Modifier, side: Boolean = false, onHear: () -> Unit) {
     val c = StoreTheme.colors; val bank = LocalInstruments.current
-    Column(Modifier.fillMaxWidth().background(c.raised).drawBehind { drawLine(c.metal, Offset.Zero, Offset(size.width, 0f), 1.5.dp.toPx()) }.navigationBarsPadding().padding(vertical = Space.sm), Arrangement.spacedBy(Space.xs)) {
+    Column(
+        modifier.background(c.raised).drawBehind {
+            val x = if (layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl) size.width else 0f
+            drawLine(c.metal, if (side) Offset(x, 0f) else Offset.Zero, if (side) Offset(x, size.height) else Offset(size.width, 0f), 1.5.dp.toPx())
+        }.navigationBarsPadding().padding(vertical = Space.sm),
+        Arrangement.spacedBy(Space.xs, if (side) Alignment.Bottom else Alignment.Top),
+    ) {
         val row = rememberLazyListState()
         LaunchedEffect(chosen.size) { if (chosen.isNotEmpty()) row.animateScrollToItem(chosen.size - 1) }
         LazyRow(Modifier.fillMaxWidth(), row, contentPadding = PaddingValues(horizontal = Space.md)) {
@@ -96,7 +104,10 @@ private fun BandTray(chosen: List<String>, onTurn: (String) -> Unit, onHear: () 
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = Space.lg), Arrangement.spacedBy(Space.md), Alignment.CenterVertically) {
+        if (side) Column(Modifier.padding(horizontal = Space.lg), Arrangement.spacedBy(Space.sm)) {
+            Text(str(R.string.band_count, chosen.size, MusicRecipe.MAX_INSTRUMENTS), style = StoreTheme.type.label, color = c.inkMuted)
+            StoreButton(str(R.string.band_hear), onHear, Modifier.fillMaxWidth(), icon = StoreIcons.Play)
+        } else Row(Modifier.fillMaxWidth().padding(horizontal = Space.lg), Arrangement.spacedBy(Space.md), Alignment.CenterVertically) {
             IconLabels { Text(str(R.string.band_count, chosen.size, MusicRecipe.MAX_INSTRUMENTS), Modifier.weight(1f), style = StoreTheme.type.label, color = c.inkMuted, maxLines = 2) }
             StoreButton(str(R.string.band_hear), onHear, icon = StoreIcons.Play)
         }

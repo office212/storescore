@@ -27,6 +27,8 @@ Read on 2026-12-22. Which instrument uses which source, and what was changed, is
 | https://commons.wikimedia.org/wiki/File:Bęben_obręczowy_uderzenia_pojedyncze.flac | read 2026-12-22 | Swietliste, own recording | CC0 1.0 | licence field of the page |
 | https://zenodo.org/record/3685367 | read 2026-12-22 | TinySOL (Carmine Emanuele Cella, Daniele Ghisi, Vincent Lostanlen, Fabien Lévy, Joshua Fineberg, Yan Maresz; Ircam) | CC BY 4.0 | licence field of the Zenodo record, published by the makers |
 | https://archive.org/details/BoulangerTamTamReplacements | read 2026-12-22 | Richard Boulanger, One Laptop per Child sound library | CC BY 3.0 | licence field of the page |
+| https://zenodo.org/record/1442513 | read 2026-12-22 | VocalSet (Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo) | CC BY 4.0 | licence field of the Zenodo record, published by the makers of the recordings; the text inside the archive names no other terms |
+| https://zenodo.org/record/4327350 | read 2026-12-22 | Tabla strokes dataset, Subodh Deolekar | CC BY 4.0 | licence field of the Zenodo record. The record says: "Tabla strokes which are recorded from the professional tabla players." The depositor is an author of the study made with such recordings, "Classification of Tabla Strokes Using Neural Network" (DOI 10.1007/978-81-322-2734-2_35) |
 
 Texts: `CC0-1.0.txt`, `CC-BY-3.0.txt`, `CC-BY-4.0.txt`.
 CC BY sources must be credited wherever the app shows its credits.

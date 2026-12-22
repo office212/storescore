@@ -57,12 +57,17 @@ internal fun ColumnScope.InstrumentShelves(instruments: List<InstrumentInfo>, fi
     val chips = rememberLazyListState()
     LaunchedEffect(here) { starts.indexOfFirst { it.first == here }.let { if (it >= 0) chips.animateScrollToItem((it - 1).coerceAtLeast(0)) } }
 
-    SearchField(text, { text = it }, str(R.string.search_instruments), Modifier.padding(horizontal = Space.lg))
+    val low = windowDp().height < 480.dp
+    val search = @Composable { m: Modifier -> SearchField(text, { text = it }, str(R.string.search_instruments), m) }
+    if (!low || shelves.isEmpty()) search(Modifier.padding(horizontal = Space.lg))
     if (shelves.isEmpty()) {
         EmptyState(str(R.string.no_instruments), str(R.string.no_instruments_text), CoverKey(StyleCategory.WORLD, "empty"), Modifier.weight(1f).verticalScroll(rememberScrollState()), str(R.string.cmp_clear_search), { text = "" })
         return
     }
-    FilterBar(shelves.map { ChipItem(it.id, it.title) }, setOfNotNull(here), { id -> scope.launch { grid.animateScrollToItem(starts.first { it.first == id }.second) } }, Modifier.padding(vertical = Space.xs), state = chips)
+    val bar = @Composable { m: Modifier -> FilterBar(shelves.map { ChipItem(it.id, it.title) }, setOfNotNull(here), { id -> scope.launch { grid.animateScrollToItem(starts.first { it.first == id }.second) } }, m, state = chips) }
+    // On its side a phone has width to spare and no height.
+    if (low) Row(Modifier.padding(bottom = Space.xs), verticalAlignment = Alignment.CenterVertically) { search(Modifier.padding(start = Space.lg).weight(0.4f)); bar(Modifier.weight(0.6f)) }
+    else bar(Modifier.padding(vertical = Space.xs))
     val columns = if (windowDp().width < 380.dp && LocalDensity.current.fontScale > 1.3f) GridCells.Fixed(2) else GridCells.Adaptive(textual(80.dp))
     LazyVerticalGrid(columns, Modifier.weight(1f), grid, contentPadding = PaddingValues(start = Space.lg, end = Space.lg, bottom = bottom)) {
         if (note != null) item("note", { GridItemSpan(maxLineSpan) }) { Text(note, Modifier.padding(vertical = Space.xs), style = StoreTheme.type.bodySmall, color = StoreTheme.colors.inkMuted) }

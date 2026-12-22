@@ -1,6 +1,7 @@
 package com.storescore.engine.compose.jewish
 
 import com.storescore.engine.compose.Ranges
+import com.storescore.engine.compose.Ring
 import com.storescore.engine.model.*
 import kotlin.math.abs
 import kotlin.math.ln
@@ -10,6 +11,9 @@ internal enum class Part { INTRO, STRAIN, TAG, BRIDGE, FREE, ENDING }
 
 /** Who carries the tune in a section, and what the second voice does. */
 internal enum class Second { REST, ANSWER, THIRDS, TENOR, SHADOW, UNISON, LEADS, TRADES }
+
+/** What is different when a strain comes round the third time, so that nobody has to be told. */
+internal enum class Twist { NONE, /** The leader goes up or down an octave. */ OCTAVE, /** Thirds or sixths under the tune. */ THIRDS, /** Tune, bass and clapping hands. */ CLAP, /** The band at half the pace under the same tune. */ HALF }
 
 internal enum class Texture { FULL, LIGHT, /** Tune over drums or bass alone, the way a band drops out before it comes back. */ BREAK, /** The tune by itself with one accompanist. */ ALONE }
 
@@ -35,6 +39,9 @@ internal class Sec(
     var second = Second.REST
     var roles: Set<Role> = emptySet()
     var lift = 0
+    var twist = Twist.NONE
+    /** The strain was first heard in thirds, so thirds are no news here. */
+    var knowsThirds = false
     val meter get() = tune.meter
     val quarters get() = bars * meter.barQ
     val tonic get() = tune.tonic + lift
@@ -47,14 +54,14 @@ internal object SetPlan {
     private val melodic = listOf(Role.LEAD, Role.COUNTER, Role.CHORDS, Role.ARP, Role.PAD, Role.BASS)
     private class Item(val part: Part, val letter: Char, val statement: Int, val first: Boolean, val fromBar: Int, val bars: Int)
 
-    fun plan(style: StyleSpec, seed: Long, durationSec: Int): Outline {
+    fun plan(style: StyleSpec, seed: Long, durationSec: Int, turn: Long = seed): Outline {
         val rng = Rng(Rng.derive(seed, "set"))
         val leader = melodic.firstOrNull { it in style.instruments }
         val solo = leader != null && melodic.count { it in style.instruments } == 1
         val exact = style.bpmLow == style.bpmHigh
         val total = durationSec.toDouble()
         val tailLow = if (style.energy > 0.6f) 2.4 else 3.0; val tailHigh = tailLow + 2.2
-        val tunes = tunes(style, rng, seed, total - tailLow, leader)
+        val tunes = tunes(style, rng, seed, total - tailLow, leader, turn)
 
         val items = ArrayList<Pair<TunePlan, Item>>()
         var used = 0.0
@@ -157,7 +164,10 @@ internal object SetPlan {
         }
     }
 
-    private fun tunes(style: StyleSpec, rng: Rng, seed: Long, music: Double, leader: Role?): List<TunePlan> {
+    private fun tunes(style: StyleSpec, rng: Rng, seed: Long, music: Double, leader: Role?, turn: Long): List<TunePlan> {
+        // Neighbouring proposals should not share a tempo or a key: steps of the golden ratio spread them over the whole range.
+        val base = Rng(Rng.derive(0, style.id)); val phase = base.nextDouble(); val phase2 = base.nextDouble(); val n0 = Math.floorMod(turn, 100_003L)
+        val spreadTempo = (phase + n0 * 0.6180339887) % 1.0; val spreadKey = (phase2 + n0 * 0.4142135623) % 1.0
         val lo = style.bpmLow.toDouble(); val hi = style.bpmHigh.toDouble().coerceAtLeast(lo)
         val home = Shteyger.of(style.scale)
         val g0 = Genre.of(style, Rng(Rng.derive(seed, "genre")), 0)
@@ -171,6 +181,11 @@ internal object SetPlan {
         val keyed = style.tonics.isNotEmpty()
         fun choose(r: Rng, near: Int?): Int {
             var best = 60; var x = Double.MAX_VALUE
+            if (near == null && !keyed) {
+                // Every key in which the tune sits in the voice, not only the most comfortable one.
+                val all = (vlo + 2..vhi - 11).filter { it - vlo in 2..maxOf(4, vhi - vlo - 11) }.ifEmpty { listOf(vlo + 2) }
+                return all.sortedBy { (it * 7) % 12 }[(spreadKey * all.size).toInt().coerceAtMost(all.size - 1)]
+            }
             for (t in vlo..vhi - 8) {
                 val pc = t % 12
                 if (keyed && pc !in style.tonics.map { it % 12 }) continue
@@ -195,9 +210,13 @@ internal object SetPlan {
             // A set warms up in waves of a few tunes; the still ones let the room breathe.
             val still = n >= 5 && i in 2..n - 3 && i != summit && (i - 2) % 5 == 1
             val wave = (i % 5) / 4.0
-            val place = if (n == 1) r.nextDouble() else (0.15 + 0.6 * wave + 0.25 * r.nextDouble() - (if (still) 0.3 else 0.0)).coerceIn(0.06, 0.94)
+            val place = if (n == 1) spreadTempo else if (i == 0) spreadTempo * 0.6 else (0.15 + 0.6 * wave + 0.25 * r.nextDouble() - (if (still) 0.3 else 0.0)).coerceIn(0.06, 0.94)
             // Room is left for the tune to gather speed and for the clock to be met.
-            val bpm = if (lo == hi) lo else lo + (hi - lo) * (0.10 + 0.76 * place)
+            val bpm = if (lo == hi) lo else {
+                // Room for the dance to gather speed inside the range asked for.
+                val room = minOf(lo * genre.gather / 2, (hi - lo) * 0.3)
+                lo + room + (hi - lo - 2 * room) * (0.06 + 0.84 * place)
+            }
             val barSec = meter.barQ * 60 / bpm
             val bars = if (barSec > 2.9 && (music < 100 || barSec > 5)) 4 else if (barSec < 2.3 && music * weights[i] / sum > 100 && meter.units <= 8 && r.chance(0.22f)) 16 else 8
             val form = from?.form ?: form(style, genre, bars * barSec, r)
@@ -264,6 +283,8 @@ internal object Arranger {
                 s.texture = if (all.any { it in drums } && r.chance(0.5f)) Texture.BREAK else Texture.LIGHT; broke = s.index
             }
             if (s.tune.still && s.part == Part.STRAIN) s.texture = if (s.statement == 0) Texture.ALONE else Texture.LIGHT
+            // A slow nigun begins with the singer over a drone, and the room joins him strain by strain.
+            if (s.part == Part.STRAIN && s.tune.genre == Genre.DVEYKES && s.statement == 0 && s.letter == 'A') s.texture = Texture.ALONE
             if (s.part == Part.TAG && s.tune.genre.mood == Mood.SLOW) s.texture = Texture.LIGHT
             s.second = when {
                 !hasSecond -> Second.REST
@@ -279,6 +300,22 @@ internal object Arranger {
                     else -> if (s.statement % 2 == 1) r.pick(listOf(Second.SHADOW, Second.UNISON)) else r.pick(listOf(Second.TENOR, Second.LEADS))
                 }
             }
+            // The third hearing, and every other one after it.
+            if (s.part == Part.STRAIN && s.statement >= 2 && !s.tune.still) {
+                val round = if (s.tune.form.let { it.length > 1 && it[0] == it[1] }) s.statement / 2 else s.statement - 1
+                if (round >= 1) {
+                    val deck = ArrayList<Twist>(listOf(Twist.OCTAVE, Twist.THIRDS))
+                    if (s.tune.genre.mood == Mood.DANCE || s.tune.genre.mood == Mood.POP || s.tune.genre == Genre.MARCH) { if (all.any { it in drums }) { deck.add(Twist.CLAP); deck.add(Twist.CLAP) }; deck.add(Twist.HALF) } else deck.add(Twist.THIRDS)
+                    // What the strain began with is no news now.
+                    val before = secs.filter { it.tune === s.tune && it.letter == s.letter && it.part == Part.STRAIN && it.statement < 2 }
+                    s.knowsThirds = before.any { it.second == Second.THIRDS }
+                    if (s.knowsThirds) deck.removeAll(listOf(Twist.THIRDS))
+                    if (before.any { it.texture == Texture.BREAK }) deck.removeAll(listOf(Twist.CLAP))
+                    s.twist = deck[((Rng(Rng.derive(s.tune.seed, "twist")).nextInt(deck.size) + round + s.letter.code) % deck.size)]
+                    if (s.twist == Twist.THIRDS && hasSecond) s.second = Second.THIRDS else if (s.twist == Twist.OCTAVE && s.second == Second.LEADS) s.second = Second.ANSWER
+                    if (s.twist != Twist.NONE) s.texture = if (s.twist == Twist.CLAP) Texture.BREAK else Texture.FULL
+                }
+            }
             // By forty seconds, or the first refrain, every chosen instrument has been heard.
             val roles = HashSet(all)
             val harmony = listOf(Role.CHORDS, Role.ARP, Role.PAD).filter { it in all }
@@ -286,7 +323,7 @@ internal object Arranger {
                 Texture.FULL -> {}
                 Texture.LIGHT -> { roles.removeAll(drums); if (harmony.size > 1) roles.remove(harmony.last()) }
                 Texture.BREAK -> { roles.removeAll(harmony.toSet()); if (roles.none { it in drums } && Role.BASS !in roles) roles.addAll(harmony.take(1)) }
-                Texture.ALONE -> { roles.clear(); leader?.let { roles.add(it) }; harmony.firstOrNull()?.let { roles.add(it) } ?: run { if (Role.BASS in all) roles.add(Role.BASS) } }
+                Texture.ALONE -> { roles.clear(); leader?.let { roles.add(it) }; if (s.tune.genre == Genre.DVEYKES && Role.BASS in all && leader != Role.BASS && Ring.of(style.instruments.getValue(Role.BASS), 45.0).isInfinite()) roles.add(Role.BASS) else harmony.firstOrNull()?.let { roles.add(it) } ?: run { if (Role.BASS in all) roles.add(Role.BASS) } }
             }
             if (s.part == Part.STRAIN && s.index <= 2 && s.level < 0.55 && early && s.statement == 0 && s.letter == 'A') { roles.remove(Role.PAD); if (Role.DRUMS in roles && s.tune.genre.mood != Mood.DANCE) roles.remove(Role.PERC) }
             if (roles.isEmpty()) roles.addAll(all)

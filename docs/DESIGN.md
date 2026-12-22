@@ -144,3 +144,11 @@ Windows and instruments are drawn by code, so they can be changed and are ours. 
 
 `capture(name, matrix) { ... }` in `app/src/test/.../testing/Screenshots.kt` writes `app/build/outputs/screenshots/<name>_<en|iw>_<light|dark|counter>_<small|normal|tablet>.png`.
 `Matrix.Full` is the design gate: two languages, two themes, three sizes. `Gallery.kt` shows every component and all sixteen lights.
+
+## How a sound is made
+
+A small mark under every instrument on the shelves says it: full, played from recordings of the instrument; half, from recordings of a close relative; empty, computed. The marks differ in shape, not only in colour, a screen reader says the word, and a legend stands once above the shelves. Holding an instrument opens "About this sound". The kind is read from the beginning of `InstrumentInfo.source`, and `SoundKindTest` holds the two together.
+
+## A phone on its side
+
+Height is what is missing, so nothing is stacked that can stand side by side: light beside words, search beside its chips, the chosen band beside the shelves, the week beside its title. `SizesTest` opens every page on a small phone, a phone on its side and a tablet both ways.

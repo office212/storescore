@@ -56,6 +56,18 @@ internal class Scene(val outline: Outline, val sec: Sec, val next: Sec?, val boo
         Part.FREE -> FreeSong.harmony(this)
     }
     val introducesTune: Boolean get() = sec.bars <= tune.strains.getValue('A').bars.size && sec.bars >= 2 && Rng(Rng.derive(sec.seed, "intro")).chance(0.5f)
+    private val hasSecond = Role.COUNTER in sec.roles && outline.leader == Role.LEAD
+    /** What was planned for a third hearing, or what these players can do instead. */
+    val twist: Twist = run {
+        val l = outline.leader
+        if (l == null || strain == null || sec.twist != Twist.OCTAVE && sec.twist != Twist.THIRDS) sec.twist
+        else if (sec.twist == Twist.OCTAVE && TunePlayers.shift(this, l, strain.tones) != 0) Twist.OCTAVE
+        else if (sec.knowsThirds) Twist.HALF
+        else if (hasSecond || harmonist() != null || player(l).stops > 1) Twist.THIRDS else Twist.HALF
+    }
+    /** Without a second fiddle the accordionist leaves his chords and plays the second voice. */
+    val helper: Role? = if (twist == Twist.THIRDS && !hasSecond) harmonist() else null
+    private fun harmonist() = listOf(Role.CHORDS, Role.ARP, Role.PAD).firstOrNull { it in sec.roles && it != outline.leader && player(it).stops > 1 }
     fun rng(label: String) = Rng(Rng.derive(sec.seed, label))
     fun home(chord: String) = Schemes.parse(chord, sec.tune.mode)[0]
     fun tonicChord() = if (sec.tune.mode.minorThird) "1m" else "1"
@@ -166,12 +178,20 @@ internal object TunePlayers {
         return out
     }
 
+    private fun seat(s: Scene, p: Player, role: Role, whole: List<Tone>) = if (role == Role.LEAD) s.sec.tonic.toDouble() else octave(p, s.sec.tonic, whole)
+
+    /** An octave up if the instrument has it, else down, else none. */
+    fun shift(s: Scene, role: Role, whole: List<Tone>): Int {
+        val p = s.player(role); val base = seat(s, p, role, whole)
+        return if (base + 12 + whole.maxOf { it.sem } <= p.hi + 1) 12 else if (base - 12 + whole.minOf { it.sem } >= p.lo - 1) -12 else 0
+    }
+
     fun strain(s: Scene, leader: Role) {
         val sec = s.sec; val all = tones(s)
         val varied = if (sec.statement > 0) vary(s, all) else all
         val second = Role.COUNTER.takeIf { it in sec.roles && leader == Role.LEAD }
         val bright = sec.letter == 'C' || sec.level > 0.7
-        when (if (second == null) Second.REST else sec.second) {
+        when (if (second == null) Second.REST else if (s.twist == Twist.THIRDS) Second.THIRDS else sec.second) {
             Second.LEADS -> { line(s, second!!, varied, 0.09, true); answers(s, leader, varied, 0.0) }
             Second.TRADES -> {
                 val half = sec.bars / 2 * s.meter.units
@@ -183,7 +203,12 @@ internal object TunePlayers {
             Second.SHADOW -> { line(s, leader, varied, 0.0, true); line(s, second!!, shadow(s, all), -0.05, false) }
             Second.TENOR -> { line(s, leader, varied, 0.0, true); tenor(s, second!!) }
             Second.ANSWER -> { line(s, leader, varied, 0.0, true); answers(s, second!!, varied, 0.0) }
-            Second.REST -> line(s, leader, varied, if (bright) 0.02 else 0.0, true)
+            Second.REST -> {
+                line(s, leader, varied, if (bright) 0.02 else 0.0, true)
+                // A player of many strings answers for the missing second fiddle.
+                if (s.helper != null) line(s, s.helper, thirds(s, varied), -0.03, false)
+                else if (s.twist == Twist.THIRDS && s.player(leader).stops > 1) line(s, leader, thirds(s, varied).filter { it.dur * s.unitQ * s.qSec > 0.2 }, -0.12, false)
+            }
         }
         if (s.outline.solo) LeftHand.play(s, leader)
     }
@@ -285,23 +310,27 @@ internal object TunePlayers {
     fun line(s: Scene, role: Role, list: List<Tone>, louder: Double, leads: Boolean, whole: List<Tone> = list) {
         if (list.isEmpty()) return
         val p = s.player(role); val r = s.rng("line-$role"); val u = s.meter.units
-        val base = if (leads && role == Role.LEAD) s.sec.tonic.toDouble() else octave(p, s.sec.tonic, whole)
+        val base = (if (leads) seat(s, p, role, whole) else octave(p, s.sec.tonic, whole)) + (if (leads && s.twist == Twist.OCTAVE && role == s.outline.leader) shift(s, role, s.strain!!.tones) else 0)
         val orn = if (leads) (s.style.ornament + 0.06 * s.sec.statement.coerceAtMost(3)).coerceAtMost(0.95) else s.style.ornament * 0.5
         val slow = s.genre.mood == Mood.SLOW || s.genre.mood == Mood.WALK && s.genre != Genre.MARCH && s.genre != Genre.TERKISH
         val old = s.genre.klezmer || s.genre == Genre.DVEYKES || s.genre == Genre.TISH
-        val hi = list.maxOf { it.sem }
+        val hi = list.maxOf { it.sem }; val low = list.minOf { it.sem }
         var slurred = 0; var adorned = -99; var graced = -99
         for ((i, t) in list.withIndex()) {
             val n = list.getOrNull(i + 1); val b = list.getOrNull(i - 1)
             val at = t.at * s.unitQ; val q = t.dur * s.unitQ; val sec = q * s.qSec
             val x = t.at % u; val bar = t.at / u
             val joined = n != null && n.at == t.at + t.dur
-            val end = !joined || bar % 4 == 3 && t.dur >= u / 2
+            val song = s.genre.mood == Mood.SLOW
+            // A slow phrase of two bars is one breath.
+            val end = !joined || (if (song) bar % 2 == 1 && t.at % u + t.dur >= u && t.dur * 4 >= u else bar % 4 == 3 && t.dur >= u / 2)
             val pitch = fit(p, base + t.sem)
             // Phrases swell to their middle; the first beat leans; the summit rings.
             val arch = sin(PI * ((t.at % (4 * u)) + 0.5) / (4.0 * u))
             var v = 0.50 + 0.17 * s.level + 0.07 * arch + louder
-            if (x == 0) v += 0.07 else if (s.meter.strong[x]) v += 0.035 else v -= 0.03
+            // Alone with a slow line, a singer grows as it climbs and gives way as it sinks.
+            if (song) v += 0.22 * (s.level - 0.5) + 0.09 * (arch - 0.5) + 0.16 * ((t.sem - low).toDouble() / maxOf(5, hi - low) - 0.45)
+            if (x == 0) v += if (song) 0.03 else 0.07 else if (s.meter.strong[x]) v += 0.035 else v -= 0.03
             if (t.sem == hi && t.dur >= 2) v += 0.04
             if (end) v -= 0.03
             val from = if (b != null && b.at + b.dur == t.at) base + b.sem else Double.NaN
@@ -310,6 +339,9 @@ internal object TunePlayers {
             val sings = p.family == Family.VOICE || p.family == Family.BOW || p.family == Family.REED || p.family == Family.PAD && p.id.contains("lead")
             if (sings && sec > 0.3 && (x == 0 || s.meter.strong[x]) && r.chance((0.08 + 0.35 * orn).toFloat())) glide = pitch - (if (rise >= 3 && r.chance(0.4f)) 2.0 else 1.0)
             else if (sings && old && !from.isNaN() && rise in -7..-3 && sec > 0.25 && r.chance((0.4 * orn).toFloat())) glide = pitch - rise.toDouble().coerceIn(-5.0, -1.0)
+
+            // In a slow song the voice carries itself over to the next tone, mostly into the longer one.
+            else if (song && sings && !from.isNaN() && b!!.sem != t.sem && abs(rise) <= 5 && sec > 0.35 && r.chance(if (p.chordal) 0.2f else if (t.dur > b.dur) 0.6f else 0.3f)) glide = pitch - rise
 
             // Tonguing: running notes go in slurred pairs, repeated notes and dance beats are separated, song is joined.
             val same = b != null && b.sem == t.sem

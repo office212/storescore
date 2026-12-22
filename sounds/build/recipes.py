@@ -146,6 +146,7 @@ def iowa(folder, pattern, art, dyn=('pp', 'mf', 'ff'), step=2, opt=None, lo=0, h
 
 S_IOWA = src('Musical Instrument Samples', 'Lawrence Fritts, University of Iowa Electronic Music Studios', 'https://theremin.music.uiowa.edu/MIS.html',
              'Permission by the maker', 'https://theremin.music.uiowa.edu/MIS.html', 'chromatic runs cut into notes, tuned by measurement, levelled, looped where held, re-encoded')
+S_TABLA = src('Tabla strokes dataset', 'Subodh Deolekar', 'https://zenodo.org/record/4327350', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/', 'strokes selected, trimmed, levelled, faded at the end, re-encoded')
 def freepats(title, author, url): return src(title, author, url)
 
 
@@ -644,6 +645,32 @@ def goblet_drums(out):
     rx = r'_vl(?P<v>\d+)_rr(?P<r>\d)'
     s = [q for q in hits('DJEMBE_BASS', d, 'djembe/*.wav', r'_vl(?P<v>6|8|11|12)_rr(?P<r>\d)', 0, dict(maxSec=1.1))] + hits('DJEMBE_TONE', d, 'djembe/*.wav', r'_vl(?P<v>3|4|5|7)_rr(?P<r>\d)', 0, dict(maxSec=0.7, hp=140)) + hits('DJEMBE_SLAP', d, 'djembe/*.wav', r'_vl(?P<v>9|10)_rr(?P<r>\d)', 0, dict(maxSec=0.7, hp=190))
     kit(out, 'goblet_drums', s, [karo('Swirly Drums', 'karoryfer.swirly-drums')])
+
+
+@recipe
+def wind_tubes(out): mallet(out, 'wind_tubes', 'Struck Idiophones/Tubular Glockenspiel/', r'^(?P<k>[A-G]#?)(?P<o>\d)_(?P<v>quiet|medium|loud)', opt=dict(maxSec=6, fadeOut=2))
+@recipe
+def gong(out):
+    """One gong has no note of its own; the partial that stays (142 Hz) is called its pitch."""
+    d = VCSL + 'Idiophones/Struck Idiophones/Gong 1/'
+    s = [take(d + 'gong_%s.wav' % f, 49.5, 'pluck', v, r) for f, v, r in (('p', 0, 0), ('2_mp', 0, 1), ('mf', 1, 0), ('2_f', 1, 1), ('f', 2, 0))]
+    pack.build('gong', s, [S_VCSL], out, dict(releaseMs=2500), stereo=True, opt=dict(maxSec=14, fadeOut=5))
+@recipe
+def cowbells(out):
+    d = VCSL + 'Idiophones/Struck Idiophones/Cowbells/'
+    s = [take(d + 'Cowbell%d_Normal_v%d_rr1_Mid.wav' % (n, v), k, 'pluck', v - 2, trust=True) for n, k in ((2, 69.71), (1, 76.85)) for v in (2, 3)]
+    pack.build('cowbells', s, [S_VCSL], out, dict(releaseMs=500), opt=dict(chan=0, maxSec=2, fadeOut=0.4))
+
+
+@recipe
+def tabla(out):
+    """Single strokes of professional players. The files end about half a second after the stroke, so the last tenth fades."""
+    d = DL + '/tabla/wav/'; s = []; rx = r'_Test(?P<r>\d+)'
+    # Which stroke is open, closed or on the rim was measured: length, pitch and treble of every group.
+    for sound, names in (('DUM', ('Ge', 'Dh')), ('TEK', ('Na',)), ('KA', ('T',)), ('SAK', ('Ta',)), ('ROLL', ('Tr',)), ('OPEN', ('Di',)), ('TIN', ('Tin',)), ('TI', ('Ti',)), ('KE', ('Ka',)), ('RING', ('N',))):
+        q = [x for n in names for x in hits(sound, d, n + '_*.wav', r'', 0, dict(maxSec=0.6, fadeOut=0.12))]
+        for r, x in enumerate(q[:9]): x['rr'] = r; x['vel'] = 0; s.append(x)
+    kit(out, 'kit_tabla', s, [S_TABLA])
 
 
 @recipe

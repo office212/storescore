@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
@@ -101,8 +102,10 @@ fun SettingsRow(
     onClick: (() -> Unit)? = null,
 ) {
     val c = StoreTheme.colors
-    RowBody(title, modifier.then(if (onClick != null) Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick) else Modifier), subtitle, icon, enabled) {
-        if (value != null) Text(value, Modifier.widthIn(max = 150.dp), style = StoreTheme.type.bodySmall, color = c.inkMuted, textAlign = TextAlign.End)
+    // Large letters leave no room for two texts side by side.
+    val below = value != null && LocalDensity.current.fontScale >= 1.6f
+    RowBody(title, modifier.then(if (onClick != null) Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick) else Modifier), if (below) listOfNotNull(value, subtitle).joinToString("\n") else subtitle, icon, enabled) {
+        if (value != null && !below) Text(value, Modifier.widthIn(max = 150.dp), style = StoreTheme.type.bodySmall, color = c.inkMuted, textAlign = TextAlign.End)
         if (onClick != null) Icon(StoreIcons.Chevron, null, Modifier.size(20.dp), tint = c.inkMuted)
     }
 }

@@ -162,7 +162,9 @@ private fun Card(p: Proposal?, feed: ProposalFeed, page: Int, category: StyleCat
     Box(Modifier.fillMaxSize().then(if (page == 0) Modifier else Modifier.graphicsLayer { clip = here() > 0.001f; this.shape = shape })) {
         var words by remember { mutableStateOf(0.dp) }; val density = LocalDensity.current
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            LightField(category, request.seed, Modifier.fillMaxSize(), if (heard) graph.player::levels else null, status == PlayerStatus.PLAYING, calmTop = if (maxHeight < 560.dp) 56.dp else head, calmBottom = (maxHeight - (if (words > 0.dp) words else maxHeight * 0.5f)).coerceAtLeast(head))
+            // On its side the light falls beside the words, as on the home page.
+            val side = windowDp().height < 480.dp
+            LightField(category, request.seed, Modifier.fillMaxSize(), if (heard) graph.player::levels else null, status == PlayerStatus.PLAYING, calmTop = if (side) null else if (maxHeight < 560.dp) 56.dp else head, calmBottom = if (side) null else (maxHeight - (if (words > 0.dp) words else maxHeight * 0.5f)).coerceAtLeast(head))
         }
         Body(p, page, heard, Modifier.align(Alignment.BottomStart).padding(top = head).onSizeChanged { words = with(density) { it.height.toDp() } }.graphicsLayer { alpha = (1f - 1.6f * abs(here())).coerceIn(0f, 1f) })
         if (page > 0 && peek > 0.dp) Coming(p, page, peek, Modifier.graphicsLayer { alpha = ((here() - 0.45f) * 1.9f).coerceIn(0f, 1f) }, { here() > 0.5f }, onCome)
@@ -204,14 +206,16 @@ private fun Body(p: Proposal?, page: Int, heard: Boolean, modifier: Modifier) {
     val favorite by library { d -> request != null && d.isFavorite(request) }
     val kept by library { d -> request != null && d.saved(request)?.kept == true }
     val low = windowDp().height < 720.dp
-    Column(modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).column().padding(horizontal = Space.lg).padding(bottom = if (low) Space.xs else Space.md)) {
+    Column(modifier.fillMaxWidth(if (windowDp().height < 480.dp) 0.5f else 1f).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).column().padding(horizontal = Space.lg).padding(bottom = if (low) Space.xs else Space.md)) {
         if (p == null || request == null) return@Column
         val title = p.title.text()
         var details by rememberSaveable(request.seed) { mutableStateOf(false) }
-        Row(Modifier.clip(Shape.small).clickable(role = Role.Button, onClickLabel = str(R.string.studio_details)) { details = true }.heightIn(min = Space.touch), Arrangement.spacedBy(Space.xs), Alignment.CenterVertically) {
+        val side = windowDp().height < 480.dp
+        val number = @Composable { Row(Modifier.clip(Shape.small).clickable(role = Role.Button, onClickLabel = str(R.string.studio_details)) { details = true }.heightIn(min = Space.touch), Arrangement.spacedBy(Space.xs), Alignment.CenterVertically) {
             Text(str(R.string.studio_number, page + 1), style = StoreTheme.type.label, color = c.accent, maxLines = 1)
             Icon(StoreIcons.Info, null, Modifier.size(16.dp), tint = c.accent)
-        }
+        } }
+        if (!side) number()
         if (details) StoreDialog(title, str(R.string.close), { details = false }, { details = false }) {
             Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                 Text(p.character.text(), style = StoreTheme.type.body, color = c.ink)
@@ -221,7 +225,8 @@ private fun Body(p: Proposal?, page: Int, heard: Boolean, modifier: Modifier) {
                 Text(str(R.string.music_code_text), style = StoreTheme.type.bodySmall, color = c.inkMuted)
             }
         }
-        HeroTitle(title, Modifier.weight(1f, false).padding(top = Space.xxs), if (low) 42.dp else if (windowDp().width >= 600.dp) 84.dp else 54.dp, maxLines = 2)
+        if (side) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) { HeroTitle(title, Modifier.weight(1f, false), 30.dp, 22.dp, maxLines = 2); number() }
+        else HeroTitle(title, Modifier.weight(1f, false).padding(top = Space.xxs), if (low) 42.dp else if (windowDp().width >= 600.dp) 84.dp else 54.dp, maxLines = 2)
         Text(p.character.text(), Modifier.padding(top = Space.xs), style = StoreTheme.type.body, color = c.ink, maxLines = if (low) 1 else 2, overflow = TextOverflow.Ellipsis)
         MelodyLine(tune, { if (heard) at.value else 0f }, TimeText.elapsed(seconds), TimeText.elapsed(request.durationSec), Modifier.padding(top = Space.sm), if (low) 36.dp else 52.dp, { if (heard) composed.value else 1f })
         val saved = str(R.string.track_saved); val removed = str(R.string.track_removed); val undo = str(R.string.undo); val more = str(R.string.studio_like, title); val back = str(R.string.cmp_back)

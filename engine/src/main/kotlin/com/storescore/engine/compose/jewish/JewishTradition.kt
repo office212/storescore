@@ -14,7 +14,7 @@ internal object JewishTradition : Tradition {
 
     override fun plays(style: StyleSpec): Boolean = !style.scale.maqam && (style.category == StyleCategory.HASIDIC || style.harmony in harmonies)
 
-    override fun compose(style: StyleSpec, request: PieceRequest): Piece = JewishPiece(style, request, SetPlan.plan(style, Rng.derive(request.seed, style.id), request.durationSec))
+    override fun compose(style: StyleSpec, request: PieceRequest): Piece = JewishPiece(style, request, SetPlan.plan(style, Rng.derive(request.seed, style.id), request.durationSec, request.seed))
 }
 
 internal class JewishPiece(val style: StyleSpec, override val request: PieceRequest, val outline: Outline) : Piece {
@@ -27,7 +27,9 @@ internal class JewishPiece(val style: StyleSpec, override val request: PieceRequ
     override val space: Float = style.space
     override val sections: List<SectionInfo> = outline.sections.map { s ->
         val label = when (s.part) { Part.INTRO -> "Intro"; Part.BRIDGE -> "Bridge"; Part.FREE -> if (s.tune.free == Genre.DOINA) "Doina" else "Recitative"; Part.ENDING -> "Ending"; else -> s.letter.toString() }
-        SectionInfo(s.index, s.startFrame, s.endFrame, s.tune.index, label, s.bpm.toFloat(), s.level.toFloat(), s.tonic, if (s.second == Second.LEADS && Role.COUNTER in s.roles) Role.COUNTER else outline.leader)
+        // Where the two trade halves of a strain, the second one has the tune as well: naming it keeps both halves as written.
+        val second = Role.COUNTER in s.roles && (s.second == Second.LEADS || s.second == Second.TRADES && s.part == Part.STRAIN)
+        SectionInfo(s.index, s.startFrame, s.endFrame, s.tune.index, label, s.bpm.toFloat(), s.level.toFloat(), s.tonic, if (second) Role.COUNTER else outline.leader)
     }
 
     fun tune(t: TunePlan): Tune = tunes.getOrPut(t.index) {
@@ -48,12 +50,13 @@ internal object Mix {
             val id = style.instruments.getValue(r); val p = Player(id)
             val gain = if (r == o.leader) 0f else when (r) {
                 Role.LEAD -> 0f
-                Role.COUNTER -> -3f
-                Role.CHORDS -> if (stabs) -4.5f else if (p.decays) -5.5f else -9f
+                Role.COUNTER -> -5.5f
+                // A plucked or struck chord cuts through where a held one lies under the tune.
+                Role.CHORDS -> if (stabs) (if (p.decays) -9f else -4.5f) else if (p.decays) (if (g.mood == Mood.POP) -10.5f else -5.5f) else if (g.mood == Mood.SLOW) -2.5f else -6f
                 Role.ARP -> -6.5f
                 Role.PAD -> -10.5f
-                Role.BASS -> if (g.mood == Mood.DANCE || g.mood == Mood.POP) -2f else -3f
-                Role.DRUMS -> -7f + 2.5f * style.energy + (if ("brush" in id) 2f else 0f)
+                Role.BASS -> if (g.mood == Mood.DANCE || g.mood == Mood.POP) -4.5f else -3f
+                Role.DRUMS -> -11f + 2.5f * style.energy + (if ("brush" in id) 2f else 0f)
                 Role.PERC -> (if (Role.DRUMS in style.instruments) -6f else -7f) + 2.5f * style.energy
             }
             val pan = when (r) { Role.LEAD -> 0.04f; Role.COUNTER -> 0.34f; Role.CHORDS -> -0.26f; Role.ARP -> 0.3f; Role.PERC -> -0.34f; else -> 0f }

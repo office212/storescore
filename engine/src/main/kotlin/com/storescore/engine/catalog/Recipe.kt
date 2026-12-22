@@ -19,9 +19,11 @@ internal class Dial(val e: Int, val d: Int, val o: Int, val c: Int, val s: Int)
 internal fun x(e: Int, d: Int, o: Int, c: Int, s: Int) = Dial(e, d, o, c, s)
 
 /** An ensemble. In a variation, unnamed roles keep the base band's player. */
-internal class Band(val ins: Map<Role, String>, val without: Set<Role> = emptySet(), val label: L10n? = null) {
-    infix fun no(r: Role) = Band(ins, without + r, label)
-    fun named(en: String, he: String) = Band(ins, without, L10n(en, he))
+internal class Band(val ins: Map<Role, String>, val without: Set<Role> = emptySet(), val label: L10n? = null, val key: String? = null) {
+    infix fun no(r: Role) = Band(ins, without + r, label, key)
+    fun named(en: String, he: String) = Band(ins, without, L10n(en, he), key)
+    /** Another player took over; the style keeps the id it had, because favourites, programs and certificates point to it. */
+    infix fun was(en: String) = Band(ins, without, label, en)
     val lead: String get() = ins.getValue(Role.LEAD)
 }
 
@@ -90,7 +92,7 @@ internal class CategoryBook(private val category: StyleCategory, private val out
             val bandName = variant?.let { it.label ?: Voices.of(it.lead).let { w -> L10n(w.shortEn, w.shortHe) } }
             val id = buildString {
                 append(slug)
-                bandName?.let { append('_').append(slugOf(it.en)) }
+                bandName?.let { append('_').append(slugOf(variant.key ?: it.en)) }
                 t?.let { append('_').append(slugOf(it.en)) }
             }
             val name = L10n(

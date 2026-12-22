@@ -32,7 +32,7 @@ internal fun CategoryBook.middleEastern() {
         listOf(q(T.on("maqsum", "מקסום", 1.2f), r = R.MAQSUM, a = A.HETEROPHONY), q(T.QUIET, r = R.FRAME_DRUM_SLOW, m = M.SPARSE, pc = I.KIT_FRAME_DRUMS), q(T.maqam("Saba", "סבא"), s = S.SABA, m = M.CHANT)))
     base("levant-ballad", "Levant Ballad", "בלדה לבנטינית", "A modern eastern ballad in Kurd, slow and heartfelt.", "בלדה מזרחית מודרנית במקאם כורד, איטית ומהלב.",
         S.KURD, H.POP_MINOR, R.POP_HALFTIME, 70..80, M.ORNAMENTED, A.ARP_WAVE, B.ROOTS_LONG, F.VERSE_CHORUS, C.SLOW_BUILD, x(40, 40, 48, 30, 36), "romantic wistful",
-        v(I.EASTERN_VIOLIN, ch = I.GRAND_PIANO, pad = I.STRING_ENSEMBLE, bs = I.FINGER_BASS, pc = I.KIT_DARBUKA), listOf(v(I.OUD), v(I.NEY, ch = I.NYLON_GUITAR), v(I.VOICE_LEAD)),
+        v(I.EASTERN_VIOLIN, ch = I.GRAND_PIANO, pad = I.STRING_ENSEMBLE, bs = I.FINGER_BASS, pc = I.KIT_DARBUKA), listOf(v(I.OUD), v(I.NEY, ch = I.NYLON_GUITAR), (v(I.MENS_CHOIR) was "voice")),
         listOf(q(T.QUIET, r = R.NONE, a = A.BROKEN_TENTHS), q(T.on("maqsum", "מקסום", 1.18f), r = R.MAQSUM, b = B.SYNCOPATED), q(T.maqam("Nahawand", "נהוואנד"), s = S.NAHAWAND, h = H.ROMANTIC)))
     base("alexandria-nights", "Alexandria Nights", "לילות אלכסנדריה", "Old seaside cinema glamour: Nahawand dressed as a tango.", "זוהר של קולנוע ישן על החוף: נהוואנד בלבוש של טנגו.",
         S.NAHAWAND, H.ROMANTIC, R.TANGO, 108..120, M.LYRICAL, A.BLOCK_RHYTHMIC, B.ROOT_FIFTH, F.SONG_AABA, C.WAVES, x(48, 46, 48, 32, 26), "romantic nostalgic elegant",
@@ -40,7 +40,7 @@ internal fun CategoryBook.middleEastern() {
         listOf(q(T.CANDLE, r = R.RUMBA_BOLERO, a = A.ARP_WAVE), q(T.WALTZ, r = R.WALTZ, a = A.OOM_PAH), q(T.maqam("Hijaz Kar", "חיג'אז כאר"), s = S.HIJAZ_KAR, h = H.ANDALUSIAN)))
     base("gulf-evening", "Gulf Evening", "ערב במפרץ", "The rolling, off-centre khaliji lilt.", "המקצב החליג'י המתגלגל והמתנדנד.",
         S.HUSAYNI, H.MAQAM, R.KHALIJI, 88..98, M.CALL_RESPONSE, A.HETEROPHONY, B.EASTERN_OSTINATO, F.STROPHIC_VARIATIONS, C.WAVES, x(52, 48, 52, 8, 24), "groovy warm",
-        v(I.OUD, co = I.EASTERN_STRINGS, ch = I.QANUN, bs = I.FRETLESS_BASS, pc = I.KIT_DARBUKA), listOf(v(I.EASTERN_VIOLIN), v(I.QANUN, ch = I.OUD), v(I.VOICE_LEAD)),
+        v(I.OUD, co = I.EASTERN_STRINGS, ch = I.QANUN, bs = I.FRETLESS_BASS, pc = I.KIT_DARBUKA), listOf(v(I.EASTERN_VIOLIN), v(I.QANUN, ch = I.OUD), (v(I.MENS_CHOIR) was "voice")),
         listOf(q(T.SLOW, a = A.DRONE, m = M.ORNAMENTED), q(T.maqam("Sikah", "סיגה"), s = S.SIKAH, m = M.CHANT), q(T.maqam("Rast", "ראסט", 1.13f), s = S.RAST, f = F.GROOVE_LAYERS)))
     base("village-dabke", "Village Dabke", "דבקה בכפר", "Line-dance energy with big drums underneath.", "אנרגיה של מעגל דבקה, עם תופים גדולים מתחת.",
         S.BAYATI, H.MAQAM, R.DABKE, 116..130, M.FOLK_DANCE, A.HETEROPHONY, B.EASTERN_OSTINATO, F.NIGUN_PARTS, C.SPARSE_TO_FULL, x(74, 60, 45, 5, 15), "energetic festive",
@@ -64,7 +64,7 @@ internal fun CategoryBook.middleEastern() {
         listOf(q(T.QUIET, m = M.ORNAMENTED, a = A.DRONE), q(T.maqam("Rast", "ראסט"), s = S.RAST, m = M.CALL_RESPONSE), q(T.on("ayoub", "איוב", 1.12f), r = R.AYOUB, m = M.CHANT)))
     base("shaded-courtyard", "Shaded Courtyard", "חצר מוצלת", "The honeyed sound of maqam Sikah on a slow afternoon.", "הצליל המתוק של מקאם סיגה, באחר צהריים איטי.",
         S.SIKAH, H.MAQAM, R.WAHDA, 78..88, M.ORNAMENTED, A.HETEROPHONY, B.PEDAL, F.TAQSIM_THEN_TUNE, C.GENTLE_ARCH, x(36, 46, 62, 6, 32), "warm spiritual",
-        v(I.QANUN, co = I.NEY, ch = I.OUD, bs = I.UPRIGHT_BASS, pc = I.KIT_RIQ), listOf(v(I.OUD, ch = I.QANUN), v(I.EASTERN_VIOLIN, ch = I.QANUN), v(I.VOICE_LEAD)),
+        v(I.QANUN, co = I.NEY, ch = I.OUD, bs = I.UPRIGHT_BASS, pc = I.KIT_RIQ), listOf(v(I.OUD, ch = I.QANUN), v(I.EASTERN_VIOLIN, ch = I.QANUN), (v(I.MENS_CHOIR) was "voice")),
         listOf(q(T.maqam("Huzam", "הוזאם", .87f), s = S.HUZAM, a = A.DRONE), q(T.on("maqsum", "מקסום", 1.18f), r = R.MAQSUM, m = M.CALL_RESPONSE), q(T.maqam("Iraq", "עיראק"), s = S.IRAQ, m = M.CHANT)))
     base("aegean-nine", "Aegean Nine", "תשע על החוף", "Swaying karsilama in nine, half Turkish and half island.", "קרשילמה מתנדנדת במשקל תשע, חצי טורקית וחצי יוונית.",
         S.NIKRIZ, H.MAQAM, R.KARSILAMA, 138..154, M.FOLK_DANCE, A.HETEROPHONY, B.EASTERN_OSTINATO, F.STROPHIC_VARIATIONS, C.WAVES, x(60, 56, 50, 10, 18), "playful festive",
@@ -76,7 +76,7 @@ internal fun CategoryBook.middleEastern() {
         listOf(q(T.QUIET, r = R.FRAME_DRUM_SLOW, m = M.TAQSIM), q(T.on("maqsum", "מקסום", 1.2f), r = R.MAQSUM, b = B.EASTERN_OSTINATO), q(T.maqam("Hijaz", "חיג'אז"), s = S.HIJAZ, a = A.HETEROPHONY)))
     base("old-muwashah", "Old Muwashah", "מוואשח עתיק", "Poised courtly song from the Andalusian tradition.", "שירת חצר מאופקת מן המסורת האנדלוסית.",
         S.NAHAWAND, H.MAQAM, R.MASMOUDI, 84..94, M.CHANT, A.HETEROPHONY, B.PEDAL, F.RONDO, C.GENTLE_ARCH, x(40, 44, 52, 12, 34), "elegant nostalgic",
-        v(I.EASTERN_VIOLIN, co = I.OUD, ch = I.QANUN, bs = I.CELLO, pc = I.KIT_RIQ), listOf(v(I.NEY), v(I.VOICE_LEAD, ch = I.EASTERN_STRINGS), v(I.OUD, co = I.NEY)),
+        v(I.EASTERN_VIOLIN, co = I.OUD, ch = I.QANUN, bs = I.CELLO, pc = I.KIT_RIQ), listOf(v(I.NEY), (v(I.MENS_CHOIR, ch = I.EASTERN_STRINGS) was "voice"), v(I.OUD, co = I.NEY)),
         listOf(q(T.on("samai", "סמאעי"), r = R.SAMAI_THAQIL, f = F.TAQSIM_THEN_TUNE), q(T.maqam("Rast", "ראסט", 1.1f), s = S.RAST, b = B.EASTERN_OSTINATO), q(T.maqam("Hijaz", "חיג'אז", .88f), s = S.HIJAZ, a = A.DRONE)))
     base("mizrahi-pop", "Mizrahi Pop", "פופ מזרחי", "Catchy Israeli-style eastern pop, made for singing along.", "פופ מזרחי ישראלי קליט, שקשה לא לשיר איתו.",
         S.KURD, H.POP_MINOR, R.MAQSUM, 98..110, M.HOOK, A.STRUM_POP, B.SYNCOPATED, F.VERSE_CHORUS, C.WAVES, x(66, 50, 45, 20, 16), "energetic festive",
@@ -96,7 +96,7 @@ internal fun CategoryBook.middleEastern() {
         listOf(q(T.STEPPING, r = R.MARCH, pc = I.KIT_DAVUL, b = B.OOM), q(T.on("saidi", "סעידי"), r = R.SAIDI, m = M.CALL_RESPONSE), q(T.maqam("Nahawand", "נהוואנד"), s = S.NAHAWAND, h = H.POP_MINOR)))
     base("baghdad-evening", "Baghdad Evening", "ערב בבגדד", "Chamber music in the old Iraqi manner.", "מוזיקה קאמרית בסגנון העיראקי הישן.",
         S.IRAQ, H.MAQAM, R.CURCUNA, 120..134, M.ORNAMENTED, A.OSTINATO, B.PEDAL, F.STROPHIC_VARIATIONS, C.GENTLE_ARCH, x(42, 50, 58, 5, 30), "nostalgic wistful",
-        v(I.SANTUR, co = I.KEMENCHE, ch = I.OUD, bs = I.UPRIGHT_BASS, pc = I.KIT_RIQ), listOf(v(I.KEMENCHE, co = I.SANTUR), v(I.OUD, ch = I.SANTUR), v(I.VOICE_LEAD, ch = I.SANTUR)),
+        v(I.SANTUR, co = I.KEMENCHE, ch = I.OUD, bs = I.UPRIGHT_BASS, pc = I.KIT_RIQ), listOf(v(I.KEMENCHE, co = I.SANTUR), v(I.OUD, ch = I.SANTUR), (v(I.MENS_CHOIR, ch = I.SANTUR) was "voice")),
         listOf(q(T.FREE, r = R.RUBATO, m = M.TAQSIM), q(T.maqam("Huzam", "הוזאם"), s = S.HUZAM, m = M.CHANT), q(T.maqam("Husayni", "חוסייני", 1.13f), s = S.HUSAYNI, m = M.FOLK_DANCE)))
     base("damascus-yard", "Damascus Yard", "חצר דמשקאית", "Suznak's sweet-and-sour colours beside a fountain.", "הגוונים החמוצים־מתוקים של סוזנאק ליד מזרקה.",
         S.SUZNAK, H.MAQAM, R.MAQSUM, 84..94, M.CALL_RESPONSE, A.HETEROPHONY, B.EASTERN_OSTINATO, F.TAQSIM_THEN_TUNE, C.WAVES, x(44, 50, 56, 8, 28), "warm elegant",
@@ -104,7 +104,7 @@ internal fun CategoryBook.middleEastern() {
         listOf(q(T.QUIET, r = R.WAHDA, a = A.DRONE), q(T.maqam("Rast", "ראסט", 1.12f), s = S.RAST, f = F.STROPHIC_VARIATIONS), q(T.maqam("Sikah", "סיגה"), s = S.SIKAH, m = M.ORNAMENTED)))
     base("marrakesh-market", "Marrakesh Market", "שוק במרקש", "Rolling twelve-beat trance with a low plucked bass.", "טראנס מתגלגל בשתים עשרה פעימות, עם בס פרוט ונמוך.",
         S.MINOR_PENTATONIC, H.MODAL_DRONE, R.AFRO_6_8, 126..142, M.CHANT, A.OSTINATO, B.EASTERN_OSTINATO, F.GROOVE_LAYERS, C.SLOW_BUILD, x(58, 44, 30, 6, 22), "groovy mysterious",
-        v(I.OUD, ch = I.BUZUQ, bs = I.FRETLESS_BASS, pc = I.KIT_FRAME_DRUMS), listOf(v(I.VOICE_LEAD), v(I.EASTERN_VIOLIN), v(I.NEY, ch = I.OUD)),
+        v(I.OUD, ch = I.BUZUQ, bs = I.FRETLESS_BASS, pc = I.KIT_FRAME_DRUMS), listOf((v(I.MENS_CHOIR) was "voice"), v(I.EASTERN_VIOLIN), v(I.NEY, ch = I.OUD)),
         listOf(q(T.SLOW, m = M.SPARSE, a = A.DRONE), q(T.ELECTRIC, r = R.DEEP_HOUSE, b = B.HOUSE_OFFBEAT, bs = I.SYNTH_BASS), q(T.maqam("Bayati", "ביאת"), s = S.BAYATI, m = M.CALL_RESPONSE)))
     base("dune-electronica", "Dune Electronica", "אלקטרוניקה בדיונות", "Slow electronic sand with real quarter tones on top.", "חול אלקטרוני איטי, ומעליו רבעי טונים אמיתיים.",
         S.HIJAZ, H.MODAL_DRONE, R.DOWNTEMPO, 96..106, M.ORNAMENTED, A.SUSTAINED, B.SUB_SPARSE, F.GROOVE_LAYERS, C.SLOW_BUILD, x(50, 34, 50, 10, 40), "mysterious groovy",
@@ -115,11 +115,11 @@ internal fun CategoryBook.middleEastern() {
 internal fun CategoryBook.hasidic() {
     base("dveykus-nigun", "Dveykus Nigun", "ניגון דבקות", "A slow, wordless melody that turns inward and climbs.", "ניגון איטי בלי מילים, שנכנס פנימה ומטפס.",
         S.MINOR, H.HASIDIC_MINOR, R.RUBATO, 56..66, M.NIGUN, A.SUSTAINED, B.PEDAL, F.NIGUN_PARTS, C.SLOW_BUILD, x(22, 32, 34, 28, 46), "spiritual calm wistful",
-        v(I.MENS_CHOIR, ch = I.STRING_ENSEMBLE, bs = I.CELLO), listOf(v(I.VIOLIN), v(I.KLEZMER_CLARINET, ch = I.GRAND_PIANO), v(I.CELLO, ch = I.FELT_PIANO, bs = I.UPRIGHT_BASS)),
+        v(I.VIOLA, ch = I.STRING_ENSEMBLE, bs = I.CELLO), listOf(v(I.VIOLIN), v(I.KLEZMER_CLARINET, ch = I.GRAND_PIANO), v(I.CELLO, ch = I.FELT_PIANO, bs = I.UPRIGHT_BASS)),
         listOf(q(T.mode("Freygish", "פרייגיש"), s = S.AHAVA_RABA, h = H.HASIDIC_FREYGISH), q(T.walking(1.13f), r = R.NIGUN_WALK, a = A.BLOCK_SOFT, pc = I.KIT_FRAME_DRUMS), q(T.WALTZ, r = R.NONE_3, a = A.BROKEN_TENTHS)))
     base("tish-nigun", "Tish Nigun", "ניגון של טיש", "Friends around a long table, a hand tapping the wood.", "חברים סביב שולחן ארוך, ויד שמתופפת על העץ.",
         S.MINOR, H.HASIDIC_MINOR, R.NIGUN_WALK, 84..96, M.NIGUN, A.BLOCK_SOFT, B.ROOT_FIFTH, F.NIGUN_PARTS, C.SPARSE_TO_FULL, x(42, 42, 28, 18, 28), "spiritual warm",
-        v(I.MENS_CHOIR, ch = I.ACCORDION, bs = I.UPRIGHT_BASS, pc = I.KIT_FRAME_DRUMS), listOf(v(I.KLEZMER_CLARINET), v(I.VIOLIN, co = I.MENS_CHOIR), v(I.ACCORDION, ch = I.GRAND_PIANO)),
+        v(I.CELLO, ch = I.ACCORDION, bs = I.UPRIGHT_BASS, pc = I.KIT_FRAME_DRUMS), listOf(v(I.KLEZMER_CLARINET), v(I.VIOLIN, co = I.CELLO), v(I.ACCORDION, ch = I.GRAND_PIANO)),
         listOf(q(T.SLOW, a = A.SUSTAINED, b = B.PEDAL), q(T.mode("Freygish", "פרייגיש"), s = S.AHAVA_RABA, h = H.HASIDIC_FREYGISH), q(T.mode("major", "מז'ור", 1.13f), s = S.MAJOR, h = H.HASIDIC_MAJOR)))
     base("hasidic-dance", "Hasidic Dance", "ריקוד חסידי", "Two-beat joy that pulls everyone into the circle.", "שמחה בשתי פעימות שמושכת את כולם למעגל.",
         S.HARMONIC_MINOR, H.HASIDIC_MINOR, R.HASIDIC_DANCE, 126..140, M.NIGUN, A.OOM_PAH, B.OOM, F.NIGUN_PARTS, C.SPARSE_TO_FULL, x(80, 62, 35, 15, 14), "festive energetic",
@@ -139,7 +139,7 @@ internal fun CategoryBook.hasidic() {
         listOf(q(T.SLOW, m = M.LYRICAL, a = A.FINGERPICK), q(T.mode("Dorian", "גוון דורי"), s = S.DORIAN, m = M.CALL_RESPONSE), q(T.mode("Freygish", "פרייגיש", 1.12f), s = S.AHAVA_RABA, h = H.HASIDIC_FREYGISH)))
     base("shabbat-table", "Shabbat Table", "שולחן שבת", "Candles, white cloth and a calm song everyone half-knows.", "נרות, מפה לבנה וזמר רגוע שכולם כמעט מכירים.",
         S.MAJOR, H.HASIDIC_MAJOR, R.NONE, 74..86, M.NIGUN, A.FINGERPICK, B.ROOTS_LONG, F.VERSE_CHORUS, C.GENTLE_ARCH, x(26, 36, 20, 28, 34), "warm calm spiritual",
-        v(I.FLUTE, ch = I.NYLON_GUITAR, bs = I.UPRIGHT_BASS), listOf(v(I.VIOLIN), v(I.VOICE_LEAD, ch = I.FELT_PIANO), v(I.KLEZMER_CLARINET, ch = I.GRAND_PIANO)),
+        v(I.FLUTE, ch = I.NYLON_GUITAR, bs = I.UPRIGHT_BASS), listOf(v(I.VIOLIN), (v(I.CHOIR_OO, ch = I.FELT_PIANO) was "voice"), v(I.KLEZMER_CLARINET, ch = I.GRAND_PIANO)),
         listOf(q(T.WALTZ, r = R.HASIDIC_WALTZ, a = A.ARP_WAVE), q(T.MINOR, s = S.MAGEN_AVOT, h = H.HASIDIC_MINOR), q(T.SUNNY, r = R.NIGUN_WALK, a = A.STRUM_FOLK, pc = I.KIT_SOFT_PERC)))
     base("klezmer-sigh", "Klezmer Sigh", "אנחה כליזמרית", "One voice that laughs and cries in the same breath.", "קול אחד שצוחק ובוכה באותה נשימה.",
         S.MI_SHEBERACH, H.KLEZMER, R.RUBATO, 58..68, M.KLEZMER, A.TREMOLO_BED, B.PEDAL, F.THROUGH_COMPOSED, C.WAVES, x(26, 40, 74, 18, 36), "wistful spiritual nostalgic",
@@ -159,11 +159,11 @@ internal fun CategoryBook.hasidic() {
         listOf(q(T.LIVELY, r = R.BULGAR, b = B.ROOT_FIFTH, dr = I.KIT_ACOUSTIC), q(T.mode("Mi Sheberach", "מי שברך"), s = S.MI_SHEBERACH, m = M.CALL_RESPONSE), q(T.mode("Freygish", "פרייגיש", .88f), s = S.AHAVA_RABA, h = H.HASIDIC_FREYGISH)))
     base("doina", "Doina", "דוינה", "Free shepherd's song before the dancing begins.", "שיר רועים חופשי, רגע לפני שהריקודים מתחילים.",
         S.MI_SHEBERACH, H.MODAL_DRONE, R.RUBATO, 60..70, M.TAQSIM, A.DRONE, B.PEDAL, F.TAQSIM_THEN_TUNE, C.SLOW_BUILD, x(28, 44, 78, 8, 34), "wistful mysterious",
-        v(I.KLEZMER_CLARINET, ch = I.STRING_ENSEMBLE, bs = I.UPRIGHT_BASS), listOf(v(I.VIOLIN, ch = I.ACCORDION), v(I.PAN_FLUTE), v(I.ACCORDION)),
+        v(I.KLEZMER_CLARINET, ch = I.STRING_ENSEMBLE, bs = I.UPRIGHT_BASS), listOf(v(I.VIOLIN, ch = I.ACCORDION), (v(I.RECORDER) was "pan flute"), v(I.ACCORDION)),
         listOf(q(T.mode("Freygish", "פרייגיש"), s = S.AHAVA_RABA, m = M.KLEZMER), q(T.LIVELY, r = R.HORA, a = A.BLOCK_RHYTHMIC, pc = I.KIT_FRAME_DRUMS), q(T.MINOR, s = S.HARMONIC_MINOR, a = A.TREMOLO_BED)))
     base("yemenite-song", "Yemenite Song", "זמר תימני", "Hand drums and a supple Yemenite dance step.", "תופי יד וצעד ריקוד תימני גמיש.",
         S.HUSAYNI, H.MAQAM, R.YEMENITE_STEP, 100..112, M.CHANT, A.HETEROPHONY, B.EASTERN_OSTINATO, F.STROPHIC_VARIATIONS, C.SPARSE_TO_FULL, x(58, 48, 46, 5, 20), "festive groovy",
-        v(I.NEY, ch = I.OUD, bs = I.FRETLESS_BASS, pc = I.KIT_FRAME_DRUMS), listOf(v(I.VOICE_LEAD), v(I.OUD, ch = I.QANUN), v(I.EASTERN_VIOLIN)),
+        v(I.NEY, ch = I.OUD, bs = I.FRETLESS_BASS, pc = I.KIT_FRAME_DRUMS), listOf((v(I.MENS_CHOIR) was "voice"), v(I.OUD, ch = I.QANUN), v(I.EASTERN_VIOLIN)),
         listOf(q(T.SLOW, r = R.FRAME_DRUM_SLOW, m = M.ORNAMENTED), q(T.maqam("Bayati", "ביאת"), s = S.BAYATI, m = M.CALL_RESPONSE), q(T.maqam("Hijaz", "חיג'אז", 1.12f), s = S.HIJAZ, pc = I.KIT_DARBUKA, f = F.NIGUN_PARTS)))
     base("yeshiva-march", "Yeshiva March", "מרש ישיבתי", "An upright marching nigun with square shoulders.", "ניגון לכת זקוף וגאה.",
         S.MAJOR, H.HASIDIC_MAJOR, R.MARCH, 108..120, M.NIGUN, A.OOM_PAH, B.OOM, F.NIGUN_PARTS, C.SPARSE_TO_FULL, x(64, 48, 20, 14, 20), "festive bright",
@@ -171,11 +171,11 @@ internal fun CategoryBook.hasidic() {
         listOf(q(T.QUIET, r = R.NIGUN_WALK, b = B.ROOT_FIFTH), q(T.MINOR, s = S.HARMONIC_MINOR, h = H.HASIDIC_MINOR), q(T.LIVELY, r = R.POLKA, m = M.FOLK_DANCE)))
     base("hasidic-pop", "Hasidic Pop", "פופ חסידי", "Contemporary, polished and heartfelt.", "עכשווי, מלוטש ומהלב.",
         S.MINOR, H.POP_MINOR, R.POP_STRAIGHT, 98..108, M.HOOK, A.ARP_UP, B.POP_EIGHTHS, F.VERSE_CHORUS, C.SLOW_BUILD, x(58, 46, 18, 32, 26), "warm energetic",
-        v(I.CLEAN_ELECTRIC, ch = I.GRAND_PIANO, pad = I.STRING_ENSEMBLE, bs = I.FINGER_BASS, dr = I.KIT_ACOUSTIC), listOf(v(I.VIOLIN), v(I.VOICE_LEAD, ch = I.STEEL_GUITAR), v(I.KLEZMER_CLARINET)),
+        v(I.CLEAN_ELECTRIC, ch = I.GRAND_PIANO, pad = I.STRING_ENSEMBLE, bs = I.FINGER_BASS, dr = I.KIT_ACOUSTIC), listOf(v(I.VIOLIN), (v(I.CHOIR_OO, ch = I.STEEL_GUITAR) was "voice"), v(I.KLEZMER_CLARINET)),
         listOf(q(T.SLOW, r = R.POP_HALFTIME, a = A.BROKEN_TENTHS), q(T.MAJOR, s = S.MAJOR, h = H.HASIDIC_MAJOR), q(T.DANCE, r = R.HOUSE, b = B.HOUSE_OFFBEAT, dr = I.KIT_HOUSE)))
     base("havdalah-glow", "Havdalah Glow", "אור של הבדלה", "The quiet minute when the braided candle goes out.", "הרגע השקט שבו נר ההבדלה כבה.",
         S.MAGEN_AVOT, H.HASIDIC_MINOR, R.NONE, 64..74, M.SPARSE, A.ARP_WAVE, B.ROOTS_LONG, F.TERNARY, C.DESCENDING, x(20, 26, 22, 32, 48), "calm spiritual wistful",
-        v(I.NYLON_GUITAR, ch = I.NYLON_GUITAR, pad = I.WARM_PAD, bs = I.UPRIGHT_BASS), listOf(v(I.FLUTE), v(I.CELLO, ch = I.HARP), v(I.VOICE_LEAD, ch = I.FELT_PIANO)),
+        v(I.NYLON_GUITAR, ch = I.NYLON_GUITAR, pad = I.WARM_PAD, bs = I.UPRIGHT_BASS), listOf(v(I.FLUTE), v(I.CELLO, ch = I.HARP), (v(I.CHOIR_OO, ch = I.FELT_PIANO) was "voice")),
         listOf(q(T.MAJOR, s = S.MAJOR, h = H.HASIDIC_MAJOR), q(T.walking(1.13f), r = R.NIGUN_WALK, m = M.NIGUN, pc = I.KIT_SOFT_PERC), q(T.WALTZ, r = R.NONE_3, a = A.BROKEN_TENTHS)))
     base("melave-malka", "Melave Malka", "מלווה מלכה", "Saturday-night musicians warming up the week.", "נגנים של מוצאי שבת מחממים את השבוע.",
         S.ADONAI_MALACH, H.HASIDIC_MAJOR, R.NIGUN_WALK, 96..108, M.NIGUN, A.STRUM_FOLK, B.ROOT_FIFTH, F.NIGUN_PARTS, C.SPARSE_TO_FULL, x(50, 48, 30, 18, 22), "warm festive",
@@ -183,15 +183,15 @@ internal fun CategoryBook.hasidic() {
         listOf(q(T.QUIET, r = R.NONE, a = A.FINGERPICK), q(T.LIVELY, r = R.HASIDIC_DANCE, b = B.OOM), q(T.MINOR, s = S.MINOR, h = H.HASIDIC_MINOR)))
     base("cantors-prayer", "Cantor's Prayer", "תפילת חזן", "Ornate prayer-hall phrases over a soft, still bed.", "סלסולי חזנות מעל מצע צלילים רך.",
         S.AHAVA_RABA, H.HASIDIC_FREYGISH, R.RUBATO, 52..62, M.TAQSIM, A.SUSTAINED, B.PEDAL, F.THROUGH_COMPOSED, C.WAVES, x(26, 36, 66, 22, 58), "spiritual wistful",
-        v(I.VOICE_LEAD, ch = I.MENS_CHOIR, bs = I.CELLO), listOf(v(I.CELLO, bs = I.UPRIGHT_BASS), v(I.VIOLIN, ch = I.STRING_ENSEMBLE), v(I.KLEZMER_CLARINET, ch = I.ORGAN_CHURCH)),
+        v(I.VIOLA, ch = I.STRING_ENSEMBLE, bs = I.CELLO), listOf(v(I.CELLO, bs = I.UPRIGHT_BASS), v(I.VIOLIN, ch = I.STRING_ENSEMBLE), v(I.KLEZMER_CLARINET, ch = I.ORGAN_CHURCH)),
         listOf(q(T.mode("Magen Avot", "מגן אבות"), s = S.MAGEN_AVOT, h = H.HASIDIC_MINOR), q(T.mode("Malach", "שטייגר ה' מלך"), s = S.ADONAI_MALACH, h = H.HASIDIC_MAJOR), q(T.walking(1.15f), r = R.NIGUN_WALK, m = M.NIGUN, a = A.BLOCK_SOFT, pc = I.KIT_FRAME_DRUMS)))
     base("sephardi-piyut", "Sephardi Piyut", "פיוט ספרדי", "Synagogue poetry of the East, in true maqam.", "פיוט של קהילות המזרח, במקאם אמיתי.",
         S.HIJAZ, H.MAQAM, R.WAHDA, 76..86, M.CHANT, A.HETEROPHONY, B.PEDAL, F.NIGUN_PARTS, C.SPARSE_TO_FULL, x(38, 42, 56, 6, 32), "spiritual warm",
-        v(I.VOICE_LEAD, co = I.EASTERN_VIOLIN, ch = I.QANUN, bs = I.UPRIGHT_BASS, pc = I.KIT_FRAME_DRUMS), listOf(v(I.OUD), v(I.EASTERN_VIOLIN, ch = I.OUD), v(I.NEY)),
+        v(I.MENS_CHOIR, co = I.EASTERN_VIOLIN, ch = I.QANUN, bs = I.UPRIGHT_BASS, pc = I.KIT_FRAME_DRUMS), listOf(v(I.OUD), v(I.EASTERN_VIOLIN, ch = I.OUD), v(I.NEY)),
         listOf(q(T.maqam("Sikah", "סיגה"), s = S.SIKAH, m = M.ORNAMENTED), q(T.maqam("Rast", "ראסט", 1.15f), s = S.RAST, r = R.MAQSUM), q(T.maqam("Bayati", "ביאת", .87f), s = S.BAYATI, a = A.DRONE)))
     base("sephardi-romance", "Sephardi Romance", "רומנסה ספרדית", "An old love song carried from Spain to Salonika.", "שיר אהבה עתיק שנדד מספרד לסלוניקי.",
         S.PHRYGIAN_DOMINANT, H.ANDALUSIAN, R.SLOW_6_8, 126..140, M.ORNAMENTED, A.FINGERPICK, B.ROOTS_LONG, F.STROPHIC_VARIATIONS, C.WAVES, x(34, 42, 46, 20, 34), "romantic nostalgic",
-        v(I.VOICE_LEAD, ch = I.NYLON_GUITAR, bs = I.UPRIGHT_BASS, pc = I.KIT_FRAME_DRUMS), listOf(v(I.OUD), v(I.VIOLIN), v(I.FLUTE, ch = I.HARP)),
+        v(I.CELLO, ch = I.NYLON_GUITAR, bs = I.UPRIGHT_BASS, pc = I.KIT_FRAME_DRUMS), listOf(v(I.OUD), v(I.VIOLIN), v(I.FLUTE, ch = I.HARP)),
         listOf(q(T.FREE, r = R.RUBATO, a = A.ARP_WAVE), q(T.MINOR, s = S.MINOR, h = H.FOLK_SIMPLE), q(T.LIVELY, r = R.KALAMATIANO, a = A.STRUM_FOLK)))
     base("judaica-shop", "Judaica Shop", "חנות יודאיקה", "Gentle Jewish melodies for browsing silver and books.", "מנגינות יהודיות עדינות, לדפדוף בספרים וכלי כסף.",
         S.MINOR, H.HASIDIC_MINOR, R.SOFT_BACKBEAT, 78..88, M.NIGUN, A.FINGERPICK, B.ROOTS_LONG, F.SONG_AABA, C.GENTLE_ARCH, x(32, 38, 22, 28, 28), "calm warm",

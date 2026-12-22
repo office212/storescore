@@ -29,7 +29,7 @@ internal object ScoreSheet {
             b.append(" tune ${t.index} ${t.genre} ${t.mode} tonic ${t.tonic} compass ${t.compass.low}..${t.compass.high} ${t.form} %.0f bpm  ${t.bars} bars\n".format(t.bpm))
             for (s in p.tune(t).strains.values) b.append(strain(s, t.meter))
         }
-        b.append(" " + p.outline.sections.joinToString(" ") { "${p.sections[it.index].label}${if (it.first) "." else ""}(${it.second.name.take(3).lowercase()}${if (it.texture != Texture.FULL) "/" + it.texture.name.lowercase() else ""})" } + "\n")
+        b.append(" " + p.outline.sections.joinToString(" ") { "${p.sections[it.index].label}${if (it.first) "." else ""}(${it.second.name.take(3).lowercase()}${if (it.texture != Texture.FULL) "/" + it.texture.name.lowercase() else ""}${if (it.twist != Twist.NONE) "!" + it.twist else ""})" } + "\n")
         return b.toString()
     }
 

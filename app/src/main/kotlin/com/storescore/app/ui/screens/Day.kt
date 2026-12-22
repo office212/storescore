@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -60,20 +61,21 @@ fun DayScreen() {
     // A special day may have been deleted while it was open.
     val at = target(key).let { t -> if (t is Target.Special && w?.exceptions?.any { it.id == t.id } != true) Target.Weekday(now.dayOfWeek) else t }
 
+    // A phone on its side has no room for anything that stays put: the week goes up beside the title.
+    val low = windowDp().height < 480.dp; val beside = low && LocalDensity.current.fontScale < 1.3f
+    val days = @Composable { m: Modifier -> DaySelector(if (at is Target.Weekday) setOf(at.day) else emptySet(), { key = it.name }, m, now.dayOfWeek) }
     Page(str(R.string.day_program), back = false, actions = {
+        if (w != null && ready && beside) days(Modifier.width(380.dp))
         if (w != null) StoreIconButton(StoreIcons.Template, str(R.string.day_templates), { sheet = "templates" })
     }) {
         if (!ready) return@Page
         if (w == null) { FirstDay(); return@Page }
-        // A phone on its side has no room for anything that stays put.
-        val low = windowDp().height < 480.dp
-        val days = @Composable { m: Modifier -> DaySelector(if (at is Target.Weekday) setOf(at.day) else emptySet(), { key = it.name }, m, now.dayOfWeek) }
         if (!low) days(Modifier.padding(horizontal = Space.md).column())
         if (windowDp().width >= 840.dp) Row(Modifier.fillMaxSize().padding(horizontal = Space.lg), Arrangement.spacedBy(Space.xl)) {
-            Column(Modifier.weight(1.2f).verticalScroll(rememberScrollState()).padding(vertical = Space.md), Arrangement.spacedBy(Space.md)) { if (low) days(Modifier); ProgramPane(w, at) { sheet = it } }
+            Column(Modifier.weight(1.2f).verticalScroll(rememberScrollState()).padding(vertical = Space.md), Arrangement.spacedBy(Space.md)) { if (low && !beside) days(Modifier); ProgramPane(w, at) { sheet = it } }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = Space.md), Arrangement.spacedBy(Space.md)) { SidePane(w, at, { key = it }) { sheet = it } }
         } else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.lg, vertical = Space.md).column(), Arrangement.spacedBy(Space.md)) {
-            if (low) days(Modifier)
+            if (low && !beside) days(Modifier)
             ProgramPane(w, at) { sheet = it }
             SidePane(w, at, { key = it }) { sheet = it }
         }
@@ -142,6 +144,8 @@ private fun ProgramPane(w: WeekProgram, at: Target, open: (String) -> Unit) {
             val hours = program?.let { TimeText.range(it.openMinute, it.closeMinute, is24Hour()) } ?: str(R.string.closed)
             Text(if (special != null) dates(special, he) + " · " + hours else hours, style = StoreTheme.type.bodySmall, color = c.inkMuted)
         }
+        val low = windowDp().height < 480.dp
+        if (low && isToday && running) Fact(StoreIcons.Check, str(R.string.day_running), Modifier, c.success)
         MoreMenu(name, buildList {
             if (special != null) add(MenuAction(R.string.edit_dates, StoreIcons.Edit) { open("special") })
             if (at is Target.Weekday) add(MenuAction(R.string.day_copy_to, StoreIcons.Duplicate) { open("copy") })
@@ -179,7 +183,8 @@ private fun ProgramPane(w: WeekProgram, at: Target, open: (String) -> Unit) {
     if (running && followed != w) Banner(str(R.string.day_changed), action = str(R.string.day_use_now), onAction = { graph.startWeek(w) })
 
     if (isToday) {
-        if (running) Fact(StoreIcons.Check, str(R.string.day_running), Modifier.heightIn(min = Space.touch), c.success)
+        if (running && windowDp().height < 480.dp) Unit
+        else if (running) Fact(StoreIcons.Check, str(R.string.day_running), Modifier.heightIn(min = Space.touch), c.success)
         else StoreButton(str(R.string.day_start), { graph.startWeek(w) }, Modifier.fillMaxWidth(), icon = StoreIcons.Play, enabled = problems.none { it is Problem.EndBeforeStart || it is Problem.NoBlocks })
     }
 
