@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cmp_play">ניגון</string>
+    <string name="cmp_pause">השהיה</string>
+    <string name="cmp_buffering">המוזיקה בהכנה</string>
+    <string name="cmp_next">הבא</string>
+    <string name="cmp_previous">הקודם</string>
+    <string name="cmp_playing_now">מתנגן עכשיו</string>
+    <string name="cmp_audition">השמעת דוגמה של %1$s</string>
+    <string name="cmp_audition_stop">עצירת הדוגמה של %1$s</string>
+    <string name="cmp_favorite_add">הוספת %1$s למועדפים</string>
+    <string name="cmp_favorite_remove">הסרת %1$s מהמועדפים</string>
+    <string name="cmp_clear_search">ניקוי החיפוש</string>
+    <string name="cmp_back">חזרה</string>
+    <string name="cmp_close">סגירה</string>
+    <string name="cmp_volume_of">עוצמת הקול של %1$s</string>
+    <string name="cmp_mute">השתקת %1$s</string>
+    <string name="cmp_solo">השמעת %1$s לבד</string>
+    <string name="cmp_swap">החלפת %1$s בכלי אחר</string>
+    <string name="cmp_reorder">שינוי המיקום של %1$s</string>
+    <string name="cmp_move_up">העברה למעלה</string>
+    <string name="cmp_move_down">העברה למטה</string>
+    <string name="cmp_percent">\u200E%1$d%%\u200E</string>
+    <string name="cmp_playback_position">מיקום ברצועה</string>
+    <string name="cmp_now">עכשיו</string>
+    <string name="cmp_length">אורך</string>
+    <string name="cmp_minutes_label">דקות</string>
+    <string name="cmp_minutes_error">יש להזין מספר בין %1$d ל־%2$d</string>
+    <string name="cmp_filters_active">מסננים, %1$d פעילים</string>
+    <plurals name="cmp_minutes">
+        <item quantity="one">דקה</item>
+        <item quantity="two">%1$d דק׳</item>
+        <item quantity="other">%1$d דק׳</item>
+    </plurals>
+    <plurals name="cmp_hours">
+        <item quantity="one">שעה</item>
+        <item quantity="two">שעתיים</item>
+        <item quantity="other">%1$d שעות</item>
+    </plurals>
+    <plurals name="cmp_hours_minutes">
+        <item quantity="one">שעה ו־%2$d דק׳</item>
+        <item quantity="two">שעתיים ו־%2$d דק׳</item>
+        <item quantity="other">%1$d שעות ו־%2$d דק׳</item>
+    </plurals>
+</resources>
