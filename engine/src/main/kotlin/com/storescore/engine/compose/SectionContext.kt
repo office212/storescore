@@ -1,0 +1,56 @@
+package com.storescore.engine.compose
+
+import com.storescore.engine.model.*
+
+/** A note in musical time: [at] and [dur] in quarters from the start of the section, before swing and humanisation. */
+internal class Note(
+    @JvmField val role: Role, @JvmField var at: Double, @JvmField var dur: Double, @JvmField var pitch: Double, @JvmField var vel: Double,
+    @JvmField var art: Articulation = Articulation.NORMAL, @JvmField var glide: Double = Double.NaN,
+    /** Deliberate displacement in seconds: strums, grace notes, micro-timing of a groove. */
+    @JvmField var shift: Double = 0.0,
+    /** Free-rhythm notes are neither swung nor quantised. */
+    @JvmField val free: Boolean = false,
+)
+
+internal class Span(@JvmField val start: Double, @JvmField val dur: Double, @JvmField val chord: Chord) { val end get() = start + dur }
+
+internal class HarmonyPlan(val spans: List<Span>) {
+    fun index(q: Double): Int {
+        var lo = 0; var hi = spans.size - 1
+        while (lo < hi) { val m = (lo + hi + 1) / 2; if (spans[m].start <= q + 1e-6) lo = m else hi = m - 1 }
+        return lo
+    }
+    fun at(q: Double): Chord = spans[index(q)].chord
+}
+
+/** Shared view of one section for all the players. */
+internal class SectionContext(val outline: Outline, val plan: SectionPlan) {
+    val style = outline.style
+    val groove = outline.groove
+    val world = harmonicWorld(style.harmony, plan.scale)
+    val mode = Mode(plan.scale, plan.tonic)
+    val barQ = groove.barQ
+    val bodyQ = plan.bars * barQ
+    val phraseQ = plan.phraseBars * barQ
+    val introQ = plan.extraBars * barQ
+    val qSec = 60 / plan.qpm
+    val harmony: HarmonyPlan = HarmonyWriter.write(this)
+    /** Filled by the melody writer first; accompaniment and counter-lines listen to it. */
+    var tune: List<Note> = emptyList()
+
+    fun rng(label: String) = Rng(Rng.derive(plan.seed, label))
+    fun themeRng(label: String) = Rng(Rng.derive(plan.themeSeed, label))
+    fun has(r: Role) = r in plan.roles
+    fun voice(r: Role) = Ranges.forRole(style, r)
+    fun phraseStart(p: Int) = introQ + p * phraseQ
+
+    /** Four slots per phrase, whatever the metre; a two-bar phrase splits its bars at the metre's own half. */
+    fun slotStart(p: Int, s: Int): Double {
+        val b = phraseStart(p)
+        return if (plan.phraseBars >= 4) b + s * phraseQ / 4 else b + (s / 2) * barQ + (if (s % 2 == 1) groove.split else 0.0)
+    }
+    fun slotEnd(p: Int, s: Int) = if (s == 3) phraseStart(p) + phraseQ else slotStart(p, s + 1)
+
+    /** Overall loudness of the section, about 0.8..1.1. */
+    val dynamic = 0.78 + 0.2 * plan.level + 0.12 * style.energy
+}
