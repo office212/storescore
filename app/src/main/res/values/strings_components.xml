@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Text the shared components need themselves: spoken descriptions and time wording. Everything else comes from the caller. -->
+<resources>
+    <string name="cmp_play">Play</string>
+    <string name="cmp_pause">Pause</string>
+    <string name="cmp_buffering">Preparing music</string>
+    <string name="cmp_next">Next</string>
+    <string name="cmp_previous">Previous</string>
+    <string name="cmp_playing_now">Playing now</string>
+    <string name="cmp_audition">Listen to a sample of %1$s</string>
+    <string name="cmp_audition_stop">Stop the sample of %1$s</string>
+    <string name="cmp_favorite_add">Add %1$s to favorites</string>
+    <string name="cmp_favorite_remove">Remove %1$s from favorites</string>
+    <string name="cmp_clear_search">Clear search</string>
+    <string name="cmp_back">Back</string>
+    <string name="cmp_close">Close</string>
+    <string name="cmp_volume_of">Volume of %1$s</string>
+    <string name="cmp_mute">Mute %1$s</string>
+    <string name="cmp_solo">Hear only %1$s</string>
+    <string name="cmp_swap">Swap %1$s for another instrument</string>
+    <string name="cmp_reorder">Reorder %1$s</string>
+    <string name="cmp_move_up">Move up</string>
+    <string name="cmp_move_down">Move down</string>
+    <string name="cmp_percent">%1$d%%</string>
+    <string name="cmp_playback_position">Position in track</string>
+    <string name="cmp_now">Now</string>
+    <string name="cmp_length">Length</string>
+    <string name="cmp_minutes_label">Minutes</string>
+    <string name="cmp_minutes_error">Enter a number from %1$d to %2$d</string>
+    <string name="cmp_filters_active">Filters, %1$d active</string>
+    <plurals name="cmp_minutes">
+        <item quantity="one">%1$d min</item>
+        <item quantity="other">%1$d min</item>
+    </plurals>
+    <plurals name="cmp_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <plurals name="cmp_hours_minutes">
+        <item quantity="one">%1$d h %2$d min</item>
+        <item quantity="other">%1$d h %2$d min</item>
+    </plurals>
+</resources>

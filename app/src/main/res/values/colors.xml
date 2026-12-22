@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only what Android draws before Compose starts. The real tokens are in ui/theme/Color.kt; ThemeTest checks that these agree. -->
+<resources>
+    <color name="window_background">#E9EDE9</color>
+    <color name="splash_mark">#14574A</color>
+    <color name="splash_metal">#B98A33</color>
+</resources>
