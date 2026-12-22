@@ -159,7 +159,7 @@ private fun Stage(type: BusinessType, shop: String, page: Dp) {
                 if (now != null) Column(Modifier.padding(top = Space.xs)) {
                     val next = s.next
                     val name = next?.blockName ?: next?.title?.text()
-                    if (next != null && name != null) Text(next.startsAt?.let { str(R.string.next_at, name, clockText(it)) } ?: str(R.string.next_is, name), style = StoreTheme.type.bodySmall, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (next != null && name != null) Text(next.startsAt?.let { str(R.string.next_at, name, clockText(it)) } ?: str(R.string.next_is, name), style = StoreTheme.type.bodySmall, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(endText(s), style = StoreTheme.type.bodySmall, color = c.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }

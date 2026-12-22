@@ -139,7 +139,7 @@ private fun Controls() {
     if (s.active) Column(Modifier.fillMaxWidth().padding(horizontal = Space.lg, vertical = Space.xs), Arrangement.spacedBy(Space.xxs)) {
         s.next?.let { n ->
             val name = n.blockName ?: n.title.text()
-            Text(n.startsAt?.let { str(R.string.next_at, name, clockText(it)) } ?: str(R.string.next_is, name), style = StoreTheme.type.bodySmall, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(n.startsAt?.let { str(R.string.next_at, name, clockText(it)) } ?: str(R.string.next_is, name), style = StoreTheme.type.bodySmall, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Text(endText(s), style = StoreTheme.type.bodySmall, color = c.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }

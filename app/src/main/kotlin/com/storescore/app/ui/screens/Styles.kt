@@ -191,8 +191,8 @@ private fun Doors() {
 
 /** The window of a genre with its name in the shade below, for the top of its page. */
 @Composable
-private fun Window(category: StyleCategory) = Box(Modifier.fillMaxWidth().height(236.dp)) {
-    LightField(category, 3, Modifier.matchParentSize(), calmTop = 4.dp, calmBottom = 172.dp)
+private fun Window(category: StyleCategory) = Box(Modifier.fillMaxWidth().height(300.dp)) {
+    LightField(category, 3, Modifier.matchParentSize(), calmTop = 60.dp, calmBottom = 232.dp)
     val count = provenStyles()
     Column(Modifier.align(Alignment.BottomStart).padding(horizontal = Space.lg, vertical = Space.sm), Arrangement.spacedBy(Space.xxs)) {
         HeroTitle(category.title.text(), largest = 48.dp, maxLines = 2)
@@ -207,20 +207,24 @@ fun CategoryScreen(name: String) {
     val favorites by library { it.favoriteStyles.toSet() }
     val playing by playingStyle()
     var tempo by rememberSaveable { mutableStateOf<String?>(null) }
-    InLight(category) { Box(Modifier.fillMaxSize().background(StoreTheme.colors.background)) { Page("") {
-        if (!catalogReady()) return@Page
+    InLight(category) { Box(Modifier.fillMaxSize().background(StoreTheme.colors.background)) {
+        if (!catalogReady()) return@Box
         val hits = remember(category, tempo) {
             Styles.families.filter { it.category == category }.mapNotNull { f ->
                 val all = f.styleIds.map(Styles::get)
                 (if (tempo == null) all.first() else all.firstOrNull { TempoClass.of(it).name == tempo })?.let { FamilyHit(f, it) }
             }
         }
-        LazyVerticalGrid(GridCells.Adaptive(340.dp), contentPadding = PaddingValues(bottom = Space.xl)) {
+        val grid = rememberLazyGridState()
+        LazyVerticalGrid(GridCells.Adaptive(340.dp), Modifier.fillMaxSize(), grid, contentPadding = PaddingValues(bottom = Space.xl)) {
             item("light", { GridItemSpan(maxLineSpan) }) { Window(category) }
             item("tempo", { GridItemSpan(maxLineSpan) }) { FilterBar(TempoClass.entries.map { ChipItem(it.name, it.title.text()) }, setOfNotNull(tempo), { tempo = if (tempo == it) null else it }) }
             familyRows(hits, audition, favorites, playing)
         }
-    } } }
+        // The light begins at the very edge. Once it has scrolled away, the name moves into the bar.
+        val away by remember { derivedStateOf { grid.firstVisibleItemIndex > 0 } }
+        StoreTopBar(if (away) category.title.text() else "", if (away) Modifier.background(StoreTheme.colors.background) else Modifier, onBack = LocalNav.current::back)
+    } }
 }
 
 /** Every ready mix, those for this business first. */
