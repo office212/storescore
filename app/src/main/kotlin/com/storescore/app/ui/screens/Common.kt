@@ -18,13 +18,14 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.storescore.app.R
 import com.storescore.app.core.*
 import com.storescore.app.ui.components.*
+import com.storescore.app.ui.components.PlayState as ButtonState
 import com.storescore.app.ui.nav.LocalClock
 import com.storescore.app.ui.nav.LocalGraph
 import com.storescore.app.ui.nav.LocalInstruments
@@ -37,17 +38,16 @@ import com.storescore.engine.model.L10n
 import com.storescore.engine.model.StyleCategory
 import com.storescore.engine.model.StyleSpec
 import com.storescore.engine.session.*
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.withContext
 import java.security.SecureRandom
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZonedDateTime
 import java.util.Locale
-import com.storescore.app.ui.components.PlayState as ButtonState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 // --- Words ---
 

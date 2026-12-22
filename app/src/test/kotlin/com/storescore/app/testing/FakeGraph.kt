@@ -69,7 +69,8 @@ class FakeHealth(state: DeviceHealth = DeviceHealth(true, true, true, null, 0)) 
 }
 
 class FakeGraph(val library: FakeLibrary = FakeLibrary(), val player: FakePlayer = FakePlayer(), val exporter: FakeExporter = FakeExporter(), val health: FakeHealth = FakeHealth()) {
-    val graph = AppGraph(library, player, exporter, health, RealStudio(library, player, com.storescore.engine.recipe.Recipes(Styles, com.storescore.engine.synth.SynthBank, com.storescore.engine.compose.ProceduralComposer), newSeed = { 1 }))
+    private val parts = com.storescore.engine.play.EngineParts(Styles, com.storescore.engine.compose.ProceduralComposer, com.storescore.engine.synth.SynthRendererFactory, com.storescore.app.di.CatalogPresets)
+    val graph = AppGraph(library, player, exporter, health, RealStudio(library, player, parts.recipes, newSeed = { 1 }), Tunes(parts::piece))
 }
 
 /** The core instruments under the names the catalog itself uses for them. */
@@ -129,7 +130,7 @@ object Shop {
     )
 
     fun library(he: Boolean = false, program: Boolean = true) = LibraryData(
-        settings = Settings(businessType = "CAFE", businessName = if (he) "קפה תמר" else "Tamar Coffee"),
+        settings = Settings(theme = ThemeChoice.SYSTEM, businessType = "CAFE", businessName = if (he) "קפה תמר" else "Tamar Coffee"),
         favoriteStyles = listOf("dinner-jazz", "havana-table"), favoritePresets = listOf("lofi-afternoon"), recentStyles = listOf("havana-table", "dinner-jazz", "grand-lobby", "wine-bar"),
         favoriteInstruments = listOf(Core.OUD),
         pieces = listOf(

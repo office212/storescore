@@ -17,7 +17,6 @@ import com.storescore.app.ui.nav.Route
 import com.storescore.app.ui.theme.Space
 import com.storescore.app.ui.theme.StoreTheme
 import com.storescore.app.ui.visual.CoverKey
-import com.storescore.engine.model.InstrumentCategory
 import com.storescore.engine.model.MixerState
 import com.storescore.engine.model.PartMix
 import com.storescore.engine.model.StyleCategory
@@ -47,7 +46,7 @@ fun MixerScreen() {
                 fun set(m: PartMix) = graph.player.setMixer(graph.player.state.value.mixer.with(role, m))
                 Column {
                     InstrumentRow(
-                        StoreIcons.of(if (bank.has(id)) bank.info(id).category else InstrumentCategory.WORLD), instrumentName(id), role.title.text(),
+                        id, if (bank.has(id)) bank.info(id).category else null, instrumentName(id), role.title.text(),
                         level / 2, { level = it * 2 }, mix.mute, { set(mix.copy(mute = !mix.mute)) }, mix.solo, { set(mix.copy(solo = !mix.solo)) },
                         { nav.go(Route.Instruments(role.name)) }, audible = mixer.gain(role) > 0f || mix.volume == 0f && !mix.mute,
                         onVolumeCommitted = { set(mix.copy(volume = level)) }, volumeText = str(R.string.cmp_percent, (level * 100).roundToInt()),

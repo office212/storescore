@@ -77,7 +77,7 @@ UI style count == proven count.
 
 - (Until v0.9.0, replaced in round two) Synthesis is our own code; no samples are shipped.
 - MP3: our own encoder, with tables taken from CC0 minimp3, instead of LGPL LAME.
-- UI font: Heebo (SIL OFL 1.1), bundled.
+- UI font: IBM Plex Sans Hebrew (SIL OFL 1.1), bundled.
 - Android 15+ forbids starting media playback services from BOOT_COMPLETED directly; autostart goes through an alarm. See wave 3.
 - Work lands on `main` without pull requests, as the owner asked, after CI is green on the branch.
 

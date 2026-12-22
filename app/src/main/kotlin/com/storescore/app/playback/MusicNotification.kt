@@ -7,6 +7,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.Canvas
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Shader
 import android.util.LruCache
@@ -21,9 +22,11 @@ import com.storescore.app.MainActivity
 import com.storescore.app.R
 import com.storescore.app.data.isHebrew
 import com.storescore.app.reliability.Notices
+import com.storescore.app.ui.theme.world
 import com.storescore.app.ui.visual.CoverKey
+import com.storescore.app.ui.visual.LightPainter
 import com.storescore.app.ui.visual.renderCover
-import com.storescore.app.ui.visual.woods
+import com.storescore.app.ui.visual.wall
 import com.storescore.engine.model.StyleCatalog
 import com.storescore.engine.model.StyleCategory
 import com.storescore.engine.play.EngineState
@@ -71,9 +74,33 @@ class Artwork(private val catalog: () -> StyleCatalog) {
         Canvas(out).drawRoundRect(0f, 0f, size.toFloat(), size.toFloat(), size * corner, size * corner, paint)
         out.also { bitmaps.put("$styleId/$size/$corner", it) }
     }
-    @Synchronized private fun picture(id: String, key: CoverKey, size: Int): Bitmap = bitmaps.get(id) ?: renderCover(key, size, size, size / 320f).asAndroidBitmap().also { bitmaps.put(id, it) }
+    /**
+     * The whole widget as one wall with light on it. Words stand at the reading start, or at the foot when [tall]; there the wall stays dark enough for them.
+     * Without a style it shows the light the shop starts with.
+     */
+    @Synchronized fun scene(styleId: String?, width: Int, height: Int, corner: Float, rtl: Boolean, hebrew: Boolean, tall: Boolean): Bitmap {
+        val id = "$styleId/$width/$height/$rtl/$hebrew/$tall"
+        bitmaps.get(id)?.let { return it }
+        val key = if (styleId != null) key(styleId) else CoverKey(StyleCategory.CAFE, "storescore")
+        val w = width / 2; val h = height / 2
+        val source = LightPainter().paint(key.wall(w, h, rtl, hebrew), w, h)
+        val shade = key.category.world.night.shade.toArgb() and 0xFFFFFF
+        val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888); val c = Canvas(out)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        paint.shader = BitmapShader(source, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(android.graphics.Matrix().apply { setScale(width / w.toFloat(), height / h.toFloat()) }) }
+        c.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), corner, corner, paint)
+        val steps = intArrayOf(shade or (0xF0 shl 24), shade or (0xD8 shl 24), shade)
+        paint.shader = if (tall) LinearGradient(0f, height.toFloat(), 0f, 0f, steps, floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
+        else LinearGradient(if (rtl) width.toFloat() else 0f, 0f, if (rtl) 0f else width.toFloat(), 0f, steps, floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
+        c.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), corner, corner, paint)
+        return out.also { bitmaps.put(id, it) }
+    }
+    @Synchronized private fun picture(id: String, key: CoverKey, size: Int): Bitmap = bitmaps.get(id) ?: paint(key, size).also { bitmaps.put(id, it) }
     @Synchronized fun png(styleId: String): ByteArray = pngs.get(styleId) ?: ByteArrayOutputStream().also { bitmap(styleId).compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray().also { pngs.put(styleId, it) }
-    fun colour(styleId: String): Int = key(styleId).woods()[0].toArgb()
+    fun colour(styleId: String): Int = key(styleId).category.world.night.shade.toArgb()
+
+    /** Soft light loses nothing by being painted smaller and stretched, and a weak phone is done in half the time. */
+    private fun paint(key: CoverKey, size: Int): Bitmap = renderCover(key, minOf(size, 300), minOf(size, 300)).asAndroidBitmap().let { if (size <= 300) it else Bitmap.createScaledBitmap(it, size, size, true) }
 
     private companion object { const val SIZE = 480 }
 }

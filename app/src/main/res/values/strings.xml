@@ -6,7 +6,7 @@
     <string name="tab_home">Home</string>
     <string name="tab_styles">Styles</string>
     <string name="tab_day">Day</string>
-    <string name="tab_library">My music</string>
+    <string name="tab_library">Mine</string>
     <string name="library">My music</string>
 
     <!-- Shared words -->
@@ -106,6 +106,52 @@
     <string name="tempo_value">%1$s, about %2$d beats a minute</string>
     <string name="no_favorites">No favorites yet</string>
     <string name="no_favorites_text">Tap the heart next to anything you like. It will wait here.</string>
+
+    <!-- Creating -->
+    <string name="tab_create">Create</string>
+    <string name="studio_style">Style: %1$s. Choose another</string>
+    <string name="studio_players">Choose who plays</string>
+    <string name="studio_tune">Fine tuning</string>
+    <string name="studio_number">No. %1$d</string>
+    <string name="studio_next">Next, no. %1$d</string>
+    <string name="studio_swipe">Swipe up and it plays</string>
+    <string name="studio_more">More like this</string>
+    <string name="studio_like">Like %1$s</string>
+    <string name="studio_back">Back to the proposals before</string>
+    <string name="studio_favorite">Favorite</string>
+    <string name="studio_save">Save</string>
+    <string name="studio_saved">Saved</string>
+    <string name="studio_export">Export</string>
+    <string name="band_title">Who plays?</string>
+    <string name="band_fits">For this style</string>
+    <string name="band_count">%1$d of %2$d</string>
+    <string name="band_hear">Hear the music</string>
+    <string name="band_full">Eight can play together. Tap one of them first to let it go.</string>
+    <string name="band_one">Somebody has to play</string>
+    <string name="band_remove">Let %1$s go</string>
+    <string name="band_style_title">Which style?</string>
+    <string name="tune_tempo">Tempo</string>
+    <string name="tune_tempo_value">%1$d beats a minute</string>
+    <string name="tune_energy">Energy</string>
+    <string name="tune_calm">Calm</string>
+    <string name="tune_lively">Lively</string>
+    <string name="tune_by_style">As in the style</string>
+    <string name="tune_length">Length of a track</string>
+    <string name="tune_going">Keep going</string>
+    <string name="tune_going_text">When a track ends, the next proposal plays</string>
+    <string name="tune_refresh">Other proposals</string>
+    <string name="recipe_save">Keep these choices</string>
+    <string name="recipe_name">Name of the recipe</string>
+    <string name="recipe_saved">Kept with your recipes</string>
+    <string name="recipes">Your recipes</string>
+    <string name="style_create">Create with this style</string>
+    <string name="style_players">Who plays</string>
+    <string name="recipe_new">New recipe</string>
+    <string name="no_recipes">No recipes yet</string>
+    <string name="no_recipes_text">A style and the instruments you chose for it, kept to start from again. Keep one under fine tuning.</string>
+    <string name="home_create_title">Music of your own</string>
+    <string name="home_create_text">Choose a style and who plays. New tracks keep coming, one after another.</string>
+    <string name="home_create_action">Create music</string>
 
     <!-- Player -->
     <string name="nothing_playing">Nothing is playing</string>
@@ -353,7 +399,7 @@
     <string name="about_privacy">Privacy</string>
     <string name="about_privacy_text">StoreScore has no account, no advertising and no permission to use the internet. What you make stays on the phone.</string>
     <string name="about_font">The typeface</string>
-    <string name="about_font_text">Heebo, under the SIL Open Font License 1.1.</string>
+    <string name="about_font_text">IBM Plex Sans Hebrew, under the SIL Open Font License 1.1.</string>
     <string name="about_libraries">Open-source software</string>
 
     <!-- Numbers -->

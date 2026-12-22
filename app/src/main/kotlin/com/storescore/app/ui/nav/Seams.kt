@@ -5,7 +5,9 @@ import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
 import android.os.LocaleList
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.unit.dp
 import com.storescore.app.core.AppGraph
 import com.storescore.app.core.ExportTarget
 import com.storescore.app.core.LanguageChoice
@@ -14,9 +16,9 @@ import com.storescore.engine.model.InstrumentBank
 import com.storescore.engine.model.InstrumentCategory
 import com.storescore.engine.model.InstrumentInfo
 import com.storescore.engine.model.L10n
-import kotlinx.serialization.Serializable
 import java.time.Clock
 import java.util.Locale
+import kotlinx.serialization.Serializable
 
 /** Implemented by the Application class. */
 interface HasGraph { val graph: AppGraph }
@@ -44,6 +46,9 @@ val LocalInstruments = staticCompositionLocalOf<InstrumentBank> { Instruments.or
 val LocalClock = staticCompositionLocalOf<Clock> { Clock.systemDefaultZone() }
 val LocalNav = staticCompositionLocalOf<Nav> { error("No navigation") }
 
+/** How much of the bottom of the page the bars cover. Pages that fill the whole window leave this free themselves. */
+val LocalBarSpace = compositionLocalOf { 0.dp }
+
 /** What a screen may ask of its surroundings. */
 interface Nav {
     fun go(route: Route)
@@ -60,6 +65,8 @@ interface Nav {
 sealed interface Route {
     @Serializable data object Welcome : Route
     @Serializable data object Home : Route
+    /** The stream of proposals. */
+    @Serializable data object Create : Route
     @Serializable data object Styles : Route
     @Serializable data object Day : Route
     @Serializable data object Library : Route
@@ -70,6 +77,11 @@ sealed interface Route {
     @Serializable data object Favorites : Route
     /** With a [role], choosing an instrument replaces the one that plays that role now. */
     @Serializable data class Instruments(val role: String? = null) : Route
+
+    /** The instruments of the recipe in the stream. */
+    @Serializable data object Band : Route
+    /** Its style. */
+    @Serializable data object BandStyle : Route
 
     @Serializable data object NowPlaying : Route
     @Serializable data object Mixer : Route
