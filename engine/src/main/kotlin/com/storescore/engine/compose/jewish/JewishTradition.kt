@@ -49,7 +49,7 @@ internal object Mix {
             val gain = if (r == o.leader) 0f else when (r) {
                 Role.LEAD -> 0f
                 Role.COUNTER -> -3f
-                Role.CHORDS -> if (stabs) -4.5f else if (p.decays) -5.5f else -7.5f
+                Role.CHORDS -> if (stabs) -4.5f else if (p.decays) -5.5f else -9f
                 Role.ARP -> -6.5f
                 Role.PAD -> -10.5f
                 Role.BASS -> if (g.mood == Mood.DANCE || g.mood == Mood.POP) -2f else -3f

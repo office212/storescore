@@ -2,9 +2,9 @@ package com.storescore.app.ui.nav
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,9 +36,11 @@ import com.storescore.app.core.*
 import com.storescore.app.ui.components.*
 import com.storescore.app.ui.screens.*
 import com.storescore.app.ui.theme.*
+import com.storescore.engine.catalog.Styles
 import com.storescore.engine.model.Role
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** Which bars a page shows. The player, the mixer and the editors take the whole height; the first three have their own transport. */
@@ -45,20 +48,24 @@ private enum class Chrome { TABS, MINI, NONE }
 
 private fun NavDestination?.chrome(): Chrome = when {
     this == null || hasRoute<Route.Welcome>() || hasRoute<Route.NowPlaying>() || hasRoute<Route.Counter>() -> Chrome.NONE
-    hasRoute<Route.Mixer>() || hasRoute<Route.NewPiece>() -> Chrome.NONE
+    hasRoute<Route.Mixer>() || hasRoute<Route.NewPiece>() || hasRoute<Route.Band>() || hasRoute<Route.BandStyle>() -> Chrome.NONE
     hasRoute<Route.Playlist>() -> Chrome.MINI
     else -> Chrome.TABS
 }
 
 private fun NavDestination?.tab(): Route = when {
     this == null -> Route.Home
+    hasRoute<Route.Create>() -> Route.Create
     hasRoute<Route.Day>() -> Route.Day
     hasRoute<Route.Library>() -> Route.Library
     hasRoute<Route.Styles>() || hasRoute<Route.Category>() || hasRoute<Route.Style>() || hasRoute<Route.Presets>() || hasRoute<Route.Favorites>() || hasRoute<Route.Instruments>() -> Route.Styles
     else -> Route.Home
 }
 
-private val TABS = listOf(Route.Home, Route.Styles, Route.Day, Route.Library)
+/** Pages whose light fills the whole window. They keep clear of the bars themselves. */
+private fun NavDestination?.full(): Boolean = this == null || hasRoute<Route.Welcome>() || hasRoute<Route.Home>() || hasRoute<Route.Create>() || hasRoute<Route.NowPlaying>() || hasRoute<Route.Counter>()
+
+private val TABS = listOf(Route.Home, Route.Create, Route.Styles, Route.Day, Route.Library)
 
 /** [start] is gone to again whenever [openings] changes. */
 @Composable
@@ -68,7 +75,11 @@ fun AppRoot(graph: AppGraph, onLanguage: (LanguageChoice) -> Unit, start: Route?
     val welcome = rememberSaveable { start == null && graph.library.data.value.settings.businessType == null }
     val mode = when (settings.settings.theme) { ThemeChoice.SYSTEM -> ThemeMode.System; ThemeChoice.LIGHT -> ThemeMode.Light; ThemeChoice.DARK -> ThemeMode.Dark }
     CompositionLocalProvider(LocalGraph provides graph) {
-        StoreScoreTheme(mode) { Shell(graph, if (welcome) Route.Welcome else Route.Home, start, openings, onLanguage) }
+        // The whole app stands in the light of the music that plays; in silence, in that of the shop's own genre.
+        val sounding by player { it.now?.styleId }
+        val ready = catalogReady()
+        val light = (if (ready) sounding?.let { Styles.find(it)?.category } else null) ?: settings.settings.type?.picture?.category ?: HouseLight
+        StoreScoreTheme(mode, light = light) { Shell(graph, if (welcome) Route.Welcome else Route.Home, start, openings, onLanguage) }
     }
 }
 
@@ -98,12 +109,15 @@ private fun Shell(graph: AppGraph, first: Route, open: Route?, openings: Int, on
             }
         }
     }
-    LaunchedEffect(open, openings) { if (open != null && open != Route.Home) { controller.currentBackStackEntry; nav.go(open) } }
+    LaunchedEffect(open, openings) { if (open != null && open != Route.Home) { controller.currentBackStackEntryFlow.first(); nav.go(open) } }
 
     val entry by controller.currentBackStackEntryAsState()
     val at = entry?.destination
     val chrome = at.chrome(); val wide = windowDp().width >= 600.dp
-    val items = listOf(NavItem("0", str(R.string.tab_home), StoreIcons.Home), NavItem("1", str(R.string.tab_styles), StoreIcons.Library), NavItem("2", str(R.string.tab_day), StoreIcons.Calendar), NavItem("3", str(R.string.tab_library), StoreIcons.Playlist))
+    val items = listOf(
+        NavItem("0", str(R.string.tab_home), StoreIcons.Home), NavItem("1", str(R.string.tab_create), StoreIcons.Create), NavItem("2", str(R.string.tab_styles), StoreIcons.Window),
+        NavItem("3", str(R.string.tab_day), StoreIcons.Clock), NavItem("4", str(R.string.tab_library), StoreIcons.Library),
+    )
     val tab = TABS.indexOf(at.tab()).toString()
     val onTab = { id: String ->
         val route = TABS[id.toInt()]
@@ -114,20 +128,19 @@ private fun Shell(graph: AppGraph, first: Route, open: Route?, openings: Int, on
     CompositionLocalProvider(LocalNav provides nav) {
         CounterByItself(at?.hasRoute<Route.Counter>() == true || chrome == Chrome.NONE && at?.hasRoute<Route.NowPlaying>() != true, { nav.go(Route.Counter) }) {
             Row(Modifier.fillMaxSize().background(StoreTheme.colors.background)) {
-                if (wide && chrome == Chrome.TABS) Column(Modifier.fillMaxHeight().background(StoreTheme.colors.surface).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start)).verticalScroll(rememberScrollState())) {
+                val rail = wide && chrome == Chrome.TABS
+                if (rail) Column(Modifier.fillMaxHeight().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start)).verticalScroll(rememberScrollState())) {
                     StoreNavRail(items, tab, onTab, Modifier.height(IntrinsicSize.Min))
                 }
-                val own = chrome == Chrome.NONE && at?.hasRoute<Route.Mixer>() != true && at?.hasRoute<Route.NewPiece>() != true
-                Column(Modifier.weight(1f).fillMaxHeight().then(if (own) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(if (wide && chrome == Chrome.TABS) WindowInsetsSides.End else WindowInsetsSides.Horizontal)).imePadding())) {
-                    Box(Modifier.weight(1f).fillMaxWidth()) {
-                        Pages(controller, first, onLanguage)
-                        StoreSnackbarHost(snack, Modifier.align(Alignment.BottomCenter).then(if (chrome == Chrome.NONE) Modifier.navigationBarsPadding() else Modifier))
-                    }
-                    if (chrome != Chrome.NONE) {
-                        if (at?.hasRoute<Route.Home>() != true) Mini(Modifier.padding(horizontal = Space.sm).padding(bottom = Space.sm))
+                val sides = WindowInsets.safeDrawing.only(if (rail) WindowInsetsSides.End else WindowInsetsSides.Horizontal)
+                WithBars(Modifier.weight(1f).fillMaxHeight().then(if (at.full()) Modifier else Modifier.windowInsetsPadding(sides).imePadding()), bars = {
+                    StoreSnackbarHost(snack, Modifier.align(Alignment.CenterHorizontally).then(if (chrome == Chrome.NONE) Modifier.navigationBarsPadding() else Modifier))
+                }, covering = {
+                    if (chrome != Chrome.NONE) Column(if (at.full()) Modifier.windowInsetsPadding(sides) else Modifier) {
+                        if (at?.hasRoute<Route.Home>() != true && at?.hasRoute<Route.Create>() != true) Mini(Modifier.padding(horizontal = Space.sm).padding(bottom = Space.xs))
                         if (chrome == Chrome.TABS && !wide) StoreNavBar(items, tab, onTab) else Spacer(Modifier.navigationBarsPadding())
                     }
-                }
+                }) { Pages(controller, first, onLanguage) }
             }
         }
         export?.let { target -> ExportSheet(target) { export = null } }
@@ -137,6 +150,29 @@ private fun Shell(graph: AppGraph, first: Route, open: Route?, openings: Int, on
     }
 }
 
+/** The page, the bars over its lower edge, and messages above them. The page learns how much is covered before it is laid out, so nothing jumps. */
+@Composable
+private fun WithBars(modifier: Modifier, bars: @Composable ColumnScope.() -> Unit, covering: @Composable () -> Unit, page: @Composable () -> Unit) {
+    var covered by remember { mutableStateOf(0.dp) }
+    SubcomposeLayout(modifier) { c ->
+        val loose = c.copy(minWidth = 0, minHeight = 0)
+        val low = subcompose("bars", covering).map { it.measure(loose) }
+        val space = (low.maxOfOrNull { it.height } ?: 0)
+        covered = space.toDp()
+        val full = subcompose("page") { CompositionLocalProvider(LocalBarSpace provides covered, content = page) }.map { it.measure(c) }
+        val above = subcompose("messages") { Column(Modifier.fillMaxWidth(), content = bars) }.map { it.measure(loose) }
+        layout(c.maxWidth, c.maxHeight) {
+            full.forEach { it.place(0, 0) }
+            low.forEach { it.place(0, c.maxHeight - space) }
+            above.forEach { it.place(0, c.maxHeight - space - it.height) }
+        }
+    }
+}
+
+/** An ordinary page: on the wall, and clear of the bars. */
+@Composable
+private fun Seat(page: @Composable () -> Unit) = Box(Modifier.fillMaxSize().background(StoreTheme.colors.background).padding(bottom = LocalBarSpace.current)) { page() }
+
 @Composable
 private fun Pages(controller: androidx.navigation.NavHostController, first: Route, onLanguage: (LanguageChoice) -> Unit) {
     val still = LocalReducedMotion.current
@@ -145,24 +181,27 @@ private fun Pages(controller: androidx.navigation.NavHostController, first: Rout
     NavHost(controller, first, Modifier.fillMaxSize(), enterTransition = { enter() }, exitTransition = { exit() }, popEnterTransition = { enter() }, popExitTransition = { exit() }) {
         composable<Route.Welcome> { WelcomeScreen(onLanguage) }
         composable<Route.Home> { HomeScreen() }
-        composable<Route.Styles> { StylesScreen() }
-        composable<Route.Day> { DayScreen() }
-        composable<Route.Library> { LibraryScreen() }
-        composable<Route.Category> { CategoryScreen(it.toRoute<Route.Category>().name) }
-        composable<Route.Style> { StyleScreen(it.toRoute<Route.Style>().id) }
-        composable<Route.Presets> { PresetsScreen() }
-        composable<Route.Favorites> { FavoritesScreen() }
-        composable<Route.Instruments> { InstrumentsScreen(it.toRoute<Route.Instruments>().role?.let(Role::valueOf)) }
+        composable<Route.Create> { CreateScreen() }
+        composable<Route.Band> { Seat { BandScreen() } }
+        composable<Route.BandStyle> { Seat { BandStyleScreen() } }
+        composable<Route.Styles> { Seat { StylesScreen() } }
+        composable<Route.Day> { Seat { DayScreen() } }
+        composable<Route.Library> { Seat { LibraryScreen() } }
+        composable<Route.Category> { entry -> Seat { CategoryScreen(entry.toRoute<Route.Category>().name) } }
+        composable<Route.Style> { entry -> Seat { StyleScreen(entry.toRoute<Route.Style>().id) } }
+        composable<Route.Presets> { Seat { PresetsScreen() } }
+        composable<Route.Favorites> { Seat { FavoritesScreen() } }
+        composable<Route.Instruments> { entry -> Seat { InstrumentsScreen(entry.toRoute<Route.Instruments>().role?.let(Role::valueOf)) } }
         composable<Route.NowPlaying> { NowPlayingScreen() }
-        composable<Route.Mixer> { MixerScreen() }
+        composable<Route.Mixer> { Seat { MixerScreen() } }
         composable<Route.Counter> { CounterScreen() }
-        composable<Route.NewPiece> { NewPieceScreen(it.toRoute<Route.NewPiece>().styleId) }
-        composable<Route.Playlist> { PlaylistScreen(it.toRoute<Route.Playlist>().id) }
-        composable<Route.Settings> { SettingsScreen(onLanguage) }
-        composable<Route.Business> { BusinessScreen() }
-        composable<Route.Reliability> { ReliabilityScreen() }
-        composable<Route.Certificates> { CertificatesScreen() }
-        composable<Route.About> { AboutScreen() }
+        composable<Route.NewPiece> { entry -> Seat { NewPieceScreen(entry.toRoute<Route.NewPiece>().styleId) } }
+        composable<Route.Playlist> { entry -> Seat { PlaylistScreen(entry.toRoute<Route.Playlist>().id) } }
+        composable<Route.Settings> { Seat { SettingsScreen(onLanguage) } }
+        composable<Route.Business> { Seat { BusinessScreen() } }
+        composable<Route.Reliability> { Seat { ReliabilityScreen() } }
+        composable<Route.Certificates> { Seat { CertificatesScreen() } }
+        composable<Route.About> { Seat { AboutScreen() } }
     }
 }
 

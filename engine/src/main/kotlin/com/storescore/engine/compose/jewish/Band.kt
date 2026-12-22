@@ -105,13 +105,23 @@ internal object Band {
         }
     }
 
+    /** Bars in which the tune is moving; there the band keeps to the plain step, and speaks when the tune holds. */
+    private fun busy(s: Scene): BooleanArray {
+        val out = BooleanArray(s.bars.size)
+        if (s.sec.part != Part.STRAIN && s.sec.part != Part.TAG) return out
+        val u = s.meter.units; val n = IntArray(out.size)
+        for (t in TunePlayers.tones(s)) { val b = t.at / u; if (b in n.indices) { n[b]++; if (t.dur * 2 >= u && t.at % u >= u / 4) n[b] -= 2 } }
+        for (i in out.indices) out[i] = n[i] >= 4
+        return out
+    }
+
     private fun rhythm(s: Scene, role: Role, a: AccompId) {
         val p = s.player(role); val r = s.rng("sekund-$role"); val c = centre(p)
         val pats = strokes(s, a, r); val main = pats[0]
         val soft = main.startsWith("5....") || main.startsWith("5...4")
-        val strum = p.family == Family.PLUCK
+        val strum = p.family == Family.PLUCK; val busy = busy(s)
         for ((i, b) in s.bars.withIndex()) {
-            val pat = if (i % 4 == 3 && pats.size > 1) pats[1 + r.nextInt(pats.size - 1)] else if (r.chance(0.12f)) r.pick(pats) else main
+            val pat = if (busy[i]) main else if (pats.size > 1 && (i % 4 == 3 || r.chance(0.3f))) pats[1 + r.nextInt(pats.size - 1)] else main
             var down = true
             for ((k, x) in pat.withIndex()) if (x != '.') {
                 val at = k * s.meter.units / pat.length.toDouble()
@@ -120,7 +130,7 @@ internal object Band {
                 var next = k + 1; while (next < pat.length && pat[next] == '.') next++
                 val len = (next - k) * s.barQ / pat.length
                 val short = if (soft) len * 0.95 else if (strum) minOf(len, 1.2) else minOf(len, 0.30 / s.qSec * (if (s.genre.mood == Mood.DANCE) 0.55 else 0.9))
-                val vel = 0.17 + 0.055 * (x - '0') + 0.08 * s.level
+                val vel = 0.17 + 0.055 * (x - '0') + 0.08 * s.level - (if (busy[i]) 0.03 else 0.0)
                 val order = if (down) v else v.reversed()
                 for ((j, y) in order.withIndex()) s.add(role, i * s.barQ + at * s.unitQ, short, y, vel * (if (down) 1.0 else 0.88), if (!soft && !p.decays) Articulation.STACCATO else Articulation.NORMAL, late = if (strum) j * 0.011 else 0.0)
                 down = if (strum) !down || at % 2 == 1.0 else true
@@ -136,9 +146,12 @@ internal object Band {
             for (h in b.chords.indices) {
                 val ch = b.chords[h]; var n = 1
                 // The same chord is held on, for a breath's length.
-                if (b.chords.size == 1) while (i + n < s.bars.size && s.bars[i + n].chords.size == 1 && s.bars[i + n].chords[0].same(ch) && (n + 1) * s.barQ * s.qSec < 9.0) n++
+                if (b.chords.size == 1) while (i + n < s.bars.size && s.bars[i + n].chords.size == 1 && s.bars[i + n].chords[0].same(ch) && (n + 1) * s.barQ * s.qSec < 6.0) n++
                 val at = i * s.barQ + h * s.barQ / b.chords.size; val len = if (b.chords.size == 1) n * s.barQ else s.barQ / b.chords.size
-                for ((k, y) in voicing(ch, s.sec.tonic, c, p.stops.coerceAtMost(3)).withIndex()) s.add(role, at, len * 0.99, y, vel + 0.10 * s.level - 0.02 * k, art)
+                // A quiet strain gets two voices, and the bow is lifted where the singer breathes.
+                val voices = if (s.level < 0.55 && s.sec.part != Part.INTRO) 2 else 3; val gap = if ((i + n) % 4 == 0 && h == b.chords.size - 1) 0.90 else 0.97
+                val swell = 0.07 * kotlin.math.sin(Math.PI * ((i % 4) + 0.5) / 4)
+                for ((k, y) in voicing(ch, s.sec.tonic, c, p.stops.coerceAtMost(3)).take(voices).withIndex()) s.add(role, at, len * gap, y, vel + swell + 0.12 * s.level - 0.05 - 0.02 * k, art)
                 if (h == b.chords.size - 1) i += n
             }
         }
@@ -159,12 +172,13 @@ internal object Band {
             else -> if (u == 6) listOf("012432", "0.2432") else if (u == 7) listOf("012.323") else listOf("01243.21", "0.243.21", "012.4.32")
         }
         val pat = r.pick(shape).let { x -> if (x.length == u) x else (x + x + x).take(u) }
+        val busy = busy(s)
         for ((i, b) in s.bars.withIndex()) {
             // At a phrase end the hand opens and waits.
             val rest = i % 4 == 3 && s.genre.mood == Mood.SLOW
             for ((k, x) in pat.withIndex()) if (x != '.') {
                 if (rest && k > u * 5 / 8) continue
-                if (fastUnits && k % 2 == 1) continue
+                if ((fastUnits || busy[i] && a != AccompId.ALBERTI) && k % 2 == 1) continue
                 val ch = b.chord(k, u)
                 val root = low + Math.floorMod(s.sec.tonic + ch.root - low.toInt(), 12)
                 val third = Math.floorMod(ch.third - ch.root, 12).toDouble()

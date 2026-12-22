@@ -76,7 +76,7 @@ Needs JDK 17 or newer and the Android SDK (platform 36).
 - Code: [MIT](LICENSE). It covers the program; the music you make with it is yours to use as described above.
 - Sounds: all synthesised here, listed one by one in [SOUNDS.md](docs/SOUNDS.md).
 - MP3 encoder: our own, with tables from the CC0 project minimp3. See [MP3.md](docs/MP3.md).
-- Font: Heebo, SIL Open Font License 1.1 ([text](docs/licenses/Heebo-OFL.txt)).
+- Font: IBM Plex Sans Hebrew, SIL Open Font License 1.1 ([text](docs/licenses/IBMPlexSansHebrew-OFL.txt)).
 - Libraries: AndroidX, Jetpack Compose, Media3, Glance, WorkManager, Kotlin and kotlinx, all Apache License 2.0.
 
 Plans, decisions and test verdicts are in [PROGRAM.md](PROGRAM.md); the visual language is in [DESIGN.md](docs/DESIGN.md).

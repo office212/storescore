@@ -142,7 +142,9 @@ internal class MaqamContractTest {
 
     @Test fun theFirstSectionIsReadyAtOnce() {
         repeat(3) { for (s in mine) piece(s, it.toLong(), 600).events(0) }
-        val t = mine.map { s -> val a = System.nanoTime(); val p = piece(s, 999, 14400); p.events(0); p.events(1); (System.nanoTime() - a) / 1e6 }.sorted()
+        // Processor time of this thread: a busy build machine is not the composer's fault.
+        val clock = java.lang.management.ManagementFactory.getThreadMXBean()
+        val t = mine.map { s -> val a = clock.currentThreadCpuTime; val p = piece(s, 999, 14400); p.events(0); p.events(1); (clock.currentThreadCpuTime - a) / 1e6 }.sorted()
         println("outline of 4 h and two sections: median %.2f ms, slowest %.2f ms".format(t[t.size / 2], t.last()))
         assertTrue("median ${t[t.size / 2]}", t[t.size / 2] < 30)
     }

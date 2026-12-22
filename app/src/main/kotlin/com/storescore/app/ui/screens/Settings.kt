@@ -206,6 +206,13 @@ fun NotificationOffer(playing: Boolean, modifier: Modifier = Modifier) {
 
 // --- About ---
 
+/** Everybody whose recordings are in the instruments, with the terms. AboutTest compares this with docs/licenses/sounds/PROOF.md. */
+internal val RECORDINGS = listOf(
+    "Salamander Grand Piano, Alexander Holm" to "CC BY 3.0", "TamTam, One Laptop per Child" to "CC BY 3.0",
+    "University of Iowa Electronic Music Studios, Lawrence Fritts" to "Free use",
+    "VSCO 2 CE, VCSL, Versilian Studios (Sam Gossner)" to "CC0", "Ivy Audio (Simon Dalzell)" to "CC0", "Karoryfer Samples" to "CC0", "FreePats project" to "CC0", "Ganjo, itsclipping" to "CC0",
+)
+
 private val LIBRARIES = listOf(
     "Kotlin, kotlinx.coroutines, kotlinx.serialization" to "Apache 2.0", "Jetpack Compose, Material 3, Navigation, Lifecycle" to "Apache 2.0",
     "Media3" to "Apache 2.0", "Glance" to "Apache 2.0", "WorkManager" to "Apache 2.0",
@@ -223,6 +230,7 @@ fun AboutScreen() {
             }
             part(str(R.string.about_music), str(R.string.about_music_text))
             part(str(R.string.about_sounds), str(R.string.about_sounds_text))
+            RowGroup(Modifier.padding(top = Space.md)) { RECORDINGS.forEachIndexed { i, (name, licence) -> if (i > 0) Seam(); SettingsRow(ltr(name), value = ltr(licence)) } }
             part(str(R.string.about_privacy), str(R.string.about_privacy_text))
             part(str(R.string.about_font), str(R.string.about_font_text))
             SectionHeader(str(R.string.about_libraries))

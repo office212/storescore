@@ -16,7 +16,7 @@ import java.util.UUID
 
 @Serializable
 data class Settings(
-    val theme: ThemeChoice = ThemeChoice.SYSTEM,
+    val theme: ThemeChoice = ThemeChoice.DARK,
     val language: LanguageChoice = LanguageChoice.SYSTEM,
     /** BusinessType name, null until onboarding is done. */
     val businessType: String? = null,
@@ -94,12 +94,14 @@ fun Library.toggleFavorite(request: PieceRequest, title: String) {
     }
 }
 
+fun Library.save(p: Proposal, title: String) = save(p.request, title)
+
 /** Saving again only gives it the new title. */
-fun Library.save(p: Proposal, title: String) {
+fun Library.save(request: PieceRequest, title: String) {
     val id = UUID.randomUUID().toString(); val now = System.currentTimeMillis()
     update { d ->
-        val old = d.saved(p.request)
-        if (old == null) d.copy(pieces = listOf(SavedPiece(id, title, p.request, now, p.request.long)) + d.pieces)
+        val old = d.saved(request)
+        if (old == null) d.copy(pieces = listOf(SavedPiece(id, title, request, now, request.long)) + d.pieces)
         else d.copy(pieces = d.pieces.map { if (it.id == old.id) it.copy(title = title, kept = true) else it })
     }
 }

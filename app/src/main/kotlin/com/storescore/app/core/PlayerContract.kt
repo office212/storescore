@@ -51,7 +51,7 @@ data class PlayerState(
 interface Player {
     val state: StateFlow<PlayerState>
 
-    /** Smoothed frequency band levels 0..1 for FlowField. Cheap to call every frame. */
+    /** Smoothed frequency band levels 0..1 for LightField. Cheap to call every frame. */
     fun levels(): FloatArray
 
     /** Somebody looks at this music and may ask for it next. While nothing plays, its start is made ready. */

@@ -1,36 +1,24 @@
 package com.storescore.app.ui.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.storescore.app.R
 import com.storescore.app.core.LanguageChoice
 import com.storescore.app.ui.components.*
 import com.storescore.app.ui.nav.LocalGraph
 import com.storescore.app.ui.nav.LocalNav
-import com.storescore.app.ui.theme.Shape
 import com.storescore.app.ui.theme.Space
 import com.storescore.app.ui.theme.StoreTheme
-import com.storescore.app.ui.visual.CoverArt
 import com.storescore.app.ui.visual.CoverKey
 import com.storescore.engine.catalog.BusinessType
 import com.storescore.engine.catalog.Presets
@@ -84,12 +72,12 @@ fun WelcomeScreen(onLanguage: (LanguageChoice) -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.weight(1f), Arrangement.spacedBy(Space.sm), Alignment.CenterVertically) {
                     PlayingMark()
-                    Text(str(R.string.app_name), style = StoreTheme.type.titleSmall, color = StoreTheme.colors.accent)
+                    Text(str(R.string.app_name), style = StoreTheme.type.titleSmall, color = StoreTheme.colors.ink)
                 }
                 // Offered in its own language, for a phone that is set to the other one.
                 StoreButton(if (hebrew) "English" else "עברית", { onLanguage(if (hebrew) LanguageChoice.ENGLISH else LanguageChoice.HEBREW) }, style = ButtonStyle.Quiet, icon = StoreIcons.Language)
             }
-            Text(str(R.string.welcome_title), Modifier.semantics { heading() }, style = StoreTheme.type.headline, color = StoreTheme.colors.ink)
+            HeroTitle(str(R.string.welcome_title), largest = 52.dp)
             Text(str(R.string.welcome_text), style = StoreTheme.type.body, color = StoreTheme.colors.inkMuted)
         }
     }
@@ -118,16 +106,7 @@ private fun BusinessGrid(selected: BusinessType?, onPick: (BusinessType) -> Unit
         item(span = { GridItemSpan(maxLineSpan) }) { header() }
         items(BusinessType.entries, key = { it.name }) { type ->
             val on = type == selected
-            Column(
-                Modifier.clip(Shape.medium).background(c.surface).then(if (on) Modifier.border(2.dp, c.metal, Shape.medium) else Modifier)
-                    .clickable(role = Role.Button) { onPick(type) }.semantics { if (selected != null) this.selected = on },
-            ) {
-                CoverArt(type.picture, Modifier.fillMaxWidth().aspectRatio(1.7f), RectangleShape)
-                Column(Modifier.fillMaxWidth().heightIn(min = 84.dp).padding(horizontal = Space.xs, vertical = Space.sm), Arrangement.spacedBy(Space.xs, Alignment.CenterVertically), Alignment.CenterHorizontally) {
-                    Icon(StoreIcons.forBusiness(type.icon), null, Modifier.size(22.dp), tint = c.accent)
-                    Text(type.title.text(), style = StoreTheme.type.label, color = c.ink, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                }
-            }
+            Poster(type.picture, type.title.text(), { onPick(type) }, Modifier.heightIn(min = 148.dp).semantics { if (selected != null) this.selected = on }, picked = on)
         }
     }
 }

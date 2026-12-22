@@ -1,10 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A striped shop awning whose stripes hang like a level meter. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Light falls through a window onto a dark wall, and in it stands the shadow of a note. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#F3EEE3" android:pathData="M35.70,34h3.60v17.70a4.30,4.30 0 0 1 -8.6,0v-12.70a5,5 0 0 1 5,-5z"/>
-    <path android:fillColor="#D9A94E" android:pathData="M40.20,34h8.60v27.70a4.30,4.30 0 0 1 -8.6,0z"/>
-    <path android:fillColor="#F3EEE3" android:pathData="M49.70,34h8.60v37.70a4.30,4.30 0 0 1 -8.6,0z"/>
-    <path android:fillColor="#D9A94E" android:pathData="M59.20,34h8.60v27.70a4.30,4.30 0 0 1 -8.6,0z"/>
-    <path android:fillColor="#F3EEE3" android:pathData="M68.70,34h3.60a5,5 0 0 1 5,5v12.70a4.30,4.30 0 0 1 -8.6,0z"/>
+    <path android:pathData="M31.73,30.68Q31.50,29.50 32.70,29.50L47.49,29.50Q48.69,29.50 48.92,30.68L52.29,48.07Q52.52,49.25 51.32,49.25L36.53,49.25Q35.33,49.25 35.10,48.07z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="66" android:startY="28" android:endX="48" android:endY="80">
+                <item android:offset="0" android:color="#FFFFF1DA"/>
+                <item android:offset="0.35" android:color="#FFFFC98C"/>
+                <item android:offset="1" android:color="#FFF0813F"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M50.54,30.68Q50.31,29.50 51.51,29.50L66.30,29.50Q67.50,29.50 67.73,30.68L71.10,48.07Q71.33,49.25 70.13,49.25L55.34,49.25Q54.14,49.25 53.91,48.07z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="66" android:startY="28" android:endX="48" android:endY="80">
+                <item android:offset="0" android:color="#FFFFF1DA"/>
+                <item android:offset="0.35" android:color="#FFFFC98C"/>
+                <item android:offset="1" android:color="#FFF0813F"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M35.88,52.09Q35.65,50.91 36.85,50.91L51.64,50.91Q52.84,50.91 53.07,52.09L57.96,77.32Q58.19,78.50 56.99,78.50L42.20,78.50Q41.00,78.50 40.77,77.32z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="66" android:startY="28" android:endX="48" android:endY="80">
+                <item android:offset="0" android:color="#FFFFF1DA"/>
+                <item android:offset="0.35" android:color="#FFFFC98C"/>
+                <item android:offset="1" android:color="#FFF0813F"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M54.69,52.09Q54.46,50.91 55.66,50.91L70.45,50.91Q71.65,50.91 71.88,52.09L76.77,77.32Q77.00,78.50 75.80,78.50L61.01,78.50Q59.81,78.50 59.58,77.32z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="66" android:startY="28" android:endX="48" android:endY="80">
+                <item android:offset="0" android:color="#FFFFF1DA"/>
+                <item android:offset="0.35" android:color="#FFFFC98C"/>
+                <item android:offset="1" android:color="#FFF0813F"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#1B1826" android:pathData="M56.72,64.17L56.61,65.06L56.30,65.95L55.78,66.82L55.08,67.63L54.22,68.35L53.23,68.96L52.14,69.44L51.01,69.77L49.86,69.94L48.73,69.94L47.67,69.77L46.72,69.44L45.90,68.96L45.25,68.34L44.79,67.62L44.53,66.81L44.49,65.94L44.67,65.04L45.05,64.16L45.64,63.30L46.39,62.52L47.30,61.83L48.33,61.26L49.43,60.83L50.58,60.55L51.72,60.44L52.83,60.50L53.86,60.72L54.56,61.00L54.62,38.95L56.72,38.95C57.14,44.41 66.38,46.09 63.02,55.75C63.02,51.13 59.24,48.61 56.72,48.19z"/>
 </vector>

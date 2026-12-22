@@ -1,5 +1,6 @@
 package com.storescore.app.ui.screens
 
+import com.storescore.engine.catalog.BusinessType
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.rememberScrollState
@@ -17,7 +18,6 @@ import com.storescore.app.ui.nav.Route
 import com.storescore.app.ui.theme.Space
 import com.storescore.app.ui.theme.StoreTheme
 import com.storescore.app.ui.visual.CoverKey
-import com.storescore.engine.model.InstrumentCategory
 import com.storescore.engine.model.MixerState
 import com.storescore.engine.model.PartMix
 import com.storescore.engine.model.StyleCategory
@@ -35,7 +35,12 @@ fun MixerScreen() {
     Page(str(R.string.mixer), actions = {
         if (mixer != MixerState()) StoreButton(str(R.string.reset), { val before = mixer; graph.player.setMixer(MixerState()); nav.say(reset, undo) { graph.player.setMixer(before) } }, style = ButtonStyle.Quiet)
     }) {
-        if (parts.isEmpty()) { EmptyState(str(R.string.mixer_empty), str(R.string.mixer_empty_text), CoverKey(StyleCategory.ELECTRONIC, "mixer"), Modifier.verticalScroll(rememberScrollState())); return@Page }
+        if (parts.isEmpty()) {
+            if (!catalogReady()) return@Page
+            val last by library { d -> d.recentStyles.firstOrNull()?.let(::styleCover) ?: (d.settings.type ?: BusinessType.CAFE).picture }
+            EmptyState(str(R.string.mixer_empty), str(R.string.mixer_empty_text), last, Modifier.verticalScroll(rememberScrollState()), str(R.string.studio_players), { nav.go(Route.Band) })
+            return@Page
+        }
         LazyVerticalGrid(GridCells.Adaptive(330.dp), contentPadding = PaddingValues(bottom = Space.xl), horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
             item("title", { GridItemSpan(maxLineSpan) }) {
                 Text(str(R.string.mixer_text, title?.text().orEmpty()), Modifier.padding(horizontal = Space.lg, vertical = Space.xs), style = StoreTheme.type.bodySmall, color = StoreTheme.colors.inkMuted)
@@ -47,7 +52,7 @@ fun MixerScreen() {
                 fun set(m: PartMix) = graph.player.setMixer(graph.player.state.value.mixer.with(role, m))
                 Column {
                     InstrumentRow(
-                        StoreIcons.of(if (bank.has(id)) bank.info(id).category else InstrumentCategory.WORLD), instrumentName(id), role.title.text(),
+                        id, if (bank.has(id)) bank.info(id).category else null, instrumentName(id), role.title.text(),
                         level / 2, { level = it * 2 }, mix.mute, { set(mix.copy(mute = !mix.mute)) }, mix.solo, { set(mix.copy(solo = !mix.solo)) },
                         { nav.go(Route.Instruments(role.name)) }, audible = mixer.gain(role) > 0f || mix.volume == 0f && !mix.mute,
                         onVolumeCommitted = { set(mix.copy(volume = level)) }, volumeText = str(R.string.cmp_percent, (level * 100).roundToInt()),

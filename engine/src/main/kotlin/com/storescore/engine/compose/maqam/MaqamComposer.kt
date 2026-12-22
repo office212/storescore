@@ -79,7 +79,7 @@ internal object Mix {
                 Role.PERC -> (if (Role.DRUMS in style.instruments) -6.5 else -4.5) + 3.0 * style.energy
                 Role.BASS -> -2.0
                 Role.LEAD -> if (p?.hand == Hand.PAD) -6.0 else 0.0
-                else -> when (p?.hand) { Hand.PAD -> -8.0; Hand.SECTION -> -4.0; Hand.BOW, Hand.WIND, Hand.REED -> -2.5; else -> if (r == first) 0.0 else -2.0 } - (if (band.chordal && r != Role.COUNTER && r != first) 2.5 else 0.0)
+                else -> when (p?.hand) { Hand.PAD -> -8.0; Hand.SECTION -> -4.0; Hand.BOW, Hand.WIND, Hand.REED -> -1.2; else -> if (r == first) 0.0 else -2.0 } - (if (band.chordal && r != Role.COUNTER && r != first) 2.5 else 0.0)
             }
             val pan = when (r) { Role.LEAD -> 0.04; Role.COUNTER -> 0.3; Role.CHORDS -> -0.3; Role.ARP -> 0.22; Role.PAD, Role.BASS -> 0.0; Role.DRUMS -> 0.0; Role.PERC -> if (Role.DRUMS in style.instruments) -0.25 else -0.1 }
             val send = when (r) { Role.LEAD -> 1.0; Role.COUNTER -> 1.1; Role.CHORDS -> 1.0; Role.ARP -> 1.0; Role.PAD -> 1.2; Role.BASS -> 0.2; Role.DRUMS -> 0.35; Role.PERC -> 0.55 }

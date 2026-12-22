@@ -47,7 +47,7 @@ import com.storescore.app.ui.theme.StoreTheme
 internal fun Modifier.toggle(on: Boolean, press: MutableInteractionSource, enabled: Boolean, onClick: () -> Unit) =
     toggleable(on, press, ripple(bounded = false, radius = 24.dp), enabled, Role.Checkbox) { onClick() }
 
-/** The drawing of a switch: a metal cap in a groove. On is at the end side, so it mirrors. Put it in a row that handles the tap. */
+/** The drawing of a switch: a knob in a groove. On is at the end side, so it mirrors. Put it in a row that handles the tap. */
 @Composable
 fun SwitchMark(checked: Boolean, modifier: Modifier = Modifier) {
     val c = StoreTheme.colors
@@ -56,13 +56,11 @@ fun SwitchMark(checked: Boolean, modifier: Modifier = Modifier) {
     val groove by animateColorAsState(if (checked) c.primary else c.recessed, Motion.spec(), label = "groove")
     val cap = if (checked) c.onPrimary else c.edge
     Canvas(modifier.size(48.dp, 28.dp)) {
-        val r = CornerRadius(8.dp.toPx())
+        val r = CornerRadius(size.height / 2)
         drawRoundRect(groove, cornerRadius = r)
-        if (!checked) drawRoundRect(c.edge, cornerRadius = r, style = Stroke(1.dp.toPx()))
-        val pad = 4.dp.toPx(); val w = 18.dp.toPx(); val travel = size.width - w - 2 * pad
-        val x = pad + travel * (if (rtl) 1 - on else on)
-        drawRoundRect(cap, Offset(x, pad), Size(w, size.height - 2 * pad), CornerRadius(5.dp.toPx()))
-        drawLine(groove, Offset(x + w / 2, pad + 5.dp.toPx()), Offset(x + w / 2, size.height - pad - 5.dp.toPx()), 1.5.dp.toPx())
+        if (!checked) drawRoundRect(c.edge, Offset(0.75.dp.toPx(), 0.75.dp.toPx()), Size(size.width - 1.5.dp.toPx(), size.height - 1.5.dp.toPx()), r, style = Stroke(1.5.dp.toPx()))
+        val h = size.height / 2; val travel = size.width - 2 * h
+        drawCircle(cap, h - (if (checked) 4.dp else 7.dp).toPx(), Offset(h + travel * (if (rtl) 1 - on else on), h))
     }
 }
 

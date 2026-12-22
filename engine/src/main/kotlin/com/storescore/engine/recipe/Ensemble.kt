@@ -5,6 +5,7 @@ import com.storescore.engine.model.*
 /**
  * A composed piece as this ensemble plays it. Composers write one part per role; here the parts are handed round:
  *  - when there are more instruments than roles, those who share a role take turns, phrase by phrase, as in any arrangement;
+ *  - two may share the tune, or one begin alone, see [Cast];
  *  - an instrument that the composer keeps waiting takes over (or doubles) a phrase of somebody else early on, because whoever chose it wants to hear it.
  *
  * Still a pure function of the request: any section can be asked for by itself.
@@ -22,6 +23,19 @@ internal class Ensemble(private val base: Piece, arrangement: Arrangement, priva
     private class Guest(val chair: Int, val role: Role, val doubled: Boolean)
 
     private val rhythm = arrangement.spec.rhythm
+    private val cast = arrangement.cast
+    private val leader = arrangement.spec.instruments[Role.LEAD]
+    /** The chair at which the partner plays the tune, or -1. */
+    private val partner: Int
+    /** The section where the tune is first heard; the cast applies from here on. */
+    private val opening: Int
+    /** The phrase of it that belongs to the soloist alone: the first with enough notes to stand by itself. */
+    private var soloPhrase = 0
+    /** The partner's other parts, which rest while it plays the tune: two hands can do both, but following the tune and playing it cannot be done at once. */
+    private val dropped: Set<Role> = arrangement.partner?.let { id ->
+        val both = Nature.of(bank.info(id)).let { it.twoHanded && it.touch != Touch.PLUCKED } && arrangement.spec.accomp != AccompId.HETEROPHONY
+        if (both) emptySet() else arrangement.spec.instruments.filter { it.value == id }.keys
+    }.orEmpty()
     internal val chairs = ArrayList<Chair>()
     /** Per role: the chairs that take turns. */
     private val turns = HashMap<Role, List<Int>>()
@@ -43,6 +57,19 @@ internal class Ensemble(private val base: Piece, arrangement: Arrangement, priva
                 chairs.size - 1
             }
         }
+        partner = arrangement.partner?.let { id ->
+            base.parts.firstOrNull { it.role == Role.LEAD }?.let { l ->
+                chairs += Chair(l.copy(instrumentId = id, gainDb = l.gainDb - (if (arrangement.cast == Cast.UNISON) 3f else 0f), pan = if (l.pan > 0) l.pan - .3f else l.pan + .3f), false,
+                    if (arrangement.cast == Cast.SOLO_OPENING) 0 else Long.MAX_VALUE)
+                chairs.size - 1
+            }
+        } ?: -1
+        opening = if (arrangement.cast == Cast.AS_WRITTEN) -1 else sections.firstOrNull { s -> s.startFrame < HEARD_BY && base.events(s.index).count { it.role == Role.LEAD } >= 4 }?.index ?: -1
+        if (cast == Cast.SOLO_OPENING && opening >= 0) {
+            chairs[partner].until = sections[opening].endFrame
+            val s = sections[opening]; val tune = phrases(s, base.events(opening).filter { it.role == Role.LEAD })
+            soloPhrase = (tune.firstOrNull { it.second.size >= 4 } ?: tune.maxByOrNull { it.second.size }!!).first
+        }
         bringIn(arrangement.instruments)
     }
 
@@ -55,17 +82,32 @@ internal class Ensemble(private val base: Piece, arrangement: Arrangement, priva
         val events = base.events(index)
         val s = sections[index]
         val shared = turns.values.any { it.size > 1 }
-        if (!shared && guests.isEmpty() && borrowed.isEmpty()) return events.mapNotNull { e -> turns[e.role]?.let { it[0] to e } }
+        if (!shared && opening < 0 && guests.isEmpty() && borrowed.isEmpty()) return events.mapNotNull { e -> turns[e.role]?.let { it[0] to e } }
         val out = ArrayList<Pair<Int, NoteEvent>>(events.size + 64)
         for ((role, notes) in events.groupBy { it.role }) if (role in turns) for ((number, phrase) in phrases(s, notes)) {
             val here = guests[Phrase(index, number)]?.filter { it.role == role }.orEmpty()
-            if (here.none { !it.doubled }) play(turn(role, index, number), phrase, out)
+            if (here.none { !it.doubled }) {
+                val solo = cast == Cast.SOLO_OPENING && opening >= 0 && (index < opening || index == opening && number <= soloPhrase)
+                val together = cast == Cast.UNISON && opening >= 0 && index >= opening && (index - opening) % 2 == 0
+                val answers = cast == Cast.DIALOGUE && opening >= 0 && index >= opening && (index + number - opening) % 2 == 1
+                when {
+                    solo || answers || together -> if (role == Role.LEAD) {
+                        if (together) play(turn(role, index, number), phrase, out)
+                        play(partner, if (together) phrase.map { later(it, s) } else phrase, out)
+                    } else if (!(solo && index == opening && number == soloPhrase) && (solo || role !in dropped)) play(turn(role, index, number), phrase, out)
+                    cast == Cast.SMALL_START && index >= opening && opening >= 0 && (index - opening) % 4 == 0 && role in BEDS && chairs[turn(role, index, number)].spec.instrumentId != leader -> Unit
+                    else -> play(turn(role, index, number), phrase, out)
+                }
+            }
             for (g in here) play(g.chair, phrase, out)
         }
         borrowed[index]?.let(out::addAll)
         out.sortBy { it.second.start }
         return out
     }
+
+    /** Two people never strike at the very same instant. */
+    private fun later(n: NoteEvent, s: SectionInfo) = NoteEvent(n.role, minOf(n.start + SAMPLE_RATE * 9 / 1000, s.endFrame - 1), n.frames, n.pitch, n.velocity * .9f, n.articulation, n.glideFrom)
 
     private fun turn(role: Role, section: Int, number: Int): Int = turns.getValue(role).let { it[(section + number) % it.size] }
 
@@ -142,10 +184,10 @@ internal class Ensemble(private val base: Piece, arrangement: Arrangement, priva
         class Bit(val at: Phrase, val role: Role, val notes: List<NoteEvent>, val from: Long, var free: Boolean = true)
         val bits = ArrayList<Bit>()
         val heard = HashMap<String, Int>()
+        for (s in early) for ((c, e) in seated(s.index)) if (e.start < horizon - SAMPLE_RATE) heard.merge(chairs[c].spec.instrumentId, 1, Int::plus)
         for (s in early) for ((role, notes) in base.events(s.index).groupBy { it.role }) for ((number, phrase) in phrases(s, notes)) {
             val inTime = phrase.count { it.start < horizon - SAMPLE_RATE }
             if (inTime == 0 || role !in turns) continue
-            heard.merge(chairs[turn(role, s.index, number)].spec.instrumentId, inTime, Int::plus)
             if (inTime >= phrase.size * 2 / 3 && phrase.size >= 2) bits += Bit(Phrase(s.index, number), role, phrase, phrase.first().start)
         }
         for (id in all) {
@@ -215,7 +257,7 @@ internal class Ensemble(private val base: Piece, arrangement: Arrangement, priva
     val views: List<View> by lazy {
         val main = chairs.indices.filter { chairs[it].first }.toSet()
         val groups = ArrayList<MutableSet<Int>>()
-        for (i in chairs.indices) if (!chairs[i].first && (guests.values.any { l -> l.any { it.chair == i } } || turns.values.any { i in it })) {
+        for (i in chairs.indices) if (!chairs[i].first && (i == partner && opening >= 0 || guests.values.any { l -> l.any { it.chair == i } } || turns.values.any { i in it })) {
             // Passing guests share a view with each other, not with somebody who plays to the end: theirs can be given up early.
             val g = groups.firstOrNull { g -> g.none { chairs[it].spec.role == chairs[i].spec.role } && (chairs[g.first()].until == Long.MAX_VALUE) == (chairs[i].until == Long.MAX_VALUE) }
             if (g != null) g += i else groups += mutableSetOf(i)
@@ -223,7 +265,10 @@ internal class Ensemble(private val base: Piece, arrangement: Arrangement, priva
         (if (main.isEmpty()) emptyList() else listOf(View(main))) + groups.map { View(it) }
     }
 
-    private companion object { const val HEARD_BY = 45L * SAMPLE_RATE }
+    private companion object {
+        const val HEARD_BY = 45L * SAMPLE_RATE
+        val BEDS = setOf(Role.CHORDS, Role.ARP, Role.PAD, Role.COUNTER)
+    }
 }
 
 /** Lets any renderer play an [Ensemble]: the views are independent and dry sound simply adds up. */

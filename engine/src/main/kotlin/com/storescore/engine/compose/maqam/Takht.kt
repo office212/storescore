@@ -39,10 +39,16 @@ internal class Takht(private val band: Band, private val s: Sec, private val the
 
     /** Where nothing would ring for the better part of a second, a hand falls on the low open string, as every solo player's does. */
     private fun fillGaps() {
+        if (band.all.isEmpty()) {
+            // Drums alone: a soft stroke of the kind just played keeps a long rest from sounding like a stop.
+            val hits = out.sortedBy { it.q }
+            for ((a, b) in hits.zipWithNext()) { val gap = b.q - a.q; if (gap > 1.1 * sec) out.add(N(a.role, a.q + if (gap >= 1.99) 1.0 else gap / 2, 0.25, a.pitch, a.vel * 0.45)) }
+            return
+        }
         val p = band.all.firstOrNull { it.hand == Hand.PLUCK || it.hand == Hand.KEYS || it.hand == Hand.QANUN } ?: band.all.firstOrNull() ?: return
         val y = low(p, 0); val step = min(1.5 * sec, rings(N(p.role, 0.0, 1.5 * sec, y, 0.4)) + 0.1 * sec)
         val most = 0.4 * sec; var sound = 0.0; val add = ArrayList<N>()
-        fun close(to: Double) { if (to - sound > most) { var q = if (sound == 0.0) 0.0 else Math.ceil(sound * 2 - 1e-6) / 2; if (q - sound > 0.3 * sec) q = sound + 0.05 * sec; while (q < to - 0.15 * sec) { val d = min(to - q, step); add.add(N(p.role, q, d, y, 0.34 * dyn)); q += d } } }
+        fun close(to: Double) { if (to - sound > (if (sound == 0.0) most / 2 else most)) { var q = if (sound == 0.0) 0.0 else Math.ceil(sound * 2 - 1e-6) / 2; if (q - sound > 0.3 * sec) q = sound + 0.05 * sec; while (q < to - 0.15 * sec) { val d = min(to - q, step); add.add(N(p.role, q, d, y, 0.34 * dyn)); q += d } } }
         for (n in out.filter { it.role != Role.DRUMS && it.role != Role.PERC }.sortedBy { it.q }) { close(n.q); sound = max(sound, n.q + rings(n)) }
         close(s.quarters)
         out.addAll(add)
@@ -117,12 +123,15 @@ internal class Takht(private val band: Band, private val s: Sec, private val the
         val under = !leading && p.hand != Hand.SECTION && r.chance(0.3f) && base(p) - 12 >= p.low - 1
         val doubled = p.hand == Hand.QANUN && (!leading || s.tutti || r.chance(0.4f)) || p.hand == Hand.KEYS && s.tutti
         var prev: Tn? = null
+        // The octave that suits most of this tune on this instrument.
+        val all = line.map { base(p) + it.cents / 100.0 }
+        val home = listOf(0.0, -12.0, 12.0).minBy { o -> all.sumOf { max(0.0, p.low - 0.5 - it - o) * 1.2 + max(0.0, it + o - p.high - 1.5) } + abs(o) * 0.05 * all.size }
         // A unit whose notes would leave the instrument is moved as a whole, never note by note.
         val shifts = HashMap<Int, Double>()
         fun shift(n: Tn): Double = shifts.getOrPut((n.at / unitQ + 1e-6).toInt()) {
             val u = (n.at / unitQ + 1e-6).toInt(); val g = line.filter { (it.at / unitQ + 1e-6).toInt() == u }
-            val lo = g.minOf { base(p) + it.cents / 100.0 }; val hi = g.maxOf { base(p) + it.cents / 100.0 }
-            if (hi > p.high + 1.5 && lo - 12 >= p.low - 1.5) -12.0 else if (lo < p.low - 1.5) 12.0 else 0.0
+            val lo = g.minOf { base(p) + home + it.cents / 100.0 }; val hi = g.maxOf { base(p) + home + it.cents / 100.0 }
+            home + if (hi > p.high + 2.5 && lo - 12 >= p.low - 1.5) -12.0 else if (lo < p.low - 1.5) 12.0 else 0.0
         }
         for ((k, n) in line.withIndex()) {
             val next = line.getOrNull(k + 1)

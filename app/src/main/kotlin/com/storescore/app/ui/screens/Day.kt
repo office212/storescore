@@ -344,7 +344,7 @@ internal fun ClosingPanel(p: DayProgram, onDismiss: () -> Unit, onChange: (DayPr
             }
         }
     }
-    if (picking) MusicPicker(str(R.string.closing_music), setOf(PickKind.PRESETS, PickKind.STYLES, PickKind.PIECES), { picking = false }) { onChange(p.copy(closing = closing.copy(music = it.item()))); picking = false }
+    if (picking) MusicPicker(str(R.string.closing_music), setOf(PickKind.PRESETS, PickKind.STYLES, PickKind.RECIPES, PickKind.PIECES), { picking = false }) { onChange(p.copy(closing = closing.copy(music = it.item()))); picking = false }
 }
 
 @Composable

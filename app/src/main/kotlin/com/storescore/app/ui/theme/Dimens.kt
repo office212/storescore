@@ -19,15 +19,15 @@ object Space {
     val touch = 48.dp
 }
 
-/** Corners are tight, like a routed edge, not pillowy. Only things a finger grabs or toggles are fully round. */
+/** A thing is either a panel with a slightly softened corner or a pill a finger presses. Nothing in between. */
 object Shape {
     /** Covers inside rows, time blocks. */
-    val small = RoundedCornerShape(6.dp)
-    /** Cards, fields, buttons. */
-    val medium = RoundedCornerShape(10.dp)
+    val small = RoundedCornerShape(4.dp)
+    /** Panels, fields. */
+    val medium = RoundedCornerShape(8.dp)
     /** Dialogs, large covers, certificate. */
-    val large = RoundedCornerShape(16.dp)
-    val sheet = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+    val large = RoundedCornerShape(12.dp)
+    val sheet = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
     val round = RoundedCornerShape(percent = 50)
 }
 
