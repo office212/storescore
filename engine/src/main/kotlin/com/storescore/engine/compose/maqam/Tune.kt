@@ -171,9 +171,10 @@ internal object Tune {
                     val late = ats[n] - line
                     if (land < 0) { if (over && late > 0.4) durs[n - 1] = ats[n] - ats[n - 1] }
                     else if (pickup && late < 0.01 && scheme[u - 1] != 'h' && durs[n - 1] >= 1.5) {
-                        // Up to the first note by step, from below or, when that would strike the held note again, from above.
-                        val to = degs[n]; val side = if (to - 1 == degs[n - 1] || to - 1 < i.low) 1 else -1
-                        val count = if (two && to + 2 * side in i.low..i.high && durs[n - 1] >= 2) 2 else 1
+                        // Walks to the first note by step from the side of the held one; from next door, by way of the other neighbour.
+                        val to = degs[n]; val gap = degs[n - 1] - to
+                        val side = (if (gap >= 2) 1 else if (gap <= -2) -1 else if (gap == 1) -1 else if (gap == -1) 1 else -1).let { if (to + it < i.low) 1 else if (to + it > i.high) -1 else it }
+                        val count = if (two && abs(gap) >= 3 && durs[n - 1] >= 2) 2 else 1
                         for (k in count downTo 1) {
                             val g = n; ats.add(g + count - k, line - k * 0.5); durs.add(g + count - k, 0.5); degs.add(g + count - k, to + k * side); sts.add(g + count - k, sts[g + count - k])
                         }
@@ -197,7 +198,7 @@ internal object Tune {
 
         fun body(rng: Rng, want: Double): Cell = pick(rng, (if (late && !rng.chance(0.2f)) m.upbeat else m.onbeat), want)
         fun pick(rng: Rng, from: List<Cell>, want: Double): Cell {
-            val w = FloatArray(from.size) { val x = from[it].size - want; (exp(-x * x / 1.8) * exp(0.35 * from[it].with(i.accents))).toFloat() + 1e-5f }
+            val w = FloatArray(from.size) { val x = from[it].size - want; (exp(-x * x / 1.8) * exp(0.28 * from[it].with(i.accents))).toFloat() + 1e-5f }
             return from[rng.weighted(w)]
         }
 
@@ -218,7 +219,7 @@ internal object Tune {
                 if (d.size > 3 && c.dur.toSet().size == 1) x -= 0.5
                 if (from != null) x -= 0.35 * abs(d[0] - from).coerceAtLeast(1)
                 if (d.toList() in used) x -= 1.5
-                if (d.toSet().size < 3) x -= 0.8
+                if (d.toSet().size < 3) x -= if (d.size >= 5) 2.4 else 0.8
                 // The first words of a tune say where home is.
                 if (from == null) { if (root !in d.toList()) x -= if (i.aloft) 0.4 else 2.0; if (i.aloft) { if (abs(d[0] - st.rest) <= 1) x += 2.2 } else if (abs(d[0] - root) <= 1) x += 1.6 }
                 if (x > top) { top = x; best = c to d }
@@ -354,7 +355,8 @@ internal object Tune {
                 var cents = st.cents(d, next > d)
                 val short = durs[k] <= 1.01
                 if (short && d == st.root - 1 && next == st.root && before == st.root && st.jins.lead > 0 && sharpen) cents = st.rootCents - st.jins.lead
-                if (short && d == st.rest - 1 && next == st.rest && before == st.rest && st.jins.restLead > 0 && sharpenRest && st.root % 7 == 0) cents = st.cents(st.rest, false) - st.jins.restLead
+                // The raised note below the ghammaz is a touch, never a place to stay.
+                if (durs[k] <= 0.51 && d == st.rest - 1 && next == st.rest && before == st.rest && st.jins.restLead > 0 && sharpenRest && st.root % 7 == 0) cents = st.cents(st.rest, false) - st.jins.restLead
                 out.add(Tn(ats[k], durs[k], d, st, cents, m.weight(ats[k] % unitQ)))
             }
             val slots = landings.mapIndexed { x, (k, a, b) ->
