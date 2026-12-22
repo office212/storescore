@@ -40,8 +40,7 @@ fun SoundMark(kind: SoundKind, modifier: Modifier = Modifier, color: Color = Sto
     Canvas(modifier.size(9.dp)) { soundMark(kind, color, center, layoutDirection == LayoutDirection.Rtl) }
 }
 
-/** The same mark for a drawing of its own. The filled half looks at the word. */
-internal fun DrawScope.soundMark(kind: SoundKind, color: Color, at: Offset, rtl: Boolean) {
+private fun DrawScope.soundMark(kind: SoundKind, color: Color, at: Offset, rtl: Boolean) {
     val w = 1.4.dp.toPx(); val r = 4.5.dp.toPx() - w / 2
     if (kind == SoundKind.RECORDED) { drawCircle(color, r + w / 2, at); return }
     drawCircle(color, r, at, style = Stroke(w))
