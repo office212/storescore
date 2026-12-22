@@ -1,14 +1,15 @@
 package com.storescore.app.ui.screens
 
+import com.storescore.app.core.removeRecipe
+import com.storescore.engine.catalog.Styles
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.storescore.app.R
@@ -16,6 +17,7 @@ import com.storescore.app.core.AppGraph
 import com.storescore.app.core.ExportTarget
 import com.storescore.app.core.SavedPiece
 import com.storescore.app.ui.components.*
+import com.storescore.app.ui.components.PlayState
 import com.storescore.app.ui.nav.*
 import com.storescore.app.ui.theme.Space
 import com.storescore.app.ui.theme.StoreTheme
@@ -23,7 +25,6 @@ import com.storescore.app.ui.visual.CoverKey
 import com.storescore.engine.model.L10n
 import com.storescore.engine.model.StyleCategory
 import com.storescore.engine.session.*
-import com.storescore.app.ui.components.PlayState
 
 /** A playlist somebody has already thought through. Its entries are presets with a length each. */
 class PlaylistTemplate(val name: L10n, val text: L10n, val parts: List<Pair<String, Int>>, val repeat: Boolean = false) {
@@ -46,20 +47,35 @@ internal fun AppGraph.putPlaylist(p: Playlist) = library.update { d -> d.copy(pl
 @Composable
 fun LibraryScreen() {
     val graph = LocalGraph.current; val nav = LocalNav.current; val he = isHebrew()
-    var pieces by rememberSaveable { mutableStateOf(false) }
+    var shelf by rememberSaveable { mutableStateOf("lists") }
+    val pieces = shelf == "pieces"
+    val recipes by library { it.recipes }
     val data by library { it.playlists to it.pieces }
     val playing by player { ((it.source as? SessionSource.OfPlaylist)?.playlist?.id).takeIf { _ -> it.active } }
     val undo = str(R.string.undo); val fallback = str(R.string.new_playlist_name, data.first.count { !it.template } + 1)
     Column(Modifier.fillMaxSize()) {
         StoreTopBar(str(R.string.library)) {
-            StoreButton(str(if (pieces) R.string.new_piece else R.string.new_playlist), {
-                if (pieces) nav.go(Route.NewPiece()) else { val p = Playlist(fresh.id(), fallback); graph.putPlaylist(p); nav.go(Route.Playlist(p.id)) }
+            StoreButton(str(when (shelf) { "pieces" -> R.string.new_piece; "recipes" -> R.string.recipe_new; else -> R.string.new_playlist }), {
+                if (shelf == "recipes") nav.go(Route.Create) else if (pieces) nav.go(Route.NewPiece()) else { val p = Playlist(fresh.id(), fallback); graph.putPlaylist(p); nav.go(Route.Playlist(p.id)) }
             }, style = ButtonStyle.Quiet, icon = StoreIcons.Add)
         }
-        FilterBar(listOf(ChipItem("lists", str(R.string.playlists), StoreIcons.Playlist), ChipItem("pieces", str(R.string.my_pieces), StoreIcons.Clock)), setOf(if (pieces) "pieces" else "lists"), { pieces = it == "pieces" })
+        FilterBar(listOf(ChipItem("lists", str(R.string.playlists), StoreIcons.Playlist), ChipItem("pieces", str(R.string.my_pieces), StoreIcons.Clock), ChipItem("recipes", str(R.string.recipes), StoreIcons.Create)), setOf(shelf), { shelf = it })
         if (!catalogReady()) return@Column
         val full: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
-        if (pieces) LazyVerticalGrid(GridCells.Adaptive(330.dp), contentPadding = PaddingValues(top = Space.xs, bottom = Space.xl)) {
+        if (shelf == "recipes") LazyVerticalGrid(GridCells.Adaptive(330.dp), contentPadding = PaddingValues(top = Space.xs, bottom = Space.xl)) {
+            if (recipes.isEmpty()) item("none", full) { EmptyState(str(R.string.no_recipes), str(R.string.no_recipes_text), CoverKey(StyleCategory.MIDDLE_EASTERN, "none"), action = str(R.string.home_create_action), onAction = { nav.go(Route.Create) }) }
+            items(recipes, key = { it.id }) { r ->
+                val gone = str(R.string.removed_named, r.name)
+                val open = { graph.studio.open(r.recipe); nav.go(Route.Create) }
+                UpNextRow(styleCover(r.recipe.styleId), r.name, Styles.find(r.recipe.styleId)?.name?.text().orEmpty(), onClick = open) {
+                    MoreMenu(r.name, listOf(MenuAction(R.string.delete, StoreIcons.Delete, true) {
+                        val before = graph.library.data.value.recipes
+                        graph.library.removeRecipe(r.id)
+                        nav.say(gone, undo) { graph.library.update { it.copy(recipes = before) } }
+                    }))
+                }
+            }
+        } else if (pieces) LazyVerticalGrid(GridCells.Adaptive(330.dp), contentPadding = PaddingValues(top = Space.xs, bottom = Space.xl)) {
             if (data.second.isEmpty()) item("none", full) {
                 EmptyState(str(R.string.no_pieces), str(R.string.no_pieces_text), CoverKey(StyleCategory.CLASSICAL, "none"), action = str(R.string.new_piece), onAction = { nav.go(Route.NewPiece()) })
             }
@@ -209,7 +225,7 @@ fun PlaylistScreen(id: String) {
     if (s == "rename") NameDialog(str(R.string.rename), str(R.string.name), draft.name, str(R.string.save), { sheet = null }) { save(draft.copy(name = it)) }
     if (s == "add") {
         // Stays open: a playlist is several choices in a row.
-        MusicPicker(str(R.string.add_music), setOf(PickKind.PRESETS, PickKind.STYLES, PickKind.PIECES), { sheet = null }, soFar = runtimeText(draft)) { picked ->
+        MusicPicker(str(R.string.add_music), setOf(PickKind.PRESETS, PickKind.STYLES, PickKind.RECIPES, PickKind.PIECES), { sheet = null }, soFar = runtimeText(draft)) { picked ->
             graph.library.data.value.playlists.find { it.id == id }?.let { save(Edit.add(it, picked.item(ItemLimit.Minutes(30)))) }
         }
     }

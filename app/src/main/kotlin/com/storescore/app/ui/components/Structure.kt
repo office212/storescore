@@ -1,5 +1,7 @@
 package com.storescore.app.ui.components
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -32,15 +34,19 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -50,10 +56,12 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.storescore.app.R
 import com.storescore.app.ui.theme.Elevation
+import com.storescore.app.ui.theme.Motion
 import com.storescore.app.ui.theme.Shape
 import com.storescore.app.ui.theme.Space
 import com.storescore.app.ui.theme.StoreTheme
@@ -80,41 +88,41 @@ fun StoreTopBar(title: String, modifier: Modifier = Modifier, onBack: (() -> Uni
 @Immutable
 data class NavItem(val id: String, val label: String, val icon: ImageVector)
 
+/** Lies over the page, whose own colour rises behind it. */
 @Composable
 fun StoreNavBar(items: List<NavItem>, selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier, insets: WindowInsets = WindowInsets.navigationBars) {
     val c = StoreTheme.colors
-    Column(modifier.fillMaxWidth().background(c.surface)) {
-        Seam()
-        Row(Modifier.fillMaxWidth().windowInsetsPadding(insets).selectableGroup()) {
-            for (item in items) NavCell(item, item.id == selected, { onSelect(item.id) }, Modifier.weight(1f))
-        }
-    }
+    Row(
+        modifier.fillMaxWidth().background(Brush.verticalGradient(0f to c.background.copy(alpha = 0f), 0.30f to c.background.copy(alpha = 0.94f), 1f to c.background))
+            .windowInsetsPadding(insets).padding(top = Space.xs).selectableGroup(),
+    ) { for (item in items) NavCell(item, item.id == selected, { onSelect(item.id) }, Modifier.weight(1f)) }
 }
 
 /** The same choices at the start side, for windows 600 dp and wider. */
 @Composable
 fun StoreNavRail(items: List<NavItem>, selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxHeight().width(92.dp).background(StoreTheme.colors.surface).padding(top = Space.xl).selectableGroup(), Arrangement.spacedBy(Space.sm)) {
+    Column(modifier.fillMaxHeight().width(92.dp).padding(top = Space.lg).selectableGroup(), Arrangement.spacedBy(Space.sm)) {
         for (item in items) NavCell(item, item.id == selected, { onSelect(item.id) }, Modifier.fillMaxWidth())
     }
 }
 
+/** A streak of light lies above the page one is on. */
 @Composable
 private fun NavCell(item: NavItem, on: Boolean, onClick: () -> Unit, modifier: Modifier) {
     val c = StoreTheme.colors
-    Column(modifier.selectable(on, role = Role.Tab, onClick = onClick).heightIn(min = 64.dp).padding(horizontal = Space.xxs, vertical = Space.sm), Arrangement.spacedBy(Space.xxs), Alignment.CenterHorizontally) {
-        Box(Modifier.clip(Shape.medium).background(if (on) c.primarySoft else c.surface).padding(horizontal = Space.lg, vertical = Space.xs)) {
-            Icon(item.icon, null, Modifier.size(24.dp), tint = if (on) c.onPrimarySoft else c.inkMuted)
-        }
+    val lit by animateFloatAsState(if (on) 1f else 0f, Motion.spec(), label = "tab")
+    Column(modifier.selectable(on, role = Role.Tab, onClick = onClick).heightIn(min = 64.dp).padding(horizontal = Space.xxs, vertical = Space.sm), Arrangement.spacedBy(Space.xs, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+        Box(Modifier.size(26.dp, 2.5.dp).drawBehind { if (lit > 0f) drawLine(c.metal, Offset(center.x - size.width / 2 * lit, center.y), Offset(center.x + size.width / 2 * lit, center.y), size.height, StrokeCap.Round) })
+        Icon(item.icon, null, Modifier.size(24.dp), tint = if (on) c.ink else c.inkMuted)
         IconLabels { Text(item.label, style = StoreTheme.type.caption, color = if (on) c.ink else c.inkMuted, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis) }
     }
 }
 
-/** Four labels share one line. Beyond this text size their words would be cut, and the icons carry them. */
+/** Five labels share one line. Beyond this text size their words would be cut, and the icons carry them. */
 @Composable
 fun IconLabels(content: @Composable () -> Unit) {
     val density = LocalDensity.current
-    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.2f)), content = content)
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.1f)), content = content)
 }
 
 // --- Above the page ---
@@ -222,7 +230,7 @@ fun Banner(
             if (text != null) Text(text, Modifier.padding(top = Space.xxs), style = StoreTheme.type.bodySmall, color = if (warn) ink else c.inkMuted)
             if (action != null) Box(
                 Modifier.heightIn(min = Space.touch).clip(Shape.small).clickable(role = Role.Button, onClick = onAction), Alignment.CenterStart,
-            ) { Text(action, style = StoreTheme.type.titleSmall, color = if (warn) c.warning else if (c.isDark) c.accent else c.primary) }
+            ) { Text(action, style = StoreTheme.type.titleSmall, color = if (warn) c.warning else c.accent) }
         }
         if (onDismiss != null) StoreIconButton(StoreIcons.Close, stringResource(R.string.cmp_close), onDismiss, tint = ink)
     }
@@ -243,7 +251,7 @@ fun Snack(message: String, modifier: Modifier = Modifier, action: String? = null
     ) {
         Text(message, Modifier.weight(1f).padding(vertical = Space.md), style = StoreTheme.type.bodySmall, color = ink)
         if (action != null) Box(Modifier.heightIn(min = Space.touch).clip(Shape.small).clickable(role = Role.Button, onClick = onAction).padding(horizontal = Space.md), Alignment.Center) {
-            Text(action, style = StoreTheme.type.titleSmall, color = if (c.isDark) c.accent else androidx.compose.ui.graphics.Color(0xFFE6C27A))
+            Text(action, style = StoreTheme.type.titleSmall, color = if (c.isDark) c.accent else androidx.compose.ui.graphics.Color(0xFFFFC98C))
         }
     }
 }
@@ -252,11 +260,11 @@ fun Snack(message: String, modifier: Modifier = Modifier, action: String? = null
 @Composable
 fun EmptyState(title: String, text: String, cover: CoverKey, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) {
     val c = StoreTheme.colors
-    Column(modifier.fillMaxWidth().padding(horizontal = Space.xl, vertical = Space.xxl), Arrangement.spacedBy(Space.sm), Alignment.CenterHorizontally) {
-        CoverArt(cover, Modifier.size(112.dp), Shape.large)
+    Column(modifier.fillMaxWidth().padding(horizontal = Space.lg, vertical = Space.md).widthIn(max = 560.dp), Arrangement.spacedBy(Space.sm)) {
+        CoverArt(cover, Modifier.fillMaxWidth().height(200.dp), Shape.large)
         Spacer(Modifier.size(Space.sm))
-        Text(title, Modifier.semantics { heading() }, style = StoreTheme.type.title, color = c.ink, textAlign = TextAlign.Center)
-        Text(text, Modifier.widthIn(max = 360.dp), style = StoreTheme.type.body, color = c.inkMuted, textAlign = TextAlign.Center)
+        Text(title, Modifier.semantics { heading() }, style = StoreTheme.type.headline, color = c.ink)
+        Text(text, style = StoreTheme.type.body, color = c.inkMuted)
         if (action != null) StoreButton(action, onAction, Modifier.padding(top = Space.md))
     }
 }

@@ -1,5 +1,9 @@
 package com.storescore.app.testing
 
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.runAndroidComposeUiTest
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -46,19 +50,26 @@ val screenshotDir = File("build/outputs/screenshots")
  * [heightDp] makes the window taller than the device so a long page fits one picture. Animations are off, so results are stable.
  * The test class needs `@RunWith(AndroidJUnit4::class)`; SDK and native graphics come from robolectric.properties.
  */
-@OptIn(ExperimentalRoborazziApi::class)
+@OptIn(ExperimentalRoborazziApi::class, ExperimentalTestApi::class)
 fun capture(name: String, matrix: Matrix = Matrix.Full, heightDp: Int? = null, fontScale: Float = 1f, content: @Composable () -> Unit) {
+    com.storescore.app.ui.visual.CoverCache.atOnce = true
     for ((lang, theme, shot) in matrix.shots) {
         val night = if (theme == ThemeMode.Light) "notnight" else "night"
         RuntimeEnvironment.setQualifiers("${lang.qualifier}-w${shot.widthDp}dp-h${heightDp ?: shot.heightDp}dp-$night-${shot.density}")
         val file = File(screenshotDir, "${name}_${lang.tag}_${theme.tag}_${shot.tag}.png")
-        captureRoboImage(file, RoborazziOptions(taskType = RoborazziTaskType.Record)) {
-            val d = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale)) {
-                StoreScoreTheme(theme, reducedMotion = true) {
-                    Box((if (heightDp == null) Modifier.fillMaxSize() else Modifier.fillMaxWidth()).background(StoreTheme.colors.background)) { content() }
+        runAndroidComposeUiTest<ComponentActivity> {
+            setContent {
+                val d = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale)) {
+                    StoreScoreTheme(theme, reducedMotion = true) {
+                        Box((if (heightDp == null) Modifier.fillMaxSize() else Modifier.fillMaxWidth()).background(StoreTheme.colors.background)) { content() }
+                    }
                 }
             }
+            // Pages open, read and compose in the background; a picture is taken of the finished page.
+            repeat(10) { waitForIdle(); Thread.sleep(15); mainClock.advanceTimeBy(120) }
+            waitForIdle()
+            onRoot().captureRoboImage(file, RoborazziOptions(taskType = RoborazziTaskType.Record))
         }
         check(file.length() > 0) { "No picture was written to $file" }
     }

@@ -12,8 +12,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 
 /**
- * Things move the way a damped hardware control moves: they start at once and settle softly. No bounce, no overshoot,
- * and nothing ever follows the beat.
+ * Things move as light does when a door opens: at once, then ever slower until they rest. No bounce, no overshoot, and
+ * nothing ever follows the beat.
  */
 object Motion {
     /** Press feedback, toggles. */
@@ -22,7 +22,7 @@ object Motion {
     const val STANDARD = 260
     /** Sheets, screens, banners. */
     const val SLOW = 480
-    /** Colour drift when the music changes character. */
+    /** One light giving way to another when the music changes. */
     const val AMBIENT = 2400
 
     val Settle = CubicBezierEasing(0.2f, 0f, 0f, 1f)

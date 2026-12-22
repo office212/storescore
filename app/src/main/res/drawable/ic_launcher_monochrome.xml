@@ -1,10 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A striped shop awning whose stripes hang like a level meter. -->
+<!-- Light falls through a window onto a dark wall, and in it stands the shadow of a note. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFFFFF" android:pathData="M35.70,34h3.60v17.70a4.30,4.30 0 0 1 -8.6,0v-12.70a5,5 0 0 1 5,-5z"/>
-    <path android:fillColor="#B3FFFFFF" android:pathData="M40.20,34h8.60v27.70a4.30,4.30 0 0 1 -8.6,0z"/>
-    <path android:fillColor="#FFFFFF" android:pathData="M49.70,34h8.60v37.70a4.30,4.30 0 0 1 -8.6,0z"/>
-    <path android:fillColor="#B3FFFFFF" android:pathData="M59.20,34h8.60v27.70a4.30,4.30 0 0 1 -8.6,0z"/>
-    <path android:fillColor="#FFFFFF" android:pathData="M68.70,34h3.60a5,5 0 0 1 5,5v12.70a4.30,4.30 0 0 1 -8.6,0z"/>
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M31.92,31.66Q31.50,29.50 33.70,29.50L65.30,29.50Q67.50,29.50 67.92,31.66L76.58,76.34Q77.00,78.50 74.80,78.50L43.20,78.50Q41.00,78.50 40.58,76.34zM56.72,64.17L56.61,65.06L56.30,65.95L55.78,66.82L55.08,67.63L54.22,68.35L53.23,68.96L52.14,69.44L51.01,69.77L49.86,69.94L48.73,69.94L47.67,69.77L46.72,69.44L45.90,68.96L45.25,68.34L44.79,67.62L44.53,66.81L44.49,65.94L44.67,65.04L45.05,64.16L45.64,63.30L46.39,62.52L47.30,61.83L48.33,61.26L49.43,60.83L50.58,60.55L51.72,60.44L52.83,60.50L53.86,60.72L54.56,61.00L54.62,38.95L56.72,38.95C57.14,44.41 66.38,46.09 63.02,55.75C63.02,51.13 59.24,48.61 56.72,48.19z"/>
 </vector>
