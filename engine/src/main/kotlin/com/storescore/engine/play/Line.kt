@@ -147,21 +147,16 @@ class Line internal constructor(
         }
 
         val live = mixer ?: request.mixer
-        val (used, piece) = parts.pieceOrSubstitute(request)
+        // Files have their own ceiling and never wait for a tap.
+        val ready = if (last == null && ceilingDbtp == MasterConfig().ceilingDbtp) parts.readiness.take(request, live, position) else null
+        val (used, piece) = if (ready != null) request to ready.piece else parts.pieceOrSubstitute(request)
         val at = position.coerceIn(0, piece.totalFrames)
-        val mastering = Mastering(
-            parts.renderers.create(piece, live, at),
-            MasterConfig(
-                ceilingDbtp = ceilingDbtp, totalFrames = piece.totalFrames, startFrame = at,
-                // The very first track has to be heard at once; later ones are prepared long before.
-                expectedInputLufs = if (last == null) null else parts.expectedLoudness(piece, live),
-            ),
-            state,
-        )
+        // The very first track has to be heard at once; later ones are prepared long before.
+        val mastering = ready?.mastering ?: parts.master(piece, live, at, ceilingDbtp, if (last == null) null else parts.expectedLoudness(piece, live), state)
         val cue = Cue(track, used.copy(mixer = live), piece, mastering, minOf(cut, piece.totalFrames))
         last = cue
         if (first == null) first = cue
-        return SequenceItem(track.itemId, mastering, piece.totalFrames, at, cut, cue)
+        return SequenceItem(track.itemId, ready?.audio ?: mastering, piece.totalFrames, at, cut, cue)
     }
 }
 

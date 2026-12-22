@@ -79,6 +79,7 @@ class PlaybackHub(
         onOutputReturned = { engine.onOutputReturned(); settle(true) },
     )
 
+    private val preparation = Preparation(context, parts, { library.data.value }, { engine.isSounding })
     private val states = MutableStateFlow(EngineState())
     val state: StateFlow<EngineState> = states.asStateFlow()
 
@@ -121,7 +122,16 @@ class PlaybackHub(
     fun levels(): FloatArray = engine.levels()
 
     /** For an opened app: shows the last session. Music that was cut off a moment ago goes on; music somebody stopped does not. */
-    fun peek(safe: Boolean) = control.post { if (!loaded) { settings(); restore(RestartReason.USER_OPENED_APP, safe); settle(false) } }
+    fun peek(safe: Boolean) = control.post { if (!loaded) { settings(); restore(RestartReason.USER_OPENED_APP, safe); settle(false) }; prepare() }
+
+    /** The app is on screen, or something changed that makes other music likely. */
+    fun prepare() {
+        control.post {
+            if (engine.isSounding || states.value.status == EngineStatus.PLAYING) return@post
+            val last = if (states.value.offerContinue) engine.snapshot() else null
+            preparation.begin(last?.let { s -> { now -> engine.prepareResume(s, now) } })
+        }
+    }
 
     /** Time or time zone changed. */
     fun clockChanged() = act { engine.tick() }
@@ -185,6 +195,7 @@ class PlaybackHub(
                 output.start()
                 val answered = around.begin()
                 keeper.carry()
+                preparation.end()
                 if (!answered) { focusRetryMs = SystemClock.elapsedRealtime() + FOCUS_RETRY; control.removeCallbacks(tick); control.postDelayed(tick, FOCUS_RETRY) }
                 // Refused, for example during a call: the event that came with it has already settled everything.
                 if (!engine.isSounding) return

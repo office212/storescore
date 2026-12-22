@@ -1,6 +1,9 @@
 package com.storescore.engine.play
 
 import com.storescore.engine.master.LoudnessMeter
+import com.storescore.engine.master.MasterConfig
+import com.storescore.engine.master.MasterState
+import com.storescore.engine.master.Mastering
 import com.storescore.engine.model.AudioSource
 import com.storescore.engine.model.Composer
 import com.storescore.engine.model.MixerState
@@ -20,6 +23,9 @@ class EngineParts(
     val renderers: ScoreRendererFactory,
     val presets: PresetSource,
 ) {
+    /** Openings made in advance. */
+    val readiness = Readiness(this)
+
     private val pieces = object : LinkedHashMap<PieceRequest, Piece>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<PieceRequest, Piece>) = size > 8
     }
@@ -46,6 +52,11 @@ class EngineParts(
         for (r in attempts) try { return r to piece(r) } catch (e: Exception) { problem = problem ?: e }
         throw problem!!
     }
+
+    /** [piece] from frame [at] on, mastered. */
+    internal fun master(piece: Piece, live: MixerState, at: Long, ceilingDbtp: Double, expected: Double?, state: MasterState?) = Mastering(
+        renderers.create(piece, live, at), MasterConfig(ceilingDbtp = ceilingDbtp, totalFrames = piece.totalFrames, startFrame = at, expectedInputLufs = expected), state,
+    )
 
     /** Loudness of the unmastered piece from three short excerpts, so that a quiet opening starts at the right level. Null if they are silent. */
     fun expectedLoudness(piece: Piece, mixer: MixerState): Double? {

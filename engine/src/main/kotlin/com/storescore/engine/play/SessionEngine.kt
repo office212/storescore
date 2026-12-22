@@ -138,8 +138,24 @@ class SessionEngine(
     fun play(source: SessionSource, title: L10n?) {
         mixer = null; mixerDirty = false
         sleep = null; gains.setSleep(null)
-        begin(source, title)
+        val now = clock()
+        val prepared = if (ahead == null && source.scheduled) parts.readiness.program(source, now) else null
+        val d = prepared?.let { Recovery.decide(it, now, RestartReason.SCHEDULED_OPENING, zone()) }
+        if (d is RecoveryDecision.Resume) { gains.onAudio(AudioEvent.USER_PLAY, steadyMs()); apply(d, prepared, title) }
+        else begin(if (ahead == null) parts.readiness.adopt(source) else source, title)
     }
+
+    /** What [resume] would need first after a restart, made in advance. Any thread, as long as [snapshot] was taken on the control thread. */
+    fun prepareResume(snapshot: SessionSnapshot, now: Instant) {
+        val again = snapshot.copy(status = SessionStatus.PLAYING, sleepTimer = null, autoStart = true, savedAt = if (snapshot.source.scheduled) snapshot.savedAt else now)
+        when (val d = Recovery.decide(again, now, RestartReason.SCHEDULED_OPENING, zone())) {
+            is RecoveryDecision.Resume -> parts.readiness.prepare(d.track.request, again.liveMixer() ?: d.track.request.mixer, d.positionFrames, masterState(again))
+            is RecoveryDecision.Rejoin -> parts.readiness.prepare(snapshot.source, now, zone())
+            is RecoveryDecision.Silent -> Unit
+        }
+    }
+
+    private fun masterState(s: SessionSnapshot) = runCatching { SessionCodec.json.decodeFromString(MasterState.serializer(), s.levelerState) }.getOrNull()
 
     /** Starts [source] now; keeps mixer and sleep timer. */
     private fun begin(source: SessionSource, title: L10n?) {
@@ -300,7 +316,7 @@ class SessionEngine(
                 parked = null; offerContinue = false; waiting = false; target = null
                 val s = newSession(snap.source, title, d.continueAt ?: snap.anchor)
                 session = s
-                val state = runCatching { SessionCodec.json.decodeFromString(MasterState.serializer(), snap.levelerState) }.getOrNull()
+                val state = masterState(snap)
                 // In a running buffer the playhead moves on until the swap; then the live position counts, not the saved one.
                 switchTo(false) { frame, _ ->
                     val here = heardAt(frame)?.takeIf { it.cue.request.seed == d.track.request.seed }

@@ -10,7 +10,7 @@ class Sample internal constructor(val source: AudioSource, val frames: Long)
 /** Samples of styles and single instruments. The same id always gives the same sample. */
 class Auditions(private val parts: EngineParts, private val bank: InstrumentBank) {
 
-    /** 15 seconds from where the style first plays with all it has, not from its intro. */
+    /** 15 seconds from where the tune comes in; intros have none. */
     fun style(styleId: String): Sample {
         val (_, piece) = parts.pieceOrSubstitute(PieceRequest(styleId, Rng.derive(SEED, styleId), 150))
         val start = interestingSpot(piece)
@@ -36,6 +36,12 @@ class Auditions(private val parts: EngineParts, private val bank: InstrumentBank
         internal fun interestingSpot(piece: Piece): Long {
             val last = piece.totalFrames - frames(SECONDS + 5)
             val sections = piece.sections.filter { it.startFrame <= last && !it.label.startsWith("Intro") && !it.label.startsWith("Ending") }
+            for (s in sections) {
+                val tune = piece.events(s.index).firstOrNull { it.role == Role.LEAD } ?: continue
+                // A late entry is prepared by a moment of accompaniment, not by eight bars of it.
+                return if (tune.start - s.startFrame > frames(4.0)) minOf(tune.start - frames(2.0), last) else s.startFrame
+            }
+            // Some calm styles have no tune at all: where they first play with all they have.
             val peak = sections.maxOfOrNull { it.energy } ?: return 0
             return sections.first { it.energy >= 0.8f * peak }.startFrame
         }
