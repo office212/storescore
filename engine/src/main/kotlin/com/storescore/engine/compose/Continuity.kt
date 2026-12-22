@@ -3,26 +3,31 @@ package com.storescore.engine.compose
 import com.storescore.engine.model.Articulation
 import com.storescore.engine.model.DrumSound
 import com.storescore.engine.model.Role
+import kotlin.math.log10
 import kotlin.math.pow
 
-/** How long instruments stay audible after the stroke, in seconds, for a low and a high note of their register. Measured through the synth (RingProbe). */
+/** How long instruments stay audible after the stroke, in seconds, in the lower and the upper half of their register. Measured through the synth (BalanceTool ring) at velocity 0.45;
+ * recorded notes differ a lot from their neighbours, so the shortest quarter counts. */
 internal object Ring {
     private val table: Map<String, Pair<Double, Double>> = (
-        "grand_piano 1.1 0.5;concert_grand 1.6 0.8;bright_piano 1.1 0.4;soft_piano 1.3 0.6;felt_piano 0.8 0.4;upright_piano 0.8 0.3;honky_tonk 1.2 0.7;tack_piano 0.8 0.3;parlour_piano 1.3 " +
-        "0.6;lofi_piano 1.5 0.7;muted_piano 0.3 0.2;prepared_piano 0.7 0.3;electric_grand 1.1 0.5;toy_piano 0.6 0.4;rhodes 1.8 1.0;rhodes_bright 1.6 0.9;rhodes_mellow 1.9 1.2;wurli 0.8 " +
-        "0.5;wurli_dirty 0.8 0.5;fm_piano 0.7 0.8;clavinet 0.8 0.4;harpsichord 0.7 0.4;harpsichord_octave 0.5 0.3;harpsichord_lute 0.3 0.2;clavichord 0.4 0.3;celesta 1.0 0.7;strings_pizz 0.3 " +
-        "0.2;violin_pizz 0.2 0.1;cello_pizz 0.7 0.4;strings_col_legno 0.1 0.1;harp 1.2 0.5;harp_near_board 0.8 0.3;oud 0.8 0.4;oud_soft 0.8 0.4;oud_turkish 0.6 0.4;oud_bass 0.8 0.4;qanun 0.8 " +
-        "0.4;qanun_muted 0.2 0.1;buzuq 0.7 0.4;saz 0.7 0.4;saz_electric 1.1 0.6;cura 0.4 0.3;cumbus 0.3 0.2;tar_lute 0.3 0.3;setar 0.6 0.4;tanbur 0.7 0.5;santur 1.2 0.8;santur_soft 1.3 0.9;rubab 0.4 " +
-        "0.3;yemeni_oud 0.3 0.2;nylon_guitar 1.2 0.7;nylon_bright 0.5 0.3;nylon_soft 0.7 0.4;steel_guitar 1.7 0.8;steel_fingers 1.3 0.8;twelve_string 1.2 0.5;steel_muted 0.2 0.1;resonator_guitar 0.8 " +
-        "0.4;parlor_guitar 0.8 0.5;jazz_guitar 1.0 0.6;clean_electric 1.4 0.6;tremolo_guitar 1.5 0.7;ambient_guitar 2.4 1.3;lead_guitar 3.6 1.8;surf_guitar 0.7 0.3;lofi_guitar 0.9 0.5;funk_guitar " +
-        "0.2 0.1;pedal_steel 1.4 0.8;hawaiian_guitar 1.5 0.8;mandolin 0.5 0.3;mandola 0.6 0.3;banjo 0.4 0.2;banjo_open 0.4 0.2;ukulele 0.5 0.4;ukulele_baritone 0.9 0.6;bouzouki 0.8 0.4;baglamas 0.4 " +
-        "0.2;lute 0.5 0.3;zither 0.9 0.6;celtic_harp 1.0 0.4;upright_bass 1.3 0.9;upright_bass_slap 1.2 0.7;jazz_bass_soft 2.8 1.6;acoustic_bass 2.6 1.5;finger_bass 2.5 1.6;vintage_bass 1.2 " +
-        "0.7;pick_bass 2.6 1.4;slap_bass 2.3 1.2;muted_bass 0.3 0.3;fretless_bass 2.5 1.6;guitarron 0.5 0.3;gimbri 0.4 0.2;piano_bass 2.9 1.6;deep_808 1.2 1.2;timpani 0.6 0.4;rototoms 0.3 " +
-        "0.2;synth_pluck 0.5 0.4;soft_pluck 0.5 0.4;marimba_pluck 0.3 0.3;sync_keys 1.9 1.5;pulse_seq 0.3 0.3;vibraphone 2.5 1.4;vibraphone_dry 2.0 1.2;vibraphone_bowed 2.9 1.3;marimba 0.7 " +
-        "0.3;marimba_bass 1.4 0.7;balafon 0.3 0.2;xylophone 0.2 0.1;wood_xylophone 0.1 0.1;glockenspiel 1.0 0.6;glockenspiel_soft 0.7 0.5;music_box 0.7 0.5;music_box_old 0.6 0.2;kalimba 0.7 " +
-        "0.4;mbira 0.6 0.4;tubular_bells 1.6 1.3;church_bell 1.9 1.3;hand_bells 0.7 0.6;fm_bells 1.3 0.9;crystal_bells 1.0 0.9;singing_bowl 4.2 3.3;crystal_bowl 4.6 4.1;gong 2.2 1.9;gamelan 1.3 " +
-        "0.8;wind_chimes 1.1 0.7;glass_harp 2.4 0.6;temple_blocks 0.1 0.1;cowbells_tuned 0.4 0.2;koto 0.6 0.4;shamisen 0.2 0.1;guzheng 1.0 0.6;pipa 0.3 0.2;sitar 1.2 0.8;tanpura 0.9 1.1;sarod 0.6 " +
-        "0.4;kora 0.7 0.4;ngoni 0.2 0.2;charango 0.4 0.2;cuatro 0.5 0.3;balalaika 0.4 0.3;cimbalom 2.0 1.0;steel_pan 0.4 0.3;handpan 0.9 0.9;handpan_low 1.4 0.7;tongue_drum 1.3 0.9;"
+        "grand_piano 0.7 0.6;concert_grand 0.8 0.6;bright_piano 0.6 0.5;soft_piano 1.1 0.4;felt_piano 1.1 0.4;upright_piano 0.6 0.4;honky_tonk 1.8 0.7;tack_piano 0.9 0.6;" +
+        "parlour_piano 0.6 1.1;lofi_piano 0.6 0.4;muted_piano 0.4 0.3;prepared_piano 0.4 0.3;electric_grand 0.8 0.4;toy_piano 0.5 0.4;rhodes 1.4 0.9;rhodes_bright 1.2 0.8;" +
+        "rhodes_mellow 1.5 1.0;wurli 0.7 0.5;wurli_dirty 0.7 0.4;fm_piano 1.5 0.9;clavinet 0.5 0.3;harpsichord 1.0 0.6;harpsichord_octave 0.7 0.5;harpsichord_lute 0.7 0.3;" +
+        "clavichord 0.4 0.3;celesta 1.2 0.8;strings_pizz 0.3 0.3;violin_pizz 0.4 0.2;cello_pizz 0.5 0.3;strings_col_legno 0.1 0.1;harp 1.0 0.6;harp_near_board 0.6 0.5;" +
+        "oud 0.6 0.4;oud_soft 0.5 0.5;oud_turkish 0.5 0.4;oud_bass 0.8 0.5;qanun 0.7 0.4;qanun_muted 0.1 0.1;buzuq 1.1 0.5;saz 1.2 1.0;saz_electric 0.9 0.5;cura 1.0 0.5;" +
+        "cumbus 0.2 0.2;tar_lute 0.7 0.7;setar 0.8 0.8;tanbur 2.0 0.6;santur 1.0 0.5;santur_soft 1.3 0.9;rubab 0.4 0.3;yemeni_oud 0.3 0.2;nylon_guitar 0.7 0.6;" +
+        "nylon_bright 0.5 0.4;nylon_soft 0.6 0.6;steel_guitar 1.5 0.8;steel_fingers 1.2 0.8;twelve_string 1.1 0.9;steel_muted 0.4 0.4;resonator_guitar 1.1 0.7;" +
+        "parlor_guitar 1.0 0.7;jazz_guitar 2.3 1.1;clean_electric 2.4 0.9;tremolo_guitar 3.0 1.1;ambient_guitar 3.0 1.3;lead_guitar 2.5 1.5;surf_guitar 1.4 0.9;" +
+        "lofi_guitar 2.4 1.1;funk_guitar 0.4 0.4;pedal_steel 1.7 0.9;hawaiian_guitar 2.9 1.2;mandolin 0.6 0.7;mandola 0.8 0.4;banjo 0.2 0.2;banjo_open 0.2 0.2;ukulele 0.8 0.6;" +
+        "ukulele_baritone 3.6 1.8;bouzouki 0.6 0.5;baglamas 0.6 0.6;lute 0.6 0.5;zither 1.1 0.6;celtic_harp 1.9 0.7;upright_bass 1.6 0.8;upright_bass_slap 1.0 0.6;" +
+        "jazz_bass_soft 1.8 0.9;acoustic_bass 1.6 2.5;finger_bass 2.8 2.8;vintage_bass 1.0 1.0;pick_bass 2.7 2.7;slap_bass 1.8 1.1;muted_bass 0.3 0.3;fretless_bass 3.2 3.4;" +
+        "guitarron 0.6 0.3;gimbri 0.3 0.2;piano_bass 2.3 1.3;deep_808 1.2 1.2;timpani 0.4 0.2;rototoms 0.3 0.2;synth_pluck 0.5 0.5;soft_pluck 0.5 0.4;marimba_pluck 0.3 0.3;" +
+        "sync_keys 1.6 1.6;pulse_seq 0.3 0.3;vibraphone 3.5 2.6;vibraphone_dry 1.3 2.4;vibraphone_bowed 4.0 4.0;marimba 1.1 0.5;marimba_bass 1.9 2.3;balafon 0.2 0.2;" +
+        "xylophone 0.6 0.3;wood_xylophone 0.6 0.3;glockenspiel 0.3 0.8;glockenspiel_soft 0.6 0.9;music_box 0.6 0.4;music_box_old 0.5 0.2;kalimba 0.4 0.2;mbira 0.7 0.6;" +
+        "tubular_bells 1.9 2.0;church_bell 1.6 1.2;hand_bells 2.6 1.4;fm_bells 1.1 0.9;crystal_bells 0.9 1.0;singing_bowl 3.9 3.1;crystal_bowl 4.0 3.8;gong 2.0 1.8;" +
+        "gamelan 1.1 0.7;wind_chimes 0.9 0.7;glass_harp 4.0 4.0;temple_blocks 0.1 0.1;cowbells_tuned 0.4 0.2;koto 0.8 0.7;shamisen 0.2 0.1;guzheng 0.8 0.5;pipa 0.3 0.2;" +
+        "sitar 1.0 0.7;tanpura 0.8 1.1;sarod 0.5 0.4;kora 0.6 0.4;ngoni 0.2 0.2;charango 0.4 0.2;cuatro 1.3 1.4;balalaika 0.4 0.2;cimbalom 1.4 0.8;steel_pan 0.4 0.3;" +
+        "handpan 1.0 0.6;handpan_low 0.9 0.5;tongue_drum 0.7 0.4;strings_marcato 1.2 1.4;"
         ).split(";").map { it.trim() }.filter { it.isNotEmpty() }.associate { val p = it.split(" "); p[0] to (p[1].toDouble() to p[2].toDouble()) }
 
     /** Seconds a stroke stays clearly audible; infinite where the player can hold the note. */
@@ -32,6 +37,9 @@ internal object Ring {
         val x = ((pitch - v.lo - 2) / (v.hi - v.lo - 8)).coerceIn(0.0, 1.4)
         return a * (b / a).pow(x)
     }
+
+    /** The table holds notes of velocity 0.45. A softer stroke starts nearer to silence and gets there sooner. */
+    fun of(id: String, pitch: Double, vel: Double): Double = of(id, pitch) * (1 + 1.35 * log10(vel.coerceAtLeast(0.02) / 0.45)).coerceIn(0.25, 1.15)
 }
 
 /**

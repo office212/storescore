@@ -364,6 +364,10 @@ internal class ThemeWriter(private val style: StyleSpec, private val clock: Cloc
         val k = notes.size
         if (k == 0) return Theme(emptyList(), chart, units, clock.unitQ, clock.phraseUnits, plan, -99.0, emptyList())
         val under = notes.map { t -> val a = chart.index(t.q + 0.01); val z = chart.index(t.q + t.len - 0.4); if (z > a) (a + 1..z).map { chart.spans[it].chord } else emptyList() }
+        // A tune people can hum stays within about a tenth, wherever its plan puts it.
+        val song = speech == Speech.FOLK || speech == Speech.LYRIC || speech == Speech.PLAY || speech == Speech.LAID
+        val sorted = notes.map { it.target }.sorted(); val middle = (sorted[k / 10] + sorted[k - 1 - k / 10]) / 2.0; val wide = steps(9.0) / 2.0
+        val stray = DoubleArray(states) { if (song) maxOf(0.0, abs(lo + it - middle) - wide) * 0.8 else 0.0 }
         // Memory: 0 stood still or stepped, 1 leapt up, 2 leapt down.
         val sz = states * 3
         var prev = DoubleArray(sz) { 1e9 }; val back = Array(k) { IntArray(sz) }
@@ -379,6 +383,7 @@ internal class ThemeWriter(private val style: StyleSpec, private val clock: Cloc
                 var e = cost(step, ch)
                 for (x in under[i]) e = maxOf(e, cost(step, x) * 0.9)
                 var c = t.w * e * 1.5 + abs(step - t.target) * 0.42 * t.hold + (if (abs(step - t.target) > 2) 0.4 else 0.0)
+                c += stray[s]
                 if (t.cad == 2 && step != t.target) c += 3.0
                 if (t.cad == 1) c += e * 1.4
                 if (i == 0) { cur[s * 3] = c; continue }
@@ -431,7 +436,7 @@ internal class ThemeWriter(private val style: StyleSpec, private val clock: Cloc
         if (k < 4) return s
         val top = p.max(); val range = top - p.min()
         val good = steps(if (speech == Speech.AMBIENT || speech == Speech.LAID || speech == Speech.MINIMAL) 7.0 else 9.0)
-        s -= abs(range - good).let { if (it <= 2) 0.0 else (it - 2) * 0.35 }
+        s -= abs(range - good).let { if (it <= 2) 0.0 else (it - 2) * (if (range > good) 0.6 else 0.35) }
         // One summit, late rather than early.
         val peaks = p.indices.filter { p[it] == top && (it == 0 || p[it - 1] != top) }
         s -= 0.18 * (peaks.size - 1)

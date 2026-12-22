@@ -70,7 +70,7 @@ internal class Performer(private val c: Stage) {
         if (n.role == Role.DRUMS) { val k = n.pitch.toInt(); return if (style.energy <= 0.5f && (k == DrumSound.HAT_CLOSED.ordinal || k == DrumSound.SNARE_GHOST.ordinal || k == DrumSound.TAMBOURINE.ordinal)) 0.0 else if (n.vel > 0.28) 0.16 else 0.0 }
         val held = n.dur * c.qSec * (if (n.art == Articulation.STACCATO) 0.55 else 1.0)
         if (n.art == Articulation.TREMOLO) return held
-        return minOf(held + 0.05, Ring.of(style.instruments.getValue(n.role), n.pitch) * (0.65 + 0.8 * n.vel).coerceAtMost(1.15))
+        return minOf(held + 0.05, Ring.of(style.instruments.getValue(n.role), n.pitch, n.vel))
     }
 
     private fun dies(r: Role) = Ring.of(c.band.of(r).id, 60.0).isFinite()
@@ -102,7 +102,8 @@ if (near.isNotEmpty() && b - a < 3 * sec) {
                     q = e
                 }
             } else {
-                val ring = Ring.of(p.id, (v.lo + v.hi) / 2) * 0.85 + 0.12
+                val soft = maxOf(0.32 * c.dynamic, 0.2)
+                val ring = Ring.of(p.id, (v.lo + v.hi) / 2, soft) * 0.85 + 0.12
                 val unit = listOf(2.0, 1.0, 0.5, 0.25).firstOrNull { it * c.qSec <= ring } ?: 0.25
                 var q = if (a <= 0.0) 0.0 else Math.ceil((a + 0.02 * sec) / unit) * unit
                 if (q - a > limit * 0.9) q = a + 0.08 * sec
@@ -111,7 +112,7 @@ if (near.isNotEmpty() && b - a < 3 * sec) {
                 while (q < b - 0.12 * sec) {
                     val pcs = c.chart.at(q).pcs; val i = if (climb) k % 4 else (4 - k % 4) % 4
                     val x = fold(s.tonic + pcs[i % pcs.size] / 100.0, v.lo, v.hi).let { if (i >= pcs.size && it + 12 <= v.hi) it + 12 else it }
-                    more.add(Note(r, q, maxOf(unit * 1.4, 1.2 * sec).coerceAtMost(maxOf(unit, c.bodyQ - q)), x, (if (k == 0) 0.38 else 0.32) * c.dynamic)); q += if (s.ritard > 0 && q > c.bodyQ - 2.2) unit / 2 else unit; k++
+                    more.add(Note(r, q, maxOf(unit * 1.4, 1.2 * sec).coerceAtMost(maxOf(unit, c.bodyQ - q)), x, if (k == 0) soft * 1.18 else soft)); q += if (s.ritard > 0 && q > c.bodyQ - 2.2) unit / 2 else unit; k++
                 }
             }
         }

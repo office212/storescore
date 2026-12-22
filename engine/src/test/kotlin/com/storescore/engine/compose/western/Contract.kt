@@ -33,7 +33,7 @@ internal object Contract {
                 if (e.start >= lastAt) { lastAt = e.start; lastPitch = e.pitch }
                 end = maxOf(end, e.end)
                 val held = e.frames.toDouble() / SAMPLE_RATE * (if (e.articulation == Articulation.STACCATO) 0.55 else 1.0)
-                val ring = if (e.articulation == Articulation.TREMOLO) held else minOf(held + 0.05, Ring.of(style.instruments.getValue(e.role), e.pitch.toDouble()) * (0.65 + 0.8 * e.velocity).coerceAtMost(1.15))
+                val ring = if (e.articulation == Articulation.TREMOLO) held else minOf(held + 0.05, Ring.of(style.instruments.getValue(e.role), e.pitch.toDouble(), e.velocity.toDouble()))
                 sounds.add(longArrayOf(e.start, e.start + (ring * SAMPLE_RATE).toLong()))
             }
         }
