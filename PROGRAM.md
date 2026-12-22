@@ -242,3 +242,7 @@ Found on the owner's own case (oud, qanun, darbuka): ten seconds of near silence
 ### README: audio proof (asked by the owner, 22 December 2026)
 
 The README gets a listening table: one MP3 per kind of music, v0.9.0 against the new version, plus the owner's cases (oud, qanun and darbuka; cafe with piano and strings). Files live in `docs/audio/`, rendered from the released code, each with style, seed and instruments, so that anybody can make them again. GitHub shows no player inside a README, so they are links. Built and computer-made instruments are named as such beside the track.
+
+### Landing page (asked by the owner, 22 December 2026)
+
+`site/`: hero with the app's own light program running in the browser and moved by the music, proposals for the owner's two bands, v0.9.0 against new, sixteen rooms, screens, instruments, rights. Hebrew and English. Published by `.github/workflows/pages.yml` from `main`; the owner has to switch Pages on once (Settings, Pages, Source: GitHub Actions). Looked at on 1440x900 in both languages and 390x844 in Hebrew: no sideways scroll, no script errors, playing, next proposal and seeking work. The audio is rendered again from the released code and only then committed.
