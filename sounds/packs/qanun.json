@@ -1,0 +1,18 @@
+{
+ "id": "qanun",
+ "sources": [
+  {
+   "title": "Versilian Community Sample Library",
+   "author": "Versilian Studios and contributors",
+   "url": "https://github.com/sgossner/VCSL",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "changes": "selected, trimmed, layered"
+  }
+ ],
+ "samples": 288,
+ "about": {
+  "en": "Built from real plectrum-plucked zither strings, three to a note as on a qanun. No recording of a qanun is used.",
+  "he": "בנוי ממיתרי ציתר אמיתיים בפריטת מפרט, שלושה לכל צליל כמו בקאנון. אין כאן הקלטה של קאנון."
+ }
+}

@@ -165,7 +165,7 @@ def grand_yamaha(out):
     # 16 dynamics were recorded. The quiet two thirds are what background music uses.
     d = ROOT + '/sfzinstruments/salamandergrandpiano/Samples/'; 
     s = [q for q in grab(d, '*.flac', r'^(?P<k>[A-G]#?)(?P<o>\d)v(?P<v>2|5|8|11|15)\.', 'pluck')]
-    for q in s: q['opt']['maxSec'] = np.interp(q['key'], [21, 60, 84, 108], [8, 5.5, 3, 1.6])
+    for q in s: q['opt']['maxSec'] = np.interp(q['key'], [21, 60, 84, 108], [6.5, 5, 2.8, 1.5])
     for f, m in files('rel*.flac', r'^rel(\d+)\.', d): s.append(take(f, 20 + int(m[1]), 'release', 0, opt=dict(maxSec=0.5, down=24), gainDb=-30))
     pack.build('grand_yamaha', s, [src('Salamander Grand Piano V3', 'Alexander Holm', 'https://github.com/sfzinstruments/SalamanderGrandPiano', 'CC BY 3.0', BY3)],
                out, dict(releaseMs=170), stereo=True, opt=dict(fadeOut=1.0))
@@ -194,14 +194,14 @@ def upright_old(out):
     d = VCSL + 'Chordophones/Zithers/Upright Piano, Knight/'
     s = octave(grab(d, 'Sustains/*.wav', r'_vl(?P<v>\d)_rr(?P<r>\d)_(?P<k>[A-G]#?)(?P<o>-?\d)', 'pluck'))
     for q in s: q['opt']['maxSec'] = np.interp(q['key'], [24, 60, 84, 104], [6.5, 4.5, 2.8, 1.4])
-    pack.build('upright_old', thin(s, lambda k: 26 <= k <= 98), [S_VCSL], out, dict(releaseMs=160), stereo=True, opt=dict(fadeOut=0.8))
+    pack.build('upright_old', thin(s, lambda k: 26 <= k <= 98), [S_VCSL], out, dict(releaseMs=160), opt=dict(fadeOut=0.8))
 
 
 @recipe
 def honky_tonk(out):
     s = octave(grab(ROOT + '/freepats/old-piano-fb/samples/', '*.flac', r'^(?P<k>[A-G]#?)(?P<o>\d)\.', 'pluck'))
     for q in s: q['opt']['maxSec'] = np.interp(q['key'], [24, 60, 84, 104], [6, 4.5, 3, 1.5])
-    pack.build('honky_tonk', spread(thin(s, lambda k: 28 <= k <= 98), 2), [freepats('Old Piano FB', 'Piotr Barcz, FreePats project', 'https://github.com/freepats/old-piano-FB')], out, dict(releaseMs=140), stereo=True, opt=dict(fadeOut=0.8))
+    pack.build('honky_tonk', spread(thin(s, lambda k: 28 <= k <= 98), 2), [freepats('Old Piano FB', 'Piotr Barcz, FreePats project', 'https://github.com/freepats/old-piano-FB')], out, dict(releaseMs=140), opt=dict(fadeOut=0.8))
 
 
 @recipe
@@ -212,7 +212,7 @@ def fm_piano(out):
 
 def harpsi(out, name, d, sus, rel, rx, step=1):
     s = grab(VCSL + 'Chordophones/Zithers/' + d, sus, rx, 'pluck', dict(maxSec=6)) + grab(VCSL + 'Chordophones/Zithers/' + d, rel, rx, 'release', dict(maxSec=0.45, down=30))
-    pack.build(name, spread(thin(octave(s), lambda k: 26 <= k <= 92), step), [S_VCSL], out, dict(releaseMs=110), stereo=True, opt=dict(fadeOut=0.8))
+    pack.build(name, spread(thin(octave(s), lambda k: 26 <= k <= 92), step), [S_VCSL], out, dict(releaseMs=110), opt=dict(fadeOut=0.8, maxSec=4.5))
 RX = r'_(?P<k>[A-G]#?)(?P<o>\d)_rr'
 @recipe
 def harpsichord(out): harpsi(out, 'harpsichord', 'Harpsichord, French/', 'Sustains/*.wav', 'Releases/*.wav', RX)
@@ -222,7 +222,7 @@ def harpsichord_octave(out): harpsi(out, 'harpsichord_octave', 'Harpsichord, Fle
 def harpsichord_lute(out): harpsi(out, 'harpsichord_lute', 'Harpsichord, English/', 'Sustains/Lute/*.wav', 'Releases/Lute/*.wav', RX)
 
 
-ORGAN = dict(maxLoopEnd=5, loop=(1.8, 3.5), tail=2.0)
+ORGAN = dict(maxLoopEnd=4.4, loop=(1.8, 3.2), tail=2.0)
 @recipe
 def organ_church(out):
     d = VCSL + 'Aerophones/Edge-blown Aerophones/Pipe Organ/'
@@ -234,11 +234,11 @@ def organ_flute(out):
     d = VCSL + 'Aerophones/Edge-blown Aerophones/Pipe Organ/'
     s = octave(grab(d, 'Quiet/*.wav', r'_(?P<k>[A-G]#?)(?P<o>\d)_', 'sustain')); p = octave(grab(d, 'Quiet Pedal/*.wav', r'_(?P<k>[A-G]#?)(?P<o>\d)_', 'sustain'))
     low = min(q['key'] for q in s)
-    pack.build('organ_flute', s + thin(p, lambda k: k < low - 1), [S_VCSL], out, dict(releaseMs=260, swell=0.2, legatoMs=30), stereo=True, opt=dict(ORGAN, denoise=8))
+    pack.build('organ_flute', s + thin(p, lambda k: k < low - 1), [S_VCSL], out, dict(releaseMs=260, swell=0.2, legatoMs=30), opt=dict(ORGAN, denoise=8))
 @recipe
 def organ_renaissance(out):
     s = octave(grab(VCSL + 'Aerophones/Edge-blown Aerophones/Renaissance Organ/Full/', '*.wav', RX, 'sustain'))
-    pack.build('organ_renaissance', spread(s, 2), [S_VCSL], out, dict(releaseMs=240, swell=0.2, legatoMs=30), stereo=True, opt=ORGAN)
+    pack.build('organ_renaissance', spread(s, 2), [S_VCSL], out, dict(releaseMs=240, swell=0.2, legatoMs=30), opt=ORGAN)
 
 
 @recipe
@@ -307,7 +307,7 @@ def harp(out):
 @recipe
 def folk_harp(out):
     s = octave(grab(VCSL + 'Chordophones/Composite Chordophones/Folk Harp/', '*.wav', r'_(?P<k>[A-G]#?)(?P<o>\d)_v(?P<v>\d)_RR(?P<r>\d)', 'pluck', dict(maxSec=4.5)))
-    pack.build('folk_harp', s, [S_VCSL], out, dict(releaseMs=800, tremoloHz=11), stereo=True, opt=dict(fadeOut=1.0))
+    pack.build('folk_harp', s, [S_VCSL], out, dict(releaseMs=800, tremoloHz=11), opt=dict(fadeOut=1.0))
 
 
 # ---------------------------------------------------------------- woodwinds
@@ -449,17 +449,16 @@ def nylon_guitar(out):
 
 def karo_guitar(out, name, mic, n):
     d = ROOT + '/sfzinstruments/karoryfer.shinyguitar/Samples/%s/' % mic; k = r'^(?P<k>[a-g]b?)(?P<o>\d)_'
-    s = octave(grab(d, '*.wav', k + r'vl(?P<v>\d)_rr(?P<r>[12])', 'pluck', dict(maxSec=4.2)) + grab(d, '*release*.wav', k + r'release_rr(?P<r>[12])', 'release', dict(maxSec=0.35), gainDb=-14))
+    s = octave(grab(d, '*.wav', k + r'vl(?P<v>\d)_rr(?P<r>[12])', 'pluck', dict(maxSec=3.8)) + grab(d, '*release*.wav', k + r'release_rr(?P<r>[12])', 'release', dict(maxSec=0.35), gainDb=-14))
     pack.build(name, s, [karo('Shinyguitar', 'karoryfer.shinyguitar')], out, dict(releaseMs=110, glideMs=60, tremoloHz=12, vibCents=3), opt=dict(chan=0, hp=60, fadeOut=0.8))
 @recipe
 def archtop_acoustic(out): karo_guitar(out, 'archtop_acoustic', 'acoustic', 1)
-@recipe
-def archtop_electric(out): karo_guitar(out, 'archtop_electric', 'electric', 2)
 
 
 def fsbs(out, name, repo):
     s = []
-    for f, m in files('*.flac', r'^([A-G]#?)(\d)_s\d_(soft_)?0(\d)\.', ROOT + '/freepats/%s/samples/bridge/' % repo): s.append(take(f, midi(m[1], m[2]), 'pluck', 0 if m[3] else 1, int(m[4]) - 1, opt=dict(maxSec=4.2)))
+    for f, m in files('*.flac', r'^([A-G]#?)(\d)_s\d_(soft_)?0(\d)\.', ROOT + '/freepats/%s/samples/bridge/' % repo):
+        if int(m[4]) <= 2: s.append(take(f, midi(m[1], m[2]), 'pluck', 0 if m[3] else 1, int(m[4]) - 1, opt=dict(maxSec=3.8)))
     pack.build(name, octave(s), [freepats(repo.replace('-', ' ').title(), 'FreePats project', 'https://github.com/freepats/' + repo)], out, dict(releaseMs=100, glideMs=60, tremoloHz=12, vibCents=3), opt=dict(chan=0, hp=60, fadeOut=0.8))
 @recipe
 def electric_clean(out): fsbs(out, 'electric_clean', 'electric-guitar-fsbs-clean')
@@ -598,7 +597,7 @@ def kit_jazz(out):
     d = ROOT + '/sfzinstruments/virtuosity_drums/Samples/oh/'; mic = {('/oh/', '/mid/'): 0}; mic = None
     f = lambda snd, sub, art, layers=0, sec=2.5, **k: hits(snd, d, '%s/oh_%s_%s_vl*.flac' % (sub, sub, art), r'_vl(?P<v>\d+)(?:_rr(?P<r>\d))?\.', layers, dict(maxSec=sec, **k))
     s = f('KICK', 'kick', 'snon', sec=1.2) + f('KICK_SOFT', 'kick', 'snoff', sec=1.2) + f('SNARE', 'snare', 'center', 5, 1.2) + f('SNARE_GHOST', 'snare', 'offcenter', 6, 0.8) + f('RIM', 'snare', 'crossstick', 3, 0.6)
-    s += f('HAT_CLOSED', 'hh', 'closed', sec=0.7) + f('HAT_OPEN', 'hh', 'half', sec=2.2) + f('HAT_PEDAL', 'hh', 'pedal', sec=0.5) + f('RIDE', 'ride', 'ride', sec=3.8) + f('RIDE_BELL', 'ride', 'bell', sec=3.5) + f('CRASH', 'crash', 'crash', sec=4.5)
+    s += f('HAT_CLOSED', 'hh', 'closed', sec=0.7) + f('HAT_OPEN', 'hh', 'half', sec=2.2) + f('HAT_PEDAL', 'hh', 'pedal', sec=0.5) + f('RIDE', 'ride', 'ride', sec=3.2) + f('RIDE_BELL', 'ride', 'bell', sec=2.8) + f('CRASH', 'crash', 'crash', sec=3.5)
     s += f('TOM_HIGH', 'htom', 'center', 4, 1.8) + f('TOM_LOW', 'ltom', 'center', 4, 2.0)
     # Ghost notes are the soft half of what was recorded.
     s = [q for q in s if q['art'] != 'SNARE_GHOST' or q['vel'] < 3]
@@ -611,7 +610,7 @@ def kit_brush(out):
     f = lambda snd, sub, pat='*', layers=4, sec=2.0, mics=None: hits(snd, d, sub + '/' + pat + '.wav', r'_vl(?P<v>\d+)_rr(?P<r>\d)', layers, dict(maxSec=sec), mics)
     s = f('SNARE', 'snare_main', '*_top', 4, 0.9, both) + f('SNARE_GHOST', 'snare_edge', '*_top', 3, 0.8, both) + f('BRUSH_TAP', 'snare_dig', '*_top', 3, 0.7, both)
     s += hits('BRUSH_SWEEP', d, 'snare_stir/stir_dl[12]_rr*.wav', r'_dl(?P<v>\d)_rr(?P<r>\d)', 0, dict(maxSec=0.9, fadeIn=0.03, fadeOut=0.4, down=12))
-    s += f('KICK', 'marching_kick', '*_beater', 4, 1.0, {('_beater', '_reso'): 0.7}) + f('HAT_CLOSED', 'hat_closed', sec=0.6) + f('HAT_OPEN', 'hat_half', sec=1.8) + f('HAT_PEDAL', 'hat_foot', layers=3, sec=0.5) + f('RIDE', 'ride', sec=3.5) + f('CRASH', 'crash', layers=3, sec=4)
+    s += f('KICK', 'marching_kick', '*_beater', 4, 1.0, {('_beater', '_reso'): 0.7}) + f('HAT_CLOSED', 'hat_closed', sec=0.6) + f('HAT_OPEN', 'hat_half', sec=1.8) + f('HAT_PEDAL', 'hat_foot', layers=3, sec=0.5) + f('RIDE', 'ride', sec=3.0) + f('CRASH', 'crash', layers=3, sec=3.4)
     s += f('TOM_LOW', 'tom_floor', layers=3, sec=1.5) + f('TOM_MID', 'tom_mlow', layers=3, sec=1.3) + f('TOM_HIGH', 'tom_mhi', layers=3, sec=1.2)
     kit(out, 'kit_brush', s, [karo('Swirly Drums', 'karoryfer.swirly-drums')])
 
@@ -624,9 +623,8 @@ def percussion(out):
     s += hits('BONGO_LOW', d, 'bongol/*.wav', rx, 0, dict(maxSec=0.8)) + hits('BONGO_HIGH', d, 'bongoh/*.wav', rx, 0, dict(maxSec=0.7)) + hits('CLAVE', d, 'claves/*.wav', rx, 0, dict(maxSec=0.5)) + hits('COWBELL', d, 'cowbell/*.wav', rx, 0, dict(maxSec=0.7))
     s += hits('TRIANGLE', d, 'triangle/*Hit_*.wav', rx, 0, dict(maxSec=3.0)) + hits('GUIRO', d, 'guiro/*Fast*.wav', r'rr(?P<r>\d)', 0, dict(maxSec=0.6, down=16)) + hits('SLEIGH_BELLS', d, 'sleighbells/*.wav', r'rr(?P<r>\d)', 0, dict(maxSec=0.9))
     s += hits('SHAKER', v, 'Shaker, Small/*HighFaster*.wav', r'', 0, dict(maxSec=0.35, down=18)) + hits('CABASA', d, 'cabasa/*_v1_*.wav', r'rr(?P<r>\d)', 0, dict(maxSec=0.4, down=18)) + hits('TAMBOURINE', d, 'tambourine/*.wav', r'rr(?P<r>\d+)', 0, dict(maxSec=0.6, down=22))
-    s += hits('CLAP', v, 'Claps/Clap_*.wav', r'rr(?P<r>\d)', 0, dict(maxSec=0.7)) + hits('WOODBLOCK', v, 'Woodblock/wood_click_*.wav', r'click_(?P<v>pp|mp|ff|f)', 3, dict(maxSec=0.5)) + hits('SAGAT', v, 'Finger Cymbals/*.wav', r'', 0, dict(maxSec=2.0))
+    s += hits('CLAP', v, 'Claps/Clap_*.wav', r'rr(?P<r>\d)', 0, dict(maxSec=0.7)) + hits('WOODBLOCK', v, 'Woodblock/wood_click_*.wav', r'click_(?P<v>pp|mp|ff|f)', 3, dict(maxSec=0.5))
     s += hits('CAJON_BASS', v, 'Cajon/Cajon_hit3*.wav', r'_(?P<v>p|mp|f)_rr(?P<r>\d)', 0, dict(maxSec=0.8)) + hits('CAJON_SLAP', v, 'Cajon/Cajon_hit1*.wav', r'_(?P<v>mp|fff|f)_rr(?P<r>\d)', 0, dict(maxSec=0.6)) + hits('CAJON_TIP', v, 'Cajon/Cajon_hit1_mp*.wav', r'_rr(?P<r>\d)', 0, dict(maxSec=0.4, hp=160))
-    s += hits('FRAME_DUM', m, 'Frame Drum/HDrumL_Hit_*.wav', rx, 0, dict(maxSec=1.8)) + hits('FRAME_TAK', m, 'Frame Drum/HDrumS_HitMuted_*.wav', rx, 0, dict(maxSec=0.7)) + hits('JINGLE', v, 'Tambourine 4 - Legacy/tamb2_rr*.wav', r'', 0, dict(maxSec=0.6)) + hits('TAMBOURINE_ROLL', v, 'Tambourine 4 - Legacy/tamb2_rollFast.wav', r'', 0, dict(maxSec=1.2, down=12))
     s += hits('LOG', v, 'Slit Drum/*.wav', r'', 0, dict(maxSec=1.0))
     kit(out, 'percussion', s, [src('Virtuosity Drums', 'Versilian Studios, Karoryfer Samples and others', 'https://github.com/sfzinstruments/virtuosity_drums'), S_VCSL])
 
@@ -637,9 +635,7 @@ def goblet_drums(out):
     # The djembe was recorded as one row of 12 strokes from finger to full hand; the loud ones carry the bass tone, the middle ones the open rim.
     rx = r'_vl(?P<v>\d+)_rr(?P<r>\d)'
     s = [q for q in hits('DJEMBE_BASS', d, 'djembe/*.wav', r'_vl(?P<v>6|8|11|12)_rr(?P<r>\d)', 0, dict(maxSec=1.1))] + hits('DJEMBE_TONE', d, 'djembe/*.wav', r'_vl(?P<v>3|4|5|7)_rr(?P<r>\d)', 0, dict(maxSec=0.7, hp=140)) + hits('DJEMBE_SLAP', d, 'djembe/*.wav', r'_vl(?P<v>9|10)_rr(?P<r>\d)', 0, dict(maxSec=0.7, hp=190))
-    m = VCSL + 'Membranophones/Struck Membranophones/Darbuka/'
-    for i, n in enumerate(('DUM', 'TEK', 'KA', 'SAK', 'ROLL')): s += hits(n, m, 'Darbuka_%d_*.wav' % (i + 1), r'_vl(?P<v>\d)_rr(?P<r>\d)', 0, dict(maxSec=1.0))
-    kit(out, 'goblet_drums', s, [karo('Swirly Drums', 'karoryfer.swirly-drums'), S_VCSL])
+    kit(out, 'goblet_drums', s, [karo('Swirly Drums', 'karoryfer.swirly-drums')])
 
 
 @recipe
@@ -726,7 +722,7 @@ def woodwinds(out):
 @recipe
 def didgeridoo(out):
     s = []
-    for f, _ in files('*_Sus*.wav', r'', VCSL + 'Aerophones/Lip Aerophones/Didgeridoo/'):
+    for f, _ in list(files('*_Sus*.wav', r'', VCSL + 'Aerophones/Lip Aerophones/Didgeridoo/'))[:2]:      # the third is an overtone, not the drone
         x = dsp.fold(dsp.load(f)); p = dsp.f0(x[:, 44100:], 40, 160, 0.4)
         if p: s.append(take(f, int(round(dsp.key_of(p))), 'sustain', 0, len(s)))
     pack.build('didgeridoo', s, [S_VCSL], out, dict(releaseMs=160, attackMs=20), opt=dict(chan=0, hp=35, maxLoopEnd=7))

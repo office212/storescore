@@ -1,6 +1,6 @@
 # Sounds
 
-3 of 343 instruments are played from recordings of real instruments, 340 are synthesised by the code in `engine/src/main/kotlin/com/storescore/engine/synth`. The last column of the tables says which, and for a recording what was recorded: an instrument that borrows the recording of a relative says so. Trade names are not used to claim any origin.
+75 of 343 instruments are played from recordings of real instruments, 268 are synthesised by the code in `engine/src/main/kotlin/com/storescore/engine/synth`. The last column of the tables says which, and for a recording what was recorded: an instrument that borrows the recording of a relative says so. Trade names are not used to claim any origin.
 
 Every recording is free for commercial use and redistribution: CC0, public domain, Creative Commons Attribution, or equally free terms, named below. Texts and proofs are in [licenses](licenses). The scripts that turn the recordings into the packs of `sounds/packs` are in `sounds/build`.
 
@@ -10,9 +10,34 @@ This file is generated from `SynthBank` and the pack descriptions; `SynthBankTes
 
 | Pack | Played by | Source | Author | Licence | Changes |
 |---|---|---|---|---|---|
+| `cello` | `cello` `cello_soft` `viola_da_gamba` | [Musical Instrument Samples](https://theremin.music.uiowa.edu/MIS.html) | Lawrence Fritts, University of Iowa Electronic Music Studios | [Permission by the maker](https://theremin.music.uiowa.edu/MIS.html) | chromatic runs cut into notes, tuned by measurement, levelled, looped where held, re-encoded |
+| `clarinet` | `clarinet` | [VSCO 2: Community Edition](https://github.com/sgossner/VSCO-2-CE) | Versilian Studios (Sam Gossner); upright piano: Ivy Audio (Simon Dalzell) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | selected, trimmed, tuned by measurement, levelled, looped where held, re-encoded |
+| `flute` | `flute` `flute_wood` | [VSCO 2: Community Edition](https://github.com/sgossner/VSCO-2-CE) | Versilian Studios (Sam Gossner); upright piano: Ivy Audio (Simon Dalzell) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | selected, trimmed, tuned by measurement, levelled, looped where held, re-encoded |
+| `goblet_drums` | `kit_afro` `kit_djembe` | [Swirly Drums](https://github.com/sfzinstruments/karoryfer.swirly-drums) | Karoryfer Samples | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | selected, trimmed, tuned by measurement, levelled, looped where held, re-encoded |
+| `grand_soft` | `soft_piano` `felt_piano` | [Versilian Community Sample Library](https://github.com/sgossner/VCSL) | Versilian Studios (Sam Gossner) and contributors | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | selected, trimmed, tuned by measurement, levelled, looped where held, re-encoded |
 | `grand_steinway` | `grand_piano` | [Versilian Community Sample Library](https://github.com/sgossner/VCSL) | Versilian Studios (Sam Gossner) and contributors | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | selected, trimmed, tuned by measurement, levelled, looped where held, re-encoded |
-| `upright_bass` | `upright_bass` | [Meatbass](https://github.com/sfzinstruments/karoryfer.meatbass) | Karoryfer Samples | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | selected, trimmed, tuned by measurement, levelled, looped where held, re-encoded |
-| `violin` | `violin` | [VSCO 2: Community Edition](https://github.com/sgossner/VSCO-2-CE) | Versilian Studios (Sam Gossner); upright piano: Ivy Audio (Simon Dalzell) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | selected, trimmed, tuned by measurement, levelled, looped where held, re-encoded |
+| `kit_brush` | `kit_acoustic` `kit_jazz` `kit_brush` `kit_rods` `kit_vintage` `kit_studio_big` `kit_soft_perc` `kit_cajon` `kit_bossa` `kit_afro` `kit_lofi` `kit_orchestral` `kit_march` `kit_folk` `kit_kids` `kit_sleigh` `kit_djembe` | [Swirly Drums](https://github.com/sfzinstruments/karoryfer.swirly-drums) | Karoryfer Samples | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | selected, trimmed, tuned by measurement, levelled, looped where held, re-encoded |
+| `kit_darbuka` | `kit_acoustic` `kit_jazz` `kit_brush` `kit_rods` `kit_vintage` `kit_studio_big` `kit_soft_perc` `kit_cajon` `kit_latin` `kit_bossa` `kit_afro` `kit_lofi` `kit_orchestral` `kit_march` `kit_folk` `kit_kids` `kit_sleigh` `kit_darbuka` `kit_darbuka_metal` `kit_doholla` `kit_tombak` `kit_khaliji` `kit_takht` `kit_mizrahi_stage` `kit_djembe` | [Versilian Community Sample Library](https://github.com/sgossner/VCSL) | Versilian Studios and contributors | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | selected, trimmed, layered |
+| `kit_darbuka` | `kit_acoustic` `kit_jazz` `kit_brush` `kit_rods` `kit_vintage` `kit_studio_big` `kit_soft_perc` `kit_cajon` `kit_latin` `kit_bossa` `kit_afro` `kit_lofi` `kit_orchestral` `kit_march` `kit_folk` `kit_kids` `kit_sleigh` `kit_darbuka` `kit_darbuka_metal` `kit_doholla` `kit_tombak` `kit_khaliji` `kit_takht` `kit_mizrahi_stage` `kit_djembe` | [One Laptop per Child sound library: TamTam44](https://archive.org/details/tamtam44old) | OLPC TamTam project | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | selected, trimmed, layered |
+| `kit_davul` | `kit_acoustic` `kit_jazz` `kit_brush` `kit_rods` `kit_vintage` `kit_studio_big` `kit_soft_perc` `kit_cajon` `kit_latin` `kit_bossa` `kit_afro` `kit_lofi` `kit_orchestral` `kit_march` `kit_folk` `kit_kids` `kit_sleigh` `kit_darbuka` `kit_darbuka_metal` `kit_doholla` `kit_riq` `kit_riq_soft` `kit_frame_drums` `kit_bendir` `kit_daf` `kit_tar_frame` `kit_mazhar` `kit_davul` `kit_dohol` `kit_tombak` `kit_sagat` `kit_khaliji` `kit_takht` `kit_mizrahi_stage` `kit_djembe` | [Versilian Community Sample Library](https://github.com/sgossner/VCSL) | Versilian Studios and contributors | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | selected, trimmed, layered |
+| `kit_davul` | `kit_acoustic` `kit_jazz` `kit_brush` `kit_rods` `kit_vintage` `kit_studio_big` `kit_soft_perc` `kit_cajon` `kit_latin` `kit_bossa` `kit_afro` `kit_lofi` `kit_orchestral` `kit_march` `kit_folk` `kit_kids` `kit_sleigh` `kit_darbuka` `kit_darbuka_metal` `kit_doholla` `kit_riq` `kit_riq_soft` `kit_frame_drums` `kit_bendir` `kit_daf` `kit_tar_frame` `kit_mazhar` `kit_davul` `kit_dohol` `kit_tombak` `kit_sagat` `kit_khaliji` `kit_takht` `kit_mizrahi_stage` `kit_djembe` | [One Laptop per Child sound library: Open Path Music 44 V1](https://archive.org/details/OpenPathMusic44V1) | Open Path Music | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | selected, trimmed, layered |
+| `kit_frame_drums` | `kit_acoustic` `kit_jazz` `kit_brush` `kit_rods` `kit_vintage` `kit_studio_big` `kit_soft_perc` `kit_cajon` `kit_latin` `kit_bossa` `kit_afro` `kit_lofi` `kit_orchestral` `kit_march` `kit_folk` `kit_kids` `kit_sleigh` `kit_darbuka` `kit_darbuka_metal` `kit_doholla` `kit_riq` `kit_riq_soft` `kit_frame_drums` `kit_bendir` `kit_daf` `kit_tar_frame` `kit_mazhar` `kit_davul` `kit_dohol` `kit_tombak` `kit_sagat` `kit_khaliji` `kit_takht` `kit_mizrahi_stage` `kit_djembe` | [Versilian Community Sample Library](https://github.com/sgossner/VCSL) | Versilian Studios and contributors | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | selected, trimmed, layered |
+| `kit_frame_drums` | `kit_acoustic` `kit_jazz` `kit_brush` `kit_rods` `kit_vintage` `kit_studio_big` `kit_soft_perc` `kit_cajon` `kit_latin` `kit_bossa` `kit_afro` `kit_lofi` `kit_orchestral` `kit_march` `kit_folk` `kit_kids` `kit_sleigh` `kit_darbuka` `kit_darbuka_metal` `kit_doholla` `kit_riq` `kit_riq_soft` `kit_frame_drums` `kit_bendir` `kit_daf` `kit_tar_frame` `kit_mazhar` `kit_davul` `kit_dohol` `kit_tombak` `kit_sagat` `kit_khaliji` `kit_takht` `kit_mizrahi_stage` `kit_djembe` | [Beben obreczowy, uderzenia pojedyncze (frame drum with jingles, single hits), 2024](https://commons.wikimedia.org/wiki/File:B%C4%99ben_obr%C4%99czowy_uderzenia_pojedyncze.flac) | Swietliste | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | single hits cut out, layered |
+| `kit_frame_drums` | `kit_acoustic` `kit_jazz` `kit_brush` `kit_rods` `kit_vintage` `kit_studio_big` `kit_soft_perc` `kit_cajon` `kit_latin` `kit_bossa` `kit_afro` `kit_lofi` `kit_orchestral` `kit_march` `kit_folk` `kit_kids` `kit_sleigh` `kit_darbuka` `kit_darbuka_metal` `kit_doholla` `kit_riq` `kit_riq_soft` `kit_frame_drums` `kit_bendir` `kit_daf` `kit_tar_frame` `kit_mazhar` `kit_davul` `kit_dohol` `kit_tombak` `kit_sagat` `kit_khaliji` `kit_takht` `kit_mizrahi_stage` `kit_djembe` | [One Laptop per Child sound library: Open Path Music 44 V1](https://archive.org/details/OpenPathMusic44V1) | Open Path Music | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | selected, trimmed, layered |
+| `kit_jazz` | `kit_acoustic` `kit_jazz` `kit_brush` `kit_rods` `kit_vintage` `kit_studio_big` `kit_soft_perc` `kit_latin` `kit_bossa` `kit_afro` `kit_lofi` `kit_folk` `kit_kids` `kit_sleigh` `kit_mizrahi_stage` | [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums) | Versilian Studios, Karoryfer Samples and others | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | selected, trimmed, tuned by measurement, levelled, looped where held, re-encoded |
+| `kit_riq` | `kit_acoustic` `kit_jazz` `kit_brush` `kit_rods` `kit_vintage` `kit_studio_big` `kit_soft_perc` `kit_cajon` `kit_latin` `kit_bossa` `kit_afro` `kit_lofi` `kit_orchestral` `kit_march` `kit_folk` `kit_kids` `kit_sleigh` `kit_darbuka` `kit_darbuka_metal` `kit_doholla` `kit_riq` `kit_riq_soft` `kit_frame_drums` `kit_bendir` `kit_daf` `kit_tar_frame` `kit_mazhar` `kit_davul` `kit_dohol` `kit_tombak` `kit_sagat` `kit_khaliji` `kit_takht` `kit_mizrahi_stage` `kit_djembe` | [Beben obreczowy, uderzenia pojedyncze (frame drum with jingles, single hits), 2024](https://commons.wikimedia.org/wiki/File:B%C4%99ben_obr%C4%99czowy_uderzenia_pojedyncze.flac) | Swietliste | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | single hits cut out, layered |
+| `kit_riq` | `kit_acoustic` `kit_jazz` `kit_brush` `kit_rods` `kit_vintage` `kit_studio_big` `kit_soft_perc` `kit_cajon` `kit_latin` `kit_bossa` `kit_afro` `kit_lofi` `kit_orchestral` `kit_march` `kit_folk` `kit_kids` `kit_sleigh` `kit_darbuka` `kit_darbuka_metal` `kit_doholla` `kit_riq` `kit_riq_soft` `kit_frame_drums` `kit_bendir` `kit_daf` `kit_tar_frame` `kit_mazhar` `kit_davul` `kit_dohol` `kit_tombak` `kit_sagat` `kit_khaliji` `kit_takht` `kit_mizrahi_stage` `kit_djembe` | [One Laptop per Child sound library: Open Path Music 44 V1](https://archive.org/details/OpenPathMusic44V1) | Open Path Music | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | selected, trimmed, layered |
+| `kit_riq` | `kit_acoustic` `kit_jazz` `kit_brush` `kit_rods` `kit_vintage` `kit_studio_big` `kit_soft_perc` `kit_cajon` `kit_latin` `kit_bossa` `kit_afro` `kit_lofi` `kit_orchestral` `kit_march` `kit_folk` `kit_kids` `kit_sleigh` `kit_darbuka` `kit_darbuka_metal` `kit_doholla` `kit_riq` `kit_riq_soft` `kit_frame_drums` `kit_bendir` `kit_daf` `kit_tar_frame` `kit_mazhar` `kit_davul` `kit_dohol` `kit_tombak` `kit_sagat` `kit_khaliji` `kit_takht` `kit_mizrahi_stage` `kit_djembe` | [Versilian Community Sample Library](https://github.com/sgossner/VCSL) | Versilian Studios and contributors | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | selected, trimmed, layered |
+| `nylon_guitar` | `nylon_guitar` `nylon_bright` `nylon_soft` `lute` | [Musical Instrument Samples](https://theremin.music.uiowa.edu/MIS.html) | Lawrence Fritts, University of Iowa Electronic Music Studios | [Permission by the maker](https://theremin.music.uiowa.edu/MIS.html) | chromatic runs cut into notes, tuned by measurement, levelled, looped where held, re-encoded |
+| `orchestral_drums` | `kit_orchestral` `kit_march` `kit_folk` | [Versilian Community Sample Library](https://github.com/sgossner/VCSL) | Versilian Studios (Sam Gossner) and contributors | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | selected, trimmed, tuned by measurement, levelled, looped where held, re-encoded |
+| `oud_built` | `oud` `oud_soft` `oud_turkish` `oud_bass` | [Versilian Community Sample Library](https://github.com/sgossner/VCSL) | Versilian Studios and contributors | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | selected, trimmed, layered |
+| `percussion` | `kit_acoustic` `kit_jazz` `kit_brush` `kit_rods` `kit_vintage` `kit_studio_big` `kit_soft_perc` `kit_cajon` `kit_latin` `kit_bossa` `kit_afro` `kit_lofi` `kit_orchestral` `kit_march` `kit_folk` `kit_kids` `kit_sleigh` `kit_darbuka` `kit_darbuka_metal` `kit_doholla` `kit_riq` `kit_riq_soft` `kit_frame_drums` `kit_bendir` `kit_daf` `kit_tar_frame` `kit_mazhar` `kit_davul` `kit_dohol` `kit_tombak` `kit_sagat` `kit_khaliji` `kit_takht` `kit_mizrahi_stage` `kit_djembe` | [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums) | Versilian Studios, Karoryfer Samples and others | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | selected, trimmed, tuned by measurement, levelled, looped where held, re-encoded |
+| `percussion` | `kit_acoustic` `kit_jazz` `kit_brush` `kit_rods` `kit_vintage` `kit_studio_big` `kit_soft_perc` `kit_cajon` `kit_latin` `kit_bossa` `kit_afro` `kit_lofi` `kit_orchestral` `kit_march` `kit_folk` `kit_kids` `kit_sleigh` `kit_darbuka` `kit_darbuka_metal` `kit_doholla` `kit_riq` `kit_riq_soft` `kit_frame_drums` `kit_bendir` `kit_daf` `kit_tar_frame` `kit_mazhar` `kit_davul` `kit_dohol` `kit_tombak` `kit_sagat` `kit_khaliji` `kit_takht` `kit_mizrahi_stage` `kit_djembe` | [Versilian Community Sample Library](https://github.com/sgossner/VCSL) | Versilian Studios (Sam Gossner) and contributors | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | selected, trimmed, tuned by measurement, levelled, looped where held, re-encoded |
+| `qanun` | `qanun` `qanun_muted` | [Versilian Community Sample Library](https://github.com/sgossner/VCSL) | Versilian Studios and contributors | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | selected, trimmed, layered |
+| `strings` | `string_ensemble` `strings_chamber` `strings_soft` `strings_tremolo` `strings_low` `strings_high` `strings_vintage` `strings_marcato` `strings_pizz` `cello_pizz` | [VSCO 2: Community Edition](https://github.com/sgossner/VSCO-2-CE) | Versilian Studios (Sam Gossner); upright piano: Ivy Audio (Simon Dalzell) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | selected, trimmed, tuned by measurement, levelled, looped where held, re-encoded |
+| `upright_bass` | `upright_bass` `jazz_bass_soft` `guitarron` | [Meatbass](https://github.com/sfzinstruments/karoryfer.meatbass) | Karoryfer Samples | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | selected, trimmed, tuned by measurement, levelled, looped where held, re-encoded |
+| `vibraphone` | `vibraphone` `vibraphone_dry` | [Versilian Community Sample Library](https://github.com/sgossner/VCSL) | Versilian Studios (Sam Gossner) and contributors | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | selected, trimmed, tuned by measurement, levelled, looped where held, re-encoded |
+| `violin` | `violin` `violin_mute` `violin_ponticello` `violin_romantic` `fiddle` `violin_pizz` | [VSCO 2: Community Edition](https://github.com/sgossner/VSCO-2-CE) | Versilian Studios (Sam Gossner); upright piano: Ivy Audio (Simon Dalzell) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | selected, trimmed, tuned by measurement, levelled, looped where held, re-encoded |
 
 ## Instruments
 
@@ -25,8 +50,8 @@ This file is generated from `SynthBank` and the pack descriptions; `SynthBankTes
 | `grand_piano` | Grand Piano | פסנתר כנף | 24-103 | Recorded: Steinway B grand piano, 43 notes in three dynamics with key releases |
 | `concert_grand` | Concert Grand | פסנתר כנף קונצרטי | 21-106 | Modal piano model: long strings, open lid, slow decay |
 | `bright_piano` | Bright Pop Piano | פסנתר פופ בהיר | 24-103 | Modal piano model: hard hammers and forward top end |
-| `soft_piano` | Soft Piano | פסנתר רך | 28-96 | Modal piano model: gentle touch with the soft pedal |
-| `felt_piano` | Felt Piano | פסנתר לבד | 28-91 | Modal piano model: strings muted by a strip of felt, close and dark, audible action |
+| `soft_piano` | Soft Piano | פסנתר רך | 28-96 | Recorded: Kawai grand piano, only the three quietest dynamics |
+| `felt_piano` | Felt Piano | פסנתר לבד | 28-91 | Recorded: the quietest dynamics of a Kawai grand, damped further by a filter as a felt strip would |
 | `upright_piano` | Upright Piano | פסנתר עומד | 26-100 | Modal piano model: short strings and a boxy case |
 | `honky_tonk` | Honky-tonk Piano | פסנתר הונקי טונק | 33-96 | Modal piano model: saloon upright with strings drifting apart |
 | `tack_piano` | Tack Piano | פסנתר נעצים | 33-96 | Modal piano model: metal tacks in the hammers |
@@ -65,28 +90,28 @@ This file is generated from `SynthBank` and the pack descriptions; `SynthBankTes
 | Id | Name | שם | Range | How it is made |
 |---|---|---|---|---|
 | `violin` | Violin | כינור | 55-100 | Recorded: solo violin with the player's own vibrato, short bows and tremolo |
-| `violin_mute` | Violin con sordino | כינור עם עמעם | 55-96 | Synthesised tone: practice mute on the bridge: veiled and soft |
-| `violin_ponticello` | Violin sul ponticello | כינור ליד הגשר | 55-96 | Synthesised tone: bowed at the bridge: glassy upper partials |
+| `violin_mute` | Violin con sordino | כינור עם עמעם | 55-96 | Recorded: the solo violin behind a filter that does what the mute does |
+| `violin_ponticello` | Violin sul ponticello | כינור ליד הגשר | 55-96 | Recorded: the solo violin, thinned and sharpened towards the sound near the bridge |
 | `violin_harmonics` | Violin Harmonics | פלז'ולטים בכינור | 72-108 | Synthesised tone: flageolet notes: almost pure, with bow air |
-| `violin_romantic` | Romantic Solo Violin | כינור סולו רומנטי | 55-100 | Synthesised tone: wide vibrato and generous slides |
-| `fiddle` | Folk Fiddle | כינור עממי | 55-96 | Synthesised tone: little vibrato, strong bow, open strings ringing |
+| `violin_romantic` | Romantic Solo Violin | כינור סולו רומנטי | 55-100 | Recorded: the solo violin with wide slides and slower changes of bow, warmer |
+| `fiddle` | Folk Fiddle | כינור עממי | 55-96 | Recorded: the solo violin with quick bows, nasal and dry |
 | `viola` | Viola | ויולה | 48-88 | Synthesised tone: larger, darker body and nasal middle |
-| `cello` | Cello | צ'לו | 36-79 | Synthesised tone: warm body, slow vibrato |
-| `cello_soft` | Cello con sordino | צ'לו עם עמעם | 36-74 | Synthesised tone: muted, breathy bow |
+| `cello` | Cello | צ'לו | 36-79 | Recorded: solo cello in three dynamics |
+| `cello_soft` | Cello con sordino | צ'לו עם עמעם | 36-74 | Recorded: the solo cello, quiet dynamics only, darkened as by a mute |
 | `contrabass_arco` | Double Bass, Bowed | קונטרבס בקשת | 28-60 | Synthesised tone: slow speaking, deep body |
-| `viola_da_gamba` | Viola da Gamba | ויולה דה גמבה | 38-79 | Synthesised tone: gut strings, frets, straight tone |
+| `viola_da_gamba` | Viola da Gamba | ויולה דה גמבה | 38-79 | Recorded relative: the solo cello without vibrato, taken from lower strings to sound smaller |
 | `nyckelharpa` | Nyckelharpa | ניקלהרפה | 48-88 | Synthesised tone: keyed fiddle with sympathetic strings |
-| `string_ensemble` | String Orchestra | תזמורת מיתרים | 36-96 | Synthesised tone: many players as narrow noise bands around each harmonic |
-| `strings_chamber` | Chamber Strings | הרכב כלי קשת קאמרי | 36-96 | Synthesised tone: four players, each with own bow and vibrato |
-| `strings_soft` | Strings con sordini | מיתרים עם עמעמים | 40-91 | Synthesised tone: muted section, slow bows |
-| `strings_tremolo` | Tremolo Strings | מיתרים בטרמולו | 43-91 | Synthesised tone: section with fast unsynchronised bows |
-| `strings_low` | Cellos and Basses | צ'לואים וקונטרבסים | 28-67 | Synthesised tone: low section |
-| `strings_high` | High Violins | כינורות גבוהים | 60-103 | Synthesised tone: airy first-violin section |
-| `strings_vintage` | 70s String Machine | מכונת מיתרים משנות ה-70 | 40-96 | Synthesised tone: sawtooth organ through a chorus |
-| `strings_marcato` | Marcato Strings | מיתרים מרקטו | 40-93 | Synthesised tone: short firm bows of a small section |
-| `strings_pizz` | Pizzicato Strings | פיציקטו | 36-91 | Modal string model: section plucked with the finger, short and round |
-| `violin_pizz` | Solo Violin Pizzicato | פיציקטו כינור | 55-91 | Modal string model: one plucked violin |
-| `cello_pizz` | Cello Pizzicato | פיציקטו צ'לו | 36-72 | Modal string model: warm plucked cello with singing tail |
+| `string_ensemble` | String Orchestra | תזמורת מיתרים | 36-96 | Recorded: orchestral violin, viola and cello sections in stereo |
+| `strings_chamber` | Chamber Strings | הרכב כלי קשת קאמרי | 36-96 | Recorded: the string sections, close, quick and without the slow attack |
+| `strings_soft` | Strings con sordini | מיתרים עם עמעמים | 40-91 | Recorded: the string sections in their quiet dynamics, slow bows, dark |
+| `strings_tremolo` | Tremolo Strings | מיתרים בטרמולו | 43-91 | Recorded: the string sections playing tremolo |
+| `strings_low` | Cellos and Basses | צ'לואים וקונטרבסים | 28-67 | Recorded: cellos and double bass, deepened |
+| `strings_high` | High Violins | כינורות גבוהים | 60-103 | Recorded: the violin section, top opened |
+| `strings_vintage` | 70s String Machine | מכונת מיתרים משנות ה-70 | 40-96 | Recorded: the string sections doubled a few cents apart, as on an old record |
+| `strings_marcato` | Marcato Strings | מיתרים מרקטו | 40-93 | Recorded: the string sections, loud dynamic, short release |
+| `strings_pizz` | Pizzicato Strings | פיציקטו | 36-91 | Recorded: the string sections, plucked |
+| `violin_pizz` | Solo Violin Pizzicato | פיציקטו כינור | 55-91 | Recorded: solo violin, plucked |
+| `cello_pizz` | Cello Pizzicato | פיציקטו צ'לו | 36-72 | Recorded: the cello section, plucked |
 | `strings_col_legno` | Col legno Strings | קול לניו | 40-84 | Modal string model: wood of the bow tapping the strings |
 | `harp` | Concert Harp | נבל | 28-100 | Modal string model: gut and nylon strings, plucked in the middle, let ring |
 | `harp_near_board` | Harp près de la table | נבל ליד התיבה | 31-96 | Modal string model: plucked near the soundboard: guitar-like bite |
@@ -95,12 +120,12 @@ This file is generated from `SynthBank` and the pack descriptions; `SynthBankTes
 
 | Id | Name | שם | Range | How it is made |
 |---|---|---|---|---|
-| `oud` | Oud | עוד | 40-81 | Modal string model: double gut courses, risha plectrum, deep bowl, short woody decay |
-| `oud_soft` | Oud, Fingertips | עוד רך | 40-79 | Modal string model: played with the flesh of the thumb |
-| `oud_turkish` | Turkish Oud | עוד טורקי | 43-86 | Modal string model: smaller bowl, higher tuning, brighter plectrum |
-| `oud_bass` | Bass Oud | עוד בס | 28-62 | Modal string model: octave-low oud for bass lines |
-| `qanun` | Qanun | קאנון | 45-96 | Modal string model: triple courses over a fish-skin bridge, tortoise-shell picks, long shimmer |
-| `qanun_muted` | Qanun, Muted | קאנון עמום | 45-88 | Modal string model: left palm resting on the courses |
+| `oud` | Oud | עוד | 40-81 | Recorded relative: built from real plucked strings of other instruments, shaped to measurements of an oud; no recording of an oud |
+| `oud_soft` | Oud, Fingertips | עוד רך | 40-79 | Recorded relative: the same built oud in its softer strokes, darker |
+| `oud_turkish` | Turkish Oud | עוד טורקי | 43-86 | Recorded relative: the built oud taken from two semitones below, smaller and brighter |
+| `oud_bass` | Bass Oud | עוד בס | 28-62 | Recorded relative: the built oud lowered by an octave |
+| `qanun` | Qanun | קאנון | 45-96 | Recorded relative: real zither strings (dan tranh), three to a note as on a qanun, with its skin panels modelled; no recording of a qanun |
+| `qanun_muted` | Qanun, Muted | קאנון עמום | 45-88 | Recorded relative: the same zither strings, stopped by the left hand |
 | `eastern_violin` | Eastern Violin (Kamanja) | כינור מזרחי | 53-93 | Synthesised tone: violin in Arabic tuning: long slides, slow wide vibrato, reedy middle |
 | `kemenche` | Classical Kemenche | קמנצ'ה | 55-88 | Synthesised tone: small pear-shaped fiddle stopped by the nails, nasal and pleading |
 | `kemenche_black_sea` | Black Sea Kemenche | קמנצ'ה של הים השחור | 57-91 | Synthesised tone: narrow box fiddle, fast hard bow |
@@ -127,12 +152,12 @@ This file is generated from `SynthBank` and the pack descriptions; `SynthBankTes
 
 | Id | Name | שם | Range | How it is made |
 |---|---|---|---|---|
-| `flute` | Flute | חליל צד | 60-98 | Synthesised tone: few harmonics, breath noise, gentle amplitude vibrato |
+| `flute` | Flute | חליל צד | 60-98 | Recorded: orchestral flute with the player's vibrato, straight and short notes |
 | `alto_flute` | Alto Flute | חליל אלט | 55-89 | Synthesised tone: wider bore, smoky low register |
 | `bass_flute` | Bass Flute | חליל בס | 48-79 | Synthesised tone: more air than tone |
 | `piccolo` | Piccolo | פיקולו | 74-108 | Synthesised tone: small and bright, for sparkle |
-| `flute_wood` | Irish Wooden Flute | חליל עץ אירי | 60-91 | Synthesised tone: conical wooden bore, reedy low notes, finger ornaments |
-| `clarinet` | Clarinet | קלרינט | 50-91 | Synthesised tone: closed cylindrical bore: odd harmonics in the low register |
+| `flute_wood` | Irish Wooden Flute | חליל עץ אירי | 60-91 | Recorded relative: the orchestral flute without vibrato, darkened towards a wooden bore |
+| `clarinet` | Clarinet | קלרינט | 50-91 | Recorded: B-flat clarinet |
 | `bass_clarinet` | Bass Clarinet | קלרינט בס | 34-74 | Synthesised tone: deep, hollow and woody |
 | `klezmer_clarinet` | Klezmer Clarinet | קלרינט כליזמרי | 52-93 | Synthesised tone: bright reed, scoops, quick laughing vibrato |
 | `turkish_clarinet` | Turkish G Clarinet | קלרינט טורקי | 48-86 | Synthesised tone: low G clarinet with wide glides |
@@ -186,9 +211,9 @@ This file is generated from `SynthBank` and the pack descriptions; `SynthBankTes
 
 | Id | Name | שם | Range | How it is made |
 |---|---|---|---|---|
-| `nylon_guitar` | Nylon Guitar | גיטרה קלאסית | 40-83 | Modal string model: nylon strings, fingertip, cedar body |
-| `nylon_bright` | Flamenco Guitar | גיטרת פלמנקו | 40-84 | Modal string model: cypress body, nails near the bridge, percussive |
-| `nylon_soft` | Bossa Nylon Guitar | גיטרת בוסה | 40-81 | Modal string model: plucked over the soundhole with the thumb |
+| `nylon_guitar` | Nylon Guitar | גיטרה קלאסית | 40-83 | Recorded: classical guitar, every semitone in three dynamics |
+| `nylon_bright` | Flamenco Guitar | גיטרת פלמנקו | 40-84 | Recorded: the classical guitar played hard, brighter and drier, as flamenco players like it |
+| `nylon_soft` | Bossa Nylon Guitar | גיטרת בוסה | 40-81 | Recorded: the classical guitar in its quiet dynamics, darkened |
 | `steel_guitar` | Steel-string Acoustic | גיטרה אקוסטית | 40-86 | Modal string model: phosphor-bronze strings, plectrum, dreadnought body |
 | `steel_fingers` | Fingerstyle Acoustic | גיטרה אקוסטית בפריטה | 40-84 | Modal string model: steel strings with bare fingers, close and warm |
 | `twelve_string` | 12-string Guitar | גיטרה 12 מיתרים | 40-81 | Modal string model: octave and unison pairs |
@@ -213,7 +238,7 @@ This file is generated from `SynthBank` and the pack descriptions; `SynthBankTes
 | `ukulele_baritone` | Baritone Ukulele | יוקללי בריטון | 50-79 | Modal string model: bigger and mellower |
 | `bouzouki` | Greek Bouzouki | בוזוקי | 48-88 | Modal string model: octave-paired steel courses, long scale |
 | `baglamas` | Greek Baglamas | בגלמדאקי | 62-96 | Modal string model: tiny high bouzouki |
-| `lute` | Renaissance Lute | לאוטה | 40-79 | Modal string model: gut courses, light body, flesh of the fingers |
+| `lute` | Renaissance Lute | לאוטה | 40-79 | Recorded relative: the classical guitar taken from three semitones below, in pairs of strings |
 | `zither` | Alpine Zither | ציתר | 48-91 | Modal string model: plucked zither on a table |
 | `celtic_harp` | Celtic Lever Harp | נבל קלטי | 43-91 | Modal string model: lighter strings than a concert harp |
 
@@ -223,7 +248,7 @@ This file is generated from `SynthBank` and the pack descriptions; `SynthBankTes
 |---|---|---|---|---|
 | `upright_bass` | Upright Bass | קונטרבס | 28-60 | Recorded: 1958 double bass, plucked, four dynamics with four takes each |
 | `upright_bass_slap` | Slap Upright Bass | קונטרבס סלאפ | 28-58 | Modal string model: string snapping back on the fingerboard |
-| `jazz_bass_soft` | Ballad Upright Bass | קונטרבס בלדה | 28-58 | Modal string model: deep, rounded, long notes |
+| `jazz_bass_soft` | Ballad Upright Bass | קונטרבס בלדה | 28-58 | Recorded: the double bass in its softer dynamics, rounded, long slides |
 | `acoustic_bass` | Acoustic Bass Guitar | גיטרת בס אקוסטית | 28-62 | Modal string model: bronze strings on a big guitar body |
 | `finger_bass` | Fingered Electric Bass | בס חשמלי | 28-64 | Modal string model: round-wound strings, split-coil pickup |
 | `vintage_bass` | Vintage Flat-wound Bass | בס וינטג' | 28-62 | Modal string model: flat-wounds and foam mute: soft thump |
@@ -231,7 +256,7 @@ This file is generated from `SynthBank` and the pack descriptions; `SynthBankTes
 | `slap_bass` | Slap Bass | בס סלאפ | 28-64 | Modal string model: thumb on the string, scooped tone |
 | `muted_bass` | Palm-muted Bass | בס עמום | 28-60 | Modal string model: short dub-friendly notes |
 | `fretless_bass` | Fretless Bass | בס ללא סריגים | 28-67 | Modal string model: singing mwah of the string on bare wood |
-| `guitarron` | Guitarron | גיטרון | 33-62 | Modal string model: deep Mexican bass guitar, octave pairs |
+| `guitarron` | Guitarron | גיטרון | 33-62 | Recorded relative: the double bass taken from five semitones below, shorter |
 | `gimbri` | Gimbri (Gnawa Bass) | גימברי | 28-55 | Modal string model: skin-topped Moroccan bass lute with a buzz |
 | `piano_bass` | Electric Piano Bass | בס קלידים | 28-60 | Modal string model: tine keyboard bass of the 1960s |
 | `synth_bass` | Analog Synth Bass | בס סינתיסייזר | 28-60 | Synthesised tone: sawtooth through a plucky low-pass filter |
@@ -249,28 +274,28 @@ This file is generated from `SynthBank` and the pack descriptions; `SynthBankTes
 
 | Id | Name | שם | Range | How it is made |
 |---|---|---|---|---|
-| `kit_acoustic` | Acoustic Drum Kit | מערכת תופים אקוסטית | kit | Synthesised strokes: warm studio kit, 22-inch kick |
-| `kit_jazz` | Jazz Drum Kit | מערכת ג'אז | kit | Synthesised strokes: small open drums tuned high, dark ride |
-| `kit_brush` | Brush Kit | תופי מברשות | kit | Synthesised strokes: wire brushes on a coated head |
-| `kit_rods` | Hot Rods Kit | מערכת רודס | kit | Synthesised strokes: bundled sticks: between brushes and sticks |
-| `kit_vintage` | Vintage Dry Kit | מערכת וינטג' יבשה | kit | Synthesised strokes: tea towels on the drums, 1970s |
-| `kit_studio_big` | Big Room Kit | מערכת תופים גדולה | kit | Synthesised strokes: deep shells in a live room |
-| `kit_soft_perc` | Soft Percussion | כלי הקשה רכים | kit | Synthesised strokes: fingers, egg shaker and small drums |
-| `kit_cajon` | Cajon Set | קחון | kit | Synthesised strokes: plywood box with snares, shaker on the side |
-| `kit_latin` | Latin Percussion | כלי הקשה לטיניים | kit | Synthesised strokes: congas, bongos, shaker, clave, guiro |
-| `kit_bossa` | Bossa Kit | מערכת בוסה נובה | kit | Synthesised strokes: cross-stick, soft kick, light shaker |
-| `kit_afro` | Afro Percussion | כלי הקשה אפריקאיים | kit | Synthesised strokes: djembe and shekere |
-| `kit_lofi` | Lo-fi Kit | תופי לו-פיי | kit | Synthesised strokes: dusty sampled-sounding drums, rolled-off top |
+| `kit_acoustic` | Acoustic Drum Kit | מערכת תופים אקוסטית | kit | Recorded: drum kit played with sticks, tuned down a little, up to five dynamics |
+| `kit_jazz` | Jazz Drum Kit | מערכת ג'אז | kit | Recorded: small jazz kit played with sticks, many soft dynamics |
+| `kit_brush` | Brush Kit | תופי מברשות | kit | Recorded: drum kit played with brushes, taps, sweeps and stirs |
+| `kit_rods` | Hot Rods Kit | מערכת רודס | kit | Recorded relative: the brushed kit with its loud dynamics and the stick kit's cross-stick, between both |
+| `kit_vintage` | Vintage Dry Kit | מערכת וינטג' יבשה | kit | Recorded: the stick kit tuned down, damped with cloth, dark |
+| `kit_studio_big` | Big Room Kit | מערכת תופים גדולה | kit | Recorded: the stick kit tuned low with its room |
+| `kit_soft_perc` | Soft Percussion | כלי הקשה רכים | kit | Recorded: hands on small drums, shaker, triangle |
+| `kit_cajon` | Cajon Set | קחון | kit | Recorded: cajon in several dynamics, shaker on the side |
+| `kit_latin` | Latin Percussion | כלי הקשה לטיניים | kit | Recorded: congas, tumba, bongos, shaker, claves, guiro and cowbell |
+| `kit_bossa` | Bossa Kit | מערכת בוסה נובה | kit | Recorded: cross-stick, soft bass drum and small shaker |
+| `kit_afro` | Afro Percussion | כלי הקשה אפריקאיים | kit | Recorded: djembe, congas, shakers and bells |
+| `kit_lofi` | Lo-fi Kit | תופי לו-פיי | kit | Recorded: the stick kit, short, tuned down and dull, as from an old sampler |
 | `kit_electronic` | Electronic Kit | תופים אלקטרוניים | kit | Synthesised strokes: analog-style kick, snare and metal hats |
 | `kit_house` | House Kit | תופי האוס | kit | Synthesised strokes: round four-on-the-floor kick, clap, crisp hats |
 | `kit_808` | Boom Kit | תופי 808 | kit | Synthesised strokes: long sine kick and ticking hats |
 | `kit_synthwave` | Synthwave Kit | תופי סינת'ווייב | kit | Synthesised strokes: gated snare and big toms |
 | `kit_minimal` | Minimal Clicks Kit | תופים מינימליים | kit | Synthesised strokes: tiny ticks and a soft pulse |
-| `kit_orchestral` | Orchestral Percussion | כלי הקשה תזמורתיים | kit | Synthesised strokes: concert bass drum, field snare, triangle and cymbals |
-| `kit_march` | Marching Drums | תופי מצעד | kit | Synthesised strokes: tight field snare and bass drum |
-| `kit_folk` | Folk Stomp Kit | תופי פולק | kit | Synthesised strokes: foot stomps, hand claps and tambourine |
-| `kit_kids` | Toy Percussion | כלי הקשה לילדים | kit | Synthesised strokes: small drum, woodblocks and bells |
-| `kit_sleigh` | Winter Bells Kit | תופי חורף | kit | Synthesised strokes: sleigh bells, brushes and a soft kick |
+| `kit_orchestral` | Orchestral Percussion | כלי הקשה תזמורתיים | kit | Recorded: concert bass drum, snare drum, cymbals and triangle |
+| `kit_march` | Marching Drums | תופי מצעד | kit | Recorded: rope-tension field drums and bass drum |
+| `kit_folk` | Folk Stomp Kit | תופי פולק | kit | Recorded: big drum for the foot, hand claps, tambourine |
+| `kit_kids` | Toy Percussion | כלי הקשה לילדים | kit | Recorded: woodblocks, small drums, triangle |
+| `kit_sleigh` | Winter Bells Kit | תופי חורף | kit | Recorded: sleigh bells, brushes and a soft bass drum |
 | `timpani` | Timpani | טימפני | 36-57 | Modal percussion model: kettledrum with near-harmonic preferred modes |
 | `rototoms` | Tuned Toms | טמטומים מכוונים | 41-72 | Modal percussion model: single-headed drums tuned to notes |
 
@@ -278,25 +303,25 @@ This file is generated from `SynthBank` and the pack descriptions; `SynthBankTes
 
 | Id | Name | שם | Range | How it is made |
 |---|---|---|---|---|
-| `kit_darbuka` | Darbuka | דרבוקה | kit | Synthesised strokes: clay goblet drum: pitch-dropping dum, ringing tek, softer ka |
-| `kit_darbuka_metal` | Metal Darbuka | דרבוקה מתכת | kit | Synthesised strokes: cast aluminium shell with a plastic head: louder ring |
-| `kit_doholla` | Doholla | דוהולה | kit | Synthesised strokes: big bass darbuka |
-| `kit_riq` | Riq | ריק | kit | Synthesised strokes: small fish-skin tambourine: jingles answer every stroke |
-| `kit_riq_soft` | Riq, Cabaret Style | ריק רך | kit | Synthesised strokes: skin only, jingles held by the fingers |
-| `kit_frame_drums` | Frame Drums | תופי מסגרת | kit | Synthesised strokes: large goat-skin frames played softly with the fingers |
-| `kit_bendir` | Bendir | בנדיר | kit | Synthesised strokes: North African frame drum with gut snares buzzing under the skin |
-| `kit_daf` | Daf | דאף | kit | Synthesised strokes: Persian frame drum lined with metal rings |
-| `kit_tar_frame` | Tar Frame Drum | תוף טאר | kit | Synthesised strokes: wide thin frame, long soft boom |
-| `kit_mazhar` | Mazhar | מזהר | kit | Synthesised strokes: large deep tambourine with heavy brass discs |
-| `kit_davul` | Davul | דאוול | kit | Synthesised strokes: two-headed drum: heavy mallet and thin switch |
-| `kit_dohol` | Persian Dohol | דוהול | kit | Synthesised strokes: barrel drum with a deeper, drier boom |
-| `kit_tombak` | Tombak (Zarb) | טומבק | kit | Synthesised strokes: Persian wooden goblet drum: fine finger rolls, warm wood |
+| `kit_darbuka` | Darbuka | דרבוקה | kit | Recorded: clay darbuka: dum, tek, ka and sak, three dynamics; middle layer and some takes made from the recorded ones |
+| `kit_darbuka_metal` | Metal Darbuka | דרבוקה מתכת | kit | Recorded relative: the darbuka tuned up, treble raised |
+| `kit_doholla` | Doholla | דוהולה | kit | Recorded relative: the darbuka tuned down by a fourth, the size of a doholla |
+| `kit_riq` | Riq | ריק | kit | Recorded relative: frame drum with jingles and headed tambourine, tuned towards a riq |
+| `kit_riq_soft` | Riq, Cabaret Style | ריק רך | kit | Recorded relative: the same jingled drum, darker and short, jingles held back |
+| `kit_frame_drums` | Frame Drums | תופי מסגרת | kit | Recorded: large and small frame drums played with the hands |
+| `kit_bendir` | Bendir | בנדיר | kit | Recorded: frame drum, the buzz of the snares under its skin modelled |
+| `kit_daf` | Daf | דאף | kit | Recorded: large frame drum with the rings of another frame drum laid over its strokes |
+| `kit_tar_frame` | Tar Frame Drum | תוף טאר | kit | Recorded relative: the large frame drum tuned down |
+| `kit_mazhar` | Mazhar | מזהר | kit | Recorded relative: the jingled frame drum tuned down to the size of a mazhar |
+| `kit_davul` | Davul | דאוול | kit | Recorded relative: built from a bass drum, a frame drum and a stick; no recording of a davul |
+| `kit_dohol` | Persian Dohol | דוהול | kit | Recorded relative: the same two-headed drum lower and drier |
+| `kit_tombak` | Tombak (Zarb) | טומבק | kit | Recorded relative: the darbuka a little lower and duller, towards a wooden shell |
 | `kit_kudum` | Kudum | קודום | kit | Synthesised strokes: pair of small copper kettledrums of Sufi music |
-| `kit_sagat` | Sagat and Riq | מצילתיים וריק | kit | Synthesised strokes: finger cymbals leading, light skin underneath |
-| `kit_khaliji` | Khaliji Drums | תופים חליג'יים | kit | Synthesised strokes: Gulf mirwas and tar: tight double-headed drums |
+| `kit_sagat` | Sagat and Riq | מצילתיים וריק | kit | Recorded relative: finger cymbals over the jingled frame drum |
+| `kit_khaliji` | Khaliji Drums | תופים חליג'יים | kit | Recorded relative: frame drums tuned up and short, towards mirwas and tar |
 | `kit_yemenite` | Yemenite Tin and Tray | פח ומגש תימני | kit | Synthesised strokes: wedding percussion on a tin can and copper tray, stylised |
-| `kit_takht` | Takht Percussion | הרכב הקשה ערבי | kit | Synthesised strokes: darbuka, riq and frame drum as one ensemble |
-| `kit_mizrahi_stage` | Mizrahi Stage Kit | תופים מזרחיים מודרניים | kit | Synthesised strokes: darbuka on top of an electronic kick and clap |
+| `kit_takht` | Takht Percussion | הרכב הקשה ערבי | kit | Recorded: darbuka, jingled frame drum and frame drum together |
+| `kit_mizrahi_stage` | Mizrahi Stage Kit | תופים מזרחיים מודרניים | kit | Recorded: darbuka tuned up a little, over the kick, claps and hats of a studio kit |
 
 ### Synth and Pads (31)
 
@@ -361,8 +386,8 @@ This file is generated from `SynthBank` and the pack descriptions; `SynthBankTes
 
 | Id | Name | שם | Range | How it is made |
 |---|---|---|---|---|
-| `vibraphone` | Vibraphone | ויברפון | 53-89 | Modal percussion model: aluminium bars tuned 1:4:10, soft mallets, slow motor |
-| `vibraphone_dry` | Vibraphone, Motor Off | ויברפון ללא מנוע | 53-89 | Modal percussion model: harder mallets, straight tone |
+| `vibraphone` | Vibraphone | ויברפון | 53-89 | Recorded: vibraphone with soft and hard mallets, motor added |
+| `vibraphone_dry` | Vibraphone, Motor Off | ויברפון ללא מנוע | 53-89 | Recorded: vibraphone with the harder mallets, motor off |
 | `vibraphone_bowed` | Bowed Vibraphone | ויברפון בקשת | 53-86 | Modal percussion model: bars set singing by a bow: slow swell |
 | `marimba` | Marimba | מרימבה | 45-96 | Modal percussion model: rosewood bars with tube resonators, yarn mallets |
 | `marimba_bass` | Bass Marimba | מרימבה בס | 33-72 | Modal percussion model: large bars and soft mallets |
@@ -424,4 +449,4 @@ This file is generated from `SynthBank` and the pack descriptions; `SynthBankTes
 | `tongue_drum` | Steel Tongue Drum | תוף לשונות | 48-81 | Modal percussion model: welded tank with cut tongues, purer than a handpan |
 | `kit_taiko` | Taiko | טאיקו | kit | Synthesised strokes: large Japanese drums, played with restraint |
 | `kit_tabla` | Tabla | טאבלה | kit | Synthesised strokes: Indian pair: gliding bass drum and ringing tuned treble |
-| `kit_djembe` | Djembe Circle | מעגל ג'מבה | kit | Synthesised strokes: goblet drums and shakers from West Africa |
+| `kit_djembe` | Djembe Circle | מעגל ג'מבה | kit | Recorded: djembes and shakers |
