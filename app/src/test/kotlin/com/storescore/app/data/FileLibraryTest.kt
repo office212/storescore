@@ -65,5 +65,9 @@ class FileLibraryTest {
         val f = File(tmp.root, "session.json"); val s = com.storescore.app.testing.stored(com.storescore.app.testing.ENDLESS, java.time.Instant.ofEpochSecond(1_800_000_000), mixer = MixerState())
         SessionStore(f).write(s, true)
         assertEquals(s, SessionStore(f).read())
+        // .github/emulator-test.sh reads the file with these patterns.
+        val text = f.readText()
+        assertEquals("7", Regex("\"track\":\\{\"request\":\\{[^}]*\"seed\":(-?[0-9]+)").find(text)!!.groupValues[1])
+        assertEquals("${40 * 44100}", Regex("\"positionFrames\":([0-9]+)").find(text)!!.groupValues[1])
     }
 }

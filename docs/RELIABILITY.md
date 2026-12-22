@@ -1,0 +1,75 @@
+# Reliability
+
+What StoreScore does so that a shop's music plays from opening to closing without anybody touching the phone, what has been proven so far, and what an owner may have to set on the phone.
+
+## Status of the evidence
+
+| What | Proven by | Where |
+|---|---|---|
+| Which session returns after a crash, kill, boot, update, alarm | `RestartTest`, engine `RecoveryTest`, `SessionEngineTest` | computer |
+| Boot never starts the service directly; alarms, fallbacks, watchdog, crash loop, refused start | `AlarmsTest`, `CrashGuardTest` | Robolectric (simulated Android) |
+| Service, hub, engine and output thread together: play, pause, stop, call, take-over, sample, return after a kill | `PlaybackServiceTest` | Robolectric, with a simulated speaker |
+| Real process death by `kill -9` and `am crash`, real restart of the phone, screen off, exact alarm at opening time, two-second start | `PlaybackOnDeviceTest`, `.github/emulator-test.sh` | written for emulators with API 34 and 36; see the CI job `emulator` for whether it has passed |
+| Any real phone | nothing yet | |
+
+An emulator is Android without a maker's battery manager, without Bluetooth and with a fast processor. It proves our code against Android's rules. It proves nothing about Samsung, Xiaomi or the others.
+
+## How the music survives
+
+1. **Foreground service** (`PlaybackService`, type `mediaPlayback`). Swiping the app out of the recent apps does not stop it.
+2. **A wake lock** while music sounds, renewed every second and running out by itself after one minute if the app hangs.
+3. **Audio is made far ahead** (up to 90 seconds in memory), and with the screen off the audio track holds 2.5 seconds. A busy or slow phone does not stutter at once.
+4. **The session is saved** every five seconds and at every change, as a file that is either old or new, never half. Track, position, levels, mixer and volume are in it. It lies in storage that is readable before the first unlock.
+5. **`START_STICKY`**: Android restarts a killed service by itself, usually within seconds.
+6. **Crash handler**: notes the crash and asks for a restart by exact alarm 1.5 seconds later. After three crashes in five minutes the fourth restart leaves out the user's mixer and the track that was playing. After the fifth it stops trying and shows a notification.
+7. **Watchdog**: an exact alarm every 12 minutes while music should play. Android allows such alarms even in deep sleep. If the service is gone it is started again.
+8. **WorkManager**, every 15 minutes, in case a maker has removed the alarms.
+9. **Opening time** is an alarm clock alarm, the one kind that no battery saver postpones.
+10. **Restart of the phone, update of the app, change of clock or time zone**: a receiver sets an alarm a few seconds ahead; the alarm starts the music. Android 15 and later forbid starting media playback from the boot receiver itself.
+11. **If Android refuses** every automatic way, the notification "Tap to start the music" appears. It never fails silently, as long as notifications are allowed.
+
+A person always wins: what was paused or stopped by hand is not started again by layers 5 to 8. Only the next opening time starts the music anew.
+
+### Speakers, calls and other apps
+
+- A phone call, alarm or voice message rests the music, or lowers it if the owner prefers. It returns by itself.
+- If a Bluetooth speaker or cable drops, the music pauses instead of coming out of the phone. When the same speaker returns, it goes on. Another device does not start it.
+- If another app starts its own music, StoreScore stays quiet until somebody presses play.
+
+### Known limits
+
+- "Force stop" in Android's settings cuts all alarms until the app is opened again. That is Android's rule for every app.
+- Without the exact alarm permission, opening time and recovery may come several minutes late, and Android may refuse the start. The notification then appears.
+- Before the first unlock after a restart, the music starts, but the widget and layer 8 wait for the unlock.
+- The widget's layout direction follows the phone's language, not the language chosen inside the app.
+
+## Settings per maker
+
+The names of menus change between versions. The app opens the closest screen it can find (`Makers` in `RealHealth.kt`) and otherwise its own page in the settings. None of these paths has been checked on a real phone yet.
+
+| Maker | What to set | State |
+|---|---|---|
+| Samsung | Settings > Battery > Background usage limits: remove StoreScore from "Sleeping apps" and "Deep sleeping apps", add it to "Never sleeping apps". App info > Battery: Unrestricted | not tested |
+| Xiaomi, Redmi, Poco | App info > Autostart: on. App info > Battery saver: No restrictions. Lock the app in the list of recent apps | not tested |
+| Huawei, Honor | Settings > Battery > App launch: StoreScore to "Manage manually", all three switches on | not tested |
+| Oppo, Realme | App info > Battery usage: allow background activity and auto launch | not tested |
+| Vivo | Settings > Battery > Background power consumption: allow. App permissions > Autostart: on | not tested |
+| OnePlus | App info > Battery usage: allow background activity and auto launch. Lock the app in the list of recent apps | not tested |
+| Google Pixel and others close to plain Android | Allow the battery exemption when the app offers it | emulator only |
+
+## Test on a real Samsung phone
+
+Needs a phone with One UI, a Bluetooth speaker, a second phone and one working day. Write down time and result for every step; "Kills in the last seven days" is on the reliability screen of the app.
+
+1. Install the APK, open it, tap a business type. Measure from tap to sound with a second phone's camera. Expected: under 2 seconds.
+2. Allow notifications, the battery exemption and exact alarms from the reliability screen. All should show as done.
+3. Make a day program that opens in ten minutes and closes in the evening. Turn the screen off and leave the phone. Expected: the music starts within a minute of the opening time.
+4. Leave it for four hours without charger, screen off. Expected: music all the time, no repeated track, blocks change on time.
+5. Swipe the app out of the recent apps. Expected: no change.
+6. Open the camera, a game and a browser one after the other for five minutes. Expected: no gap.
+7. Call the phone and hang up after 20 seconds. Expected: rest, then return.
+8. Switch the speaker off. Expected: silence, not the phone's own speaker. Switch it on. Expected: the music returns within about ten seconds.
+9. Restart the phone and do not unlock it. Expected: music within about a minute of the lock screen appearing.
+10. Pull the battery down below 15 percent with power saving on. Expected: music goes on.
+11. Leave the program armed overnight. Expected: silence after closing, music at opening the next morning.
+12. Settings > Apps > StoreScore > Force stop, then open the app. Expected: "Continue" is offered.
