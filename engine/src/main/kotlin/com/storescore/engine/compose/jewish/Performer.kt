@@ -79,6 +79,7 @@ internal object Performer {
             Part.INTRO, Part.BRIDGE -> { if (leader != null) TunePlayers.intro(s, leader); Band.accompany(s) }
             Part.ENDING -> Endings.play(s, leader)
         }
+        Breath.keep(s) { warp(s, it) * s.qSec }
         return clock(s, outline)
     }
 
@@ -108,12 +109,15 @@ internal object Performer {
         val ending = s.sec.part == Part.ENDING
         // The bar line of the next section stays where the plan put it; only the ending may stretch into its own ring.
         val scale = if (ending) 1.0 else span / SAMPLE_RATE.toDouble() / (s.sec.quarters * s.qSec)
+        // The last chord is struck together, and is written with the tonic last.
+        val last = if (ending) s.hits.maxOfOrNull { it.at } ?: 0.0 else Double.MAX_VALUE
         for (r in Role.entries) {
             val mine = s.hits.filter { it.role == r }.sortedWith(compareBy({ it.at }, { it.pitch }))
             val rng = s.rng("hands-$r"); val wide = looseness.getValue(r) * (if (s.genre.mood == Mood.POP) 0.5 else 1.0)
-            var drift = 0.0; var last = -1.0; var noise = 0.0
+            var drift = 0.0; var before = -1.0; var noise = 0.0
             for (h in mine) {
-                if (h.at != last) { drift = drift * 0.75 + rng.gaussian() * wide * 0.6; noise = rng.gaussian() * wide * 0.4; last = h.at }
+                if (h.at != before) { drift = drift * 0.75 + rng.gaussian() * wide * 0.6; noise = rng.gaussian() * wide * 0.4; before = h.at }
+                if (h.at > last - 0.6) { drift = 0.0; noise = 0.0 }
                 val t0 = warp(s, h.at) * s.qSec * scale; val t1 = warp(s, h.at + h.dur) * s.qSec * scale
                 val f = s.sec.startFrame + ((t0 + drift + noise + h.late).coerceAtLeast(0.0) * SAMPLE_RATE).toLong().coerceIn(0, maxOf(0, span - 1))
                 var end = f + (maxOf(0.045, t1 - t0) * SAMPLE_RATE).toLong()
@@ -123,7 +127,7 @@ internal object Performer {
                 out.add(NoteEvent(r, f, (end - f).toInt(), h.pitch.toFloat(), vel.toFloat(), h.art, h.glide.toFloat()))
             }
         }
-        out.sortWith(compareBy({ it.start }, { it.role.ordinal }, { it.pitch }))
+        out.sortWith(compareBy({ it.start }, { ending && it.role != Role.DRUMS && it.role != Role.PERC && Math.floorMod(Math.round(it.pitch) - s.sec.tonic, 12) == 0 }, { it.role.ordinal }, { it.pitch }))
         return out
     }
 }

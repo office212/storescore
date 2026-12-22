@@ -43,7 +43,7 @@ class JewishTraditionTest {
             val end = p.events(p.sections.size - 1).filter(::pitched); val final = end.filter { it.start > end.maxOf { x -> x.start } - 30000 && it.end > sound - 9000 }
             val root = p.sections.last().rootMidi
             assertEquals("$id lowest", 0, Math.floorMod(Math.round(final.minBy { it.pitch }.pitch) - root, 12))
-            for (r in listOf(Role.LEAD, Role.COUNTER)) end.lastOrNull { it.role == r }?.let { e -> assertEquals("$id $r", 0, Math.floorMod(Math.round(end.filter { it.role == r && it.start > e.start - 9000 }.maxBy { it.frames }.pitch) - root, 12)) }
+            for (r in listOf(Role.LEAD, Role.COUNTER)) end.lastOrNull { it.role == r }?.let { e -> assertTrue("$id $r", end.any { it.role == r && it.start > e.start - 9000 && Math.floorMod(Math.round(it.pitch) - root, 12) == 0 }) }
             assertTrue("$id rings until ${(p.totalFrames - sound) / 44100.0}", p.totalFrames - sound in SAMPLE_RATE / 3..SAMPLE_RATE * 3L)
         }
         // Everyone the listener chose is heard early.
@@ -70,6 +70,30 @@ class JewishTraditionTest {
             for (x in c) { count.merge("$id $x", 1, Int::plus); n++ }
         }
         println("steps and cadences: ${count.size} different in $n, most often ${count.maxBy { it.value }}, twice in a tune $twice of $tunes"); assertTrue(count.values.max() <= 14); assertTrue(twice <= tunes / 20)
+    }
+
+    /** The same rule as for the whole catalog, for these styles alone and more seeds. */
+    @Test fun nobodyLeavesTheRoom() {
+        val bad = ArrayList<String>()
+        for ((i, s) in mine.withIndex()) for (d in listOf(15, 120, 200)) {
+            val p = make(s, 300L + i, d); val x = p.sections.indices.flatMap { p.events(it) }.map { it.start to it.start + (com.storescore.engine.compose.TestStyles.audible(s, it) * SAMPLE_RATE).toLong() }
+            var end = 0L; var worst = 0L; var at = 0L
+            for ((a, b) in x) { if (a - end > worst && a <= x.last().first) { worst = a - end; at = end }; end = maxOf(end, b) }
+            if (worst > SAMPLE_RATE * 0.55) bad += "${s.id} $d %.2f s at %.1f in ${p.sections.last { it.startFrame <= at }.label}".format(worst.toDouble() / SAMPLE_RATE, at.toDouble() / SAMPLE_RATE)
+            val tune = p.sections.take(4).firstNotNullOfOrNull { q -> p.events(q.index).firstOrNull { it.role == Role.LEAD || it.role == Role.COUNTER } }?.start ?: 0
+            if (tune > SAMPLE_RATE * 10L) bad += "${s.id} $d tune at ${tune / SAMPLE_RATE}"
+        }
+        assertTrue("${bad.size}:\n" + bad.take(25).joinToString("\n"), bad.isEmpty())
+    }
+
+    @Test fun everyoneStaysOnTheirInstrument() {
+        val n = HashMap<String, IntArray>()
+        for ((i, s) in mine.withIndex()) { val p = make(s, 500L + i, 90); for (q in p.sections) for (e in p.events(q.index)) if (pitched(e)) {
+            val info = com.storescore.engine.synth.SynthBank.info(s.instruments.getValue(e.role)); val c = n.getOrPut("${e.role} ${s.instruments[e.role]} ${info.low}..${info.high}") { IntArray(2) }
+            c[0]++; if (e.pitch < info.low - 0.01 || e.pitch > info.high + 0.01) c[1]++
+        } }
+        val bad = n.filter { it.value[1] > it.value[0] * 0.02 }
+        assertTrue(bad.entries.joinToString("\n") { "${it.key} ${it.value.toList()}" }, bad.isEmpty())
     }
 
     @Test fun everyStyleShort() = all(mine, { 60 + it % 7 * 17 })

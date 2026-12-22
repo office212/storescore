@@ -80,7 +80,7 @@ internal object SetPlan {
         val unit = t.bars * t.barSec
         val free = if (t.free != null) opening(t, t.index == 0) else null
         var best = Double.MAX_VALUE; var bestK = 0; var bestIntro = 0; var bestTag = false; var stretch = 1.0; var freeTake = 0
-        val introMax = if (t.index == 0) maxOf(4, minOf(t.bars, (9 / t.barSec).toInt())) else 2
+        val introMax = if (t.index == 0) (7.6 / t.barSec).toInt().coerceIn(1, 8) else 2
         for (f in (if (free == null) 0..0 else 1..free.size)) {
             val before = if (free == null) 0.0 else free.take(f).sumOf { it.bars } * t.barSec
             for (k in 1..list.size) for (intro in (if (free != null) 0..1 else (if (t.index == 0) 1 else 0)..introMax)) for (tag in listOf(false, true)) {
@@ -202,7 +202,7 @@ internal object SetPlan {
             val bars = if (barSec > 2.9 && (music < 100 || barSec > 5)) 4 else if (barSec < 2.3 && music * weights[i] / sum > 100 && meter.units <= 8 && r.chance(0.22f)) 16 else 8
             val form = from?.form ?: form(style, genre, bars * barSec, r)
             val level = when { i == summit -> 0.95; still -> 0.25; n == 1 -> 0.6; else -> when (style.curve) { EnergyCurve.DESCENDING -> 0.75 - 0.4 * i / n; EnergyCurve.STEADY -> 0.6; else -> 0.45 + 0.35 * wave } }
-            val intro = if (i == 0) (if (barSec > 3) 1 else if (barSec > 1.5) r.pick(listOf(2, 2, 4)) else 4) else if (tonic != out.last().tonic || r.chance(0.4f)) (if (barSec > 2.5) 1 else 2) else 0
+            val intro = if (i == 0) (if (barSec > 3) 1 else if (barSec > 1.5) r.pick(listOf(2, 2, 4)) else 4).coerceAtMost((7.6 / barSec).toInt().coerceAtLeast(1)) else if (tonic != out.last().tonic || r.chance(0.4f)) (if (barSec > 2.5) 1 else 2) else 0
             val compass = Compass((vlo - tonic).coerceIn(-5, -2), (vhi - tonic).coerceIn(10, if (genre.mood == Mood.SLOW) 14 else 16))
             out.add(TunePlan(i, genre, meter, mode, tonic, compass, form, from?.bars ?: bars, bpm, from?.seed ?: Rng.derive(seed, 43, i.toLong()), music * weights[i] / sum, level, still, if (i % 2 == 0 || style.form == FormId.THROUGH_COMPOSED) freeKind else null, r.nextInt(4), intro))
         }
