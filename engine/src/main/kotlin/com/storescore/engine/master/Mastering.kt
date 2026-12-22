@@ -27,6 +27,8 @@ data class MasterState(
     val recent: List<Double>,
     val input: GateState,
     val output: GateState,
+    /** Energies over the last minute with and without the turning down of loud entries, see [Mastering]. */
+    val caught: List<Double> = emptyList(),
 )
 
 data class MasterConfig(
@@ -93,6 +95,10 @@ class Mastering(
     private var lossSeed = 0.0
     private var lossSeedWeight = 0.0
     private var resumed = false
+    private var level60 = 0.0
+    private var caught60 = 0.0
+    /** Loudness that catching loud entries took away, over the last minute. */
+    private var caught = 0.0
 
     private val out = FloatArray(2 * HOP)
     private var outPos = HOP
@@ -108,6 +114,7 @@ class Mastering(
             control.import(s.control)
             inGate.import(s.input); outGate.import(s.output)
             for (i in s.recent.indices) { val h = i - s.recent.size; moment[at(h)] = s.recent[i]; energy[at(h)] = s.recent[i] }
+            if (s.caught.size == 2) { level60 = s.caught[0]; caught60 = s.caught[1]; measureCaught() }
             resumed = true
         }
     }
@@ -214,6 +221,20 @@ class Mastering(
             if (hop >= 3) { outGate.add(e / 4); inGate.add(moment[at(hop)]) }
         }
         measureLoss()
+        val full = dbToGain((level[at(hop)] + level[at(hop + 1)]) / 2)
+        level60 = level60 * MINUTE + energy[at(hop)] * full * full
+        caught60 = caught60 * MINUTE + expected[at(hop)]
+        measureCaught()
+    }
+
+    /**
+     * Where single loud notes stand over quiet ones, [overshoot] holds them down again and again, and the piece ends short of the target unless
+     * the leveler knows. A whole minute counts, so this is a slow shift of everything and follows no single note.
+     */
+    private fun measureCaught() {
+        // As if a few seconds at target had passed untouched before: the first loud entry alone must not lift what follows it.
+        val calm = lufsToEnergy(target) * CALM
+        caught = (10 * log10((level60 + calm) / (caught60 + calm))).coerceIn(0.0, MAX_CAUGHT)
     }
 
     private fun measureLoss() {
@@ -312,7 +333,7 @@ class Mastering(
 
     private fun wantedLevel(local: Double, p: Int, last: Int): Double {
         val contrast = local - programmeLufs(max(0, hop), last)
-        return target + 3 * tanh(contrast / 5) - local + loss + correction(p)
+        return target + 3 * tanh(contrast / 5) - local + loss + caught + correction(p)
     }
 
     /** Offset that brings the integrated loudness back to target within a horizon that grows with the piece. */
@@ -356,7 +377,7 @@ class Mastering(
             for (h in c - 4..min(c + 5, last)) if (h >= 0 || resumed) { s += energy[at(h)]; n++ }
             if (n > 0) worst = max(worst, s / n)
         }
-        val excess = energyToLufs(worst) + g - loss - (target + 2.0)
+        val excess = energyToLufs(worst) + g - loss - caught - (target + 2.0)
         val want = when { excess <= 0 -> 0.0; excess < 2 -> -excess * excess / 4; else -> -(excess - 1) }
         val r = over[at(p)]
         return if (want < r) max(want, r - 1.2) else min(want, r + 0.15)
@@ -367,7 +388,7 @@ class Mastering(
         gainDb = level[at(hop)], overshootDb = over[at(hop)], lossDb = loss,
         control = control.export().toList(),
         recent = (hop - 60 until hop).filter { it >= 0 || resumed }.map { moment[at(it)] },
-        input = inGate.export(), output = outGate.export(),
+        input = inGate.export(), output = outGate.export(), caught = listOf(level60, caught60),
     )
 
     /** State after the last emitted hop, for persisting. */
@@ -381,6 +402,10 @@ class Mastering(
         const val KEEP = BLOCKS - PeakControl.LOOK - 1
         const val UP_PER_HOP = 0.05
         const val MAX_LOSS = 12.0
+        const val MAX_CAUGHT = 3.0
+        /** Per hop; a minute ago counts a third. */
+        const val MINUTE = 1 - 1.0 / 600
+        const val CALM = 100
         const val SILENCE = 1.17e-7 // -70 LUFS
         /** Hops before the end in which nothing is turned up any more. */
         const val TAIL = 80
