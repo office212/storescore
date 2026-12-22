@@ -207,6 +207,8 @@ internal class ThemeWriter(private val style: StyleSpec, private val clock: Cloc
         var w = 0.0
         val range = s.max() - s.min()
         w -= if (range < 2) 1.6 else if (range in 3..7) 0.0 else if (range == 2) 0.5 else 0.5 * (range - 7)
+        // An idea that spans an octave makes every return of it a leap; a voice keeps it within a sixth.
+        if (song && n == 7 && range > 5) w -= 0.8 * (range - 5)
         val d = IntArray(k - 1) { s[it + 1] - s[it] }
         val turns = (1 until d.size).count { d[it] * d[it - 1] < 0 }
         w -= 0.45 * maxOf(0, turns - 1 - k / 6)
