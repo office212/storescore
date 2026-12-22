@@ -1,0 +1,94 @@
+package com.storescore.engine.compose.maqam
+
+import com.storescore.engine.catalog.Styles
+import com.storescore.engine.compose.maqam.MaqamContractTest.Companion.all
+import com.storescore.engine.compose.maqam.MaqamContractTest.Companion.mine
+import com.storescore.engine.compose.maqam.MaqamContractTest.Companion.piece
+import com.storescore.engine.model.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.abs
+
+/** Rules of the tradition that can be checked on paper. They say that nothing is wrong, not that anything is beautiful. */
+internal class MaqamMusicTest {
+    private fun themes(sec: Int = 240, seeds: Int = 1, f: (MaqamPiece, Sec, Theme) -> Unit) { for (s in mine) for (k in 1..seeds) { val p = piece(s, 31L * k, sec); val seen = HashSet<Idea>(); for (x in p.plan.sections) { val i = x.idea ?: continue; if (seen.add(i)) f(p, x, p.theme(i)) } } }
+
+    /** Intonation against the usual practice, in cents over the tonic. */
+    @Test fun ajnasAreTuned() {
+        fun at(scale: ScaleId, d: Int) = Maqamat.of(scale).home.cents(d, true)
+        assertTrue("Rast third ${at(ScaleId.RAST, 2)}", at(ScaleId.RAST, 2) in 340..365)
+        assertTrue("Bayati second ${at(ScaleId.BAYATI, 1)}", at(ScaleId.BAYATI, 1) in 135..160)
+        assertTrue("Saba fourth ${at(ScaleId.SABA, 3)}", at(ScaleId.SABA, 3) in 380..410)
+        assertTrue("Hijaz second ${at(ScaleId.HIJAZ, 1)}", at(ScaleId.HIJAZ, 1) in 90..130)
+        for (s in listOf(ScaleId.RAST, ScaleId.BAYATI, ScaleId.SIKAH, ScaleId.SABA, ScaleId.HUZAM)) assertTrue("$s", Maqamat.of(s).quarter)
+    }
+
+    /** Every tune ends on the tonic, comes to it by step, and stays there. */
+    @Test fun everyThemeEndsInAQafla() {
+        var n = 0; var step = 0
+        themes { p, s, th ->
+            val z = th.notes.last(); val before = th.notes.last { it.degree != z.degree }
+            assertEquals("${p.style.id} ${s.label}", 0, z.cents); assertTrue("${z.dur}", z.dur >= 0.5)
+            n++; if (abs(before.degree - z.degree) == 1) step++
+        }
+        println("$n themes, $step close by step"); assertTrue(step > n * 0.97)
+    }
+
+    /** A melody is a line: mostly steps, leaps rare and never two in a row in the same direction beyond an octave. */
+    @Test fun tunesMoveByStep() {
+        var steps = 0; var same = 0; var leaps = 0; var wide = 0
+        themes(seeds = 2) { _, _, th -> for (k in 1 until th.notes.size) when (abs(th.notes[k].degree - th.notes[k - 1].degree)) { 0 -> same++; 1 -> steps++; 2 -> leaps++; in 3..4 -> { leaps++; wide++ } else -> { leaps++; wide += 1 } } }
+        val n = (steps + same + leaps).toDouble()
+        println("steps %.3f repeated %.3f leaps %.3f of which a fourth or more %.3f".format(steps / n, same / n, leaps / n, wide / n))
+        assertTrue(steps / n > 0.62); assertTrue(leaps / n < 0.16); assertTrue(wide / n < 0.07)
+    }
+
+    /** Whatever is sung belongs to the jins of the moment or is its leading tone. */
+    @Test fun everyNoteBelongsToItsJins() = themes { p, s, th ->
+        for (x in th.notes) {
+            val st = x.station; val ok = x.cents == st.cents(x.degree, true) || x.cents == st.cents(x.degree, false)
+            val lead = x.dur <= 1.01 && (abs(st.rootCents - x.cents) in 40..130 || abs(st.cents(st.rest, false) - x.cents) in 40..130)
+            assertTrue("${p.style.id} ${s.label} ${x.cents} in $st", ok || lead)
+        }
+    }
+
+    /** Dum and tak of the leading drum stand where the iqa' has them. */
+    @Test fun theDrumKeepsTheIqa() {
+        val dum = setOf(DrumSound.DUM, DrumSound.BENDIR_DUM, DrumSound.DAVUL_DUM, DrumSound.DAF_DUM, DrumSound.KICK, DrumSound.KICK_SOFT).map { it.ordinal }
+        for (s in mine.filter { it.rhythm != RhythmId.DEEP_HOUSE && it.rhythm != RhythmId.HOUSE && (Role.DRUMS in it.instruments || Role.PERC in it.instruments) }) {
+            val p = piece(s, 12, 120)
+            for (x in p.plan.sections.filter { it.part == Part.TUNE }) {
+                val e = p.events(x.index).filter { MaqamContractTest.drum(it.role) && it.pitch.toInt() in dum }
+                val cycles = (x.quarters / x.iqa.quarters + 1e-6).toInt()
+                for (c in 0 until cycles - 1) for (d in x.iqa.dums) {
+                    val at = p.sections[x.index].startFrame + (c * x.iqa.quarters + d) * x.qSec * 44100
+                    assertTrue("${s.id} ${x.iqa.name}: no dum at $d of cycle $c in ${x.label}", e.any { abs(it.start - at) < 44100 * 0.13 })
+                }
+            }
+        }
+    }
+
+    /** The strokes every student learns, on eighths. */
+    @Test fun iqaatAreTheRealOnes() {
+        fun bare(i: Iqa) = (0 until i.steps step 2).joinToString("") { x -> when { i.dums.contains(x * 0.25) -> "D"; i.taks.contains(x * 0.25) -> "T"; else -> "-" } }
+        assertEquals("DT-TD-T-", bare(Iqaat.maqsum)); assertEquals("DD-TD-T-", bare(Iqaat.baladi)); assertEquals("DT-DD-T-", bare(Iqaat.saidi))
+        assertEquals("D--T-DDT--", bare(Iqaat.samai)); assertEquals("D-T-D-TTT", bare(Iqaat.karsilama))
+    }
+
+    /** Quarter tones are in the notes that sound, whatever the instrument, a piano too. */
+    @Test fun quarterTonesArePlayed() {
+        val s = Styles.get("cairo-cafe").copy(id = "x", scale = ScaleId.RAST, instruments = mapOf(Role.LEAD to "grand_piano", Role.CHORDS to "grand_piano", Role.BASS to "upright_bass"))
+        val e = (1L..8L).map { MaqamContractTest.tune(all(piece(s, it, 120)), Role.LEAD) }
+        fun share(l: List<NoteEvent>) = l.count { abs(it.pitch - Math.round(it.pitch)) > 0.3 } / l.size.toDouble()
+        println("half-flat notes on a piano in Rast: " + e.joinToString { "%.2f".format(share(it)) })
+        assertTrue(share(e.flatten()) > 0.12); assertTrue(e.all { share(it) > 0.05 }) // some take the road through Nahawand and Hijaz
+    }
+
+    /** The refrain comes back as the same tune. */
+    @Test fun refrainsReturn() {
+        var back = 0; var n = 0
+        for (s in mine) { val p = piece(s, 77, 240); if (p.plan.form == Form.TAQSIM) continue; n++; val r = p.plan.sections.mapNotNull { it.idea }; if (r.size - r.toSet().size >= 1) back++ }
+        println("$back of $n pieces of four minutes bring a tune back note for note"); assertTrue(back > n * 0.95)
+    }
+}

@@ -183,3 +183,20 @@ Open: no person has listened yet; no real Samsung or Xiaomi phone; certificate w
 ### Round two, 2026-12-22
 
 Planned as above. Work starts with waves 6, 7, 8 and 10 side by side.
+
+### Round two, batch 1 (22 December 2026)
+
+Merged into the working branch: recipes and the proposal feed, the sampler with its pack tools, and three new composers (western, maqam, Jewish). Not merged yet: the recorded packs, the new screens, the listening tools. Nothing here has been heard by a person. The verdicts come from reading printed scores and pictures of the sound.
+
+| Area | Verdict | Why |
+|---|---|---|
+| Middle Eastern | writing accepted, sound not | Four pieces read. Bayati, Hijaz and Saba dwell and modulate as they should, with three-quarter tones. The compass is too small, the drum solos too loud, and verses return unchanged too often. |
+| Western | not accepted | Ten themes and one bossa read. Themes repeat and answer now, but too many never come home, some open far from the key, and the tune lies inside the chords. |
+| Hasidic, klezmer, Jewish | not accepted | Nine tunes read. Real parts, sequences and returns, but nearly one cadence for all, and one rhythm cell through whole parts. |
+| Cafe bossa against v0.9.0 | writing better, sound not | The tune states, answers and returns, where the old one wandered. The outside model still hears synthesis in both. |
+| Oud, qanun, darbuka in Cairo Cafe | partly | 12 of 12 proposals use exactly the chosen instruments, but all 12 are in Bayati. |
+| Screens | direction accepted | Phone, wide, Hebrew, English, light, dark and counter mode inspected. Resting instruments in the picker are too dark, small labels too small. |
+
+General composer checks, run on all three composers together: 9 of 28 failed. Silences of 0.8 to 2.1 seconds (73 pieces), tunes that start late (5), Hasidic endings whose last note is the fifth (3 tests), chords below the range of celesta and music box, wide steps in the Japanese style, a repetition limit under review, and a speed check on a loaded machine. They were sent back to the composers.
+
+The model that rates enjoyment does not notice wrong notes, so it is used for sound only, never for melody.
