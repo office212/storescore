@@ -48,13 +48,12 @@ fun InstrumentTile(
                 },
                 Alignment.BottomCenter,
             ) { InstrumentArt(info.id, info.category, Modifier.height(stands), on, stage = true) }
-            Row(Modifier.padding(horizontal = Space.xxs, vertical = Space.sm), Arrangement.spacedBy(Space.xs, Alignment.CenterHorizontally)) {
-                SoundMark(info.kind, Modifier.padding(top = 4.dp), if (on) c.accent else c.inkMuted)
-                Text(
-                    name, Modifier.weight(1f, false), style = StoreTheme.type.caption,
-                    color = if (on) c.ink else c.inkMuted, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                )
-            }
+            // Above the name and not beside it: a long word needs the whole width of the tile.
+            SoundMark(info.kind, Modifier.padding(top = Space.sm), if (on) c.accent else c.inkMuted)
+            Text(
+                name, Modifier.padding(start = 2.dp, end = 2.dp, top = Space.xxs, bottom = Space.sm), style = StoreTheme.type.caption,
+                color = if (on) c.ink else c.inkMuted, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
         }
         corner?.invoke(this)
     }
