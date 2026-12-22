@@ -52,12 +52,12 @@ class RenderAhead(
     @Volatile var underruns = 0L; private set
     @Volatile var isReady = false; private set
     @Volatile var isPaused = false; private set
-    /** Set when the source threw. What was buffered still plays. */
+    /** Set when the source threw, until another one takes over. What was buffered still plays. */
     @Volatile var failure: Throwable? = null; private set
     /** Number of completed hot swaps. */
     @Volatile var swaps = 0; private set
 
-    private class Request(val seekTo: Long, val factory: (Long) -> AudioSource)
+    private class Request(val seekTo: Long, val onDone: ((Long) -> Unit)?, val factory: (Long) -> AudioSource)
     private val pending = AtomicReference<Request?>(null)
 
     private val work = FloatArray(2 * CHUNK)
@@ -105,6 +105,8 @@ class RenderAhead(
     val bufferedFrames: Long get() = max(0, limit - read)
     /** Everything the source had to give was played. */
     val isEnded: Boolean get() = read >= end
+    /** The source has ended; what is buffered is all there will be. */
+    val isComplete: Boolean get() = end != Long.MAX_VALUE
 
     fun pause() { isPaused = true }
     fun resume() { isPaused = false }
@@ -129,19 +131,20 @@ class RenderAhead(
      * Swaps the future for a new source, e.g. after a mixer change. [factory] gets the frame its source has to start at, about 250 ms
      * after the playhead, and runs on the producer thread. The old audio keeps playing until the new one is ready;
      * the two are joined with a 120 ms equal-power crossfade. When called again before that, only the latest request counts.
+     * [onDone] runs on the producer thread once the swap really happened, with the frame [factory] was given.
      */
-    fun replaceFrom(factory: (frame: Long) -> AudioSource) {
+    fun replaceFrom(onDone: ((Long) -> Unit)? = null, factory: (frame: Long) -> AudioSource) {
         // A swap asked for during a seek must not lose the seek target.
         while (true) {
             val old = pending.get()
-            if (pending.compareAndSet(old, Request(old?.seekTo ?: -1, factory))) break
+            if (pending.compareAndSet(old, Request(old?.seekTo ?: -1, onDone, factory))) break
         }
         wake()
     }
 
     /** Drops everything buffered and goes on at [frame]. Silent until ready again; prefer [replaceFrom] for changes while playing. */
     fun seek(frame: Long, factory: (frame: Long) -> AudioSource) {
-        pending.set(Request(frame, factory))
+        pending.set(Request(frame, null, factory))
         wake()
     }
 
@@ -230,9 +233,11 @@ class RenderAhead(
         filling = true
         isReady = false
         end = Long.MAX_VALUE
+        failure = null
         write = r.seekTo; read = r.seekTo; limit = r.seekTo
         readyAt = r.seekTo + readyMs * SAMPLE_RATE / 1000L
         halted = false
+        r.onDone?.invoke(r.seekTo)
     }
 
     /** A new source that fails must not take the music down: the old one simply goes on. */
@@ -273,8 +278,10 @@ class RenderAhead(
             if (n < want) freshEnded = true
         }
         filling = true
+        failure = null
         swaps++
         ready()
+        r.onDone?.invoke(from)
     }
 
     private fun splice(at: Long, have: Int, r: Request): Boolean {

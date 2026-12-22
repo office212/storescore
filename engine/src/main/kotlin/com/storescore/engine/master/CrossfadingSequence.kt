@@ -86,6 +86,12 @@ class CrossfadingSequence(
     @Volatile private var fadeOutStart = Long.MAX_VALUE
     @Volatile private var fadeOutFrames = 1L
 
+    /**
+     * Output frame at which the item now being asked for will begin. Only valid inside the `next` callback, so that a caller
+     * tied to a clock can choose a length that ends on time.
+     */
+    var nextBegins = startFrame; private set
+
     /** Next output frame to be rendered. */
     val outputFrame: Long get() = startFrame + emitted
 
@@ -215,20 +221,20 @@ class CrossfadingSequence(
         tailHop = 0
         val tailFrames = got
 
+        val natural = !cutNow && c.endFrame == c.totalFrames
+        val loud = max(running, tailEnergy.take(tailHops).sorted().let { if (it.isEmpty()) 0.0 else it[it.size * 3 / 4] })
+        // The ring-out starts after the last hop that is still within 6 LU of the piece.
+        var ringOut = tailHops
+        if (natural) while (ringOut > 0 && smooth(tailEnergy, tailHops, ringOut - 1, 2) < loud * 0.25) ringOut--
+        fun beginning(length: Int) = (if (natural) ringOut - length / 2 else tailHops).coerceIn(0, max(0, tailHops - length))
+        nextBegins = startFrame + (mixed + beginning(min(fadeHops, tailHops))) * HOP
+
         val n = next()
         incoming = n
         if (n == null) { contentEnd = mixed * HOP + tailFrames; return }
 
         fadeLen = min(fadeHops, max(1, min(tailHops, ((n.endFrame - n.startFrame) / HOP / 2).toInt())))
-        val natural = !cutNow && c.endFrame == c.totalFrames
-        val loud = max(running, tailEnergy.take(tailHops).sorted().let { if (it.isEmpty()) 0.0 else it[it.size * 3 / 4] })
-        fadeAt = tailHops - fadeLen
-        if (natural) {
-            // The ring-out starts after the last hop that is still within 6 LU of the piece.
-            var r = tailHops
-            while (r > 0 && smooth(tailEnergy, tailHops, r - 1, 2) < loud * 0.25) r--
-            fadeAt = (r - fadeLen / 2).coerceIn(0, tailHops - fadeLen)
-        }
+        fadeAt = beginning(fadeLen)
         val headFrames = fill(n.source, head, 0, min((fadeLen + 10).toLong() * HOP, n.endFrame - n.startFrame).toInt())
         headHops = (headFrames + HOP - 1) / HOP
         head.fill(0f, 2 * headFrames, headHops * 2 * HOP)
