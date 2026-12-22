@@ -8,16 +8,21 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.dp
+import com.storescore.app.core.PlayerStatus
 import com.storescore.app.R
 import com.storescore.app.ui.components.*
 import com.storescore.app.ui.nav.LocalGraph
 import com.storescore.app.ui.nav.LocalInstruments
 import com.storescore.app.ui.nav.LocalNav
 import com.storescore.app.ui.nav.Route
+import com.storescore.app.ui.theme.LocalLight
 import com.storescore.app.ui.theme.Space
 import com.storescore.app.ui.theme.StoreTheme
 import com.storescore.app.ui.visual.CoverKey
+import com.storescore.app.ui.visual.LightField
 import com.storescore.engine.model.MixerState
 import com.storescore.engine.model.PartMix
 import com.storescore.engine.model.StyleCategory
@@ -41,7 +46,18 @@ fun MixerScreen() {
             EmptyState(str(R.string.mixer_empty), str(R.string.mixer_empty_text), last, Modifier.verticalScroll(rememberScrollState()), str(R.string.studio_players), { nav.go(Route.Band) })
             return@Page
         }
+        val tall = windowDp().let { it.height >= 1000.dp && it.width >= 600.dp }
+        val ground = StoreTheme.colors.background
+        val at by player { s -> s.now?.let { it.styleId to it.request.seed } }
+        val playing by player { it.status == PlayerStatus.PLAYING }
+        val light = at?.takeIf { catalogReady() }?.let { (id, seed) -> styleCover(id).category to seed } ?: (LocalLight.current to 0L)
         LazyVerticalGrid(GridCells.Adaptive(330.dp), contentPadding = PaddingValues(bottom = Space.xl), horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
+            // A tall page has room to spare: the players stand under the light of the music they play.
+            if (tall) item("light", { GridItemSpan(maxLineSpan) }) {
+                LightField(light.first, light.second, Modifier.fillMaxWidth().height(windowDp().height * 0.52f).drawWithContent {
+                    drawContent(); drawRect(Brush.verticalGradient(0f to ground, 0.16f to ground.copy(alpha = 0f), 0.7f to ground.copy(alpha = 0f), 1f to ground))
+                }, graph.player::levels, playing)
+            }
             item("title", { GridItemSpan(maxLineSpan) }) {
                 Text(str(R.string.mixer_text, title?.text().orEmpty()), Modifier.padding(horizontal = Space.lg, vertical = Space.xs), style = StoreTheme.type.bodySmall, color = StoreTheme.colors.inkMuted)
             }

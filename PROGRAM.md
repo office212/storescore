@@ -68,6 +68,14 @@ beautiful. Every log entry says "inspected", never "listened", and human listeni
 
 The same applies to phones: this environment has no Samsung or Xiaomi hardware. Emulator results are reported as emulator results.
 
+### Screens inspected before 0.10.0 (rendered pictures, not a real phone)
+
+Hebrew and English, light and dark each: home, create, choosing players, styles, category, style, player (day, one piece, closed, error), instruments, counter mode, day, ready days, day parts, playlists, add music, new piece, favourites, export in three states, settings, business kind, reliability, about, onboarding, dialogs, certificate, notification covers. Also 360 dp phones, landscape, tablets and text at 200 %.
+- Consistent and strong: everything that stands in the light of its window. Nothing cut or overlapping at 200 %.
+- Redone after inspection: the instruments page on tablets was more than half empty; it now stands under the light of the music that plays.
+- Plain on purpose: export, settings, dialogs.
+- Not inspected: how the light moves on a real screen, and real launchers' versions of widget and notification.
+
 ## Numbers enforced by tests
 
 -14 LUFS +-0.5, true peak <= -1 dBTP, crossfade 4 to 8 s, exact duration to the frame, first audio < 2 s, no recognisable repeat in 4 h,
