@@ -1,5 +1,6 @@
 package com.storescore.app.ui.screens
 
+import com.storescore.engine.model.InstrumentInfo
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -70,9 +71,11 @@ fun BandScreen() {
         val usual = remember(category) {
             Styles.all.filter { it.category == category }.flatMap { it.instruments.values.distinct() }.filter(bank::has).groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(9).map { bank.info(it.key) }
         }
+        var about by remember { mutableStateOf<InstrumentInfo?>(null) }
+        about?.let { SoundDialog(it, it.name.text(), isHebrew()) { about = null } }
         InstrumentShelves(bank.all, suggested = usual) { i ->
             val sounding = audition.ofInstrument(i.id) != AuditionState.Idle
-            InstrumentTile(i, i.name.text(), i.id in lit, { turn(i.id) }, sample = if (sounding) audition.progress else null)
+            InstrumentTile(i, i.name.text(), i.id in lit, { turn(i.id) }, sample = if (sounding) audition.progress else null, onAbout = { about = i })
         }
         BandTray(chosen, ::turn) { graph.player.stopAudition(); nav.back(); graph.studio.state.value.feed?.let { f -> graph.studio.play(f.at(0)) } }
     }
@@ -94,7 +97,7 @@ private fun BandTray(chosen: List<String>, onTurn: (String) -> Unit, onHear: () 
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = Space.lg), Arrangement.spacedBy(Space.md), Alignment.CenterVertically) {
-            Text(str(R.string.band_count, chosen.size, MusicRecipe.MAX_INSTRUMENTS), Modifier.weight(1f), style = StoreTheme.type.label, color = c.inkMuted)
+            IconLabels { Text(str(R.string.band_count, chosen.size, MusicRecipe.MAX_INSTRUMENTS), Modifier.weight(1f), style = StoreTheme.type.label, color = c.inkMuted, maxLines = 2) }
             StoreButton(str(R.string.band_hear), onHear, icon = StoreIcons.Play)
         }
     }

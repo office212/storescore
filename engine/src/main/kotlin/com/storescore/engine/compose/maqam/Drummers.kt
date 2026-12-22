@@ -2,6 +2,7 @@ package com.storescore.engine.compose.maqam
 
 import com.storescore.engine.model.*
 import com.storescore.engine.model.DrumSound.*
+import kotlin.math.max
 
 /** One or two drummers. The first keeps the iqa' and dresses it; the second, if there is one, adds jingles and answers between the strokes. */
 internal class Drummers(private val band: Band, private val s: Sec, private val out: MutableList<N>, off: Role? = null) {
@@ -17,7 +18,7 @@ internal class Drummers(private val band: Band, private val s: Sec, private val 
 
     fun play() {
         if (main == null) return
-        for (r in roles) if (skin(r) == Skin.KIT) kit(r, r == main) else if (r == main) lead(r) else second(r)
+        for (r in roles) if (skin(r) == Skin.KIT) kit(r, r == main) else if (r == main) { if (s.part == Part.SOLO_DRUMS) solo(r) else lead(r) } else second(r)
     }
 
     private fun hit(r: Role, q: Double, d: DrumSound, v: Double) { if (q < s.quarters - 1e-6) out.add(N(r, q, when (d) { DUM, BENDIR_DUM, DAVUL_DUM, DAF_DUM, KICK -> 0.8; ROLL -> 0.9; SAGAT, DAF_RING -> 1.0; else -> 0.3 }, d.ordinal.toDouble(), (v * dyn).coerceIn(0.04, 1.0))) }
@@ -52,6 +53,44 @@ internal class Drummers(private val band: Band, private val s: Sec, private val 
         }
         // Finger cymbals greet the refrain.
         if (s.tutti && s.level > 0.55 && roles.size == 1 && k == Skin.DARBUKA) for (c in 0 until n) if (c % group == 0) hit(role, c * i.quarters, SAGAT, 0.3)
+    }
+
+    /**
+     * The drummer's own turn, built as such solos are: a call in the cycle and its answer, the call again with the weak hand running
+     * under it, strings of ka and tak that crowd towards the end, and a figure that hands back to the band. Never bare strokes with rests.
+     */
+    private fun solo(role: Role) {
+        val r = Rng(Rng.derive(s.seed, "solo")); val i = s.iqa; val k = skin(role)
+        val n = (s.quarters / i.quarters + 1e-6).toInt()
+        val call = r.pick(i.dressed); val roll = if (k == Skin.DARBUKA || k == Skin.RIQ) ROLL else tak(k)
+        // At a quick pace the running hand takes eighths, or it would be a rattle no wrist can play.
+        val grid = if (s.qSec / 4 > 0.105) 1 else 2
+        for (c in 0 until n) {
+            val last = c == n - 1; val way = c.toDouble() / max(1, n - 1)
+            val answer = c % 2 == 1; val half = i.steps / 2
+            val p = if (last) r.pick(i.fills) else call
+            // Where the answer leaves the call: a run of the hands, or a roll into a slap.
+            val burst = if (answer && !last) (if (r.chance(0.5f)) half else i.steps * 3 / 4) else Int.MAX_VALUE
+            val rolled = r.chance(0.4f)
+            for (x in 0 until i.steps) {
+                val q = c * i.quarters + x * 0.25; val g = 0.93 + 0.14 * r.nextDouble()
+                if (x >= burst) {
+                    if (rolled) { if (x == burst) hit(role, q, roll, 0.66 * g) else if (x == i.steps - 1) hit(role, q, if (k == Skin.DARBUKA) SAK else tak(k), 0.86) }
+                    else if (x % grid == 0) { val z = (x - burst) / grid; hit(role, q, if (z % 4 == 0 || z % 4 == 3) tak(k) else ka(k), (0.46 + 0.34 * (x - burst) / max(1, i.steps - burst)) * g) }
+                    continue
+                }
+                when (p[x]) {
+                    'D' -> hit(role, q, dum(k), (if (x == 0) 0.95 else 0.82) * g)
+                    'T' -> hit(role, q, tak(k), 0.74 * g)
+                    'S' -> hit(role, q, if (k == Skin.DARBUKA) SAK else tak(k), 0.84 * g)
+                    'R' -> hit(role, q, roll, 0.6 * g)
+                    'd' -> hit(role, q, dum(k), 0.6 * g)
+                    't' -> hit(role, q, tak(k), 0.5 * g)
+                    'k' -> hit(role, q, ka(k), 0.42 * g)
+                    else -> if (x % 2 == 0) hit(role, q, ka(k), (0.3 + 0.12 * way) * g) else if (grid == 1 && (way > 0.4 || r.chance(0.45f))) hit(role, q, if (x % 4 == 3) tak(k) else ka(k), (0.22 + 0.14 * way) * g)
+                }
+            }
+        }
     }
 
     /** Out of time, before the rhythm begins: single strokes, then quicker and quicker, a roll, a slap. */

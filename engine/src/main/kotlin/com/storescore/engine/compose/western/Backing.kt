@@ -23,7 +23,8 @@ internal class Backing(private val c: Stage, private val role: Role) {
     private val shared = c.s.tune != null && c.style.instruments[role] == c.style.instruments[c.s.tune]
     private val reg: Voice = c.band.register(role).let { r ->
         val t = c.tuneLow ?: return@let r
-        if (c.over && !shared && p.voice.hi >= 74) { val lo = maxOf(r.lo, c.tuneHigh!! + 3); Voice(lo, minOf(p.voice.hi, lo + 14), r.breathes, r.decays, r.tremolo) }
+        if (c.over && !shared && p.voice.hi >= maxOf(74.0, c.tuneHigh!! + 13)) { val lo = maxOf(r.lo, c.tuneHigh!! + 3); Voice(lo, minOf(p.voice.hi, lo + 14), r.breathes, r.decays, r.tremolo) }
+        else if (c.over && !shared) Voice(r.lo, maxOf(r.hi, minOf(p.voice.hi, r.lo + 15)), r.breathes, r.decays, r.tremolo)
         else if (t - 3 < r.lo + 11) Voice(maxOf(minOf(p.floor.toDouble(), r.lo), 43.0, minOf(r.lo, t - 15)), maxOf(r.lo + 6, t - 3, if (p.hands == Hands.KEYS && p.floor < 48) 59.0 else 0.0), r.breathes, r.decays, r.tremolo) else r
     }
     private val alone = role == c.s.tune
@@ -44,11 +45,11 @@ internal class Backing(private val c: Stage, private val role: Role) {
 
     init {
         val jazz = c.has(Role.BASS) && style.color > 0.4f && p.voices >= 3
-        val v = Voicer(c.s.tonic, maxOf(reg.lo, if (p.hands == Hands.KEYS) (if (lid < 65) 48.0 else 50.0) else reg.lo), lid, style.harmony == HarmonyId.CLASSICAL_FUNCTIONAL || style.harmony == HarmonyId.BAROQUE_SEQUENCE, p.hands == Hands.ENSEMBLE || p.hands == Hands.ORGAN || p.hands == Hands.MALLETS)
+        val v = Voicer(c.s.tonic, maxOf(reg.lo, if (p.hands == Hands.KEYS) (if (lid < 65) 48.0 else 50.0) else reg.lo).let { if (p.hands == Hands.ENSEMBLE && lid < 63 && p.floor <= 45) 45.0 else minOf(it, maxOf(48.0, p.floor.toDouble(), lid - 12)) }, lid, style.harmony == HarmonyId.CLASSICAL_FUNCTIONAL || style.harmony == HarmonyId.BAROQUE_SEQUENCE, p.hands == Hands.ENSEMBLE || p.hands == Hands.ORGAN || p.hands == Hands.MALLETS)
         var last = (reg.lo + lid) / 2
         grips = c.chart.spans.map { s ->
             // While this chord sounds the tune may dip lower than elsewhere.
-            val top = if (c.over) lid else c.tuneIn(s.at, s.end)?.let { minOf(lid, maxOf(it - 3, least)) } ?: lid
+            val top = if (c.over) lid else c.tuneIn(s.at, s.end)?.let { if (it < Stage.LOW) lid else minOf(lid, maxOf(it - 3, least)) } ?: lid
             if (frets != null && !(p.hands == Hands.FRETS && c.plan.world == HarmonicWorld.STACKED)) frets.shape(s.chord, low || !c.has(Role.BASS), maxOf(top, p.tuning!!.min() + 14.0)).let { g ->
                 val up = if (small) g.filter { it >= 49 }.takeLast(4) else emptyList(); val h = if (up.size >= 3) up.toDoubleArray() else g
                 if (!shared || h.size < 4) h else if (low) doubleArrayOf(h[0], h[h.size - 2], h[h.size - 1]) else h.takeLast(3).toDoubleArray()
@@ -131,7 +132,7 @@ internal class Backing(private val c: Stage, private val role: Role) {
         if (held) return when (id) { ARP_UP, ARP_WAVE, ALBERTI, BROKEN_TENTHS, FINGERPICK, MUSIC_BOX_FIGURE, STRUM_FOLK, OSTINATO, HETEROPHONY, DRONE, NONE -> SUSTAINED; STRUM_POP, BOSSA_GUITAR, STRIDE, RASGUEADO -> if (p.voices <= 2) SUSTAINED else BLOCK_SOFT; JAZZ_COMP -> if (p.hands == Hands.ORGAN) JAZZ_COMP else SUSTAINED; else -> if (p.voices <= 2) SUSTAINED else id }
         val byHands = when (p.hands) {
             Hands.KEYS, Hands.MALLETS -> when (id) { STRUM_FOLK, STRUM_POP -> if (c.dance || style.energy > 0.45f) BLOCK_RHYTHMIC else ARP_WAVE; RASGUEADO -> BLOCK_RHYTHMIC; FINGERPICK -> ARP_WAVE; BOSSA_GUITAR -> BOSSA_GUITAR; TREMOLO_BED -> BLOCK_SOFT; else -> id }
-            Hands.FRETS -> when (id) { ALBERTI, BROKEN_TENTHS, ARP_UP, ARP_WAVE -> FINGERPICK; BLOCK_SOFT -> if (p.voice.lo < 58 && c.clock.metre != Metre.ODD && !c.clock.swung) FINGERPICK else BLOCK_SOFT; STRIDE -> OOM_PAH; MONTUNO -> STRUM_POP; else -> id }
+            Hands.FRETS -> when (id) { TREMOLO_BED, SUSTAINED -> if (!c.has(Role.BASS) && p.tuning!![0] <= 50 && c.clock.metre != Metre.ODD) FINGERPICK else BLOCK_SOFT; BLOCK_RHYTHMIC -> if (c.clock.metre == Metre.QUAD && style.harmony in setOf(HarmonyId.GREEK, HarmonyId.ITALIAN, HarmonyId.COUNTRY, HarmonyId.FOLK_SIMPLE)) STRUM_FOLK else id; ALBERTI, BROKEN_TENTHS, ARP_UP, ARP_WAVE -> FINGERPICK; BLOCK_SOFT -> if (p.voice.lo < 58 && c.clock.metre != Metre.ODD && !c.clock.swung) FINGERPICK else BLOCK_SOFT; STRIDE -> OOM_PAH; MONTUNO -> STRUM_POP; else -> id }
             Hands.HARP -> when (id) { STRUM_FOLK, STRUM_POP, JAZZ_COMP, FUNK_STABS, HOUSE_STABS, SKANK, STRIDE, RASGUEADO, MONTUNO, BLOCK_SOFT -> if (style.energy > 0.55f) BLOCK_RHYTHMIC else ARP_WAVE; else -> id }
             else -> id
         }
@@ -142,7 +143,9 @@ internal class Backing(private val c: Stage, private val role: Role) {
 
     /** Long chords; common tones stay where they are. */
     fun held(v: Double, art: Articulation = Articulation.NORMAL) {
-        val most = maxOf(c.barQ, Math.floor(8.0 / c.qSec / c.barQ) * c.barQ)
+        // A bow has an end, and so has a singer's breath; a pad has neither.
+        val bowed = p.hands == Hands.BOW || p.hands == Hands.ENSEMBLE && ("string" in p.id || "choir" in p.id || "brass" in p.id) || p.breathes
+        val most = maxOf(if (bowed && c.barQ * c.qSec > 6) c.barQ / 2 else c.barQ, Math.floor((if (bowed) 4.6 else 8.0) / c.qSec / c.barQ) * c.barQ)
         val open = HashMap<Long, Note>()
         for ((i, s) in c.chart.spans.withIndex()) {
             val g = grips[i]
@@ -155,7 +158,9 @@ internal class Backing(private val c: Stage, private val role: Role) {
                 while (q < s.end - 0.1) {
                     val d = if (s.end - q <= most * 1.3) s.end - q else most
                     val n0 = out.size
-                    put(maxOf(q, start), q + d - maxOf(q, start), x, v * (0.94 + 0.06 * rng.nextDouble()), if (art == Articulation.NORMAL && p.hands != Hands.ORGAN && i > 0) Articulation.LEGATO else art, shift = if (art == Articulation.NORMAL && p.hands == Hands.ENSEMBLE) -0.03 else 0.0)
+                    // The upper voice may use the new bow for another note of the chord.
+                    val turn = if (bowed && q > s.at && x == g.last() && g.size >= 3 && rng.chance(0.6f)) s.chord.pcs.map { fold(c.s.tonic + it / 100.0, x - 5.5, x + 6.4) }.filter { it != x && it > g[g.size - 2] + 2.5 && it <= maxOf(lid, x) && it - 0.1 <= reg.hi }.minByOrNull { abs(it - x) } ?: x else x
+                    put(maxOf(q, start), q + d - maxOf(q, start), turn, v * (if (bowed && q > s.at) 0.9 else 1.0) * (0.94 + 0.06 * rng.nextDouble()), if (art == Articulation.NORMAL && p.hands != Hands.ORGAN && i > 0) Articulation.LEGATO else art, shift = if (art == Articulation.NORMAL && p.hands == Hands.ENSEMBLE) -0.03 else 0.0)
                     if (out.size > n0) open[k] = out.last()
                     q += d
                 }
@@ -191,6 +196,7 @@ internal class Backing(private val c: Stage, private val role: Role) {
 
     /** Quiet chords where the bar asks for them, with an inner reply when the tune is silent. */
     private fun blocks(v: Double) {
+        if (slowHand) return ballad(v)
         val slow = c.barQ * c.qSec > 3.0
         val pattern = habit.nextInt(3)
         for (s in c.chart.spans) {
@@ -207,6 +213,37 @@ internal class Backing(private val c: Stage, private val role: Role) {
                     if (low) { chord(q + (if (pattern == 0) 1.0 else 0.0), mid, v * 0.85); chord(q + mid + (if (slow) 1.0 else 0.0), len - mid - (if (slow) 1.0 else 0.0), v * 0.74) }
                     else { chord(q, if (slow || pattern == 1) mid else len, v); if (slow || pattern == 1) chord(q + mid, len - mid, v * 0.78, top = 3) }
                 } else chord(q, len, v)
+                q = end
+            }
+        }
+        replies(v)
+    }
+
+    private val slowHand get() = (c.clock.swung || c.plan.speech == Speech.LAID) && p.hands == Hands.KEYS && c.clock.metre == Metre.QUAD && c.barQ * c.qSec > 2.6 && !c.s.still
+
+    /** A ballad pianist: each chord is placed once, opened or answered from inside, and no two bars are laid down alike. */
+    private fun ballad(v: Double) {
+        var prior = -1
+        // A loop keeps its four bars; a ballad does not.
+        val loop = if (c.plan.speech == Speech.LAID) IntArray(4) { habit.nextInt(15) } else null
+        for (s in c.chart.spans) {
+            var q = s.at
+            while (q < s.end - 0.1) {
+                val bar = Math.floor((q - c.introQ) / c.barQ + 1e-6); val end = minOf(s.end, c.introQ + (bar + 1) * c.barQ); val len = end - q
+                val g = grip(q); val top = g.last(); val vv = v * (0.93 + 0.14 * rng.nextDouble())
+                if (low) put(q, len, bassOf(s.chord), vv)
+                var way = loop?.let { it[Math.floorMod(bar.toInt(), 4)] % (if (len > 2.6) 5 else 3) } ?: rng.nextInt(if (len > 2.6) 5 else 3); if (way == prior) way = (way + 1) % (if (len > 2.6) 5 else 3); prior = way
+                val n = g.size
+                when (way) {
+                    0 -> { chord(q, len, vv); if (len > 1.6 && quiet(q + len - 1, q + len)) put(q + len - 1.0 + 0.5, 0.6, top, vv * 0.62) }
+                    1 -> { // from the bottom, a note at a time, the hand left lying
+                        for ((i, x) in g.withIndex()) put(q + i * 0.5, len - i * 0.5, x, vv * (0.8 + 0.05 * i)) }
+                    2 -> { // the shell first, the colour after it
+                        for (x in g.take(maxOf(1, n - 1))) put(q, len, x, vv * 0.9); if (len > 1.4) put(q + 1.0, len - 1.0, top, vv * 0.78) }
+                    3 -> { chord(q, 2.4, vv); for (x in g.takeLast(2)) put(q + 2.5, len - 2.5, x, vv * 0.72) }
+                    else -> { // late, after the tune has spoken
+                        if (n > 0) put(q, len, g[0], vv * 0.8); for ((i, x) in g.drop(1).withIndex()) put(q + 1.5, len - 1.5, x, vv * (0.86 + 0.04 * i)) }
+                }
                 q = end
             }
         }
@@ -257,13 +294,21 @@ internal class Backing(private val c: Stage, private val role: Role) {
         while (q < c.bodyQ - 0.05) { block(q, i++); q += len }
     }
 
+    /** Rhythms for stabs on the sixteenth grid. A track uses three of them over eight bars. */
+    private val stabs = listOf("...7..7....7..6.", "7..7..6...7.....", "..7...6...7...5.", "7......7..6.....", "...7...6..7.....", "......7....7....", "7..6..7....6..5.")
+
     private fun accents(id: AccompId, v: Double) {
         val k = c.clock.stretch * 0.25
-        val hits = c.groove.comp.withIndex().filter { it.value > 0 }
+        val own = id == HOUSE_STABS && c.groove.steps == 16 && c.clock.metre == Metre.QUAD
+        val all = c.groove.comp.withIndex().filter { it.value > 0 }
+        val book = if (own) habit.nextInt(stabs.size).let { f -> val st = 1 + habit.nextInt(stabs.size - 1); List(3) { stabs[(f + it * st) % stabs.size] } }.map { x -> x.toList().withIndex().filter { it.value != '.' }.map { IndexedValue(it.index, it.value - '0') } } else listOf(all)
         val thin = c.level < 0.4
-        val answer = habit.nextInt(3)
+        val answer = habit.nextInt(3); val turns = habit.pick(listOf(intArrayOf(0, 0, 0, 1, 0, 0, 2, 1), intArrayOf(0, 1, 0, 1, 0, 1, 0, 2), intArrayOf(0, 0, 1, 1, 0, 0, 1, 2)))
         bars { b, i ->
-            val here = hits.filter { !thin || it.value >= 6 || it.index == 0 }
+            val hits = if (own) book[turns[i % 8]] else book[0]
+            // Four bars speak, and each phrase has its own full stop: a hole, or a push into the next one.
+            val stop = i % 4 == 3 && hits.size > 2
+            val here = hits.filter { !thin || it.value >= 6 || it.index == 0 }.let { l -> if (!stop || l.size <= 2) l else when (answer) { 0 -> l.dropLast(2); 1 -> l.filterIndexed { j, _ -> j % 2 == 0 }; else -> l.drop(1) } }
             for ((j, h) in here.withIndex()) {
                 val q = b + h.index * k
                 // Every other bar drops or adds something, or it is a machine.
@@ -281,6 +326,7 @@ internal class Backing(private val c: Stage, private val role: Role) {
 
     /** Jazz comping: short remarks between the phrases of the soloist, never the same bar four times. */
     private fun comp(v: Double) {
+        if (slowHand) return ballad(v)
         val four = listOf(
             "0L 1.5S", "0.5S 2.5L", "1.5L", "0L", "1S 2.5L", "0S 1.5L 3.5S", "0.5L 3S", "0L 2.5S", "1.5S 3.5L", "0.5S 1.5L",
         )
@@ -322,7 +368,7 @@ internal class Backing(private val c: Stage, private val role: Role) {
             for ((k, ch) in pt.withIndex()) {
                 val q = b + k * 0.5 * c.clock.stretch
                 if (q >= c.bodyQ - 0.1 || ch == '-') continue
-                if (ch == 'u' && (fast || c.level < 0.35)) continue
+                if (ch == 'u' && (fast || c.level < 0.22)) continue
                 val hold = (1.0 + (if (pt.getOrNull(k + 1) == '-') 0.5 else 0.0)) * c.clock.stretch
                 when (ch) {
                     'B', 'b' -> { val g = grip(q); val x = if (low) (if (ch == 'b' || k > 0 && c.chart.index(q) == c.chart.index(b)) fifthOf(c.chart.at(q)) else bassOf(c.chart.at(q))) else g[0]; put(q, hold * 1.6, x, v * 1.0); if (id == STRUM_POP || c.level > 0.7) chord(q, hold, v * 0.7) }
@@ -335,6 +381,7 @@ internal class Backing(private val c: Stage, private val role: Role) {
 
     /** Flamenco strumming: rolled strokes into the accents of the compas, taps between. */
     private fun rasgueado(v: Double) {
+        if (style.rhythm == RhythmId.RUMBA_FLAMENCA && c.clock.metre == Metre.QUAD && p.hands == Hands.FRETS) return rumba(v)
         val k = 0.25
         bars { b, i ->
             for ((g, s) in c.groove.starts.withIndex()) {
@@ -347,17 +394,41 @@ internal class Backing(private val c: Stage, private val role: Role) {
         }
     }
 
+    /** The rumba fan: down and up strokes with a slap of the flat hand between them, and a rolled stroke into every fourth bar. */
+    private fun rumba(v: Double) {
+        val book = listOf("DduxuDxu", "D-uxuDxu", "D-DuxuDu", "DxuDuxDu")
+        val main = habit.pick(book); val alt = habit.pick(book)
+        val step = c.barQ / 8
+        val thin = c.level < 0.45 || c.s.kind == Kind.INTRO
+        bars { b, i ->
+            val pt = if (i % 4 == 1) alt else main
+            for ((k, ch) in pt.withIndex()) {
+                val q = b + k * step; if (q >= c.bodyQ - 0.1 || ch == '-') continue
+                if (thin && (ch == 'u' && k % 4 != 2 || ch == 'x')) continue
+                if (i % 4 == 3 && k >= 6 && !thin) { if (k == 6) for (j in 0..3) chord(q + j * step / 2, step * 0.6, v * (0.5 + 0.11 * j), up = j % 2 == 1); continue }
+                val breathe = 0.93 + 0.14 * rng.nextDouble()
+                when (ch) {
+                    'D' -> chord(q, step * 1.7, v * (if (k == 0) 1.02 else 0.94) * breathe)
+                    'd' -> chord(q, step * 0.9, v * 0.66 * breathe, top = 3)
+                    'u' -> chord(q, step * 0.9, v * 0.68 * breathe, up = true)
+                    // The hand falls on the strings: all pitch is choked, only the knock remains.
+                    'x' -> chord(q, 0.05 / c.qSec, v * 0.8 * breathe, Articulation.STACCATO)
+                }
+            }
+        }
+    }
+
     private fun bossa(v: Double) {
         // The thumb walks on one and three, the fingers answer in the partido alto pattern over two bars.
         val s = c.clock.stretch / 2.0
         val book = listOf("0 1 2.5 4 5.5 7", "0 1.5 3 4.5 6 7.5", "1 2.5 4 5.5 7.5", "0 1.5 3 5 6.5", "1 2 3.5 5 6.5", "0 1.5 2.5 4 5.5 7.5", "0 2.5 4 5 7.5")
-        val a = habit.pick(book).split(" ").map { it.toDouble() }; val other = habit.pick(book).split(" ").map { it.toDouble() }
+        val picks = List(3) { habit.pick(book) }; val a = picks[0].split(" ").map { it.toDouble() }; val other = picks[1].split(" ").map { it.toDouble() }; val third = picks[2].split(" ").map { it.toDouble() }
         val len = 8 * s; var turn = 0
         var b = if (c.introQ > 0) 0.0 else c.introQ
         while (b < c.bodyQ - 0.05) {
             if (low || p.hands == Hands.FRETS && !c.has(Role.BASS)) for (t in 0..3) { val q = b + t * 2 * s; if (q < c.bodyQ - 0.1) { val ch = c.chart.at(q); put(q, 1.9 * s, if (t % 2 == 0 || c.chart.index(q) != c.chart.index(q - 2 * s)) bassOf(ch) else fifthOf(ch), v * 0.95) } }
             // The hand has a pattern and a second one for the third time, and lets go where the phrase ends.
-            val two = when (turn++ % 4) { 2 -> other; 3 -> a.filter { it < 5 } + 7.5; else -> a }
+            val two = when (turn++ % 8) { 2 -> other; 5 -> third; 6 -> other.filter { it > 0.5 }.ifEmpty { other }; 3, 7 -> a.filter { it < 5 } + 7.5; else -> a }
             for ((j, h) in two.withIndex()) {
                 val q = b + h * s; if (q >= c.bodyQ - 0.1) continue
                 val nx = (two.getOrNull(j + 1) ?: 8.0) - h

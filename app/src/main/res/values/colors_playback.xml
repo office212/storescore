@@ -3,7 +3,7 @@
     <color name="pb_brand">#101522</color>
     <color name="pb_widget_surface">#272430</color>
     <color name="pb_widget_ink">#F8F3EA</color>
-    <color name="pb_widget_muted">#BBB9B8</color>
+    <color name="pb_widget_muted">#C7C4C2</color>
     <color name="pb_widget_primary">#F8F3EA</color>
     <color name="pb_widget_on_primary">#0A0F19</color>
 </resources>

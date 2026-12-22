@@ -1,6 +1,6 @@
 # Sounds
 
-209 of 343 instruments are played from recordings of real instruments, 134 are synthesised by the code in `engine/src/main/kotlin/com/storescore/engine/synth`. The last column of the tables says which, and for a recording what was recorded: an instrument that borrows the recording of a relative says so. Trade names are not used to claim any origin.
+210 of 343 instruments are played from recordings of real instruments, 133 are synthesised by the code in `engine/src/main/kotlin/com/storescore/engine/synth`. The last column of the tables says which, and for a recording what was recorded: an instrument that borrows the recording of a relative says so. Trade names are not used to claim any origin.
 
 Every recording is free for commercial use and redistribution: CC0, public domain, Creative Commons Attribution, or equally free terms, named below. Texts and proofs are in [licenses](licenses). The scripts that turn the recordings into the packs of `sounds/packs` are in `sounds/build`.
 
@@ -25,7 +25,7 @@ This file is generated from `SynthBank` and the pack descriptions; `SynthBankTes
 | `bouzouki` | `bouzouki` `baglamas` | [Versilian Community Sample Library](https://github.com/sgossner/VCSL) | Versilian Studios and contributors | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | selected, trimmed, layered |
 | `brass` | `brass_section` `brass_soft` | [VSCO 2: Community Edition](https://github.com/sgossner/VSCO-2-CE) | Versilian Studios (Sam Gossner); upright piano: Ivy Audio (Simon Dalzell) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | selected, trimmed, tuned by measurement, levelled, looped where held, re-encoded |
 | `buzuq` | `buzuq` `tar_lute` `setar` `mandolin` `mandola` | [Versilian Community Sample Library](https://github.com/sgossner/VCSL) | Versilian Studios and contributors | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | selected, trimmed, layered |
-| `cello` | `cello` `cello_soft` `viola_da_gamba` | [Musical Instrument Samples](https://theremin.music.uiowa.edu/MIS.html) | Lawrence Fritts, University of Iowa Electronic Music Studios | [Permission by the maker](https://theremin.music.uiowa.edu/MIS.html) | chromatic runs cut into notes, tuned by measurement, levelled, looped where held, re-encoded |
+| `cello` | `cello` `cello_soft` `viola_da_gamba` `drone` | [Musical Instrument Samples](https://theremin.music.uiowa.edu/MIS.html) | Lawrence Fritts, University of Iowa Electronic Music Studios | [Permission by the maker](https://theremin.music.uiowa.edu/MIS.html) | chromatic runs cut into notes, tuned by measurement, levelled, looped where held, re-encoded |
 | `chromatic_harmonica` | `melodica` `chromatic_harmonica` | [Versilian Community Sample Library](https://github.com/sgossner/VCSL) | Versilian Studios (Sam Gossner) and contributors | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | selected, trimmed, tuned by measurement, levelled, looped where held, re-encoded |
 | `clarinet` | `clarinet` | [VSCO 2: Community Edition](https://github.com/sgossner/VSCO-2-CE) | Versilian Studios (Sam Gossner); upright piano: Ivy Audio (Simon Dalzell) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | selected, trimmed, tuned by measurement, levelled, looped where held, re-encoded |
 | `contrabass` | `contrabass_arco` | [VSCO 2: Community Edition](https://github.com/sgossner/VSCO-2-CE) | Versilian Studios (Sam Gossner); upright piano: Ivy Audio (Simon Dalzell) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | selected, trimmed, tuned by measurement, levelled, looped where held, re-encoded |
@@ -423,7 +423,7 @@ This file is generated from `SynthBank` and the pack descriptions; `SynthBankTes
 | `shimmer_pad` | Shimmer Pad | פד נצנוץ | 48-91 | Synthesised tone: octave halo above each note |
 | `tape_pad` | Worn Tape Pad | פד טייפ | 40-84 | Synthesised tone: unstable pitch and narrow band, lo-fi |
 | `sweep_pad` | Slow Sweep Pad | פד גלישה | 36-84 | Synthesised tone: resonant filter opening over seconds |
-| `drone` | Deep Drone | דרון | 28-67 | Synthesised tone: root, fifth and octave partials breathing slowly |
+| `drone` | Deep Drone | דרון | 28-67 | Recorded relative: open low string of a cello, bowed without a break, dark |
 | `drone_strings` | Bowed Drone | דרון מיתרים | 28-67 | Synthesised tone: low strings held forever |
 | `synth_pluck` | Synth Pluck | פריטה סינתטית | 48-96 | Synthesised tone: short filtered sawtooth |
 | `soft_pluck` | Soft Round Pluck | פריטה רכה | 48-93 | Synthesised tone: triangle-like drop, tropical house colour |

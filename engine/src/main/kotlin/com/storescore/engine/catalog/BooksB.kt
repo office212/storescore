@@ -24,7 +24,7 @@ internal fun CategoryBook.middleEastern() {
         listOf(q(T.QUIET, a = A.DRONE, m = M.SPARSE), q(T.maqam("Suznak", "סוזנאק"), s = S.SUZNAK, m = M.CALL_RESPONSE), q(T.maqam("Bayati", "ביאת", 1.1f), s = S.BAYATI, b = B.EASTERN_OSTINATO)))
     base("dusk-taqsim", "Taqsim at Dusk", "תקסים בין ערביים", "A free improvisation in Saba, among the most sorrowful of the maqamat.", "אלתור חופשי בסבא, אחד המקאמים הנוגים ביותר.",
         S.SABA, H.MAQAM, R.RUBATO, 54..64, M.TAQSIM, A.DRONE, B.PEDAL, F.THROUGH_COMPOSED, C.WAVES, x(20, 34, 70, 5, 46), "wistful spiritual calm",
-        v(I.NEY, ch = I.DRONE, bs = I.FRETLESS_BASS), listOf(v(I.OUD), v(I.EASTERN_VIOLIN), v(I.QANUN, ch = I.QANUN)),
+        v(I.NEY, ch = I.CELLO, bs = I.FRETLESS_BASS), listOf(v(I.OUD), v(I.EASTERN_VIOLIN), v(I.QANUN, ch = I.QANUN)),
         listOf(q(T.drum(1.15f), r = R.FRAME_DRUM_SLOW, f = F.TAQSIM_THEN_TUNE, pc = I.KIT_FRAME_DRUMS), q(T.maqam("Bayati", "ביאת"), s = S.BAYATI, a = A.SUSTAINED), q(T.maqam("Hijaz", "חיג'אז"), s = S.HIJAZ, m = M.CHANT)))
     base("open-desert", "Open Desert", "מדבר פתוח", "Wide-open Hijaz over a slow, heavy-footed wahda.", "חיג'אז רחב ידיים על וואחדה איטית וכבדה.",
         S.HIJAZ, H.MAQAM, R.WAHDA, 70..80, M.ORNAMENTED, A.DRONE, B.PEDAL, F.TAQSIM_THEN_TUNE, C.SLOW_BUILD, x(36, 40, 58, 8, 40), "mysterious warm",

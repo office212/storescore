@@ -1,5 +1,6 @@
 package com.storescore.app.ui.components
 
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.height
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -101,17 +102,19 @@ fun StoreNavBar(items: List<NavItem>, selected: String, onSelect: (String) -> Un
 /** The same choices at the start side, for windows 600 dp and wider. */
 @Composable
 fun StoreNavRail(items: List<NavItem>, selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxHeight().width(92.dp).padding(top = Space.lg).selectableGroup(), Arrangement.spacedBy(Space.sm)) {
-        for (item in items) NavCell(item, item.id == selected, { onSelect(item.id) }, Modifier.fillMaxWidth())
+    // On a phone on its side all five still have to be in sight. (Not measured from inside: the shell asks the rail for its natural size.)
+    val low = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480
+    Column(modifier.fillMaxHeight().width(92.dp).padding(top = if (low) 0.dp else Space.lg).selectableGroup(), if (low) Arrangement.SpaceEvenly else Arrangement.spacedBy(Space.sm)) {
+        for (item in items) NavCell(item, item.id == selected, { onSelect(item.id) }, Modifier.fillMaxWidth(), if (low) 0.dp else Space.sm)
     }
 }
 
 /** A streak of light lies above the page one is on. */
 @Composable
-private fun NavCell(item: NavItem, on: Boolean, onClick: () -> Unit, modifier: Modifier) {
+private fun NavCell(item: NavItem, on: Boolean, onClick: () -> Unit, modifier: Modifier, air: Dp = Space.sm) {
     val c = StoreTheme.colors
     val lit by animateFloatAsState(if (on) 1f else 0f, Motion.spec(), label = "tab")
-    Column(modifier.selectable(on, role = Role.Tab, onClick = onClick).heightIn(min = 64.dp).padding(horizontal = Space.xxs, vertical = Space.sm), Arrangement.spacedBy(Space.xs, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+    Column(modifier.selectable(on, role = Role.Tab, onClick = onClick).heightIn(min = if (air > 0.dp) 64.dp else 56.dp).padding(horizontal = Space.xxs, vertical = air), Arrangement.spacedBy(Space.xs, Alignment.CenterVertically), Alignment.CenterHorizontally) {
         Box(Modifier.size(26.dp, 2.5.dp).drawBehind { if (lit > 0f) drawLine(c.metal, Offset(center.x - size.width / 2 * lit, center.y), Offset(center.x + size.width / 2 * lit, center.y), size.height, StrokeCap.Round) })
         Icon(item.icon, null, Modifier.size(24.dp), tint = if (on) c.ink else c.inkMuted)
         IconLabels { Text(item.label, style = StoreTheme.type.caption, color = if (on) c.ink else c.inkMuted, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis) }

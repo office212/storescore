@@ -26,7 +26,7 @@ class ScreenShots {
     @Before fun catalog() = Catalog.warmUp()
 
     private val normal = Matrix(Lang.entries.flatMap { l -> listOf(ThemeMode.Light, ThemeMode.Dark).map { t -> Triple(l, t, Shot.Normal) } })
-    private val large = Matrix(Lang.entries.map { Triple(it, ThemeMode.Dark, Shot.Normal) })
+    private val large = normal
 
     @Composable private fun Around(graph: AppGraph, content: @Composable () -> Unit) =
         CompositionLocalProvider(LocalClock provides SHOP_CLOCK, LocalInstruments provides FakeBank, LocalGraph provides graph, content = content)
@@ -69,6 +69,7 @@ class ScreenShots {
     @Test fun home() = page("home", Route.Home, Matrix.Full)
     @Test fun homeBelow() = page("home-below", Route.Home, act = { onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp(bottom * 0.9f, bottom * 0.2f, 1000) } })
     @Test fun details() = page("create-details", Route.Create, act = { onAllNodes(hasText("No. 1") or hasText("מס׳ 1")).onFirst().performClick() }) { takht(it) }
+    @Test fun sound() = page("instruments-sound", Route.Instruments(), act = { onAllNodes(hasClickAction() and (hasText("Grand piano", ignoreCase = true) or hasText("פסנתר כנף"))).onFirst().performTouchInput { longClick() } })
     @Test fun tuning() = sheet("sheet-tuning", { str(com.storescore.app.R.string.studio_tune) }, { takht(it) }) { TuningPanel(MusicRecipe("cairo-cafe", listOf(Core.OUD))) {} }
     @Test fun styles() = page("styles", Route.Styles, Matrix.Full)
     @Test fun nowPlaying() = page("now", Route.NowPlaying, Matrix.Full)
@@ -130,7 +131,7 @@ class ScreenShots {
     }
 
     @Test fun landscape() {
-        for ((name, route) in listOf("home" to Route.Home, "now" to Route.NowPlaying, "day" to Route.Day, "mixer" to Route.Mixer, "counter" to Route.Counter, "styles" to Route.Styles))
-            page("wide-$name", route, Matrix(Lang.entries.map { Triple(it, ThemeMode.Light, Shot.Landscape) }))
+        for ((name, route) in listOf("home" to Route.Home, "now" to Route.NowPlaying, "day" to Route.Day, "mixer" to Route.Mixer, "counter" to Route.Counter, "styles" to Route.Styles, "create" to Route.Create, "band" to Route.Band, "settings" to Route.Settings))
+            page("wide-$name", route, Matrix(normal.shots.map { (l, t, _) -> Triple(l, t, Shot.Landscape) }))
     }
 }

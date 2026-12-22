@@ -21,7 +21,7 @@ internal class WesternPiece(override val request: PieceRequest, val plan: Plan) 
     override val totalFrames: Long = plan.totalFrames
     override val parts: List<PartSpec> = Balance.parts(plan.style)
     override val space: Float = plan.style.space
-    override val sections: List<SectionInfo> = plan.sections.map { SectionInfo(it.index, it.startFrame, it.endFrame, it.movement, it.label, it.qpm.toFloat(), it.energy, Math.round(it.tonic).toInt()) }
+    override val sections: List<SectionInfo> = plan.sections.map { SectionInfo(it.index, it.startFrame, it.endFrame, it.movement, it.label, it.qpm.toFloat(), it.energy, Math.round(it.tonic).toInt(), it.tune) }
     override fun events(index: Int): List<NoteEvent> = Arranger.write(Stage(plan, plan.sections[index]))
 }
 
@@ -33,8 +33,15 @@ internal object Arranger {
         if (tune != null) {
             val soft = if (tune == Role.LEAD) 1.0 else 1.08
             c.tune = Singer.play(c, tune, Singer.tones(c), soft, c.band.sweet(tune) - (if (s.still) 3 else 0) + (if (s.occurrence % 4 == 3 && s.level > 0.6) 5 else 0))
+            if (c.lone && s.kind == Kind.SOLO && !s.final) c.tune = Bass(c, tune).write()
+            else if (c.lone) {
+                // Between his own phrases he walks on, or the time would stop.
+                val sung = c.tune
+                notes += Bass(c, tune).write().filter { n -> sung.none { it.at < n.at + n.dur + 0.4 && it.at + minOf(it.dur, 2.0) > n.at - 0.05 } }.onEach { it.vel *= 0.8 }
+            }
             notes += c.tune
-            if (s.texture == Texture.OCTAVES || s.summit) doubled(c, notes)
+            if (c.band.of(tune).id in thirds && c.plan.world == com.storescore.engine.compose.HarmonicWorld.TRIADIC && s.kind == Kind.THEME && (s.theme != 'A' || s.occurrence % 2 == 1)) inThirds(c, notes)
+            else if (s.texture == Texture.OCTAVES || s.summit) doubled(c, notes)
         }
         for (r in Role.entries) {
             if (!c.has(r) || r == tune) continue
@@ -57,6 +64,21 @@ internal object Arranger {
         val a = c.style.accomp
         if (a != AccompId.NONE && a != AccompId.SUSTAINED && a != AccompId.TREMOLO_BED && a != AccompId.HETEROPHONY) return a
         return if (c.plan.world == HarmonicWorld.MONODIC) AccompId.DRONE else if (p.decays) (if (c.clock.swung) AccompId.STRIDE else AccompId.ARP_WAVE) else AccompId.SUSTAINED
+    }
+
+    /** Instruments with paired strings that sing in two voices as a matter of course. */
+    private val thirds = setOf("bouzouki", "mandolin")
+
+    private fun inThirds(c: Stage, notes: MutableList<Note>) {
+        val tune = c.s.tune ?: return; val v = c.band.of(tune).voice
+        val echo = ArrayList<Note>()
+        for (n in c.tune) if (n.dur * c.qSec > 0.16 && n.shift > -0.03) {
+            val ch = c.chart.at(n.at); val st = c.step(Math.round((n.pitch - c.s.tonic) * 100).toInt(), ch)
+            // A third, or a fourth where the third is not in the chord and the note is meant to rest.
+            val x = listOf(2, 3).map { c.s.tonic + c.mode.cents(st - it, ch) / 100.0 }.let { l -> if (n.dur * c.qSec > 0.5) l.firstOrNull { ch.has(Math.round((it - c.s.tonic) * 100).toInt()) } ?: l[0] else l[0] }
+            if (x >= v.lo - 0.1) echo.add(Note(tune, n.at, n.dur, x, n.vel * 0.74, n.art, shift = 0.006))
+        }
+        c.echo = echo; notes += echo
     }
 
     private fun doubled(c: Stage, notes: MutableList<Note>) {

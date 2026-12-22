@@ -27,7 +27,7 @@ internal class MaqamPiece(val style: StyleSpec, override val request: PieceReque
 
     private fun frame(sec: Double) = Math.round(sec * SAMPLE_RATE)
     override val sections: List<SectionInfo> = plan.sections.map { s ->
-        SectionInfo(s.index, if (s.index == 0) 0 else frame(s.startSec), if (s.last) totalFrames else frame(plan.sections[s.index + 1].startSec), s.movement, s.label, s.qpm.toFloat(), s.level.toFloat(), Math.round(s.tonic).toInt())
+        SectionInfo(s.index, if (s.index == 0) 0 else frame(s.startSec), if (s.last) totalFrames else frame(plan.sections[s.index + 1].startSec), s.movement, s.label, s.qpm.toFloat(), s.level.toFloat(), Math.round(s.tonic).toInt(), band.voices.getOrNull(if (s.tutti) 0 else s.leader)?.role)
     }
 
     private val themes = ConcurrentHashMap<Idea, Theme>()
@@ -77,12 +77,24 @@ internal object Mix {
         val dry = 0.05 + 0.55 * style.space; val first = band.voices.firstOrNull()?.role
         return Role.entries.filter { it in style.instruments }.map { r ->
             val p = band.all.firstOrNull { it.role == r }
+            // Lively styles play harder and denser already: what accompanies steps back by as much, or the drum covers the tune.
+            // A lone singer needs more room than a takht in which three play the tune, and a bow or a reed, which has no
+            // attack to cut through with, more than a plucked string.
+            val e = style.energy.toDouble()
+            val harmony = band.chordal && style.accomp != AccompId.HETEROPHONY
+            val singers = band.voices.count { !(harmony && it !== band.voices[0] && it.role in setOf(Role.CHORDS, Role.ARP, Role.PAD)) }
+            val yield = (e - 0.25).coerceIn(-0.25, 0.6) * 6.3 + (when (singers) { 0 -> 0.0; 1 -> 3.0; 2 -> 1.0; else -> 0.0 }) + (if (band.voices.firstOrNull()?.sustained == true) 0.9 else 0.0)
             val gain = when (r) {
-                Role.DRUMS -> (if (Role.PERC in style.instruments) -5.0 else -4.0) + 2.5 * style.energy
-                Role.PERC -> (if (Role.DRUMS in style.instruments) -6.5 else -4.5) + 3.0 * style.energy
-                Role.BASS -> -2.0
+                Role.DRUMS -> (if (Role.PERC in style.instruments) -5.0 else -4.0) + 1.0 * e - yield
+                Role.PERC -> (if (Role.DRUMS in style.instruments) -6.5 else -4.5) + 1.5 * e - yield
+                Role.BASS -> -3.0 - yield
                 Role.LEAD -> if (p?.hand == Hand.PAD) -6.0 else 0.0
-                else -> when (p?.hand) { Hand.PAD -> -8.0; Hand.SECTION -> -4.0; Hand.BOW, Hand.WIND, Hand.REED -> -1.2; else -> if (r == first) 0.0 else -2.0 } - (if (band.chordal && r != Role.COUNTER && r != first) 2.5 else 0.0)
+                else -> when {
+                    r == first -> 0.0
+                    // Whoever takes verses of his own stands beside the leader; he plays softer when he accompanies (see Takht).
+                    p != null && p in band.voices && !(harmony && r != Role.COUNTER) -> if (p.hand == Hand.SECTION) -1.5 else -0.6
+                    else -> when (p?.hand) { Hand.PAD -> -8.5; Hand.SECTION -> -4.0; Hand.BOW, Hand.WIND, Hand.REED -> -1.2; else -> -2.0 } - (if (band.chordal) 2.0 else 0.0) - 0.8 * yield
+                }
             }
             val pan = when (r) { Role.LEAD -> 0.04; Role.COUNTER -> 0.3; Role.CHORDS -> -0.3; Role.ARP -> 0.22; Role.PAD, Role.BASS -> 0.0; Role.DRUMS -> 0.0; Role.PERC -> if (Role.DRUMS in style.instruments) -0.25 else -0.1 }
             val send = when (r) { Role.LEAD -> 1.0; Role.COUNTER -> 1.1; Role.CHORDS -> 1.0; Role.ARP -> 1.0; Role.PAD -> 1.2; Role.BASS -> 0.2; Role.DRUMS -> 0.35; Role.PERC -> 0.55 }

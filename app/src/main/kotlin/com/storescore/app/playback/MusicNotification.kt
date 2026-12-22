@@ -60,19 +60,19 @@ class TrackWords(context: Context, s: EngineState) {
 }
 
 /** Covers as bitmaps for everything drawn by the system, made once per style. */
-class Artwork(private val catalog: () -> StyleCatalog) {
+class Artwork(private val hebrew: () -> Boolean = { false }, private val catalog: () -> StyleCatalog) {
     private val bitmaps = LruCache<String, Bitmap>(12)
     private val pngs = LruCache<String, ByteArray>(3)
 
     fun key(styleId: String) = CoverKey(catalog().find(styleId)?.category ?: StyleCategory.CAFE, styleId)
-    fun bitmap(styleId: String, size: Int = SIZE): Bitmap = picture("$styleId/$size", key(styleId), size)
+    fun bitmap(styleId: String, size: Int = SIZE): Bitmap = picture("$styleId/$size/${hebrew()}", key(styleId), size)
     /** For the widget; without a style, the app's own picture. [corner] is a share of the size. */
-    @Synchronized fun rounded(styleId: String?, size: Int, corner: Float): Bitmap = bitmaps.get("$styleId/$size/$corner") ?: run {
-        val source = picture("$styleId/$size", if (styleId != null) key(styleId) else CoverKey(StyleCategory.CAFE, "storescore"), size)
+    @Synchronized fun rounded(styleId: String?, size: Int, corner: Float): Bitmap = bitmaps.get("$styleId/$size/$corner/${hebrew()}") ?: run {
+        val source = picture("$styleId/$size/${hebrew()}", if (styleId != null) key(styleId) else CoverKey(StyleCategory.CAFE, "storescore"), size)
         val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = BitmapShader(source, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP) }
         Canvas(out).drawRoundRect(0f, 0f, size.toFloat(), size.toFloat(), size * corner, size * corner, paint)
-        out.also { bitmaps.put("$styleId/$size/$corner", it) }
+        out.also { bitmaps.put("$styleId/$size/$corner/${hebrew()}", it) }
     }
     /**
      * The whole widget as one wall with light on it. Words stand at the reading start, or at the foot when [tall]; there the wall stays dark enough for them.
@@ -96,11 +96,11 @@ class Artwork(private val catalog: () -> StyleCatalog) {
         return out.also { bitmaps.put(id, it) }
     }
     @Synchronized private fun picture(id: String, key: CoverKey, size: Int): Bitmap = bitmaps.get(id) ?: paint(key, size).also { bitmaps.put(id, it) }
-    @Synchronized fun png(styleId: String): ByteArray = pngs.get(styleId) ?: ByteArrayOutputStream().also { bitmap(styleId).compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray().also { pngs.put(styleId, it) }
+    @Synchronized fun png(styleId: String): ByteArray = pngs.get("$styleId/${hebrew()}") ?: ByteArrayOutputStream().also { bitmap(styleId).compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray().also { pngs.put("$styleId/${hebrew()}", it) }
     fun colour(styleId: String): Int = key(styleId).category.world.night.shade.toArgb()
 
     /** Soft light loses nothing by being painted smaller and stretched, and a weak phone is done in half the time. */
-    private fun paint(key: CoverKey, size: Int): Bitmap = renderCover(key, minOf(size, 300), minOf(size, 300)).asAndroidBitmap().let { if (size <= 300) it else Bitmap.createScaledBitmap(it, size, size, true) }
+    private fun paint(key: CoverKey, size: Int): Bitmap = renderCover(key, minOf(size, 300), minOf(size, 300), hebrew()).asAndroidBitmap().let { if (size <= 300) it else Bitmap.createScaledBitmap(it, size, size, true) }
 
     private companion object { const val SIZE = 480 }
 }

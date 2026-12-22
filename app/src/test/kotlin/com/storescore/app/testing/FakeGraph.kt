@@ -88,7 +88,7 @@ object FakeBank : InstrumentBank {
     }
 
     override val all: List<InstrumentInfo> = Core.ids.runningFold<String, Pair<String, InstrumentCategory>?>(null) { last, id -> id to (from.firstOrNull { it.first == id }?.second ?: last!!.second) }
-        .filterNotNull().map { (id, c) -> InstrumentInfo(id, c, name(id), 40, 84, false, id.startsWith("kit_"), "") }
+        .filterNotNull().map { (id, c) -> InstrumentInfo(id, c, name(id), 40, 84, false, id.startsWith("kit_"), com.storescore.engine.synth.SynthBank.all.firstOrNull { it.id == id }?.source.orEmpty()) }
     private val byId = all.associateBy { it.id }
     override fun info(id: String) = byId.getValue(id)
     override fun has(id: String) = id in byId

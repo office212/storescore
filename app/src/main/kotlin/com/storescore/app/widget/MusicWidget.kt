@@ -133,16 +133,17 @@ private fun Small(context: Context, m: WidgetModel) = Column(GlanceModifier.fill
     }
     Spacer(GlanceModifier.defaultWeight())
     Words(m.title, 13.sp, ink, bold = true, lines = 2)
-    Words(m.line, 12.sp, muted)
+    Words(m.short, 12.sp, muted)
 }
 
 @Composable
 private fun Now(context: Context, m: WidgetModel, modifier: GlanceModifier) = Row(modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
     Column(GlanceModifier.defaultWeight().padding(end = 8.dp)) {
-        Words(m.title, 19.sp, ink)
+        Words(m.title, if (m.title.length > 18) 16.sp else 19.sp, ink, lines = 2)
         if (m.line.isNotEmpty()) Words(m.line, 13.sp, muted)
         m.next?.let { Words(it, 12.sp, accent) }
     }
+    // One rule for "next": it is there whenever a piece plays or rests, because only then there is something to skip.
     // The tape runs from left to right in every language, so "next" stays on the right of "play" when the row is mirrored.
     val mirrored = Resources.getSystem().configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
     if (mirrored && m.active) Next(context)
@@ -161,8 +162,10 @@ private const val SHARP = 1.6f
 private fun Today(context: Context, m: WidgetModel) = Column(GlanceModifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
     // The round button above already starts the program, unless other music plays now.
     val button = m.canStartToday && m.active
+    // The names stay on the dark side of the wall.
+    val rows = LocalSize.current.width * 0.62f
     for (b in if (button) m.blocks.take(2) else m.blocks) Row(
-        GlanceModifier.fillMaxWidth().height(26.dp).let { if (b.now) it.background(soft).cornerRadius(6.dp) else it }.padding(horizontal = 8.dp),
+        GlanceModifier.width(rows).height(26.dp).let { if (b.now) it.background(soft).cornerRadius(6.dp) else it }.padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(b.time, style = TextStyle(color = if (b.now) ink else muted, fontSize = 12.sp, fontWeight = FontWeight.Medium), maxLines = 1)
