@@ -1,0 +1,7 @@
+<resources>
+    <color name="pb_widget_surface">#1C2320</color>
+    <color name="pb_widget_ink">#EDEFEA</color>
+    <color name="pb_widget_muted">#AAB5AF</color>
+    <color name="pb_widget_primary">#E0B665</color>
+    <color name="pb_widget_on_primary">#221704</color>
+</resources>

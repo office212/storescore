@@ -100,6 +100,8 @@ class SessionEngine(
     /** True while the output should pull audio. */
     @Volatile var isSounding = false; private set
     @Volatile private var refilling = false
+    /** Changes when a new buffer begins that has nothing to do with the audio read before. */
+    @Volatile var generation = 0; private set
 
     // ---- output thread ----
 
@@ -116,7 +118,7 @@ class SessionEngine(
 
     // ---- UI thread ----
 
-    private val tap = SpectrumTap()
+    private val tap = SpectrumTap(bands = 6)
     private var tapMs = 0L
 
     /** Slow frequency band levels, 0..1. */
@@ -417,6 +419,7 @@ class SessionEngine(
             refilling = false
             lines = emptyList()
             ahead = null
+            generation++
             val line = make(0, null)
             lines = listOf(line)
             swapsDone = swapsAsked
@@ -491,6 +494,7 @@ class SessionEngine(
     private fun unload(waiting: Boolean) {
         ahead?.close()
         ahead = null
+        generation++
         lines = emptyList()
         swapsDone = swapsAsked
         this.waiting = waiting
