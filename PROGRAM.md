@@ -97,3 +97,28 @@ Every screen of the brief, built against the player contract. Screenshot set: 24
 counter, new piece, style detail; Hebrew and English, light and dark). Verdict: pass. One visual language, correct RTL, clear hierarchy, true-black counter mode.
 Open points: uneven English category tiles; Day is cramped in phone landscape; dialogs have no screenshots; nothing has run on a device yet; the phone makers'
 battery-setting steps were written from memory and need checking on real phones.
+
+### Batch 3, 2026-12-22: playback on Android, export, widget, long form
+
+Merged into the integration branch: playback service, recovery layers, media notification, widget, certificates, MP3 export, a second music pass, long pieces with movements.
+
+What the first emulator runs found, none of which the simulated-Android tests had shown:
+- **Every fresh install would have crashed about five seconds after the first sound**: no notification channel existed before the service went to the foreground. Fixed, tested.
+- "Play" right after "stop" was paused again by the service that was still closing. Fixed, tested.
+- After a slow boot the service left after five seconds although the session was still loading. Fixed; the emulator run on the integration branch decides.
+- A start that Android refuses is now tried again up to five times, next to the "Tap to start the music" notification.
+
+Seen working on Android 14 and 16 emulators: return after `kill -9` (5 s) and after a crash (8 to 9 s) with the same track and place, stopped music staying stopped,
+45 s with the screen off, opening by exact alarm within 2 s, MP3 and both certificates. On Android 14: the shrunk release build plays and returns after `kill -9`.
+
+Track inspection (spectrogram and level, not heard by a person):
+- `grand-lobby`, seed 11, 1 h: clearly different movements, still centre at 33 to 37 min, summit after it, even level. Pass, after a fix:
+  the last chord was held at full level and then cut; endings now sink away.
+- `dub-lounge`, seed 7, 180 s: same fault in the ending, fixed; no gaps. Pass.
+- `cairo-cafe`, `wedding-joy`, `desk-guitar`, seed 7, 180 s: no silence, on target. Pass.
+- Repeats in 4 h, all 63 presets: at most 2.8 % shared 10-note phrases.
+
+Screenshots: category tiles now have one height; checked in English, Hebrew, dark and large type. On the emulator the welcome screen, media notification,
+fallback notification and Hebrew certificate look as designed.
+
+Open: no person has listened yet; no real Samsung or Xiaomi phone; certificate wording needs a native reader and a lawyer.
