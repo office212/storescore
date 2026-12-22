@@ -60,7 +60,7 @@ private fun night(p: LightPalette): StoreColors {
     val soft = lerp(raised, p.light, 0.16f)
     return StoreColors(
         isDark = true, isCounter = false, background = background, surface = surface, raised = raised, recessed = recessed,
-        ink = ink, inkMuted = legible(lerp(ink, p.shade, 0.34f), ink, 5f, listOf(background, surface, raised, recessed)),
+        ink = ink, inkMuted = legible(lerp(ink, p.shade, 0.24f), ink, 7f, listOf(background, surface, raised, recessed)),
         seam = lerp(raised, ink, 0.13f), edge = legible(lerp(p.bounce, ink, 0.40f), ink, 3.2f, listOf(background, surface, raised)),
         primary = ink, onPrimary = lerp(p.shade, Color.Black, 0.25f), primarySoft = soft, onPrimarySoft = ink,
         accent = legible(p.light, ink, 4.7f, listOf(background, surface, raised, recessed, soft)), metal = lerp(p.light, p.glow, 0.35f),
@@ -76,7 +76,7 @@ private fun day(p: LightPalette): StoreColors {
     val soft = lerp(p.bounce, p.shade, 0.32f)
     return StoreColors(
         isDark = false, isCounter = false, background = background, surface = surface, raised = raised, recessed = recessed,
-        ink = ink, inkMuted = legible(lerp(ink, p.shade, 0.42f), ink, 5f, listOf(background, surface, recessed, soft)),
+        ink = ink, inkMuted = legible(lerp(ink, p.shade, 0.42f), ink, 5f, listOf(background, surface, recessed, soft, p.shade)),
         seam = lerp(p.bounce, p.shade, 0.30f), edge = legible(p.shade, ink, 3.2f, listOf(background, surface, raised)),
         primary = ink, onPrimary = lerp(p.bounce, Color.White, 0.6f), primarySoft = soft, onPrimarySoft = ink,
         accent = legible(lerp(p.shade, p.glow, 0.12f), ink, 4.8f, listOf(background, surface, raised, recessed, soft)), metal = legible(p.shade, ink, 2.2f, listOf(background, surface)),

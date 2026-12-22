@@ -1,5 +1,6 @@
 package com.storescore.app.ui.screens
 
+import com.storescore.engine.catalog.BusinessType
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.rememberScrollState

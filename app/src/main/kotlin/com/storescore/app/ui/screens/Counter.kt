@@ -79,7 +79,7 @@ fun CounterScreen() = StoreScoreTheme(ThemeMode.Counter) {
         val parts = clock.trim('\u200E').split(' ')
         // "AM" needs its room beside the digits.
         val room = if (parts.size > 1) 0.80f else 1f
-        val digits: Dp = if (side) minOf(size.width * 0.19f * room, size.height * 0.34f) else minOf(size.width * 0.315f, 300.dp) * room
+        val digits: Dp = if (side) minOf(size.width * 0.19f * room, size.height * 0.30f) else minOf(size.width * 0.315f, 300.dp) * room
         val scale = LocalDensity.current.fontScale
         val style = StoreTheme.type.display.copy(fontSize = (digits.value / scale).sp, lineHeight = (digits.value * 0.92f / scale).sp)
         Text(ltr(parts[0]), Modifier.alignByBaseline(), style = style, color = c.ink, maxLines = 1, softWrap = false)

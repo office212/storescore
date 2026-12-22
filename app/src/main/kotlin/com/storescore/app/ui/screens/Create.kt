@@ -162,7 +162,7 @@ private fun Card(p: Proposal?, feed: ProposalFeed, page: Int, category: StyleCat
     Box(Modifier.fillMaxSize().then(if (page == 0) Modifier else Modifier.graphicsLayer { clip = here() > 0.001f; this.shape = shape })) {
         var words by remember { mutableStateOf(0.dp) }; val density = LocalDensity.current
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            LightField(category, request.seed, Modifier.fillMaxSize(), if (heard) graph.player::levels else null, status == PlayerStatus.PLAYING, calmTop = head, calmBottom = (maxHeight - (if (words > 0.dp) words else maxHeight * 0.5f)).coerceAtLeast(head))
+            LightField(category, request.seed, Modifier.fillMaxSize(), if (heard) graph.player::levels else null, status == PlayerStatus.PLAYING, calmTop = if (maxHeight < 560.dp) 56.dp else head, calmBottom = (maxHeight - (if (words > 0.dp) words else maxHeight * 0.5f)).coerceAtLeast(head))
         }
         Body(p, page, heard, Modifier.align(Alignment.BottomStart).padding(top = head).onSizeChanged { words = with(density) { it.height.toDp() } }.graphicsLayer { alpha = (1f - 1.6f * abs(here())).coerceIn(0f, 1f) })
         if (page > 0 && peek > 0.dp) Coming(p, page, peek, Modifier.graphicsLayer { alpha = ((here() - 0.45f) * 1.9f).coerceIn(0f, 1f) }, { here() > 0.5f }, onCome)
@@ -215,7 +215,7 @@ private fun Body(p: Proposal?, page: Int, heard: Boolean, modifier: Modifier) {
         if (details) StoreDialog(title, str(R.string.close), { details = false }, { details = false }) {
             Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                 Text(p.character.text(), style = StoreTheme.type.body, color = c.ink)
-                Text(p.instruments.map { instrumentName(it.second) }.distinct().joinToString(", ") + " · " + TimeText.elapsed(request.durationSec), style = StoreTheme.type.bodySmall, color = c.inkMuted)
+                Text(p.instruments.values.map { instrumentName(it) }.distinct().joinToString(", ") + " · " + TimeText.elapsed(request.durationSec), style = StoreTheme.type.bodySmall, color = c.inkMuted)
                 Text(str(R.string.music_code), Modifier.padding(top = Space.sm), style = StoreTheme.type.caption, color = c.inkMuted)
                 androidx.compose.foundation.text.selection.SelectionContainer { Text(ltr(SeedCode.of(request.seed)), style = StoreTheme.type.title, color = c.ink) }
                 Text(str(R.string.music_code_text), style = StoreTheme.type.bodySmall, color = c.inkMuted)
