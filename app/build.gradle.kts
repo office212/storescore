@@ -19,7 +19,9 @@ android {
         versionName = System.getenv("STORESCORE_VERSION_NAME") ?: "0.1.0-dev"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
-    androidResources { localeFilters += listOf("en", "iw") }
+    // Recorded instruments: stored as they are, so that the engine can map them into memory.
+    androidResources { localeFilters += listOf("en", "iw"); noCompress += "ssp" }
+    sourceSets { getByName("main").assets.srcDir("../sounds/packs") }
     signingConfigs {
         if (releaseKeystore != null) create("release") {
             storeFile = file(releaseKeystore)

@@ -60,6 +60,10 @@ internal object Calibration {
         "zurna:-24.8 bagpipes:-24.6 mijwiz:-25.0 erhu:-25.8 sarangi:-26.4 didgeridoo:-23.4 " +
         "steel_pan:-21.2 handpan:-23.6 handpan_low:-23.2 tongue_drum:-24.2 kit_taiko:-22.1 kit_tabla:-20.7 " +
         "kit_djembe:-19.9"
-    private val map: Map<String, Float> = DATA.split(' ').filter { it.isNotEmpty() }.associate { it.substringBefore(':') to it.substringAfter(':').toFloat() }
-    fun of(id: String): Float? = map[id]
+    private const val RECORDED = "grand_piano:-1.7 violin:-4.3 upright_bass:-0.1"
+    private fun read(s: String): Map<String, Float> = s.split(' ').filter { it.isNotEmpty() }.associate { it.substringBefore(':') to it.substringAfter(':').toFloat() }
+    private val map = read(DATA)
+    private val takes = read(RECORDED)
+    /** dB for the recorded or the synthetic version of an instrument. */
+    fun of(id: String, recorded: Boolean): Float? = if (recorded) takes[id] else map[id]
 }

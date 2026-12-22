@@ -198,6 +198,7 @@ fun Preset.cover() = CoverKey(Styles.find(styles.first().styleId)?.category ?: S
 
 fun PlayItem.cover(): CoverKey = when (this) {
     is PlayItem.Style -> styleCover(styleId)
+    is PlayItem.Recipe -> styleCover(recipe.styleId)
     is PlayItem.Preset -> Presets.find(presetId)?.cover() ?: CoverKey(StyleCategory.ACOUSTIC, id)
     is PlayItem.Fixed -> CoverKey(Styles.find(request.styleId)?.category ?: StyleCategory.ACOUSTIC, request.seed)
 }
@@ -208,6 +209,7 @@ fun BlockContent.cover(): CoverKey = when (this) { is BlockContent.OfItem -> ite
 fun PlayItem.name(he: Boolean): String = title?.takeIf { it.isNotBlank() } ?: when (this) {
     is PlayItem.Style -> Styles.find(styleId)?.name?.get(he)
     is PlayItem.Preset -> Presets.find(presetId)?.name?.get(he)
+    is PlayItem.Recipe -> Styles.find(recipe.styleId)?.name?.get(he)
     is PlayItem.Fixed -> Styles.find(request.styleId)?.name?.get(he)
 } ?: "?"
 

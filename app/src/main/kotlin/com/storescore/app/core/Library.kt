@@ -1,11 +1,15 @@
 package com.storescore.app.core
 
+import com.storescore.engine.model.MusicRecipe
 import com.storescore.engine.model.PieceRequest
+import com.storescore.engine.model.Proposal
+import com.storescore.engine.recipe.sameMusic
 import com.storescore.engine.session.DayProgram
 import com.storescore.engine.session.Playlist
 import com.storescore.engine.session.WeekProgram
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.Serializable
+import java.util.UUID
 
 @Serializable enum class ThemeChoice { SYSTEM, LIGHT, DARK }
 @Serializable enum class LanguageChoice { SYSTEM, ENGLISH, HEBREW }
@@ -30,7 +34,20 @@ data class Settings(
 )
 
 @Serializable
-data class SavedPiece(val id: String, val title: String, val request: PieceRequest, val savedAtEpochMs: Long, val longForm: Boolean = false)
+data class SavedPiece(
+    val id: String, val title: String, val request: PieceRequest, val savedAtEpochMs: Long, val longForm: Boolean = false,
+    val favorite: Boolean = false,
+    /** False when a heart is all that keeps it here. */
+    val kept: Boolean = true,
+)
+
+/** A recipe the owner gave a name to. */
+@Serializable
+data class SavedRecipe(val id: String, val name: String, val recipe: MusicRecipe, val savedAtEpochMs: Long)
+
+/** Where the owner was in the stream of proposals. */
+@Serializable
+data class StudioMemory(val recipe: MusicRecipe? = null, val seed: Long = 0, val like: PieceRequest? = null, val lengthSec: Int = 210, val keepGoing: Boolean = true)
 
 @Serializable
 data class LibraryData(
@@ -45,6 +62,11 @@ data class LibraryData(
     val playlists: List<Playlist> = emptyList(),
     val programs: List<DayProgram> = emptyList(),
     val week: WeekProgram? = null,
+    /** Newest first. */
+    val recipes: List<SavedRecipe> = emptyList(),
+    /** Played lately, newest first, at most 20. */
+    val recentRecipes: List<MusicRecipe> = emptyList(),
+    val studio: StudioMemory = StudioMemory(),
 )
 
 /** All user data, one JSON file on the device, written atomically. */
@@ -53,3 +75,40 @@ interface Library {
     /** [change] must be pure; it may run more than once. */
     fun update(change: (LibraryData) -> LibraryData)
 }
+
+fun LibraryData.saved(request: PieceRequest): SavedPiece? = pieces.firstOrNull { it.request.sameMusic(request) }
+fun LibraryData.isFavorite(request: PieceRequest): Boolean = saved(request)?.favorite == true
+
+fun Library.toggleFavorite(p: Proposal, he: Boolean) = toggleFavorite(p.request, p.title.get(he))
+
+/** A second tap takes the heart away, and the piece too unless it was also saved. */
+fun Library.toggleFavorite(request: PieceRequest, title: String) {
+    val id = UUID.randomUUID().toString(); val now = System.currentTimeMillis()
+    update { d ->
+        val old = d.saved(request)
+        when {
+            old == null -> d.copy(pieces = listOf(SavedPiece(id, title, request, now, request.long, favorite = true, kept = false)) + d.pieces)
+            old.favorite && !old.kept -> d.copy(pieces = d.pieces - old)
+            else -> d.copy(pieces = d.pieces.map { if (it.id == old.id) it.copy(favorite = !it.favorite) else it })
+        }
+    }
+}
+
+/** Saving again only gives it the new title. */
+fun Library.save(p: Proposal, title: String) {
+    val id = UUID.randomUUID().toString(); val now = System.currentTimeMillis()
+    update { d ->
+        val old = d.saved(p.request)
+        if (old == null) d.copy(pieces = listOf(SavedPiece(id, title, p.request, now, p.request.long)) + d.pieces)
+        else d.copy(pieces = d.pieces.map { if (it.id == old.id) it.copy(title = title, kept = true) else it })
+    }
+}
+
+fun Library.saveRecipe(recipe: MusicRecipe, name: String) {
+    val new = SavedRecipe(UUID.randomUUID().toString(), name, recipe, System.currentTimeMillis())
+    update { d -> d.copy(recipes = listOf(new) + d.recipes.filter { it.recipe != recipe }) }
+}
+
+fun Library.removeRecipe(id: String) = update { d -> d.copy(recipes = d.recipes.filter { it.id != id }) }
+
+private val PieceRequest.long get() = durationSec > 600

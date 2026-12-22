@@ -54,7 +54,40 @@ internal class SusPatch(
     val sharedVib: Boolean = false,
 ) : Patch()
 
-internal class Instrument(val info: InstrumentInfo, val patch: Patch, val index: Int) {
+internal class Instrument(val info: InstrumentInfo, val synthetic: Patch, val index: Int, val recorded: Patch? = null) {
+    /** The recording when its pack is there, else the synthetic version. */
+    val patch: Patch get() = recorded?.takeIf { packs.all(SoundPacks::has) } ?: synthetic
+    val packs: Set<String> = when (recorded) { is RecPatch -> setOf(recorded.pack); is RecKitPatch -> recorded.packs; else -> emptySet() }
     /** Linear gain that brings a mid-register phrase to -23 LUFS. */
-    val calibration: Float by lazy(LazyThreadSafetyMode.PUBLICATION) { db((Calibration.of(info.id) ?: 0f).toDouble()).toFloat() }
+    fun calibration(p: Patch): Float = db((Calibration.of(info.id, p === recorded) ?: 0f).toDouble()).toFloat()
+}
+
+/** A recorded instrument, played by [RecVoice]. */
+internal class RecPatch(
+    /** File name in sounds/packs without its ending. */
+    val pack: String,
+    /** Bowed, blown, sung: held as long as the note lasts, notes can be tied. Otherwise plucked or struck. */
+    val held: Boolean = false,
+    /** The recording is taken from this many semitones above the note and slowed down: a bigger, darker relative of the instrument. */
+    val bigger: Float = 0f,
+    /** Part of the recorded dynamics in use, 0 softest to 1 loudest. */
+    val soft: Float = 0f, val loud: Float = 1f,
+    /** 0 leaves the brightness alone, 1 removes everything above about 1.6 kHz. */
+    val dark: Float = 0f,
+    /** Articulations to look for first, instead of the usual choice. */
+    val only: String? = null,
+    /** -1 takes the value stored in the pack. */
+    val releaseMs: Float = -1f, val glideMs: Float = -1f, val vibCents: Float = -1f, val vibHz: Float = -1f, val attackMs: Float = -1f, val tremoloHz: Float = -1f,
+    /** Beating of two strings or players: a second, slightly detuned copy of every note, in cents. */
+    val double: Float = 0f,
+    /** Loudness lost per second beyond the recording's own, dB. */
+    val damp: Float = 0f,
+) : Patch()
+
+/** One drum sound taken from a pack. */
+internal class RecHit(val pack: String, val sound: String, val semis: Float = 0f, val gainDb: Float = 0f, /** Damping: ms to -60 dB, 0 rings freely. */ val ring: Float = 0f, val dark: Float = 0f)
+
+/** A drum kit put together from recorded hits; index is the ordinal of the DrumSound. */
+internal class RecKitPatch(val hits: Array<RecHit>) : Patch() {
+    val packs: Set<String> = hits.map { it.pack }.toSet()
 }

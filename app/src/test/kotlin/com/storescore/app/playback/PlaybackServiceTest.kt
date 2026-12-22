@@ -104,6 +104,21 @@ class PlaybackServiceTest {
         assertTrue(shadowOf(app.getSystemService(AlarmManager::class.java)).scheduledAlarms.isEmpty())
     }
 
+    @Test fun `proposals of a recipe sound under their own name, and the next ones are made ready meanwhile`() {
+        val studio = app.graph.studio; val ready = app.parts.readiness
+        studio.open(com.storescore.engine.model.MusicRecipe("cairo-cafe", listOf("oud", "qanun", "kit_darbuka")))
+        val feed = studio.state.value.feed!!
+        waitFor("first proposal ready") { feed.request(0) in ready.proposed() }
+        studio.play(feed.at(0))
+        waitFor("sound") { playing() && app.hub.state.value.now?.request == feed.request(0) }
+        waitFor("the next one ready while music plays", 60) { feed.request(1) in ready.proposed() }
+        send(PlaybackService.CARRY)
+        waitFor("title") { notifications.getNotification(Notices.MUSIC_ID)?.extras?.getString("android.text") == "Oud, Qanun and Darbuka" }
+        studio.play(feed.at(1))
+        waitFor("the next one") { app.hub.state.value.now?.request == feed.request(1) }
+        assertEquals(0, app.hub.state.value.underruns)
+    }
+
     @Test fun `after a kill the same track goes on where it was`() {
         val s = stored(ENDLESS, Instant.now().minusSeconds(4))
         SessionStore(File(Storage.dir(app), "session.json")).write(s, true)

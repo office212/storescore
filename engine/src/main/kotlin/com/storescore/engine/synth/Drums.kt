@@ -68,6 +68,10 @@ internal class Kit(
             }
         }
 
+        /** Linear mix level of a sound inside a kit. */
+        fun level(ordinal: Int): Float = LINEAR[ordinal]
+        private val LINEAR = FloatArray(DrumSound.entries.size) { db(LEVEL[it]).toFloat() }
+
         fun place(ordinal: Int): Float = when (DrumSound.entries[Math.floorMod(ordinal, DrumSound.entries.size)]) {
             HAT_CLOSED, HAT_OPEN, HAT_PEDAL -> 0.30f
             RIDE, RIDE_BELL, TRIANGLE, SAGAT -> -0.32f
