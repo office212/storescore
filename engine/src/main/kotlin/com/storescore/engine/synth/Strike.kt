@@ -67,7 +67,7 @@ internal class Strike(seed: Long) {
 }
 
 /** A note recording made by [Strike], computed lazily as playback reaches it, so a new sound costs almost nothing up front. */
-internal class LazySample(private var strike: Strike?, private val autoLevel: Boolean) {
+internal class LazySample(private var strike: Strike?) {
     val length: Int = (strike!!.lengthSec() * SR).toInt()
     /** Frames that are ready. Readers check it before touching [data]. */
     @Volatile var ready = 0; private set
@@ -92,10 +92,13 @@ internal class LazySample(private var strike: Strike?, private val autoLevel: Bo
             var peak = 1e-9f
             for (v in x) if (abs(v) > peak) peak = abs(v)
             // Twice the opening peak leaves room for sounds that swell later; 15 bits still leave the tail clean.
-            scale = peak * 2f / 32767f
-            val norm = if (autoLevel) level(x, n) else 1.0
-            store(x, n)
-            scale = (scale * norm * s.level).toFloat()
+            val unit = peak * 2f / 32767f
+            quant = 1f / unit
+            scale = (unit * level(x, n) * s.level).toFloat()
+            val d = room(n)
+            for (i in 0 until n) d[i] = q(x[i] * quant)
+            // Readers on other threads look at [ready] first, so it is written last.
+            data = d; ready = n
             strike = null
         }
         val x = FloatArray(4096)
@@ -111,12 +114,6 @@ internal class LazySample(private var strike: Strike?, private val autoLevel: Bo
     }
 
     private var quant = 1f
-    private fun store(x: FloatArray, n: Int) {
-        quant = 1f / scale
-        val d = room(n)
-        for (i in 0 until n) d[i] = q(x[i] * quant)
-        data = d; ready = n
-    }
     private fun q(v: Float): Short = StrictMath.rint(minOf(32767f, maxOf(-32767f, v)).toDouble()).toInt().toShort()
     private fun room(n: Int): ShortArray = if (data.size >= n + 4) data else data.copyOf(minOf(length, maxOf(n, data.size * 3 / 2)) + 4)
 

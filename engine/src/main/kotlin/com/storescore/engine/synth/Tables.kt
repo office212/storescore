@@ -16,6 +16,8 @@ internal class Spec(
     val pulse: Double = 0.0,
     val formants: Peaks = Body.none,
     val maxHz: Double = 15500.0,
+    /** Slope beyond the harmonics given in [h]. A full list describes the whole tone, so little should follow it. */
+    val tail: Double = if (h != null) 12.0 else 0.0,
 ) {
     fun amp(n: Int, f: Double, b: Double): Double {
         val fn = f * n
@@ -23,7 +25,7 @@ internal class Spec(
         val tilt = soft + (loud - soft) * b
         val octs = StrictMath.log(n.toDouble()) / LN2
         var a = if (h != null && n <= h.size) h[n - 1] * db(-(tilt - (soft + loud) / 2) * octs)
-        else if (h != null) h[h.size - 1] * db(-tilt * (octs - StrictMath.log(h.size.toDouble()) / LN2)) * db(-(tilt - (soft + loud) / 2) * StrictMath.log(h.size.toDouble()) / LN2)
+        else if (h != null) h[h.size - 1] * db(-maxOf(tilt, tail) * (octs - StrictMath.log(h.size.toDouble()) / LN2)) * db(-(tilt - (soft + loud) / 2) * StrictMath.log(h.size.toDouble()) / LN2)
         else db(-tilt * octs)
         if (n % 2 == 0 && even < 1.0) { val r = minOf(1.0, (n / oddUntil) * (n / oddUntil)); a *= even + (1 - even) * r }
         if (pulse > 0) a *= maxOf(0.02, kotlin.math.abs(sn(Math.PI * n * pulse)))

@@ -37,7 +37,7 @@ internal object SoundCache {
         // The layers of a note share their random detail, so playing louder does not sound like another string.
         val s = Strike(Rng.derive(0x51A7L, ins.info.id).let { Rng.derive(it, anchor.toLong()) })
         p.model(s, midiHz(anchor.toDouble()), layerVelocity(layer, p.layers))
-        return put(key, LazySample(s, true)) as LazySample
+        return put(key, LazySample(s)) as LazySample
     }
 
     fun drum(ins: Instrument, p: KitPatch, sound: Int, layer: Int, variant: Int): LazySample {

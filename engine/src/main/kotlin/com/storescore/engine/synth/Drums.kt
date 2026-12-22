@@ -42,7 +42,7 @@ internal class Kit(
         s.squash = 0.33 + 0.6 * drive
         if (lowpass > 0) s.filters += Biquad.lowpass(lowpass, 0.8)
         s.level = db(LEVEL[sound.ordinal] + (trim[sound] ?: 0.0) + (if (asked != sound && asked in QUIET) -4.0 else 0.0) + 0.8 * s.rng.gaussian() * 0.6)
-        return LazySample(s, true)
+        return LazySample(s)
     }
 
     companion object {
