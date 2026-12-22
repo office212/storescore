@@ -19,6 +19,7 @@ internal data class Idea(
     val seed: Long, val variant: Int, val metre: Metre, val stations: List<Station>, val home: Station, val units: Int,
     /** Notes wanted per unit. */ val rate: Double, val manner: Manner, val low: Int, val high: Int,
     /** Eighths of a unit on which the iqa' has a dum or tak; the tune likes to speak with it. */ val accents: String = "",
+    /** Opens at the ghammaz instead of the tonic: a refrain and its verse should not begin alike. */ val aloft: Boolean = false,
 )
 
 internal enum class Manner { SONG, DANCE, CHANT, HOOK, INSTRUMENTAL }
@@ -33,7 +34,7 @@ internal object Tune {
     private val long = mapOf(
         Manner.SONG to listOf("MmdH MmrQ", "MhMH kddQ", "MmMH khrQ", "MMdH kmrQ", "MhmH kkdQ", "MHMH khdQ", "MmdQ kmrQ", "hMmH kmdQ", "MMuH hkrQ", "MHmH kdkQ", "Mhdh kmrQ", "kkhH MmdQ"),
         Manner.DANCE to listOf("MHMQ MHMQ", "MMmQ kkdQ", "MmdQ MmdQ", "MHMH kkdQ", "MMdH MMdQ", "kkmH MMdQ", "MMMH kkkQ", "MmMQ khkQ", "MMhH kkdQ"),
-        Manner.CHANT to listOf("MMhH kmdQ", "MHhQ MHhQ", "MMMH MMrQ", "kkhH MMdQ", "MhMH khdQ", "hhMH kkMQ"),
+        Manner.CHANT to listOf("MMhH kmdQ", "MHhQ MHhQ", "MMkH kmrQ", "kkhH MMdQ", "MhMH khdQ", "hhMH kkMQ"),
         Manner.HOOK to listOf("MMMQ MMdQ", "MMhH MMdQ", "MhMH khkQ", "MHMQ kkdQ", "MmMH khMQ", "MMmh MMmQ"),
         Manner.INSTRUMENTAL to listOf("MudH rkdQ", "MmdH kkrQ", "MmrH kurQ", "MuhH rddQ", "MrdH krdQ", "rhrH MmdQ", "MMdH rkrQ", "MhrH kkrQ", "hrmH kdrQ", "MMuH krhQ"),
     )
@@ -68,6 +69,8 @@ internal object Tune {
         val unitQ = m.eighths * 0.5
         val rate get() = i.rate
         var cap = i.high; var peak = false
+        /** Some tunes speak only after the dum has fallen. */
+        val late = Rng(Rng.derive(i.seed, "late")).chance(0.36f)
 
         fun station(u: Int): Station {
             val st = i.stations; val half = if (scheme.length <= st.size) u else u * st.size / scheme.length
@@ -85,7 +88,7 @@ internal object Tune {
                 // One summit: a long tune keeps its highest notes for the second half.
                 cap = if (scheme.length >= 8 && u % 8 !in 4..6) min(i.high, maxOf(st.rest + 1, prev)) else i.high
                 peak = scheme.length >= 8 && u % 8 == 4
-                val rng = Rng(Rng.derive(i.seed, 3, u.toLong(), if (u >= scheme.length - 2) i.variant.toLong() else 0L))
+                val rng = Rng(Rng.derive(i.seed, 3, u.toLong(), if (u >= scheme.length - 2 || s == 'r' || scheme.length >= 8 && u == 5) i.variant.toLong() else 0L))
                 val fresh = u == 0 || scheme[u - 1] in "HQ"
                 when (s) {
                     'M' -> {
@@ -148,7 +151,42 @@ internal object Tune {
                 }
                 prev = degs.last()
             }
+            breathe()
             return resolve()
+        }
+
+        /**
+         * Phrases that all start on the dum and stop at the end of the bar are a grid, not a song. A tune may hold its last note over the
+         * line until a late entry, and may walk up to a phrase before the bar begins. It keeps to the habits it has shown.
+         */
+        fun breathe() {
+            val r = Rng(Rng.derive(i.seed, "breath"))
+            val over = r.chance(0.6f); val pickup = r.chance(0.55f); val two = r.chance(0.5f); val brief = r.chance(0.45f)
+            var n = 1
+            while (n < ats.size) {
+                val line = Math.floor(ats[n] / unitQ + 1e-6).toInt() * unitQ
+                val first = ats[n - 1] < line - 1e-6
+                if (first) {
+                    val u = Math.round(line / unitQ).toInt(); val land = landings.indexOfFirst { it.first == n - 1 }
+                    val late = ats[n] - line
+                    if (land < 0) { if (over && late > 0.4) durs[n - 1] = ats[n] - ats[n - 1] }
+                    else if (pickup && late < 0.01 && scheme[u - 1] != 'h' && durs[n - 1] >= 1.5) {
+                        // Up to the first note by step, from below or, when that would strike the held note again, from above.
+                        val to = degs[n]; val side = if (to - 1 == degs[n - 1] || to - 1 < i.low) 1 else -1
+                        val count = if (two && to + 2 * side in i.low..i.high && durs[n - 1] >= 2) 2 else 1
+                        for (k in count downTo 1) {
+                            val g = n; ats.add(g + count - k, line - k * 0.5); durs.add(g + count - k, 0.5); degs.add(g + count - k, to + k * side); sts.add(g + count - k, sts[g + count - k])
+                        }
+                        durs[n - 1] = min(durs[n - 1], line - count * 0.5 - ats[n - 1])
+                        val x = landings[land]; landings[land] = Triple(x.first, x.second, line - count * 0.5)
+                        for (q in landings.indices) if (landings[q].first >= n) landings[q] = landings[q].let { Triple(it.first + count, it.second, it.third) }
+                        n += count
+                    }
+                    // Or a stop is short, and the others have more room.
+                    else if (brief && scheme[u - 1] == 'H' && durs[n - 1] >= 2) durs[n - 1] = if (u % 4 == 0) 1.5 else 1.0
+                }
+                n++
+            }
         }
 
         fun target(u: Int): Station = if (u == scheme.length - 1) i.home else station(u)
@@ -157,7 +195,7 @@ internal object Tune {
             for (k in 0 until c.size) { ats.add(u * unitQ + c.at[k]); durs.add(c.dur[k]); degs.add(d[k].coerceIn(i.low, i.high)); sts.add(st) }
         }
 
-        fun body(rng: Rng, want: Double): Cell = pick(rng, m.body, want)
+        fun body(rng: Rng, want: Double): Cell = pick(rng, (if (late && !rng.chance(0.2f)) m.upbeat else m.onbeat), want)
         fun pick(rng: Rng, from: List<Cell>, want: Double): Cell {
             val w = FloatArray(from.size) { val x = from[it].size - want; (exp(-x * x / 1.8) * exp(0.35 * from[it].with(i.accents))).toFloat() + 1e-5f }
             return from[rng.weighted(w)]
@@ -182,7 +220,7 @@ internal object Tune {
                 if (d.toList() in used) x -= 1.5
                 if (d.toSet().size < 3) x -= 0.8
                 // The first words of a tune say where home is.
-                if (from == null) { if (root !in d.toList()) x -= 2.0; if (d[0] == root || d.last() == root) x += 0.5 }
+                if (from == null) { if (root !in d.toList()) x -= if (i.aloft) 0.4 else 2.0; if (i.aloft) { if (abs(d[0] - st.rest) <= 1) x += 2.2 } else if (abs(d[0] - root) <= 1) x += 1.6 }
                 if (x > top) { top = x; best = c to d }
             }
             val b = best ?: body(rng, want).let { c -> c to IntArray(c.size) { k -> root + (if (k % 2 == 1) 1 else 0) } }
