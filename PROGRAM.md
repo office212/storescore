@@ -142,4 +142,9 @@ while the output held 250 ms. The output now holds a second unless the app itsel
 unless music is paused, and the stop key is handled apart. The single "ran dry" after a restart on Android 16 was mostly a false alarm: the output was started before there was music, and Android counted the silence. It now starts with the first music.
 One round on an overloaded emulator had real gaps (music was made slower than it was played); a start after boot now gathers 15 s instead of 6.
 
+**Stopped at (2026-12-22, 12:22 UTC): GitHub starts no CI jobs any more**, because of the account's payments or spending limit (run 51056174630, no job ran). That is the owner's decision. The project had used about 2,000 minutes, 1,130 of them on emulators.
+Waiting on `claude/optimistic-euler-hen3e8`, not in `main`: the working fix for the unwanted "stop" with its device test, the start after boot, the output that starts with the music. Unit tests and lint pass locally; **never run on an emulator**.
+To go on once CI works: run the CI workflow on that branch with 3 rounds; if green and without gaps after the restart, fast-forward `main`.
+From now on the audio proof and the emulators run only on `main` and when started by hand.
+
 Open: no person has listened yet; no real Samsung or Xiaomi phone; certificate wording needs a native reader and a lawyer.
