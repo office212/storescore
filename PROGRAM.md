@@ -35,6 +35,27 @@ Rules that keep the promises true:
 | 4 | Widget, media notification, counter mode, visual polish | **design QA gate** |
 | 5 | Listening tuning, README, sound licences, release | definition of done |
 
+## Round two: v0.9.0 was judged on a real phone and failed
+
+The owner's verdict (2026-12-22): the design does not excite; most melodies are unpleasant, Middle Eastern ones disconnected; some instruments sound fake;
+and it feels like ready-made melodies, not an engine that composes from my choice. All of it is accepted. Green tests had not shown any of it.
+
+| Wave | Content | Gate |
+|---|---|---|
+| 6 **Ears** | Listening models trained on human judgement by others, real recordings as reference, A/B set against v0.9.0 for every category | the tool ranks real music over v0.9.0 |
+| 7 **Sound** | Recorded instruments (CC0 / public domain / CC BY) with velocity layers, round robin, releases, legato. Synthesis only where no clean recording exists. Every source and licence documented | A/B per instrument; no instrument that sounds fake stays in the picker as if it were real |
+| 8 **Music quality** | Three composers: Western, maqam, Jewish. Themes, phrases, cadences, groove, form. Mixing per style | A/B per category against v0.9.0, inspected as scores and spectrograms, scored by the listening models, then **heard by the owner** |
+| 9 **Engine as asked** | Recipe = my instruments + my style. A stream of distinct proposals, each playable in seconds: favourite, save, export, more like this. Change one thing and the stream is new | every chosen instrument is heard; proposals proven distinct; first sound < 2 s |
+| 10 **Design** | One new system: font, icons, motion, light. Hero with reactive gradient and particles, never a beat pulse. Every screen, counter mode, widget, notification | screenshot set per batch, inspected; an ordinary screen is redone |
+| 11 **Shop window** | README, mix and master pass, emulator rounds, signed release | acceptance below |
+
+Acceptance: oud, qanun and darbuka with a Middle Eastern style give many proposals at once, with real quarter tones and real instruments; piano and strings with a cafe style give
+composed cafe music; nothing fake, nothing random. Only the owner's ear and phone can say so, so this round ends in a release for judging, and 1.0 follows the owner's yes.
+
+Rules of the round: recipe contracts in `model/Recipe.kt`; each tradition composes through `Tradition` in its own package; sampled instruments come from packs in `sounds/packs`,
+built by `sounds/build` from documented sources. Saved v0.9.0 pieces keep their recipe but are played by the new composers, so they sound different; the release notes say so.
+This replaces the decision "no samples are shipped".
+
 **Design QA gate (every batch):** screenshots in Hebrew and English, dark and light, three sizes, looked at one by one, verdict logged below.
 
 **Listening gate (every batch):** two real renders, inspected, verdict logged below.
@@ -54,7 +75,7 @@ UI style count == proven count.
 
 ## Decisions
 
-- Synthesis is our own code; no samples are shipped. That removes sound licensing risk entirely.
+- (Until v0.9.0, replaced in round two) Synthesis is our own code; no samples are shipped.
 - MP3: our own encoder, with tables taken from CC0 minimp3, instead of LGPL LAME.
 - UI font: Heebo (SIL OFL 1.1), bundled.
 - Android 15+ forbids starting media playback services from BOOT_COMPLETED directly; autostart goes through an alarm. See wave 3.
@@ -158,3 +179,7 @@ Resumed the same day: the repository is public now, so CI runs again. Run 510561
 - The release workflow would have failed on its first run (it ran the screen tests in the release variant). Fixed and rehearsed with a throwaway key; it refuses a build that is debug-signed, debuggable or allowed to use the internet.
 
 Open: no person has listened yet; no real Samsung or Xiaomi phone; certificate wording needs a native reader and a lawyer.
+
+### Round two, 2026-12-22
+
+Planned as above. Work starts with waves 6, 7, 8 and 10 side by side.

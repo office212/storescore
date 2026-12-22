@@ -82,6 +82,8 @@ data class PieceRequest(
     val seed: Long,
     val durationSec: Int,
     val mixer: MixerState = MixerState(),
+    /** Set when the listener chose the instruments. [styleId] then equals its style. */
+    val recipe: MusicRecipe? = null,
 )
 
 @Serializable

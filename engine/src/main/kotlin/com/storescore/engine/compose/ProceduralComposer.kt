@@ -7,11 +7,21 @@ import com.storescore.engine.model.*
  * its plan alone, so sections may be asked for in any order, from any thread, and always come out the same.
  */
 object ProceduralComposer : Composer {
+    /** Music with rules of its own has its own composer, from form to ornament. The first that claims a style writes it. */
+    private val traditions: List<Tradition> = listOf()
+
     override fun compose(style: StyleSpec, request: PieceRequest): Piece {
         require(request.durationSec in 1..MAX_PIECE_SEC * 2) { "duration ${request.durationSec}" }
+        traditions.firstOrNull { it.plays(style) }?.let { return it.compose(style, request) }
         val outline = Form.plan(style, Rng.derive(request.seed, style.id), request.durationSec)
         return ComposedPiece(request, style, outline)
     }
+}
+
+/** The composer of one musical tradition. The same rules hold as for [Piece]: pure, any section on its own, exact length. */
+internal interface Tradition {
+    fun plays(style: StyleSpec): Boolean
+    fun compose(style: StyleSpec, request: PieceRequest): Piece
 }
 
 internal class ComposedPiece(override val request: PieceRequest, style: StyleSpec, val outline: Outline) : Piece {
