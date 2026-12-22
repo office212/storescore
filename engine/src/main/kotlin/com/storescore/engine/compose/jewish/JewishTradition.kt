@@ -48,12 +48,13 @@ internal object Mix {
             val id = style.instruments.getValue(r); val p = Player(id)
             val gain = if (r == o.leader) 0f else when (r) {
                 Role.LEAD -> 0f
-                Role.COUNTER -> -3f
-                Role.CHORDS -> if (stabs) -4.5f else if (p.decays) -5.5f else -9f
+                Role.COUNTER -> -5.5f
+                // A plucked or struck chord cuts through where a held one lies under the tune.
+                Role.CHORDS -> if (stabs) (if (p.decays) -9f else -4.5f) else if (p.decays) (if (g.mood == Mood.POP) -10.5f else -5.5f) else if (g.mood == Mood.SLOW) -2.5f else -6f
                 Role.ARP -> -6.5f
                 Role.PAD -> -10.5f
-                Role.BASS -> if (g.mood == Mood.DANCE || g.mood == Mood.POP) -2f else -3f
-                Role.DRUMS -> -7f + 2.5f * style.energy + (if ("brush" in id) 2f else 0f)
+                Role.BASS -> if (g.mood == Mood.DANCE || g.mood == Mood.POP) -4.5f else -3f
+                Role.DRUMS -> -11f + 2.5f * style.energy + (if ("brush" in id) 2f else 0f)
                 Role.PERC -> (if (Role.DRUMS in style.instruments) -6f else -7f) + 2.5f * style.energy
             }
             val pan = when (r) { Role.LEAD -> 0.04f; Role.COUNTER -> 0.34f; Role.CHORDS -> -0.26f; Role.ARP -> 0.3f; Role.PERC -> -0.34f; else -> 0f }
