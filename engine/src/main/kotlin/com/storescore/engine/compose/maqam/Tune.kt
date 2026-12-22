@@ -18,6 +18,7 @@ internal class Theme(val quarters: Double, val unitQ: Double, val notes: List<Tn
 internal data class Idea(
     val seed: Long, val variant: Int, val metre: Metre, val stations: List<Station>, val home: Station, val units: Int,
     /** Notes wanted per unit. */ val rate: Double, val manner: Manner, val low: Int, val high: Int,
+    /** Eighths of a unit on which the iqa' has a dum or tak; the tune likes to speak with it. */ val accents: String = "",
 )
 
 internal enum class Manner { SONG, DANCE, CHANT, HOOK, INSTRUMENTAL }
@@ -27,20 +28,21 @@ internal enum class Manner { SONG, DANCE, CHANT, HOOK, INSTRUMENTAL }
  * and a descent to a qafla. The rhythm of the motif stays while its place moves, which is what makes a listener follow.
  */
 internal object Tune {
-    // M motif, m the same with another tail, d and u one step down or up, k dwelling on the ghammaz, r a run onwards, H half cadence, Q qafla
+    // M motif, m the same with another tail, d and u one step down or up, k dwelling on the ghammaz, h a held note there that others answer,
+    // r a run onwards, H half cadence, Q qafla. Literal repetition is as good as a sequence; more than two steps of one sequence are too many.
     private val long = mapOf(
-        Manner.SONG to listOf("MmdH MmrQ", "MdrH kddQ", "MmMH kdrQ", "MudH kdrQ", "kdmH MdrQ", "MHMH kddQ", "MmdQ kudQ"),
-        Manner.DANCE to listOf("MHMQ MHMQ", "MmMQ kdkQ", "MddQ MddQ", "MdMH kddQ", "MMdH MMdQ", "kdkH MddQ"),
-        Manner.CHANT to listOf("MmdH kmdQ", "MHkQ MHdQ", "MmrH MmrQ", "kmkH MddQ"),
-        Manner.HOOK to listOf("MmMQ MmdQ", "MMdH MMdQ", "MmMH kdkQ", "MHMQ kddQ"),
-        Manner.INSTRUMENTAL to listOf("MudH rddQ", "MddH kddQ", "MmrH kurQ", "MuuH dddQ", "MrdH krdQ", "rdrH MddQ", "MmdH rkrQ"),
+        Manner.SONG to listOf("MmdH MmrQ", "MhMH kddQ", "MmMH khrQ", "MMdH kmrQ", "MhmH kkdQ", "MHMH khdQ", "MmdQ kmrQ", "hMmH kmdQ", "MMuH hkrQ", "MHmH kdkQ", "Mhdh kmrQ", "kkhH MmdQ"),
+        Manner.DANCE to listOf("MHMQ MHMQ", "MMmQ kkdQ", "MmdQ MmdQ", "MHMH kkdQ", "MMdH MMdQ", "kkmH MMdQ", "MMMH kkkQ", "MmMQ khkQ", "MMhH kkdQ"),
+        Manner.CHANT to listOf("MMhH kmdQ", "MHhQ MHhQ", "MMMH MMrQ", "kkhH MMdQ", "MhMH khdQ", "hhMH kkMQ"),
+        Manner.HOOK to listOf("MMMQ MMdQ", "MMhH MMdQ", "MhMH khkQ", "MHMQ kkdQ", "MmMH khMQ", "MMmh MMmQ"),
+        Manner.INSTRUMENTAL to listOf("MudH rkdQ", "MmdH kkrQ", "MmrH kurQ", "MuhH rddQ", "MrdH krdQ", "rhrH MmdQ", "MMdH rkrQ", "MhrH kkrQ", "hrmH kdrQ", "MMuH krhQ"),
     )
     private val short = mapOf(
-        Manner.SONG to listOf("MmdQ", "MHkQ", "MdrQ", "MHmQ", "kddQ", "MurQ"),
-        Manner.DANCE to listOf("MHMQ", "MddQ", "MMdQ", "kdkQ", "MmdQ"),
-        Manner.CHANT to listOf("MHdQ", "MmdQ", "kHdQ", "MHkQ"),
-        Manner.HOOK to listOf("MmMQ", "MMdQ", "MHMQ"),
-        Manner.INSTRUMENTAL to listOf("MddQ", "MurQ", "rddQ", "MHrQ", "MdrQ", "kdrQ"),
+        Manner.SONG to listOf("MmdQ", "MHkQ", "MmrQ", "MHmQ", "khdQ", "MhrQ", "hMmQ", "MMkQ"),
+        Manner.DANCE to listOf("MHMQ", "MMdQ", "kkdQ", "MmdQ", "MMhQ", "MMMQ"),
+        Manner.CHANT to listOf("MMhQ", "MmhQ", "kHhQ", "MHkQ", "hhMQ"),
+        Manner.HOOK to listOf("MMMQ", "MMdQ", "MHMQ", "MhMQ"),
+        Manner.INSTRUMENTAL to listOf("MdkQ", "MurQ", "rhdQ", "MHrQ", "MhrQ", "kdrQ", "MMrQ", "hrkQ"),
     )
 
     fun write(i: Idea): Theme {
@@ -65,6 +67,7 @@ internal object Tune {
         val m = i.metre
         val unitQ = m.eighths * 0.5
         val rate get() = i.rate
+        var cap = i.high; var peak = false
 
         fun station(u: Int): Station {
             val st = i.stations; val half = if (scheme.length <= st.size) u else u * st.size / scheme.length
@@ -79,6 +82,9 @@ internal object Tune {
             var motifStation = station(0)
             for ((u, s) in scheme.withIndex()) {
                 val st = station(u)
+                // One summit: a long tune keeps its highest notes for the second half.
+                cap = if (scheme.length >= 8 && u % 8 !in 4..6) min(i.high, maxOf(st.rest + 1, prev)) else i.high
+                peak = scheme.length >= 8 && u % 8 == 4
                 val rng = Rng(Rng.derive(i.seed, 3, u.toLong(), if (u >= scheme.length - 2) i.variant.toLong() else 0L))
                 val fresh = u == 0 || scheme[u - 1] in "HQ"
                 when (s) {
@@ -97,7 +103,7 @@ internal object Tune {
                         // After a run or a stop the motif is taken up again where the line now stands.
                         if (u > 0 && scheme[u - 1] in "rH") by = (prev + by - base[0]).coerceIn(-4, 4)
                         if (base.min() + by < i.low || base.min() + by < st.root - 3) by = 1
-                        if (base.max() + by > i.high) by = min(-1, i.high - base.max())
+                        if (base.max() + by > cap) by = min(-1, cap - base.max()).coerceAtLeast(-3)
                         // A sequence that would only repeat a figure on a weak place may move by two steps.
                         place = IntArray(base.size) { base[it] + by }
                         put(u, cell, place, st)
@@ -107,6 +113,15 @@ internal object Tune {
                         val (c, d) = say(rng, Phrases.of(st.jins).turn, st.root, st, if (fresh) st.rest else prev, st.rest, rate, if (rng.chance(0.55f)) cell else null)
                         place = d; cell = c; motif = d; motifStation = st
                         put(u, c, d, st)
+                    }
+                    'h' -> {
+                        // One long note, perhaps with a neighbour. Another player has the rest of the bar.
+                        val c = pick(rng, m.hold, 2.0)
+                        val on = if (fresh || abs(prev - st.rest) <= 2) st.rest else if (abs(prev - st.root) <= 2) st.root else prev
+                        val near = if (rng.chance(0.6f)) 1 else -1
+                        val d = when (c.size) { 1 -> intArrayOf(on); 2 -> intArrayOf(on + near, on); else -> IntArray(c.size) { k -> if (k == c.size - 1 || k % 2 == 0) on else on + near } }
+                        put(u, c, d, st)
+                        landings.add(Triple(ats.size - 1, ats.last(), (u + 1) * unitQ))
                     }
                     'r' -> {
                         // Travel to where the coming cadence starts from.
@@ -144,7 +159,7 @@ internal object Tune {
 
         fun body(rng: Rng, want: Double): Cell = pick(rng, m.body, want)
         fun pick(rng: Rng, from: List<Cell>, want: Double): Cell {
-            val w = FloatArray(from.size) { val x = from[it].size - want; exp(-x * x / 1.6).toFloat() + 1e-5f }
+            val w = FloatArray(from.size) { val x = from[it].size - want; (exp(-x * x / 1.8) * exp(0.35 * from[it].with(i.accents))).toFloat() + 1e-5f }
             return from[rng.weighted(w)]
         }
 
@@ -157,8 +172,12 @@ internal object Tune {
                 // Dwelling on the ghammaz: the figure is moved to where it circles that note.
                 val shift = if (around == null) root else around - (f.average().toInt()).coerceAtLeast(0)
                 val d = IntArray(f.size) { f[it] + shift }
-                if (d.min() < i.low || d.max() > i.high) return@repeat
+                if (d.min() < i.low || d.max() > cap) return@repeat
                 var x = score(c, d, st) + rng.nextDouble() * 0.9
+                if (peak) x += 0.5 * (d.max() - st.rest).coerceIn(0, 3)
+                // To and fro between two notes says nothing.
+                x -= 0.7 * (3 until d.size).count { k -> d[k] == d[k - 2] && d[k - 1] == d[k - 3] && d[k] != d[k - 1] }
+                if (d.size > 3 && c.dur.toSet().size == 1) x -= 0.5
                 if (from != null) x -= 0.35 * abs(d[0] - from).coerceAtLeast(1)
                 if (d.toList() in used) x -= 1.5
                 if (d.toSet().size < 3) x -= 0.8
@@ -238,7 +257,7 @@ internal object Tune {
                 // Sequences with the figure cut short by one note sound like a mistake.
                 var x = abs(o[0] - from) * 1.0 + (if (n % f.size == 1 || n % f.size == 0) 0.0 else 0.9) + rng.nextDouble() * 1.4
                 if (o[0] == from) x += 0.4
-                x += 0.5 * (1 until n).count { abs(o[it] - o[it - 1]) >= 3 }
+                x += 0.5 * (1 until n).count { abs(o[it] - o[it - 1]) >= 3 } + 0.5 * (3 until n).count { o[it] == o[it - 2] && o[it - 1] == o[it - 3] }
                 if (o.min() < i.low || o.max() > i.high || abs(o[0] - from) > 2) continue
                 if (Integer.signum(to - from).let { it != 0 && it != step }) x += 0.8
                 if (x < top) { top = x; best = o }
@@ -278,8 +297,8 @@ internal object Tune {
                 var worst = 1; var cost = 99.0
                 for (k in 1 until o.size - 1) { val x = abs(o[k + 1] - o[k - 1]) + (if (o[k] == o.max() || o[k] == o.min()) 1.5 else 0.0) + (if (o[k + 1] == o[k - 1]) 0.8 else 0.0) + rng.nextDouble() * 0.5; if (x < cost) { cost = x; worst = k } }
                 if (o.size == 2) { o.removeAt(0); continue }
-                // A cadence is its last two notes; what goes is taken from before them.
-                if (close && worst == o.size - 2) worst = 0
+                // A cadence is its last two notes; what goes is taken from before the step home.
+                if (close && worst == o.indexOfLast { it != o.last() }) worst = 0
                 o.removeAt(worst)
             }
             return o.toIntArray()

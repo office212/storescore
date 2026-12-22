@@ -22,6 +22,8 @@ internal class Cell(val text: String) {
         at = a.toDoubleArray(); dur = d.toDoubleArray()
     }
     val size get() = at.size
+    /** Strokes of the drum it meets, less those it passes over in silence or holds across. */
+    fun with(accents: String): Int { var x = 0; for (k in accents.indices) if (accents[k] == 'x' && k < text.length) x += if (text[k] == 'x' || text[k] == 'd') 1 else if (text[k] == '-') 0 else -1; return x }
     val quarters get() = text.length * 0.5
 }
 
@@ -30,6 +32,10 @@ internal class Metre(val eighths: Int, body: String, end: String, weight: String
     val body = body.trim().split(" ").map { Cell(it) }
     /** The last note is where the phrase lands; after it there is room for an answer. */
     val end = end.trim().split(" ").map { Cell(it) }
+    /** Few and long notes, with room after them. */
+    val hold = run { val h = (eighths + 1) / 2; val r = eighths - h
+        listOf("x" + "-".repeat(h - 1) + ".".repeat(r), "x" + "-".repeat(eighths - 1), "x-" + "x" + "-".repeat(maxOf(0, h - 3)) + ".".repeat(eighths - maxOf(3, h)), "xxx" + "-".repeat(maxOf(0, h - 2)) + ".".repeat(maxOf(0, eighths - 3 - maxOf(0, h - 2))), "x" + "-".repeat(h - 1) + "x" + "-".repeat(maxOf(0, r - 1)))
+            .filter { it.length == eighths }.distinct().map { Cell(it) } }
     private val weights = weight.map { it - '0' }.toIntArray()
     fun weight(q: Double): Int { val e = q * 2; val i = e.toInt(); return if (e - i > 0.1) 0 else weights[i % weights.size] }
     init { for (c in this.body + this.end) require(c.text.length == eighths) { "${c.text} in $eighths" } }

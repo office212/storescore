@@ -15,7 +15,7 @@ internal class Idiom(open: String, turn: String, ask: String, close: String) {
     /** Half cadences, resting on the ghammaz. */
     val ask = p(ask)
     /** Qaflat, ending on the tonic. */
-    val close = p(close)
+    val close = p(close + "|2 1 0 0|1 0 -1 0 0|3 2 1 0 0|1 1 0 0|1 0 0 -1 0|0 0 -1 -1 0|2 1 1 0 0|3 2 2 1 1 0|0 1 0 0")
 }
 
 internal object Phrases {

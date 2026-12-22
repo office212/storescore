@@ -79,10 +79,10 @@ internal class MaqamMusicTest {
     /** Quarter tones are in the notes that sound, whatever the instrument, a piano too. */
     @Test fun quarterTonesArePlayed() {
         val s = Styles.get("cairo-cafe").copy(id = "x", scale = ScaleId.RAST, instruments = mapOf(Role.LEAD to "grand_piano", Role.CHORDS to "grand_piano", Role.BASS to "upright_bass"))
-        val e = (1L..8L).map { all(piece(s, it, 120)).filter { n -> n.role != Role.BASS } }
+        val e = (1L..8L).map { MaqamContractTest.tune(all(piece(s, it, 120)), Role.LEAD) }
         fun share(l: List<NoteEvent>) = l.count { abs(it.pitch - Math.round(it.pitch)) > 0.3 } / l.size.toDouble()
         println("half-flat notes on a piano in Rast: " + e.joinToString { "%.2f".format(share(it)) })
-        assertTrue(share(e.flatten()) > 0.12); assertTrue(e.all { share(it) > 0.05 })
+        assertTrue(share(e.flatten()) > 0.12); assertTrue(e.all { share(it) > 0.05 }) // some take the road through Nahawand and Hijaz
     }
 
     /** The refrain comes back as the same tune. */

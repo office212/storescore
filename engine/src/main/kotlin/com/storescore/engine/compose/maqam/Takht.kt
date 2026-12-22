@@ -137,6 +137,14 @@ internal class Takht(private val band: Band, private val s: Sec, private val the
             val vel = (v0 * (0.84 + 0.024 * n.weight) + arch).coerceIn(0.08, 0.95)
             val step = { d: Int -> base(p) + n.station.cents(n.degree + d, d > 0) / 100.0 + shift(n) - (if (under) 12 else 0) }
             val long = dur * s.qSec
+            // A step or a neighbour put in between, different each time a tune comes round.
+            if (next != null && joined && abs(dur - n.dur) < 0.01 && dur in 0.5..1.01 && long > 0.32 && r.chance((0.01 + 0.22 * orn).toFloat() * (if (plain) 0.3f else 1f))) {
+                val way = next.degree - n.degree; val y = step(if (way != 0) Integer.signum(way) else if (r.chance(0.7f)) 1 else -1)
+                if (abs(y - x) < 3.2) {
+                    val h = dur / 2; val art = if (p.sustained) Articulation.LEGATO else Articulation.NORMAL
+                    out.add(N(p.role, n.at, h, x, vel, if (begins) Articulation.NORMAL else art, late = delay)); out.add(N(p.role, n.at + h, h, y, vel * 0.8, art, late = delay)); prev = n; continue
+                }
+            }
             when (p.hand) {
                 Hand.BOW, Hand.WIND, Hand.REED, Hand.SECTION -> bowed(p, n, x, dur, vel, begins, joined, prev, long, delay, r, step, leading)
                 else -> plucked(p, n, x, dur, vel, begins, long, delay, r, step, leading, doubled)
@@ -169,7 +177,7 @@ internal class Takht(private val band: Band, private val s: Sec, private val the
         // The qanun runs up to an important note.
         if (p.hand == Hand.QANUN && begins && q > 0.6 && n.weight >= 4 && r.chance((0.1 + 0.4 * orn).toFloat())) { val c = r.range(3, 5); val g = 0.055 * sec; for (i in c downTo 1) out.add(N(p.role, q - i * g, g * 1.6, step(-i), vel * (0.62 - 0.05 * i), late = late)) }
         when {
-            long > 0.62 && p.tremolo && (n.weight >= 3) && r.chance((0.2 + 0.45 * orn).toFloat()) -> hit(q, dur * 0.94, x, vel * 0.9, Articulation.TREMOLO)
+            long > 0.62 && p.tremolo && (n.weight >= 3) && r.chance((0.4 + 0.1 * orn).toFloat()) -> hit(q, dur * 0.94, x, vel * 0.9, Articulation.TREMOLO)
             // A held note is kept alive with the pick: struck again in eighths or sixteenths, softer, some of them an octave down.
             long > 0.62 && p.hand != Hand.KEYS && r.chance(0.72f) -> {
                 val g = if (0.25 * s.qSec > 0.12 && (p.hand == Hand.QANUN || r.chance(0.35f))) 0.25 else 0.5
@@ -302,9 +310,13 @@ internal class Takht(private val band: Band, private val s: Sec, private val the
     }
 
     private fun ostinato(p: Player, from: Double, to: Double, v: Double) {
-        val (c, d) = riff(); val st = s.stations[0]
+        val (c, plain) = riff(); val st = s.stations[0]
+        val r = rng("ostinato-${p.role}")
         var q = from
-        while (q < to - unitQ + 0.01) { for (k in 0 until c.size) { var y = base(p) + st.cents(d[k], k + 1 < d.size && d[k + 1] > d[k]) / 100.0; if (p.role != Role.LEAD && y - 12 >= p.low - 1 && p !== voices.getOrNull(0)) y -= 12
+        while (q < to - unitQ + 0.01) {
+            // Now and then its last notes turn another way.
+            val d = plain.copyOf(); if (r.chance(0.45f)) { val k = d.size - 1 - r.nextInt(2); d[k] += if (d[k] >= 1) -1 else 1 }
+            for (k in 0 until c.size) { var y = base(p) + st.cents(d[k], k + 1 < d.size && d[k + 1] > d[k]) / 100.0; if (p.role != Role.LEAD && y - 12 >= p.low - 1 && p !== voices.getOrNull(0)) y -= 12
             out.add(N(p.role, q + c.at[k], c.dur[k], y, v * dyn * (0.72 + 0.03 * Cells.of(s.iqa.unitEighths, s.iqa.ternary).weight(c.at[k])), if (p.sustained && k > 0) Articulation.LEGATO else Articulation.NORMAL)) }; q += unitQ }
     }
 

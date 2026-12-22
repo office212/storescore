@@ -28,19 +28,20 @@ internal class Plan(val sections: List<Sec>, /** Seconds at which the last strok
  * D a dulab: a short tune everybody knows, which sets the maqam before the soloist opens it; Q soloists and band in turn, P the drummers alone, V the rhythm section before the tune.
  */
 internal enum class Form(val en: String, val he: String, rows: String, val manner: Manner, val twice: String, val units: Int, val refrainUnits: Int) {
-    SONG("Song", "שיר", "Z RZ RAZ RARZ RARBZ RAARBRZ RAARBRCRZ RAARBBRCRARZ", Manner.SONG, "ABC", 8, 8),
-    INTRO_SONG("Song with prelude", "שיר עם פתיחה", "Z RZ RAZ TRAZ DTRARBZ DTRAARBRZ DTRAARBGRCRZ", Manner.SONG, "ABC", 8, 8),
-    SAMAI("Samai", "סמאעי", "Z AZ ARBZ ARBRCZ ARBRCRKZ AARBRCRKZ AARBBRCCRKZ TAARBBRCCRKKZ", Manner.INSTRUMENTAL, "ABC", 4, 4),
+    SONG("Song", "שיר", "Z RZ RAZ RARZ RARBZ RAARBRZ RAARBRCRZ RAARBBRCRARZ/Z AZ ARZ AARZ AARBZ AARBARZ AARBARCRZ AARBBARCCRARZ/Z RZ RAZ RABZ RABRZ RABRCZ RABRCBRZ RABRCGBRARZ", Manner.SONG, "ABC", 8, 8),
+    INTRO_SONG("Song with prelude", "שיר עם פתיחה", "Z RZ RAZ TRAZ DTRARBZ DTRAARBRZ DTRAARBGRCRZ/Z AZ RAZ TARZ TAABZ DTARBARZ DTARBGARCRZ", Manner.SONG, "ABC", 8, 8),
+    SAMAI("Samai", "סמאעי", "Z AZ ARBZ ARBRCZ ARBRCRKZ AARBRCRKZ AARBBRCCRKZ TAARBBRCCRKKZ/Z AZ AABZ ARBRCZ ARBRCRKZ TARBRCRKZ TAARBRCGRKZ TAARBBRCGRKKZ", Manner.INSTRUMENTAL, "ABC", 4, 4),
     BASHRAF("Bashraf", "בשרף", "Z AZ ARBZ ARBRCZ ARBRCRBRZ AARBBRCRAZ", Manner.INSTRUMENTAL, "ABC", 8, 4),
-    LONGA("Longa", "לונגה", "Z AZ ARBZ AARBBZ AARBBRCZ AARBBRCCRZ AARBBRCCRKRZ", Manner.INSTRUMENTAL, "ABCK", 8, 8),
-    TAHMILA("Tahmila", "תחמילה", "Z RZ RQZ RQRQZ RQQRAZ RQQRARQZ RQQRARQQRBRZ", Manner.INSTRUMENTAL, "QA", 8, 4),
-    DABKE("Dabke", "דבקה", "Z AZ AAZ AABZ AABBZ AABBAZ AABBCCAZ VAABBAAPCCBBAZ", Manner.DANCE, "ABC", 4, 4),
-    ENTRANCE("Entrance", "ריקוד כניסה", "Z RZ RAZ RABZ RARBZ VRARBPRZ VRARBGRPCRZ VRAARBBRGPCCRZ", Manner.INSTRUMENTAL, "ABC", 8, 8),
-    CIRCLE("Circle", "מעגל", "Z AZ AAZ VAAZ VAABZ VAABAZ VAABGAZ VAABBGAABZ VAABBGAACCGABZ", Manner.CHANT, "ABC", 4, 4),
-    TAQSIM_TUNE("Taqsim and tune", "תקסים ומנגינה", "Z RZ TRZ TRAZ DTRARZ DTRARBZ DTRARBGRZ DTRAARBBGRCRZ", Manner.SONG, "ABC", 8, 8),
+    LONGA("Longa", "לונגה", "Z AZ ARBZ AARBBZ AARBBRCZ AARBBRCCRZ AARBBRCCRKRZ/Z AZ AABZ AABRCZ AABBRCRZ AABBRCGRKZ", Manner.INSTRUMENTAL, "ABCK", 8, 8),
+    TAHMILA("Tahmila", "תחמילה", "Z RZ RQZ RQRQZ RQQRAZ RQQRARQZ RQQRARQQRBRZ/Z RZ RQZ RAQZ RAQRQZ RAQRBQRZ RAQQRBQQRGRZ", Manner.INSTRUMENTAL, "QA", 8, 4),
+    DABKE("Dabke", "דבקה", "Z AZ AAZ AABZ AABBZ AABBAZ AABBCCAZ VAABBAAPCCBBAZ/Z AZ ABZ ABAZ AABGZ AABBGAZ AABBGCCAZ TAABBGCCPAABZ/Z AZ ABZ ABCZ ABCAZ ABACABZ AABBCCABCZ VAABBCCGABCPABCZ", Manner.DANCE, "ABC", 4, 4),
+    ENTRANCE("Entrance", "ריקוד כניסה", "Z RZ RAZ RABZ RARBZ VRARBPRZ VRARBGRPCRZ VRAARBBRGPCCRZ/Z RZ PRZ RAPZ RAPBZ VRAPRBRZ VRAPRBGCRZ VRAAPRBGRCPKRZ", Manner.INSTRUMENTAL, "ABC", 8, 8),
+    CIRCLE("Circle", "מעגל", "Z AZ AAZ VAAZ VAABZ VAABAZ VAABGAZ VAABBGAABZ VAABBGAACCGABZ/Z AZ VAZ VAGZ VAGAZ VAAGBZ VAAGBBAZ VAAGBBGCCAZ", Manner.CHANT, "ABC", 4, 4),
+    TAQSIM_TUNE("Taqsim and tune", "תקסים ומנגינה", "Z RZ TRZ TRAZ DTRARZ DTRARBZ DTRARBGRZ DTRAARBBGRCRZ/Z RZ TRZ TRAZ TRATZ TRATBRZ TRATBRCRZ DTRAGRTBRCGRZ", Manner.SONG, "ABC", 8, 8),
     TAQSIM("Taqsim", "תקסים", "T", Manner.INSTRUMENTAL, "", 0, 0),
     ;
-    val rows = rows.split(" ")
+    /** Ways this form is laid out, each from short to long. */
+    val layouts = rows.split("/").map { it.split(" ") }
 }
 
 /** Lays out the whole piece in one go: forms, maqamat, tempi, players. No notes yet, so four hours cost little. */
@@ -162,13 +163,14 @@ internal class Planner(val style: StyleSpec, val seconds: Double, seed: Long, pr
         }
         fun sec(i: Item) = i.quarters * 60 / (qpm0 * i.speed)
         val items = ArrayList<Item>()
+        val layout = r.pick(form.layouts)
         if (form == Form.TAQSIM) {
             val n = max(1, Math.round(length / 26.0).toInt())
             val w = DoubleArray(n) { 0.75 + 0.5 * r.nextDouble() }; val s = w.sum()
             for (k in 0 until n) items.add(Item('T', length * w[k] / s * qpm0 / 60, 1.0, iqa))
         } else {
             var left = length
-            val rows = form.rows.map { row -> row.map { item(it) } }
+            val rows = layout.map { row -> row.map { item(it) } }
             val fit = rows.lastOrNull { row -> row.sumOf { sec(it) } <= left }
             if (fit == null) {
                 // Shorter than one refrain: a few units of it.
@@ -177,8 +179,8 @@ internal class Planner(val style: StyleSpec, val seconds: Double, seed: Long, pr
             } else items.addAll(fit)
             left -= items.sumOf { sec(it) }
             // Verses are sung twice, or another round is added, for as long as there is time.
-            val refrains = 'R' in form.rows.last()
-            val rounds = (if (refrains) "RA RB RC RG AA BB RAB RGB" else "AB BA CA GA GBA AAB BB").split(" ").filter { x -> x.all { it == 'G' || it in form.rows.last() } }
+            val refrains = 'R' in layout.last()
+            val rounds = (if (refrains) "RA RB RC RG AA BB RAB RGB" else "AB BA CA GA GBA AAB BB").split(" ").filter { x -> x.all { it == 'G' || it in layout.last() } }
             var guard = 0; var lastRound = ""
             while (guard++ < 60) {
                 val doubles = items.indices.filter { items[it].sign in form.twice && sec(items[it]) <= left && items.count { x -> x.sign == items[it].sign } < 2 + guard / 6 }
@@ -196,7 +198,7 @@ internal class Planner(val style: StyleSpec, val seconds: Double, seed: Long, pr
             fun take(n: Int): Int { val k = min(n, spare) / pairs * pairs; spare -= k; return k }
             if (spare >= 4 && items.size > 4 && band.drums) { val k = take(if (cycle >= 4.5) 2 else 4); items.add(items.size - 1, Item('P', k * cycle, 1.0, iqa)) }
             if (items[0].sign != 'T' && items[0].sign != 'V') { val k = take(if (cycleSec > 4) 1 else if (cycleSec > 2) 2 else 4); if (k > 0) items.add(0, Item('V', k * cycle, 1.0, iqa)) }
-            if (spare >= 2 && items.size > 3 && band.drums) { val k = take(if (cycle >= 4.5) 2 else 4); if (k > 0) items.add(items.size - 1, Item('P', k * cycle, 1.0, iqa)) }
+            if (spare >= 2 && items.size > 3 && band.drums && items[items.size - 2].sign != 'P') { val k = take(if (cycle >= 4.5) 2 else 4); if (k > 0) items.add(items.size - 1, Item('P', k * cycle, 1.0, iqa)) }
             left = length - items.sumOf { sec(it) }
             val lead = items.firstOrNull { it.sign == 'T' }
             if (lead != null) lead.quarters += left * qpm0 / 60
@@ -238,7 +240,7 @@ internal class Planner(val style: StyleSpec, val seconds: Double, seed: Long, pr
             val dens = 1.2 + 2.2 * style.density + (if (form.manner == Manner.INSTRUMENTAL) 0.3 else 0.0) - (if (style.melody == MelodyId.CHANT || style.melody == MelodyId.SPARSE || style.melody == MelodyId.LYRICAL) 0.45 else 0.0)
             val rate = (dens * i.iqa.unitEighths * 0.5 * 60 / qpm0).coerceIn(3.0, metre.eighths * 1.05)
             val manner = when (style.melody) { MelodyId.CHANT, MelodyId.SPARSE -> Manner.CHANT; MelodyId.HOOK, MelodyId.RIFF -> if (i.sign in "RZ") Manner.HOOK else form.manner; else -> form.manner }
-            val idea = if (!tune) null else Idea(Rng.derive(themes[themeKey], leg.toLong()), if (i.sign == 'R' || i.sign == 'Z') 0 else occ % 2, metre, stations, road[0].let { h -> if (h.root == 0) h else Station(h.maqam, h.jins, 0) }, max(1, u), rate, manner, lo, hi)
+            val idea = if (!tune) null else Idea(Rng.derive(themes[themeKey], leg.toLong()), if (i.sign == 'R' || i.sign == 'Z') 0 else occ % 2, metre, stations, road[0].let { h -> if (h.root == 0) h else Station(h.maqam, h.jins, 0) }, max(1, u), rate, manner, lo, hi, String(CharArray(i.iqa.unitEighths) { k -> val p = i.iqa.plain[0]; if (p[(k * 2) % p.length] in "DT") 'x' else '.' }))
             val x = (t - 0.0) / seconds; val mx = mean[k]
             val level = level(i.sign, x, mx, sr)
             val leader = when (i.sign) { 'R', 'Z', 'D' -> 0; 'Q', 'P', 'V', 'F' -> offset; else -> (offset + (if (i.sign == 'A') 0 else if (i.sign == 'T') m else occ + leg)) % max(1, melody) }
