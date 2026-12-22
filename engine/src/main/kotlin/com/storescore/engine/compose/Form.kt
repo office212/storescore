@@ -95,7 +95,8 @@ internal object Form {
             firstOfMovement.getOrPut(m.index) { i }
             val posInMovement = i - firstOfMovement.getValue(m.index)
             val size = movementSize.getValue(m.index)
-            val recall = m.index > 0 && m.index == movements.size - 1 && d.theme == 'A' && m.scale == movements[0].scale
+            // The first theme comes home in the last movement, and is met once on the way in another key, so an hour stays one piece.
+            val recall = m.index > 0 && (m.index == movements.size - 1 || movements.size >= 5 && m.index == movements.size / 2) && d.theme == 'A' && m.scale == movements[0].scale
             val owner = if (recall) 0 else m.index
             val occKey = "${m.index}${d.theme}"
             val occ = counts.getOrDefault(occKey, 0) + (if (recall) 5 else 0)
@@ -251,10 +252,12 @@ internal object Form {
                 }
             }
             FormId.STROPHIC_VARIATIONS -> {
+                // Where the solo and the breathing space fall differs from movement to movement.
+                val turn = rng.nextInt(3)
                 var i = 0
                 while (body > 0) {
-                    if (i % 5 == 4 && body > 3) add("Interlude", Kind.INTERLUDE, 'B', size())
-                    else add(if (i == 0) "Theme" else "Variation", if (i % 5 == 3) Kind.SOLO else Kind.THEME, 'A', size())
+                    if (i > 1 && (i + turn) % 5 == 4 && body > 3) add("Interlude", Kind.INTERLUDE, 'B', size())
+                    else add(if (i == 0) "Theme" else "Variation", if (i > 0 && (i + turn) % 5 == 3) Kind.SOLO else Kind.THEME, 'A', size())
                     i++
                 }
             }
@@ -263,7 +266,7 @@ internal object Form {
                 while (body > 0) {
                     val x = 1.0 - body / whole.toDouble()
                     when {
-                        x < 0.36 -> add("A", Kind.THEME, 'A', size())
+                        x < 0.36 -> { add("A", Kind.THEME, if (out.count { it.kind == Kind.THEME } % 3 == 2) 'D' else 'A', size()) }
                         x < 0.62 -> add("B", Kind.THEME, if (x > 0.5 && roomy) 'C' else 'B', size())
                         x < 0.68 && roomy -> add("Interlude", Kind.INTERLUDE, 'A', size())
                         else -> add("A", Kind.THEME, 'A', size())
@@ -412,6 +415,8 @@ internal object Orchestration {
             val swap = listOf(Role.PAD, Role.PERC, Role.COUNTER, Role.ARP).filter { it in accompaniment && it != ground }
             if (swap.isNotEmpty()) { val r = rng.pick(swap); if (r in set) set.remove(r) else set.add(r) }
         }
+        // Now and then a verse is left to the tune and one companion; the full band means more afterwards.
+        if (kind == Kind.THEME && !final && set.size > 1 && ground != null && rng.chance(if (danceable(style.rhythm)) 0.07f else 0.2f)) set = mutableSetOf(ground)
         if (set.none { it != Role.DRUMS && it != Role.PERC }) (ground ?: Role.BASS.takeIf { it in have })?.let { set.add(it) }
         return set
     }

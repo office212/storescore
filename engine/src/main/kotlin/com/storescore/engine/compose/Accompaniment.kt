@@ -52,7 +52,7 @@ internal class Accompaniment(private val c: SectionContext, private val role: Ro
 
     fun write(): List<Note> {
         val style = c.style
-        val own = style.accomp
+        val own = c.accomp
         val figural = own in setOf(AccompId.ARP_UP, AccompId.ARP_WAVE, AccompId.ALBERTI, AccompId.BROKEN_TENTHS, AccompId.FINGERPICK, AccompId.MUSIC_BOX_FIGURE, AccompId.OSTINATO, AccompId.MONTUNO)
         val id = when (role) {
             Role.PAD -> if (own == AccompId.TREMOLO_BED && Role.CHORDS !in style.instruments) own else if (c.world == HarmonicWorld.MONODIC) AccompId.DRONE else AccompId.SUSTAINED

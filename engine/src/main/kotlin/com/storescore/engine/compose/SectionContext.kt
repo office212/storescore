@@ -51,14 +51,32 @@ internal class SectionContext(val outline: Outline, val plan: SectionPlan) {
     }
     fun slotEnd(p: Int, s: Int) = if (s == 3) phraseStart(p) + phraseQ else slotStart(p, s + 1)
 
-    /** Where a hinted tune comes in: the last slot line within six seconds. */
-    val hintQ get() = (3 downTo 0).map { slotStart(0, it) - introQ }.first { it * qSec <= 6.0 || it == 0.0 }
+    /** Where a hinted tune comes in: the last slot line within six seconds, and never as late as the cadence. */
+    val hintQ get() = (2 downTo 0).map { slotStart(0, it) - introQ }.first { it * qSec <= 6.0 || it == 0.0 }
 
     /** Wedding music: a Jewish tune over a dance beat asks for drive, stops and climbing parts. */
     val simcha = isSimcha(style)
+
+    /**
+     * The accompaniment figure of this section. Large bands change colour by who plays; one or two players can only change what their hands do,
+     * so contrasting parts and later movements move to a related figure.
+     */
+    val accomp: AccompId = run {
+        val own = style.accomp
+        val kin = related.firstOrNull { own in it }
+        if (kin == null || style.instruments.size > 4 || plan.kind == Kind.ENDING || (plan.theme == 'A' && plan.themeMovement == 0 && plan.kind != Kind.INTERLUDE)) own
+        else Rng(Rng.derive(outline.seed, 61, plan.movement.toLong(), (if (plan.kind == Kind.INTERLUDE) 'I' else plan.theme).code.toLong())).let { r -> if (plan.theme == 'A' && r.chance(0.4f)) own else r.pick(kin) }
+    }
 
     /** Overall loudness of the section, about 0.8..1.1. */
     val dynamic = 0.78 + 0.2 * plan.level + 0.12 * style.energy
 }
 
 internal fun isSimcha(s: StyleSpec) = (s.melody == MelodyId.NIGUN || s.melody == MelodyId.KLEZMER) && s.category == StyleCategory.HASIDIC && Grooves.of(s.rhythm).feel == Feel.DANCE
+
+private val related = listOf(
+    listOf(AccompId.BROKEN_TENTHS, AccompId.ARP_WAVE, AccompId.ARP_UP, AccompId.BLOCK_SOFT, AccompId.ALBERTI),
+    listOf(AccompId.FINGERPICK, AccompId.STRUM_FOLK, AccompId.ARP_UP, AccompId.ARP_WAVE),
+    listOf(AccompId.STRUM_POP, AccompId.FINGERPICK, AccompId.STRUM_FOLK),
+    listOf(AccompId.JAZZ_COMP, AccompId.BLOCK_SOFT, AccompId.STRIDE),
+)

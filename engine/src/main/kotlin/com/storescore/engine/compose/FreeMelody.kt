@@ -221,7 +221,7 @@ internal object FreeMelody {
                     val k = Math.round(q / unit).toInt()
                     val x = if (cadence) when (away) { 0 -> maxOf(1, 5 - j); 1 -> minOf(j, 5); 2 -> if (j > 3) continue else 4 - j; else -> fig[mod(k, fig.size)] } else fig[mod(if (turn && k / fig.size % 2 == 1) -k else k, fig.size)]
                     if (cadence && j * unit * c.qSec > 2.6 && j % 2 == 1) continue
-                    out.add(Note(role, q, minOf(unit * 2.2, until - q), below[(x - 1).coerceIn(0, below.size - 1)], (if (c.groove.strength(q - Math.floor(q / c.barQ + 1e-6) * c.barQ) > 0.6) 0.42 else 0.36) * c.dynamic))
+                    out.add(Note(role, q, minOf(unit * 2.2, until - q), below[(x - 1).let { i -> val turnRound = maxOf(1, 2 * (below.size - 1)); val m = i % turnRound; if (m < below.size) m else turnRound - m }], (if (c.groove.strength(q - Math.floor(q / c.barQ + 1e-6) * c.barQ) > 0.6) 0.42 else 0.36) * c.dynamic))
                 }
             }
         }

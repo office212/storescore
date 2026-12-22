@@ -28,7 +28,7 @@ internal object Ring {
     fun of(id: String, pitch: Double): Double {
         val v = Ranges.voice(id)
         val (a, b) = table[id] ?: return if (v.decays) 0.6 else Double.POSITIVE_INFINITY
-        val x = ((pitch - v.lo - 2) / (v.hi - v.lo - 8)).coerceIn(-0.6, 1.4)
+        val x = ((pitch - v.lo - 2) / (v.hi - v.lo - 8)).coerceIn(0.0, 1.4)
         return a * (b / a).pow(x)
     }
 }
@@ -40,10 +40,14 @@ internal object Ring {
 internal object Continuity {
     /** Longest silence between sounds, and the shorter ones allowed at the joins, where two sections each contribute a part. */
     private const val GAP = 0.33
+    /** A dance may stop on a beat; calmer music never quite lets go. */
+    private fun gap(c: SectionContext) = if (c.groove.feel == Feel.DANCE || c.groove.feel == Feel.TIGHT) GAP else 0.26
     private const val JOIN = 0.15
 
     fun audible(c: SectionContext, n: Note): Double {
-        if (n.role == Role.DRUMS || n.role == Role.PERC) return if (n.vel > 0.28) 0.16 else 0.0
+        // Hand percussion is mixed far behind the band and does not carry a room alone.
+        if (n.role == Role.PERC) return 0.0
+        if (n.role == Role.DRUMS) return if (n.vel > 0.28) 0.16 else 0.0
         val id = c.style.instruments[n.role] ?: return 0.0
         val held = n.dur * c.qSec * (if (n.art == Articulation.STACCATO) 0.55 else 1.0)
         if (n.art == Articulation.TREMOLO) return held
@@ -63,7 +67,7 @@ internal object Continuity {
         for (n in notes.filter { it.at < c.bodyQ - 1e-6 }.sortedBy { it.at + it.shift * sec }) {
             val at = n.at + n.shift * sec
             // A slowing last bar stretches whatever hole is in it.
-            val limit = if (end == 0.0) JOIN else if (slowing(c, at)) GAP * 0.6 else GAP
+            val limit = if (end == 0.0) JOIN else if (slowing(c, at)) gap(c) * 0.6 else gap(c)
             if (at - end > limit * sec) out.add(Gap(end, at))
             end = maxOf(end, at + audible(c, n) * sec / (if (slowing(c, at)) 1.45 else 1.0))
         }
@@ -97,11 +101,11 @@ internal object Continuity {
             }
         } else {
             // Struck instruments break the chord on the beat, just often enough to stay in the air.
-            val ring = Ring.of(c.style.instruments.getValue(r), (v.lo + v.hi) / 2) * 0.85 + GAP * 0.6
+            val ring = Ring.of(c.style.instruments.getValue(r), (v.lo + v.hi) / 2) * 0.85 + gap(c) * 0.6
             val unit = listOf(2.0, 1.0, 0.5, 0.25).firstOrNull { it * c.qSec <= ring } ?: 0.25
             val climb = rng.chance(0.6f)
             var q = if (g.from == 0.0) 0.0 else Math.ceil((g.from + 0.02 * sec) / unit) * unit
-            if (q - g.from > GAP * sec) q = g.from + 0.1 * sec
+            if (q - g.from > gap(c) * sec) q = g.from + 0.1 * sec
             var k = 0
             while (q < g.to - 0.12 * sec) {
                 val pcs = c.harmony.at(q).pcs

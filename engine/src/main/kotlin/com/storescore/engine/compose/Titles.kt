@@ -20,10 +20,11 @@ internal object Titles {
     private val calmTimes = Words("Quiet Morning|בוקר שקט;Slow Evening|ערב איטי;The Blue Hour|השעה הכחולה;Last Light|אור אחרון;Clear Night|לילה בהיר;Long Shadows|צללים ארוכים").all
     private val livelyTimes = Words("Bright Morning|בוקר בהיר;Summer Evening|ערב קיץ;Warm Night|לילה חם;Saturday Night|מוצאי שבת;A Fine Day|יום יפה").all
     private val moments = Words("An Hour|שעה אחת;A Chance Meeting|פגישה מקרית;An Old Friend|חבר ותיק;Conversation|שיחה;A Little Secret|סוד קטן").all
-    private val calmMoments = Words("Half a Dream|חצי חלום;Unhurried Steps|צעדים נינוחים;A Moment Alone|רגע לבד;Easy Silence|שתיקה נעימה;Quiet Hours|שעות שקטות;Waiting|המתנה").all
+    private val calmMoments = Words("Half a Dream|חצי חלום;Unhurried Steps|צעדים נינוחים;A Moment Alone|רגע לבד;Easy Silence|שתיקה נעימה;Quiet Hours|שעות שקטות;A Familiar Face|פנים מוכרות").all
     private val livelyMoments = Words("Laughter|צחוק;Open Windows|חלונות פתוחים;Quick Steps|צעדים מהירים;Good Company|חברה טובה;Dancing Shoes|נעלי ריקוד;Good News|בשורות טובות;First Dance|ריקוד ראשון").all
+    private val weekday = setOf(StyleCategory.KIDS, StyleCategory.OFFICE, StyleCategory.SPA)
     /** When a sight is seen; months and hours suit any trade. */
-    private val whens = Words("at Dusk|בשעת בין ערביים;at Noon|בצהריים;in April|באפריל;in September|בספטמבר;after the Rain|אחרי הגשם;on a Tuesday|ביום שלישי;by Moonlight|לאור הירח;on the First Day|ביום הראשון;in the Afternoon Sun|בשמש של אחר הצהריים").all
+    private val whens = Words("at Dusk|בין הערביים;in April|באפריל;in September|בספטמבר;after the Rain|אחרי הגשם;on a Tuesday|ביום שלישי;in Autumn|בסתיו;in Early Spring|בתחילת האביב;of Long Ago|מפעם;from Memory|מהזיכרון").all
 
     private val banks: Map<StyleCategory, Bank> by lazy {
         mapOf(
@@ -38,7 +39,7 @@ internal object Titles {
                 "Fresh from the Oven|היישר מהתנור;Hot and Sweet|חם ומתוק;Lunch Is Ready|ארוחת הצהריים מוכנה",
             ),
             StyleCategory.RETAIL to Bank(
-                "in the Shop Window|בחלון הראווה;on the Avenue|בשדרה;in the Arcade|בפסאז';at the Mirror|מול המראה;on the Second Floor|בקומה השנייה;in the Fitting Room|בתא המדידה;in the Design District|ברובע העיצוב;around the Corner|מעבר לפינה",
+                "in the Shop Window|בחלון הראווה;on the Avenue|בשדרה;in the Arcade|בפסאז';at the Mirror|מול המראה;on the Second Floor|בקומה השנייה;at the Boutique|בבוטיק;in the Design District|ברובע העיצוב;around the Corner|מעבר לפינה",
                 "behind the Curtain|מאחורי הווילון;before the Doors Open|לפני פתיחת הדלתות;in Soft Focus|במיקוד רך",
                 "on the Runway|על המסלול;in New Colors|בצבעים חדשים;in the City Lights|באורות העיר",
                 "Linen and Silk|פשתן ומשי;New Shoes|נעליים חדשות;Reflections|השתקפויות;Clean Lines|קווים נקיים;Paper Bags|שקיות נייר;Bright Buttons|כפתורים צבעוניים;Passing Faces|פנים חולפות",
@@ -51,7 +52,7 @@ internal object Titles {
                 "in Warm Water|במים חמימים;on Smooth Stone|על אבן חלקה;by the Lagoon|ליד הלגונה;among the Reeds|בין קני הסוף;in the Steam Room|בחדר האדים;under the Willow|מתחת לערבה;by the Spring|ליד המעיין;in the Bamboo Garden|בגן הבמבוק",
                 "between Breaths|בין נשימה לנשימה;at Low Tide|בשעת שפל;with Eyes Closed|בעיניים עצומות",
                 "at Sunrise|בזריחה;on the Open Shore|על החוף הפתוח;in the Fresh Air|באוויר הצח",
-                "Ripples|אדוות;White Linen|פשתן לבן;Morning Mist|ערפל בוקר;Falling Petals|עלי כותרת נושרים;Still Water|מים שקטים;Distant Bells|פעמונים רחוקים;Wet Leaves|עלים רטובים",
+                "Ripples|אדוות;White Linen|פשתן לבן;Light Mist|ערפל קל;Falling Petals|עלי כותרת נושרים;Still Water|מים שקטים;Distant Bells|פעמונים רחוקים;Wet Leaves|עלים רטובים",
                 "a Slow Breath|לנשימה איטית;Tired Shoulders|לכתפיים עייפות;a Quiet Mind|לראש שקט;the Tide|לגאות;an Empty Hour|לשעה פנויה",
                 "Lavender|לבנדר;Eucalyptus|אקליפטוס;Deep Rest|מנוחה עמוקה;River Stones|אבני נחל;Salt and Light|מלח ואור;Floating|לצוף",
                 "Exhale|נשיפה;Letting Go|להרפות;Weightless|בלי משקל",
@@ -68,8 +69,8 @@ internal object Titles {
                 "Champagne at Eight|שמפניה בשמונה;Arrivals|הגעות;Bon Voyage|נסיעה טובה",
             ),
             StyleCategory.OFFICE to Bank(
-                "at the Desk|ליד שולחן העבודה;on a Clean Page|על דף חלק;by the Tall Window|ליד החלון הגבוה;in the Reading Room|בחדר הקריאה;in the Library|בספרייה;on the Whiteboard|על הלוח;in the Studio|בסטודיו;between the Lines|בין השורות",
-                "in Deep Focus|בריכוז עמוק;before the First Call|לפני השיחה הראשונה;in the Margins|בשולי הדף",
+                "at the Desk|ליד שולחן העבודה;by the Tall Window|ליד החלון הגבוה;in the Reading Room|בחדר הקריאה;in the Library|בספרייה;in the Meeting Room|בחדר הישיבות;on the Quiet Floor|בקומה השקטה;in the Studio|בסטודיו",
+                "between the Lines|בין השורות;on a Clean Page|על דף חלק;in Deep Focus|בריכוז עמוק;before the First Call|לפני השיחה הראשונה;in the Margins|בשולי הדף",
                 "on Launch Day|ביום ההשקה;in Full Swing|בשיא הקצב;at the Finish Line|על קו הסיום",
                 "Sharp Pencils|עפרונות מחודדים;Good Ideas|רעיונות טובים;Blue Ink|דיו כחול;Open Notebooks|מחברות פתוחות;Clear Thoughts|מחשבות צלולות;Neat Columns|טורים מסודרים;Small Steps|צעדים קטנים",
                 "a Clear Desk|לשולחן נקי;the Long Project|לפרויקט ארוך;a Fresh Start|להתחלה חדשה;the Night Shift|למשמרת הלילה;an Open Notebook|למחברת פתוחה",
@@ -78,9 +79,9 @@ internal object Titles {
                 "Momentum|תנופה;Done by Noon|מוכן עד הצהריים;Green Light|אור ירוק",
             ),
             StyleCategory.KIDS to Bank(
-                "in the Sandbox|בארגז החול;up the Ladder|במעלה הסולם;in the Tree House|בבית העץ;on the Playground|בגן השעשועים;in the Toy Box|בארגז הצעצועים;over the Rainbow Bridge|מעל גשר הקשת;in the Backyard|בחצר האחורית;behind the Couch|מאחורי הספה",
-                "at Bedtime|לפני השינה;under the Blanket|מתחת לשמיכה;on a Cloud|על ענן",
-                "on the Carousel|על הקרוסלה;in the Puddles|בתוך השלוליות;at the Circus|בקרקס",
+                "in the Sandbox|בארגז החול;in the Tree House|בבית העץ;on the Playground|בגן השעשועים;at the Pond|ליד הברכה;in the Garden|בגינה;over the Rainbow Bridge|מעל גשר הקשת;in the Backyard|בחצר האחורית",
+                "at Bedtime|לפני השינה;in the Toy Box|בארגז הצעצועים;under the Blanket|מתחת לשמיכה;on a Cloud|על ענן",
+                "behind the Couch|מאחורי הספה;in the Toy Box|בארגז הצעצועים;on the Carousel|על הקרוסלה;in the Puddles|בתוך השלוליות;at the Circus|בקרקס",
                 "Balloons|בלונים;Soap Bubbles|בועות סבון;A Little Snail|שבלול קטן;Colored Chalk|גירים צבעוניים;Paper Boats|סירות נייר;Teddy Bears|דובונים;Ladybugs|חיפושיות",
                 "a Small Elephant|לפיל קטן;a Paper Boat|לסירת נייר;Ten Little Fingers|לעשר אצבעות קטנות;a Curious Cat|לחתול סקרן;the Tooth Fairy|לפיית השיניים",
                 "Pancake Morning|בוקר של פנקייקים;The Yellow Kite|העפיפון הצהוב;Hide and Seek|מחבואים;Two Left Socks|שתי גרביים שמאליות;The Rocking Horse|סוס הנדנדה;Building Blocks|קוביות משחק",
@@ -118,11 +119,11 @@ internal object Titles {
                 "Barefoot Dance|ריקוד יחף;Plates and Guitars|צלחות וגיטרות;August|אוגוסט",
             ),
             StyleCategory.JAZZ to Bank(
-                "on Fifth Street|ברחוב החמישי;in the Basement Club|במועדון המרתף;at the Bar|על הבר;in the Back Room|בחדר האחורי;on the Last Train|ברכבת האחרונה;uptown|בצפון העיר;by the Stage Door|ליד כניסת האמנים;in a Yellow Taxi|במונית צהובה",
+                "on Fifth Street|ברחוב החמישי;in the Basement Club|במועדון המרתף;at the Bar|על הבר;in the Back Room|בחדר האחורי;on the Last Train|ברכבת האחרונה;Uptown|בצפון העיר;by the Stage Door|ליד כניסת האמנים;in a Yellow Taxi|במונית צהובה",
                 "past Closing Time|אחרי הסגירה;in Low Light|באור עמום;under One Lamp|תחת מנורה אחת",
                 "on the Dance Floor|על רחבת הריקודים;in Swing Time|בקצב הסווינג;at the Late Show|במופע המאוחר",
                 "Blue Smoke|עשן כחול;Polished Shoes|נעליים מצוחצחות;Neon Rain|גשם וניאון;Loose Change|כסף קטן;Unfinished Stories|סיפורים לא גמורים;Old Records|תקליטים ישנים;Half Smiles|חצאי חיוכים",
-                "the Night Owls|לציפורי הלילה;an Empty Chair|לכיסא ריק;the Bartender|לברמן;a Rainy Window|לחלון גשום;My Umbrella|למטרייה שלי",
+                "the Night Owls|לציפורי הלילה;an Empty Chair|לכיסא ריק;the Bartender|לברמן;a Rainy Window|לחלון גשום;the Old Saxophone|לסקסופון הישן",
                 "One for the Road|אחת לדרך;The Usual Table|השולחן הקבוע;Crooked Tie|עניבה עקומה;Two Drinks Later|שני משקאות אחר כך;The Alibi|האליבי;Hat on the Rack|כובע על הקולב",
                 "Closing Time|שעת סגירה;Almost Midnight|כמעט חצות;Slow Taxi|מונית איטית",
                 "Shoes on Fire|נעליים בוערות;Brass and Sass|כלי נשיפה וחוצפה;Take the Stairs|קחו את המדרגות",
@@ -138,11 +139,11 @@ internal object Titles {
                 "The Hunting Party|מסע הציד;Carriage Ride|נסיעה בכרכרה;The Masked Guest|האורח במסכה",
             ),
             StyleCategory.LOFI to Bank(
-                "on the Night Bus|באוטובוס הלילה;on the Rooftop|על הגג;at the Bus Stop|בתחנת האוטובוס;on the Windowsill|על אדן החלון;by the Bookshelf|ליד מדף הספרים;in the Next Room|בחדר הסמוך;in Headphones|באוזניות;on the Fourth Floor|בקומה הרביעית",
-                "at 2 AM|בשתיים בלילה;under the Desk Lamp|מתחת למנורת השולחן;with the Lights Off|באור כבוי",
+                "on the Night Bus|באוטובוס הלילה;on the Rooftop|על הגג;at the Bus Stop|בתחנת האוטובוס;on the Windowsill|על אדן החלון;by the Bookshelf|ליד מדף הספרים;in the Next Room|בחדר הסמוך;at the Kitchen Table|ליד שולחן המטבח;on the Fourth Floor|בקומה הרביעית",
+                "at 2 AM|בשתיים בלילה;under the Desk Lamp|מתחת למנורת השולחן;with the Lights Off|באור כבוי;in Headphones|באוזניות",
                 "on the Way to School|בדרך לבית הספר;in the Arcade|באולם המשחקים;on a Skateboard|על סקייטבורד",
                 "Raindrops|טיפות גשם;Sticky Notes|פתקים;Old Cassettes|קלטות ישנות;Houseplants|עציצים;City Lights|אורות העיר;Unread Messages|הודעות שלא נקראו;Library Books|ספרים מהספרייה",
-                "an Open Window|לחלון פתוח;the Night Bus|לאוטובוס הלילה;a Sleepy Cat|לחתול מנומנם;the Exam|לקראת המבחן;Nobody in Particular|לאף אחד במיוחד",
+                "an Open Window|לחלון פתוח;the Night Bus|לאוטובוס הלילה;a Sleepy Cat|לחתול מנומנם;a Night of Study|ללילה של לימודים;Nobody in Particular|לאף אחד במיוחד",
                 "Instant Noodles|נודלס;Borrowed Hoodie|קפוצ'ון מושאל;Side B|צד ב';Low Battery|סוללה חלשה;Chapter Three|פרק שלישי;Lukewarm Tea|תה פושר",
                 "Half Asleep|חצי ישן;Faded Photo|תמונה דהויה;Snooze|עוד חמש דקות",
                 "Skipping Stones|קפיצות אבן במים;Orange Soda|משקה תפוזים;No Homework|בלי שיעורי בית",
@@ -150,7 +151,7 @@ internal object Titles {
             StyleCategory.ELECTRONIC to Bank(
                 "above the City|מעל העיר;in Low Orbit|במסלול נמוך;through Glass|מבעד לזכוכית;on the Expressway|בכביש המהיר;in the Tunnel|במנהרה;beyond the Grid|מעבר לרשת;at the Observatory|במצפה הכוכבים;on Another Planet|בכוכב אחר",
                 "in Zero Gravity|בלי כוח כבידה;on Standby|במצב המתנה;in Slow Motion|בהילוך איטי",
-                "on the Dance Floor|על רחבת הריקודים;at Full Speed|במלוא המהירות;under Strobe Lights|באור מהבהב",
+                "on the Dance Floor|על רחבת הריקודים;in Full Color|בצבע מלא;under Strobe Lights|באור מהבהב",
                 "Neon Signs|שלטי ניאון;Satellites|לוויינים;Glowing Lines|קווים זוהרים;Mirrors|מראות;Signals|אותות;Pixels|פיקסלים;Northern Lights|זוהר צפוני",
                 "the Night Drive|לנסיעת לילה;a Distant Star|לכוכב רחוק;the Last Satellite|ללוויין האחרון;a Glass City|לעיר מזכוכית;Tomorrow|למחר",
                 "Afterglow|זוהר מאוחר;Night Drive|נסיעת לילה;Pulse|דופק;Horizon Line|קו האופק;Blue Circuit|מעגל כחול;Prism|מנסרה",
@@ -207,7 +208,7 @@ internal object Titles {
         val threes = style.rhythm.beats == 3 || style.rhythm == RhythmId.HASIDIC_WALTZ
         return when (rng.weighted(floatArrayOf(0.42f, 0.36f, 0.11f, 0.11f))) {
             0 -> {
-                val timed = times + if (up) livelyTimes else calmTimes
+                val timed = (times + if (up) livelyTimes else calmTimes).filter { it.en != "Saturday Night" || style.category !in weekday }
                 if (rng.chance(0.55f)) join(rng.pick(timed), rng.pick(b.places.filter { "Night" !in it.en && "Last" !in it.en && "Eve" !in it.en && "Lamp" !in it.en }))
                 else join(rng.pick(moments + if (up) livelyMoments else calmMoments), rng.pick(b.places + moods))
             }
