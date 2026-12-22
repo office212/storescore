@@ -257,13 +257,21 @@ internal class Backing(private val c: Stage, private val role: Role) {
         while (q < c.bodyQ - 0.05) { block(q, i++); q += len }
     }
 
+    /** Rhythms for stabs on the sixteenth grid. A track uses three of them over eight bars. */
+    private val stabs = listOf("...7..7....7..6.", "7..7..6...7.....", "..7...6...7...5.", "7......7..6.....", "...7...6..7.....", "......7....7....", "7..6..7....6..5.")
+
     private fun accents(id: AccompId, v: Double) {
         val k = c.clock.stretch * 0.25
-        val hits = c.groove.comp.withIndex().filter { it.value > 0 }
+        val own = id == HOUSE_STABS && c.groove.steps == 16 && c.clock.metre == Metre.QUAD
+        val all = c.groove.comp.withIndex().filter { it.value > 0 }
+        val book = if (own) habit.nextInt(stabs.size).let { f -> val st = 1 + habit.nextInt(stabs.size - 1); List(3) { stabs[(f + it * st) % stabs.size] } }.map { x -> x.toList().withIndex().filter { it.value != '.' }.map { IndexedValue(it.index, it.value - '0') } } else listOf(all)
         val thin = c.level < 0.4
-        val answer = habit.nextInt(3)
+        val answer = habit.nextInt(3); val turns = habit.pick(listOf(intArrayOf(0, 0, 0, 1, 0, 0, 2, 1), intArrayOf(0, 1, 0, 1, 0, 1, 0, 2), intArrayOf(0, 0, 1, 1, 0, 0, 1, 2)))
         bars { b, i ->
-            val here = hits.filter { !thin || it.value >= 6 || it.index == 0 }
+            val hits = if (own) book[turns[i % 8]] else book[0]
+            // Four bars speak, and each phrase has its own full stop: a hole, or a push into the next one.
+            val stop = i % 4 == 3 && hits.size > 2
+            val here = hits.filter { !thin || it.value >= 6 || it.index == 0 }.let { l -> if (!stop || l.size <= 2) l else when (answer) { 0 -> l.dropLast(2); 1 -> l.filterIndexed { j, _ -> j % 2 == 0 }; else -> l.drop(1) } }
             for ((j, h) in here.withIndex()) {
                 val q = b + h.index * k
                 // Every other bar drops or adds something, or it is a machine.
@@ -351,13 +359,13 @@ internal class Backing(private val c: Stage, private val role: Role) {
         // The thumb walks on one and three, the fingers answer in the partido alto pattern over two bars.
         val s = c.clock.stretch / 2.0
         val book = listOf("0 1 2.5 4 5.5 7", "0 1.5 3 4.5 6 7.5", "1 2.5 4 5.5 7.5", "0 1.5 3 5 6.5", "1 2 3.5 5 6.5", "0 1.5 2.5 4 5.5 7.5", "0 2.5 4 5 7.5")
-        val a = habit.pick(book).split(" ").map { it.toDouble() }; val other = habit.pick(book).split(" ").map { it.toDouble() }
+        val picks = List(3) { habit.pick(book) }; val a = picks[0].split(" ").map { it.toDouble() }; val other = picks[1].split(" ").map { it.toDouble() }; val third = picks[2].split(" ").map { it.toDouble() }
         val len = 8 * s; var turn = 0
         var b = if (c.introQ > 0) 0.0 else c.introQ
         while (b < c.bodyQ - 0.05) {
             if (low || p.hands == Hands.FRETS && !c.has(Role.BASS)) for (t in 0..3) { val q = b + t * 2 * s; if (q < c.bodyQ - 0.1) { val ch = c.chart.at(q); put(q, 1.9 * s, if (t % 2 == 0 || c.chart.index(q) != c.chart.index(q - 2 * s)) bassOf(ch) else fifthOf(ch), v * 0.95) } }
             // The hand has a pattern and a second one for the third time, and lets go where the phrase ends.
-            val two = when (turn++ % 4) { 2 -> other; 3 -> a.filter { it < 5 } + 7.5; else -> a }
+            val two = when (turn++ % 8) { 2 -> other; 5 -> third; 6 -> other.filter { it > 0.5 }.ifEmpty { other }; 3, 7 -> a.filter { it < 5 } + 7.5; else -> a }
             for ((j, h) in two.withIndex()) {
                 val q = b + h * s; if (q >= c.bodyQ - 0.1) continue
                 val nx = (two.getOrNull(j + 1) ?: 8.0) - h

@@ -112,7 +112,7 @@ internal class ThemeWriter(private val style: StyleSpec, private val clock: Cloc
 
     /** Notes per unit the style wants: density, slowed for slow talkers. */
     private fun wanted(rng: Rng): Double {
-        val base = when (speech) { Speech.AMBIENT -> 1.5; Speech.LAID -> 3.6; Speech.LYRIC, Speech.CLASSIC -> 4.6; Speech.BAROQUE, Speech.MINIMAL, Speech.REEL -> 9.0; else -> 5.6 }
+        val base = when (speech) { Speech.AMBIENT -> 1.5; Speech.LAID -> 3.6; Speech.LYRIC, Speech.CLASSIC -> 4.6; Speech.BAROQUE, Speech.MINIMAL, Speech.REEL -> 9.0; Speech.FOLK -> if (clock.metre == Metre.COMPOUND) 7.4 else 5.6; else -> 5.6 }
         // Nobody wants more than about three notes a second from background music.
         val cap = clock.unitSec * (if (speech == Speech.BAROQUE || speech == Speech.REEL || speech == Speech.SWING) 3.2 else 2.4)
         return (base + (style.density - 0.45) * 9 + (rng.nextDouble() - 0.5) * 3.4).coerceIn(1.0, maxOf(2.0, cap * (0.75 + 0.55 * style.density)))
@@ -219,7 +219,7 @@ internal class ThemeWriter(private val style: StyleSpec, private val clock: Cloc
     private fun motif(want: Double, r: Rng, from: List<Cell>, not: Motif?): Motif {
         var best: Motif? = null
         repeat(5) {
-            val c = Cells.toward(Cells.pick(from, want, r, not?.cell), want, clock, r).let { if (r.chance(0.4f)) Cells.vary(it, clock, speech, r) else it }
+            val c = Cells.toward(Cells.pick(from, want, r, not?.cell), want, clock, r).let { if (r.chance(0.4f)) Cells.vary(it, clock, speech, r) else it }.let { Cells.lilting(it, clock) }
             val s = shape(c, r, not?.let { o -> o.shape.last() > 0 })
             var w = worth(c, s) + r.nextDouble() * 0.6
             if (not != null) w += 0.12 * minOf(5, Cells.distance(c, not.cell))

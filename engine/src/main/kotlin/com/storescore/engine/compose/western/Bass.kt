@@ -5,6 +5,7 @@ import com.storescore.engine.compose.DrumPattern
 import com.storescore.engine.compose.HarmonicWorld
 import com.storescore.engine.compose.Kind
 import com.storescore.engine.compose.Note
+import com.storescore.engine.compose.Voice
 import com.storescore.engine.compose.fold
 import com.storescore.engine.compose.mod
 import com.storescore.engine.model.*
@@ -12,16 +13,16 @@ import com.storescore.engine.model.BassId.*
 import kotlin.math.abs
 
 /** The bass knows where the harmony is going and gets there on time. */
-internal class Bass(private val c: Stage) {
-    private val v = c.band.register(Role.BASS)
+internal class Bass(private val c: Stage, private val role: Role = Role.BASS) {
+    private val v = if (role == Role.BASS) c.band.register(role) else c.band.of(role).voice.let { Voice(it.lo, minOf(it.hi, it.lo + 19), it.breathes, it.decays, it.tremolo) }
     private val rng = c.rng("bass"); private val habit = c.themeRng("bass")
     private val out = ArrayList<Note>()
-    private val start = c.from(Role.BASS)
+    private val start = c.from(role)
     private var last = v.lo + 7
 
     private fun put(q: Double, d: Double, p: Double, vel: Double, art: Articulation = Articulation.NORMAL) {
         if (q < start - 1e-6 || q >= c.bodyQ - 0.05) return
-        out.add(Note(Role.BASS, q, minOf(d, c.bodyQ - q), p, (vel * c.dynamic).coerceIn(0.05, 0.98), art)); last = p
+        out.add(Note(role, q, minOf(d, c.bodyQ - q), p, (vel * c.dynamic).coerceIn(0.05, 0.98), art)); last = p
     }
     private fun at(pc: Int, near: Double = last): Double { val x = c.s.tonic + pc / 100.0; return (-4..3).map { x + it * 12 }.filter { it >= v.lo - 0.01 && it <= v.hi + 0.01 }.minByOrNull { abs(it - near) + (if (it < v.lo + 2) 1.0 else 0.0) } ?: fold(x, v.lo, v.hi) }
     private fun root(ch: Chord, near: Double = last * 0.6 + (v.lo + 6) * 0.4) = at(ch.bass, near)
@@ -51,7 +52,8 @@ internal class Bass(private val c: Stage) {
             c.style.bass == WALKING && (c.s.kind == Kind.INTRO || c.level < 0.5 && c.s.kind != Kind.SOLO) && c.clock.metre == Metre.QUAD && c.barQ == 4.0 -> ROOT_FIFTH
             else -> c.style.bass
         }
-        when (id) {
+        // A bass player who has the stage keeps time while he is not singing.
+        when (if (role == Role.BASS) id else if (c.clock.swung && c.clock.metre == Metre.QUAD) WALKING else if (id == NONE || id == ROOTS_LONG || id == PEDAL || id == SUB_SPARSE) ROOT_FIFTH else id) {
             NONE, ROOTS_LONG -> long(0.56)
             SUB_SPARSE -> sparse(0.6)
             PEDAL -> pedal()

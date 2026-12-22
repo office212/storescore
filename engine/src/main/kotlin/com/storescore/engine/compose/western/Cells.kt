@@ -266,6 +266,14 @@ internal object Cells {
         return if (on.size == c.size) c else Cell(on.toIntArray(), len.toIntArray(), c.steps)
     }
 
+    /** In six-eight the long note comes first and the short one leans into the next beat; the other way round it limps. */
+    fun lilting(c: Cell, clock: Clock): Cell {
+        if (clock.metre != Metre.COMPOUND || clock.step != 0.5) return c
+        val on = c.on.copyOf(); val len = c.len.copyOf()
+        for (i in 1 until on.size) if (on[i] % 3 == 1 && on[i - 1] == on[i] - 1 && len[i - 1] == 1 && len[i] >= 2 && (i == on.size - 1 || on[i + 1] >= on[i] + 2)) { on[i]++; len[i]--; len[i - 1] = 2 }
+        return Cell(on, len, c.steps)
+    }
+
     /** A small change to a stock rhythm, so that not two tunes speak in the very same words: split a long note, join two short ones, or lean one forward. */
     fun vary(c: Cell, clock: Clock, speech: Speech, rng: Rng): Cell {
         val on = c.on.toMutableList(); val len = c.len.toMutableList()

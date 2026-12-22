@@ -42,6 +42,9 @@ internal class Stage(val plan: Plan, val s: Sec) {
     var over = false; private set
     fun tuneIn(a: Double, b: Double): Double? = tune.filter { it.dur * qSec > 0.12 && it.at < b - 0.1 && it.at + it.dur > a + 0.1 }.minOfOrNull { it.pitch }
 
+    /** A bass and nobody else who plays notes. */
+    val lone = plan.lone
+
     fun rng(label: String) = Rng(Rng.derive(s.seed, label))
     fun themeRng(label: String) = Rng(Rng.derive(plan.themeSeed(s.theme, s.owner), label))
     fun has(r: Role) = r in s.roles
@@ -71,6 +74,7 @@ internal class Stage(val plan: Plan, val s: Sec) {
             // An interlude longer than the theme goes round.
             while (left > 0) { val n = minOf(left, if (broad) theme.units / 2 * 2 else theme.units); cut(out, if (at == 0) firstUnit() else 0, k, introQ + at * unitQ, n); left -= n; at += n }
         }
+        if (s.manner == Manner.PARAPHRASED && s.kind == Kind.THEME && !broad && !loops && !plan.blues && s.units >= clock.phraseUnits) reharmonise(out)
         if (s.final && bodyQ > 0) ending(out, dom) else if (s.units > 0) turnaround(out, dom)
         return Chart(Changes.merge(out))
     }
@@ -78,6 +82,45 @@ internal class Stage(val plan: Plan, val s: Sec) {
     private fun cut(out: MutableList<Span>, first: Int, k: Double, at: Double = introQ, units: Int = s.units) {
         val a = first * unitQ; val b = a + units * unitQ / k
         for (x in theme.chart.spans) { val f = maxOf(a, x.at); val t = minOf(b, x.end); if (t > f + 1e-6) out.add(Span(at + (f - a) * k, (t - f) * k, x.chord)) }
+    }
+
+    /** Told again, the same tune may stand on other chords: relatives, and dominants that lead into the next one. Only where every note that matters belongs to them. */
+    private fun reharmonise(out: MutableList<Span>) {
+        val r = rng("reharmonise")
+        val rich = style.harmony in setOf(HarmonyId.JAZZ_FUNCTIONAL, HarmonyId.BOSSA, HarmonyId.SOUL_7THS, HarmonyId.GOSPEL, HarmonyId.ROMANTIC, HarmonyId.HOLIDAY, HarmonyId.IMPRESSIONIST)
+        val most = if (rich) 0.55f else if (style.harmony == HarmonyId.CLASSICAL_FUNCTIONAL || style.harmony == HarmonyId.BAROQUE_SEQUENCE) 0.2f else 0.32f
+        val back = firstUnit() * unitQ - introQ
+        fun fits(ch: Chord, a: Double, b: Double): Boolean = theme.tones.all { t ->
+            val from = maxOf(a, t.at - back); val to = minOf(b, t.end - back)
+            if (to - from < 0.3) return@all true
+            val pc = mod(t.cents, 1200)
+            if (ch.has(pc)) return@all true
+            if (ch.pcs.any { val d = mod(pc - it, 1200); d in 60..140 }) return@all false
+            val at = from - introQ
+            to - from < 0.8 && clock.strength(at - Math.floor(at / unitQ + 1e-6) * unitQ) < 0.6 || rich && mod(pc - ch.root, 1200) == 200
+        }
+        val chroma = style.scale.cents.toSet()
+        fun diatonic(pc: Int): Boolean = mod(pc, 1200) in chroma
+        fun minor(root: Int) = Chord("rel", mod(root, 1200), if (rich) intArrayOf(0, 300, 700, 1000) else intArrayOf(0, 300, 700))
+        fun major(root: Int) = Chord("rel", mod(root, 1200), if (rich) intArrayOf(0, 400, 700, 1100) else intArrayOf(0, 400, 700))
+        val src = out.toList(); out.clear()
+        for ((i, x) in src.withIndex()) {
+            val next = src.getOrNull(i + 1)?.chord
+            // The opening and the arrival stay where the listener knows them.
+            if (i == 0 || i >= src.size - 1 || x.at < introQ - 1e-6 || !r.chance(most)) { out.add(x); continue }
+            val c = x.chord
+            val options = ArrayList<List<Span>>()
+            if (!c.dominant) {
+                val swap = if (400 in c.tones) listOf(minor(c.root - 300), minor(c.root + 400)) else if (300 in c.tones && 700 in c.tones) listOf(major(c.root + 300), major(c.root - 400)) else emptyList()
+                for (y in swap) if (y.pcs.all(::diatonic) && y.root != next?.root && y.root != src[i - 1].chord.root && fits(y, x.at, x.end)) options.add(listOf(Span(x.at, x.dur, y)))
+            }
+            if (next != null && next.root != c.root && x.dur >= 1.9 && !next.dominant && 600 !in next.tones && diatonic(next.root)) {
+                val half = x.dur / 2
+                val lead = listOf(Chord("V7/", mod(next.root + 700, 1200), intArrayOf(0, 400, 700, 1000))) + if (rich) listOf(Chord("bII7/", mod(next.root + 100, 1200), intArrayOf(0, 400, 700, 1000))) else emptyList()
+                for (y in lead) if (y.root != c.root && fits(y, x.at + half, x.end)) options.add(listOf(Span(x.at, half, c), Span(x.at + half, half, y)))
+            }
+            if (options.isEmpty()) out.add(x) else out.addAll(r.pick(options))
+        }
     }
 
     private fun trim(out: MutableList<Span>, q: Double) {

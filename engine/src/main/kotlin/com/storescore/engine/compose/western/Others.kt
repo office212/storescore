@@ -1,6 +1,7 @@
 package com.storescore.engine.compose.western
 
 import com.storescore.engine.compose.DrumPattern
+import com.storescore.engine.compose.Feel
 import com.storescore.engine.compose.HarmonicWorld
 import com.storescore.engine.compose.Kind
 import com.storescore.engine.compose.Note
@@ -138,6 +139,9 @@ internal object Drummer {
         val full = level > 0.62
         val turn = th.chance(0.5f); val lace = th.nextInt(4)
         var b = 0.0; var i = 0
+        // Eight bars make one breath for a loop: what comes when is the track's own.
+        val order = if ((c.dance || g.feel == Feel.LAID_BACK) && c.clock.metre == Metre.QUAD) th.pick(listOf("aabbaacb", "abababac", "aaaabbcb", "abacabaa")) else null
+        val brushes = c.style.instruments[role]?.contains("brush") == true
         val lastBar = c.bodyQ - minOf(barQ, c.barQ * k)
         while (b < c.bodyQ - 0.05) {
             val x = b - c.introQ
@@ -145,10 +149,10 @@ internal object Drummer {
             val closing = x >= 0 && into + barQ >= phrase - 0.01
             val ends = b >= lastBar - 0.01
             if (still && c.barQ * c.qSec < 3 && i % 2 == 1) { b += barQ; i++; continue }
-            val pattern: DrumPattern = if (!main) g.perc else if (sparse) (if (i % 4 == 2) g.b else g.a) else when (i % 4) { 1 -> if (turn) g.b else g.a; 3 -> if (turn) g.c else g.b; 2 -> if (full && turn) g.c else g.a; else -> g.a }
+            val pattern: DrumPattern = if (!main) g.perc else if (sparse) (if (i % 4 == 2) g.b else g.a) else if (order != null) (when (order[i % 8]) { 'b' -> g.b; 'c' -> if (full) g.c else g.b; else -> g.a }) else when (i % 4) { 1 -> if (turn) g.b else g.a; 3 -> if (turn) g.c else g.b; 2 -> if (full && turn) g.c else g.a; else -> g.a }
             val fill = if (!main || g.id in noFills || c.s.final && ends) 2.0 else if (ends && c.s.next != null) (if (full) 0.5 else 0.75) else if (closing && !sparse && r.chance(if (full) 0.7f else 0.35f)) 0.75 else 2.0
             // A steady hat or shaker is a breath, not a machine: the finest strokes come and go over the phrase, and its end is lighter.
-            val airy = if (c.dance && c.style.energy > 0.5f) 0 else if (closing) 3 else if (i % 4 == lace) 0 else if (level > 0.8 && i % 2 == 1) 1 else 2
+            val airy = if (!main && c.dance) (if (closing) 3 else if (i % 8 < 4) 2 else 0) else if (c.dance && c.style.energy > 0.5f) 0 else if (closing) 3 else if (i % 4 == lace) 0 else if (level > 0.8 && i % 2 == 1) 1 else 2
             fun add(p: DrumPattern, lo: Double, hi: Double) {
                 for (l in p.lines) for ((j, h) in l.hits.withIndex()) {
                     val busy = l.sound in lacework && l.hits.count { it > 0 } * 2 > l.hits.size
@@ -159,6 +163,8 @@ internal object Drummer {
                     val q = b + j * 0.25 * k; if (q >= c.bodyQ - 0.02 || q < from - 1e-6) continue
                     var s = l.sound
                     if (sparse && main) { if (s == HAT_OPEN || s == CRASH || s == TAMBOURINE || s == SNARE_GHOST) continue; if (s == SNARE || s == CLAP) s = if (c.dance) s else RIM; if (s == KICK && !c.dance) s = KICK_SOFT; if (c.s.kind == Kind.INTRO && c.s.index == 0 && (s == KICK || s == SNARE || s == CLAP) && b + barQ < c.bodyQ - 0.05) continue }
+                    // Brushes draw the time on the head; the ride cymbal stays for the full band.
+                    if (brushes && main && !full) s = when (s) { RIDE -> if (j % 8 == 0) BRUSH_SWEEP else BRUSH_TAP; RIM, SNARE, SNARE_GHOST -> BRUSH_TAP; else -> s }
                     val ghost = h < 4
                     if (ghost && !full && r.chance(0.25f)) continue
                     // The pillars hardly move; what lies between them breathes.

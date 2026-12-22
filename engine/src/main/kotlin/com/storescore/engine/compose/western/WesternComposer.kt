@@ -33,6 +33,12 @@ internal object Arranger {
         if (tune != null) {
             val soft = if (tune == Role.LEAD) 1.0 else 1.08
             c.tune = Singer.play(c, tune, Singer.tones(c), soft, c.band.sweet(tune) - (if (s.still) 3 else 0) + (if (s.occurrence % 4 == 3 && s.level > 0.6) 5 else 0))
+            if (c.lone && s.kind == Kind.SOLO && !s.final) c.tune = Bass(c, tune).write()
+            else if (c.lone) {
+                // Between his own phrases he walks on, or the time would stop.
+                val sung = c.tune
+                notes += Bass(c, tune).write().filter { n -> sung.none { it.at < n.at + n.dur + 0.4 && it.at + minOf(it.dur, 2.0) > n.at - 0.05 } }.onEach { it.vel *= 0.8 }
+            }
             notes += c.tune
             if (s.texture == Texture.OCTAVES || s.summit) doubled(c, notes)
         }

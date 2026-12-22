@@ -6,6 +6,7 @@ import com.storescore.engine.compose.HarmonicWorld
 import com.storescore.engine.compose.Note
 import com.storescore.engine.compose.Ring
 import com.storescore.engine.compose.fold
+import com.storescore.engine.compose.mod
 import com.storescore.engine.model.*
 import kotlin.math.PI
 import kotlin.math.abs
@@ -144,7 +145,7 @@ if (near.isNotEmpty() && b - a < 3 * sec) {
             } else if (r == Role.BASS) notes.add(Note(r, q, ring, fold(s.tonic + home.bass / 100.0, v.lo, v.hi), 0.52 * c.dynamic, free = true))
             else {
                 val top = tuneAt?.let { minOf(v.hi, it) } ?: v.hi
-                val g = p.tuning?.takeIf { c.plan.world != HarmonicWorld.MONODIC }?.let { Fretboard(it, s.tonic).shape(home, true, maxOf(top, it.min() + 24.0)) } ?: home.pcs.map { fold(s.tonic + it / 100.0, v.lo, maxOf(top, v.lo + 12)) }.distinct().sorted().take(if (r == Role.COUNTER) 1 else p.voices).toDoubleArray()
+                val g = p.tuning?.takeIf { c.plan.world != HarmonicWorld.MONODIC }?.let { Fretboard(it, s.tonic).shape(home, true, maxOf(top, it.min() + 24.0)) } ?: if (r == Role.COUNTER) doubleArrayOf(fold(s.tonic + home.pcs.getOrElse(1) { 0 } / 100.0, v.lo, maxOf(top, v.lo + 12))) else rest(v.lo, maxOf(top, v.lo + 12), p.voices)
                 for ((i, x) in g.withIndex()) notes.add(Note(r, q, ring, x, 0.4 * c.dynamic, shift = if (p.decays) minOf(0.075, i * 0.02) else 0.0, free = true))
             }
         }
@@ -162,6 +163,20 @@ if (near.isNotEmpty() && b - a < 3 * sec) {
             if (lead != null) notes.add(Note(lead, at + 3 * step, ring - (at - q) - 3 * step, notes.last { it.role == lead && it.at >= q - 1e-6 && Math.floorMod(Math.round((it.pitch - s.tonic) * 100), 1200L) == 0L }.pitch, 0.32 * c.dynamic, free = true))
         }
         for (r in listOf(Role.DRUMS, Role.PERC)) if (r in here && c.groove.id != RhythmId.NONE && c.groove.id != RhythmId.NONE_3) notes.add(Note(r, q, 2.0, (if (c.dance && style.energy > 0.5f) DrumSound.CRASH else DrumSound.TRIANGLE).ordinal.toDouble(), 0.3 * c.dynamic, free = true))
+    }
+
+    /** Tonic below, fifth, and the third with the colour on top: spaced like the last chord of a piece, not packed like a cluster. */
+    private fun rest(lo: Double, hi: Double, most: Int): DoubleArray {
+        val out = ArrayList<Double>(); val pcs = c.home.pcs
+        val order = listOf(pcs[0]) + pcs.drop(1).sortedBy { mod(it - pcs[0], 1200).let { d -> if (d in 600..800) 0 else if (d in 270..500) 1 else 2 } }
+        for (pc in order) {
+            if (out.size >= most) break
+            val base = s.tonic + pc / 100.0
+            val x = (-5..6).map { base + 12 * it }.filter { it in lo - 0.01..hi + 0.01 && out.none { o -> abs(o - it) < (if (o < 55 || it < 55) 3.5 else 2.5) } }.minByOrNull { if (out.isEmpty()) it else abs(it - out.last() - 7) } ?: continue
+            out.add(x)
+        }
+        if (out.isEmpty()) out.add(fold(s.tonic + pcs[0] / 100.0, lo, hi))
+        return out.sorted().toDoubleArray()
     }
 
     private class Hand(val spread: Double, val late: Double)

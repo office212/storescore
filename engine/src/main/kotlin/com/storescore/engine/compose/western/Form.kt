@@ -45,6 +45,7 @@ internal class Plan(val style: StyleSpec, val seed: Long, val clock: Clock, val 
     val speech = Cells.speech(style)
     val blues = WesternForm.blues(style, clock)
     val world = harmonicWorld(style.harmony, style.scale)
+    val lone = band.pitched.size == 1 && band.leader?.let { band.of(it).hands == Hands.LOW && it != Role.BASS } == true
     private val themes = HashMap<Long, Theme>()
     /** With the key given, the tune has to be written for the compass of whoever plays it; otherwise the key follows the tune. */
     private val reach: ClosedFloatingPointRange<Double>? = band.leader?.takeIf { style.tonics.size == 1 }?.let { r ->
@@ -74,7 +75,7 @@ internal object WesternForm {
     fun bluesUnits(clock: Clock) = if (clock.metre == Metre.QUAD && clock.unitBars == 1) 12 else 6
 
     private class Draft(val label: String, val kind: Kind, val theme: Char, val cut: Cut, val units: Int, val extra: Int = 0, val texture: Texture = Texture.OWN, val broad: Boolean = false) {
-        fun copy(label: String = this.label, units: Int = this.units, extra: Int = this.extra) = Draft(label, kind, theme, cut, units, extra, texture, broad)
+        fun copy(label: String = this.label, units: Int = this.units, extra: Int = this.extra, kind: Kind = this.kind, theme: Char = this.theme) = Draft(label, kind, theme, cut, units, extra, texture, broad)
     }
     private class Mov(val index: Int, val qpm: Double, val bars: Int, val tonic: Double, val character: Character?, val turn: Int, val again: Int, val omit: Role?)
 
@@ -285,6 +286,11 @@ internal object WesternForm {
                 }
             }
         }
+        // Told three times, a tune needs something else in between.
+        val told = out.indices.filter { out[it].kind == Kind.THEME }
+        if (movements == 1 && told.size >= 3 && !plan.blues && told.all { out[it].theme == 'A' }) { val k = told[told.size - 2]; out[k] = out[k].copy(label = if (style.form == FormId.STROPHIC_VARIATIONS || clock.metre == Metre.TRIPLE) "Trio" else "B", theme = 'B') }
+        // Bass alone: a tune, then a chorus of walking.
+        if (plan.lone && told.size >= 2) for (k in told.dropLast(1).filterIndexed { j, _ -> j % 2 == 1 }.ifEmpty { if (told.size == 2) listOf(told[1]) else emptyList() }) out[k] = out[k].copy(label = "Walk", kind = Kind.SOLO)
         // After the only statement, or before the last of several.
         if (middle > 0) out.add(if (out.size - at <= 1) out.size else out.size - 1, if (plan.blues && middle >= 4) Draft("Solo", Kind.SOLO, 'A', Cut.LAST, middle) else Draft("Interlude", Kind.INTERLUDE, 'A', Cut.NONE, middle))
         if (tag > 0) out.add(Draft(if (last) "Ending" else "Tag", Kind.ENDING, out.last().theme, Cut.LAST, tag))
@@ -302,7 +308,7 @@ internal object WesternForm {
             FormId.VERSE_CHORUS -> if (blocks <= 5) rng.pick(listOf(listOf(t('A', "Verse"), t('B', "Chorus")), listOf(t('A', "Verse"), t('A', "Verse"), t('B', "Chorus")), listOf(t('A', "Verse"), t('B', "Chorus"), t('C', "Bridge"), t('B', "Chorus")), listOf(t('A', "Verse"), t('B', "Chorus"), solo(), t('B', "Chorus")))) else listOf(t('A', "Verse"), t('B', "Chorus"), t('A', "Verse"), t('B', "Chorus"), t('C', "Bridge"), t('B', "Chorus"), rest, solo(), t('B', "Chorus"))
             FormId.STROPHIC_VARIATIONS -> if (rng.chance(0.5f)) listOf(t('A', "Theme"), t('A', "Variation"), solo(), t('B'), t('A', "Variation"), rest) else listOf(t('A', "Theme"), t('B'), t('A', "Variation"), solo(), t('A', "Variation"), rest)
             FormId.TERNARY -> if (blocks <= 4) rng.pick(listOf(listOf(t('A'), t('B'), t('A')), listOf(t('A'), t('A'), t('B')), listOf(t('A'), t('B'), t('B')))) else listOf(t('A'), t('A'), t('B'), t('C'), rest, t('A'), solo())
-            FormId.RONDO -> if (rng.chance(0.5f)) listOf(t('A'), t('B'), t('A'), t('C'), t('A'), solo(), rest) else listOf(t('A'), t('A'), t('B'), t('A'), t('C'), t('A'), solo())
+            FormId.RONDO -> if (blocks <= 4) rng.pick(listOf(listOf(t('A'), t('B')), listOf(t('A'), t('A'), t('B')), listOf(t('A'), t('B'), t('A'), t('C')))) else if (rng.chance(0.5f)) listOf(t('A'), t('B'), t('A'), t('C'), t('A'), solo(), rest) else listOf(t('A'), t('A'), t('B'), t('A'), t('C'), t('A'), solo())
             FormId.THROUGH_COMPOSED -> listOf(t('A'), t('B'), t('C'), t('A'), t('D'), rest)
             FormId.JAZZ_HEAD_SOLOS -> if (style.harmony == HarmonyId.BLUES_12) listOf(t('A', "Head"), t('A', "Head"), solo(), solo(), solo()) else if (blocks <= 4) rng.pick(listOf(listOf(t('A', "Head"), solo()), listOf(t('A', "Head"), t('B', "Bridge"), solo()), listOf(t('A', "Head"), solo(), solo()))) else listOf(t('A', "Head"), t('A', "Head"), t('B', "Bridge"), t('A', "Head"), solo(), solo(), solo('B'), solo())
             FormId.GROOVE_LAYERS -> rng.pick(listOf(listOf(t('A'), t('A'), t('B'), stop, t('A'), solo()), listOf(t('A'), t('B'), stop, t('A'), t('A'), t('C')), listOf(t('A'), stop, t('A'), t('B'), solo(), t('A'))))
