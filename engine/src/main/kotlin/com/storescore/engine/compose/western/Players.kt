@@ -48,7 +48,7 @@ internal class Player(val id: String) {
     val complete get() = hands == Hands.KEYS && voice.lo < 64 || hands == Hands.FRETS && tuning!![0] <= 50 || hands == Hands.HARP && voice.lo <= 57 || hands == Hands.ORGAN || hands == Hands.MALLETS && voice.lo <= 58
 
     /** Lowest string or key a composer may ask for in an accompaniment. */
-    val floor = when { any("celesta", "music_box", "toy_piano") -> 60; tuning != null -> tuning.min(); hands == Hands.KEYS || hands == Hands.ORGAN -> maxOf(38, voice.lo.toInt() - 24); hands == Hands.HARP && "harp" in id -> 40; else -> voice.lo.toInt() }
+    val floor = when { any("celesta", "music_box", "toy_piano") -> 60; any("vibraphone") -> 53; tuning != null -> tuning.min(); hands == Hands.KEYS || hands == Hands.ORGAN -> maxOf(38, voice.lo.toInt() - 24); hands == Hands.HARP && "harp" in id -> 40; else -> voice.lo.toInt() }
 }
 
 /** Finds chord shapes a left hand can really hold: one note a string, within four frets, open strings where they belong to the chord. */
@@ -99,7 +99,7 @@ internal class Fretboard(private val tuning: IntArray, private val tonic: Double
 }
 
 /** The band of a style: who holds which role and in which register everybody plays. */
-internal class Band(val style: StyleSpec) {
+internal class Band(val style: StyleSpec, /** Some pieces are told darker, some brighter. */ private val lift: Double = 0.0) {
     private val players = HashMap<Role, Player>()
     init { for ((r, id) in style.instruments) players[r] = Player(id) }
     fun of(r: Role): Player = players.getValue(r)
@@ -140,7 +140,8 @@ internal class Band(val style: StyleSpec) {
         val v = of(r).voice
         val mid = v.lo + 0.5 * (v.hi - v.lo)
         // A low voice sings in its upper half, or the band has no room under it.
-        return if (v.lo >= 65) mid - 2 else minOf(maxOf(mid, minOf(62.0, v.hi - 9)), 70.0)
+        val low = if (of(r).hands == Hands.FRETS || of(r).hands == Hands.KEYS || of(r).hands == Hands.HARP) 69.0 else 64.0
+        return (if (v.lo >= 65) mid - 2 else minOf(maxOf(mid, minOf(low, v.hi - 9)), 70.0)) + (if (v.hi - v.lo > 20) lift else 0.0)
     }
     init { require(leadSpan == null || leadSpan.hi > leadSpan.lo) }
 }

@@ -46,6 +46,12 @@ internal object Cells {
         p("x-x-x-xx--------", "x--x--x-x-------", "..x-x-xx--------", "x--x-x-x--------", ".x-x-x-x--------"),
         p("x-x-x-xx--------", "x--x-x-x--------", "x-x--x-x--------", "x--x--x-x-------", "..x-x--x--------"),
     )
+    private val ballad = Pool(
+        p("x--xx-x-x-------", "..x-x-x-x--x----", "x-----x-x-x-x---", "x--x--x-x-------", ".xx-x-x-x-------", "x-x-xxx-x-------", "x-----xxx---x---", "..xxx-x-x---x---", "x--xx---....x-x-", "x---..x-xx-x----", "x-xx--x-x-----..", "x--x-xx-x-------"),
+        p("x-xxx-x-x-x-x---", "..x-xxx-x-xxx---", "x--xx-xxx-x-x---", ".xxxx-x-x--xx---", "x-x-x-xxx---x-x-"),
+        p("x--xx-x-x-----..", "..x-x-x-x-----..", "x-x-xxx-x-----..", "x-----x-x-----..", "x--x-xx-x-----.."),
+        p("x--xx-x-x-----..", "x-x-x--xx-----..", "..xxx-x-x-----..", "x-----x-x-----..", "x-x-xxx-x-----.."),
+    )
     private val swing = Pool(
         p("x--x----..x-x-x-", "..xxx-xx-x......", "x-x-xx-x--......", ".x-x-x-x--......", "x--x-x-x--......", "x---x-xx-x......", "x-xx-xx---......", "..x-x-xx--......", "x-xxx-xx-x-x....", "....x-xx-x......", ".xx-x--x-x......", "x---x-x-x--x....", "x--xx-x-x--.....", "x-x-x--x-x-x----"),
         p("x-xxx-xxx-x-....", "..xxxxxxx-x.....", ".xxxxxx-x--x....", "x-xxxxxxx--x....", "x-x-xxxxx-x.....", ".xxxx-xxx-x-....", "x--xx-xxx--x...."),
@@ -205,7 +211,7 @@ internal object Cells {
 
     fun pool(clock: Clock, speech: Speech): Pool = when {
         clock.metre == Metre.QUAD -> when (speech) {
-            Speech.LYRIC -> lyric; Speech.BOSSA -> bossa; Speech.SWING -> swing; Speech.FOLK -> folk; Speech.CLASSIC -> classic; Speech.BAROQUE -> baroque; Speech.PLAY -> play
+            Speech.LYRIC -> if (clock.swung) ballad else lyric; Speech.BOSSA -> bossa; Speech.SWING -> swing; Speech.FOLK -> folk; Speech.CLASSIC -> classic; Speech.BAROQUE -> baroque; Speech.PLAY -> play
             Speech.LAID -> laid; Speech.DANCE -> dance; Speech.FUNK -> funk; Speech.LATIN -> latin; Speech.ISLAND -> island; Speech.REEL -> reel; Speech.BLUES -> blues; Speech.AMBIENT -> ambient; Speech.MINIMAL -> minimal
         }
         clock.metre == Metre.TRIPLE && clock.step < 1 -> when (speech) {
@@ -243,14 +249,15 @@ internal object Cells {
     /** Brings a stock rhythm nearer to the wanted number of notes: long notes are split on a good beat, weak ones swallowed by their neighbour. */
     fun toward(c: Cell, want: Double, clock: Clock, rng: Rng): Cell {
         val on = c.on.toMutableList(); val len = c.len.toMutableList()
-        repeat(2) {
+        repeat(3) {
             if (want - on.size > 1.2) {
                 val i = on.indices.filter { len[it] >= 4 && on[it] < c.steps * 3 / 4 }.let { if (it.isEmpty()) return@repeat else rng.pick(it) }
                 val cut = if (len[i] % 3 == 0 && len[i] < 8) len[i] / 3 * 2 else len[i] / 2
                 on.add(i + 1, on[i] + cut); len.add(i + 1, len[i] - cut); len[i] = cut
             } else if (on.size - want > 1.2 && on.size > 2) {
-                val i = (1 until on.size).filter { on[it - 1] + len[it - 1] == on[it] }.minByOrNull { clock.strength(on[it] * clock.step) + 0.05 * len[it] + 0.1 * rng.nextDouble() } ?: return@repeat
-                len[i - 1] += len[i]; on.removeAt(i); len.removeAt(i)
+                val i = (1 until on.size).minByOrNull { clock.strength(on[it] * clock.step) + 0.05 * len[it] + 0.1 * rng.nextDouble() } ?: return@repeat
+                if (on[i - 1] + len[i - 1] == on[i]) len[i - 1] += len[i]
+                on.removeAt(i); len.removeAt(i)
             }
         }
         return if (on.size == c.size) c else Cell(on.toIntArray(), len.toIntArray(), c.steps)

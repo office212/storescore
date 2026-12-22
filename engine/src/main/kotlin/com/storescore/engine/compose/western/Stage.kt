@@ -28,6 +28,19 @@ internal class Stage(val plan: Plan, val s: Sec) {
     val home: Chord = Changes.home(style)
     val chart: Chart = harmony()
     var tune: List<Note> = emptyList()
+        set(x) {
+            field = x
+            val p = x.filter { it.dur * qSec > 0.12 }.map { it.pitch }.sorted()
+            tuneLow = if (p.isEmpty()) null else p[p.size / 6]; tuneHigh = if (p.isEmpty()) null else p[p.size - 1 - p.size / 8]
+            over = p.isNotEmpty() && p[p.size / 2] < 59.5
+        }
+    /** The tune doubled by its own player. */
+    var echo: List<Note> = emptyList()
+    var tuneLow: Double? = null; private set
+    var tuneHigh: Double? = null; private set
+    /** A cello or a tenor sings below its company: the chords sit above it, not on it. */
+    var over = false; private set
+    fun tuneIn(a: Double, b: Double): Double? = tune.filter { it.dur * qSec > 0.12 && it.at < b - 0.1 && it.at + it.dur > a + 0.1 }.minOfOrNull { it.pitch }
 
     fun rng(label: String) = Rng(Rng.derive(s.seed, label))
     fun themeRng(label: String) = Rng(Rng.derive(plan.themeSeed(s.theme, s.owner), label))
@@ -227,13 +240,21 @@ internal object Singer {
         val mean = line.sumOf { it.cents * it.dur } / line.sumOf { it.dur } / 100.0
         // Another statement may lie an octave away, where the instrument has the room.
         val shift = (-2..4).map { it * 12.0 }.minBy { o -> val a = c.s.tonic + o + low; val b = c.s.tonic + o + high; maxOf(0.0, v.lo - a) * 1.5 + maxOf(0.0, b - v.hi) * 1.5 + maxOf(0.0, b - 81) * 0.7 * (if (v.lo >= 65) 0.0 else 1.0) + abs(c.s.tonic + o + mean - centre) * 0.45 }
+        // What does not fit goes an octave away phrase by phrase, never in the middle of one.
+        val octave = DoubleArray(line.size); var g0 = 0
+        for (i in 1..line.size) if (i == line.size || line[i].at - line[i - 1].end > 0.4 || line[i - 1].close) {
+            val hi = (g0 until i).maxOf { line[it].cents } / 100.0 + c.s.tonic + shift; val lo = (g0 until i).minOf { line[it].cents } / 100.0 + c.s.tonic + shift
+            val o = if (hi > v.hi + 0.6 && lo - 12 >= v.lo - 0.6) -12.0 else if (lo < v.lo - 0.6 && hi + 12 <= v.hi + 0.6) 12.0 else 0.0
+            for (k in g0 until i) octave[k] = o
+            g0 = i
+        }
         val out = ArrayList<Note>()
         val short = c.plan.speech == Speech.PLAY || c.plan.speech == Speech.FUNK || c.plan.speech == Speech.ISLAND
         val singing = !v.decays
         val shake = v.tremolo && (c.style.harmony == HarmonyId.ITALIAN || c.style.harmony == HarmonyId.GREEK || c.style.category == StyleCategory.MEDITERRANEAN)
         val top = line.maxOf { it.cents }
         for ((i, t) in line.withIndex()) {
-            var x = c.s.tonic + shift + t.cents / 100.0
+            var x = c.s.tonic + shift + octave[i] + t.cents / 100.0
             while (x > v.hi + 0.6) x -= 12
             while (x < v.lo - 0.6 && x + 12 <= v.hi + 0.6) x += 12
             val n = line.getOrNull(i + 1); val prev = line.getOrNull(i - 1)
@@ -261,7 +282,7 @@ internal object Singer {
             var glide = Double.NaN
             if (grace) {
                 val ch = c.chart.at(t.at); val st = c.step(t.cents, ch)
-                val from = c.s.tonic + shift + c.mode.cents(if (r.chance(0.65f)) st + 1 else st - 1, ch) / 100.0
+                val from = c.s.tonic + shift + octave[i] + c.mode.cents(if (r.chance(0.65f)) st + 1 else st - 1, ch) / 100.0
                 val slides = singing && c.plan.speech in setOf(Speech.SWING, Speech.BLUES, Speech.BOSSA, Speech.FUNK, Speech.LAID, Speech.LYRIC) || p.hands == Hands.FRETS && c.plan.speech == Speech.BLUES
                 if (slides && r.chance(0.6f)) glide = x - 1.0
                 else if (abs(from - x) in 0.9..3.1 && from <= v.hi + 0.6 && from >= v.lo - 0.6) out.add(Note(role, t.at, 0.09 / c.qSec, from, vel * 0.72, shift = -0.075))

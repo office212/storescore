@@ -122,7 +122,14 @@ internal class Voicer(private val tonic: Double, private val lo: Double, private
     private var prev: DoubleArray? = null
     private var prevBass = 0
 
-    fun next(chord: Chord, voices: Int, rootless: Boolean): DoubleArray {
+    fun next(chord: Chord, voices: Int, rootless: Boolean, /** Lowered while a tune hangs low. */ hi: Double = this.hi): DoubleArray {
+        if (voices > 2) { val v = find(chord, voices, rootless, hi); return if (v != null) keep(v, chord) else next(chord, voices - 1, rootless, hi) }
+        return keep(find(chord, voices, rootless, hi) ?: DoubleArray(1) { fold(tonic + mod(chord.root + (chord.third ?: 0), 1200) / 100.0, lo, hi).let { x -> if (x < lo) x + 12 else x } }, chord)
+    }
+
+    private fun keep(v: DoubleArray, chord: Chord): DoubleArray { prev = v; prevBass = chord.bass; return v }
+
+    private fun find(chord: Chord, voices: Int, rootless: Boolean, hi: Double): DoubleArray? {
         var tones = chord.tones.toList()
         if (rootless && tones.size >= 4) tones = tones.filter { it != 0 }
         // With more tones than voices, the fifth goes first, then the root: third, seventh and colour name the chord.
@@ -141,19 +148,17 @@ internal class Voicer(private val tonic: Double, private val lo: Double, private
             while (base < lo) base += 12
             while (base <= hi - 3) {
                 for (drop in 0..1) {
-                    val v = stack(base, pcs, first, voices, drop == 1) ?: continue
+                    val v = stack(base, pcs, first, voices, drop == 1, hi) ?: continue
                     val c = cost(v, chord, centre)
                     if (c < bestCost) { bestCost = c; best = v }
                 }
                 base += 12
             }
         }
-        val v = best ?: DoubleArray(1) { fold(tonic + pcs[0], lo, hi) }
-        prev = v; prevBass = chord.bass
-        return v
+        return best
     }
 
-    private fun stack(base: Double, pcs: List<Double>, first: Int, voices: Int, spread: Boolean): DoubleArray? {
+    private fun stack(base: Double, pcs: List<Double>, first: Int, voices: Int, spread: Boolean, hi: Double): DoubleArray? {
         val sorted = pcs.map { mod(((it - pcs[first]) * 100).toInt(), 1200) / 100.0 }.sorted()
         val out = ArrayList<Double>()
         var i = 0

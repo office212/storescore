@@ -60,13 +60,41 @@ internal class ThemeWriter(private val style: StyleSpec, private val clock: Cloc
         var best: Theme? = null
         for (k in 0 until tries) {
             val r = Rng(Rng.derive(seed, 77, k.toLong()))
-            val t = attempt(units, contrast, blues, scheme, arc, want, chart, r, beside, Ends(closes, arrive, land))
+            val t = attempt(units, contrast, blues, scheme, arc, want, chart, r, beside, Ends(closes, arrive, land, eventOf(units, rng)))
             if (best == null || t.score > best.score) best = t
         }
         return best!!
     }
 
-    private class Ends(val formula: IntArray, val arrive: IntArray, val land: Int)
+    private enum class Event { HELD, RUN, AIR }
+    private class Ends(val formula: IntArray, val arrive: IntArray, val land: Int, val event: Pair<Event, Int>?)
+
+    /** The one place in a theme where the pattern breaks: a long high note, a run, or a silence before the answer. */
+    private fun event(e: Event, b: Bit, at: Double, arc: Int, want: Double, chart: Chart, r: Rng): Bit = when (e) {
+        Event.HELD -> {
+            val n = clock.steps; val cut = if (clock.metre == Metre.QUAD) n * (if (r.chance(0.5f)) 5 else 6) / 8 else n * 2 / 3
+            val c = Cell(intArrayOf(0, cut, cut + (n - cut) / 2), intArrayOf(cut, (n - cut) / 2, n - cut - (n - cut) / 2), n)
+            Bit(c, place(intArrayOf(0, -1, -2), c, at, arc + steps(2.0), chart), 0.7, 0)
+        }
+        Event.RUN -> {
+            val c = Cells.pick(pool.run, minOf(want * 1.7, clock.unitSec * 3.4), r); val up = r.chance(0.5f); val k = c.size
+            // Up or down the scale, turning once before the end.
+            val s = IntArray(k) { i -> val t = k * 2 / 3; (if (i <= t) i else 2 * t - i) * (if (up) 1 else -1) }
+            Bit(c, place(s, c, at, arc, chart), 0.6, 0)
+        }
+        Event.AIR -> {
+            val keep = b.cell.on.indices.filter { b.cell.on[it] < clock.steps / 2 }.ifEmpty { listOf(0) }
+            val on = keep.map { b.cell.on[it] }; val len = keep.mapIndexed { j, i -> if (j == keep.size - 1) maxOf(1, minOf(b.cell.len[i], clock.steps * 3 / 8)) else b.cell.len[i] }
+            Bit(Cell(on.toIntArray(), len.toIntArray(), clock.steps), IntArray(keep.size) { b.target[keep[it]] }, b.hold, 0)
+        }
+    }
+    private fun eventOf(units: Int, rng: Rng): Pair<Event, Int>? {
+        if (units < 4 || speech == Speech.BAROQUE || speech == Speech.MINIMAL || speech == Speech.AMBIENT || speech == Speech.REEL || !rng.chance(0.85f)) return null
+        val w = when (speech) { Speech.LYRIC, Speech.BOSSA, Speech.CLASSIC -> floatArrayOf(4f, 2f, 1.5f); Speech.LAID, Speech.DANCE, Speech.ISLAND -> floatArrayOf(2f, 0.7f, 4f); Speech.SWING, Speech.FUNK, Speech.LATIN -> floatArrayOf(2f, 2.5f, 2.5f); else -> floatArrayOf(2f, 3f, 1f) }
+        // Mostly just before the last cadence, where a story has its turn.
+        val at = if (units == 4) rng.pick(listOf(1, 2)) else rng.pick(listOf(units - 2, units - 2, units - 3, units / 2 - 2))
+        return Event.entries[rng.weighted(w)] to at
+    }
     private val open = setOf(Speech.BOSSA, Speech.LAID, Speech.DANCE, Speech.FUNK, Speech.LYRIC, Speech.ISLAND, Speech.LATIN, Speech.AMBIENT, Speech.MINIMAL)
 
     /** The step on which a closing note arrives: mostly the middle of the unit, but also at once, late, or ahead of the beat where the music pushes. */
@@ -74,8 +102,8 @@ internal class ThemeWriter(private val style: StyleSpec, private val clock: Cloc
         val n = clock.steps
         val pushy = speech in setOf(Speech.BOSSA, Speech.SWING, Speech.LAID, Speech.DANCE, Speech.FUNK, Speech.LATIN, Speech.BLUES)
         return when {
-            clock.metre == Metre.ODD || speech == Speech.AMBIENT -> -1
-            n == 16 -> { val at = intArrayOf(8, 4, 6, 7, 10, 12, 0); at[rng.weighted(if (pushy) floatArrayOf(3f, 1.2f, 2.2f, 1.6f, 1f, 1f, 0.8f) else floatArrayOf(4.2f, 1.6f, 0.4f, 0f, 0.4f, 2f, 0.9f))] }
+            clock.metre == Metre.ODD || speech == Speech.AMBIENT -> if (speech == Speech.AMBIENT && clock.metre != Metre.ODD) rng.pick(listOf(0, 0, clock.steps / 4)) else -1
+            n == 16 -> { val at = intArrayOf(8, 4, 6, 7, 10, 12, 0); at[rng.weighted(if (pushy) (if (speech == Speech.LAID) floatArrayOf(3f, 1.2f, 2.2f, 1f, 0f, 0f, 0.8f) else floatArrayOf(3f, 1.2f, 2.2f, 1.6f, 1f, 1f, 0.8f)) else floatArrayOf(4.2f, 1.6f, 0.4f, 0f, 0.4f, 2f, 0.9f))] }
             clock.metre == Metre.TRIPLE -> intArrayOf(n / 2, n / 3, n * 2 / 3, 0)[rng.weighted(floatArrayOf(4f, 1f, 1.3f, 1f))]
             else -> intArrayOf(n / 2, n / 4, n * 3 / 4, 0)[rng.weighted(floatArrayOf(4f, 1.2f, 1.8f, 0.8f))]
         }
@@ -86,7 +114,7 @@ internal class ThemeWriter(private val style: StyleSpec, private val clock: Cloc
         val base = when (speech) { Speech.AMBIENT -> 1.5; Speech.LAID -> 3.6; Speech.LYRIC, Speech.CLASSIC -> 4.6; Speech.BAROQUE, Speech.MINIMAL, Speech.REEL -> 9.0; else -> 5.6 }
         // Nobody wants more than about three notes a second from background music.
         val cap = clock.unitSec * (if (speech == Speech.BAROQUE || speech == Speech.REEL || speech == Speech.SWING) 3.2 else 2.4)
-        return (base + (style.density - 0.45) * 6 + (rng.nextDouble() - 0.5) * 1.6).coerceIn(1.0, maxOf(2.0, cap))
+        return (base + (style.density - 0.45) * 9 + (rng.nextDouble() - 0.5) * 3.4).coerceIn(1.0, maxOf(2.0, cap * (0.75 + 0.55 * style.density)))
     }
 
     private fun pickScheme(units: Int, contrast: Boolean, rng: Rng): String {
@@ -95,10 +123,10 @@ internal class ThemeWriter(private val style: StyleSpec, private val clock: Cloc
             contrast -> listOf("aAcH aAcG", "abAH abcG", "aAbH aAdG", "acAH dcAG")
             style.melody == MelodyId.CALL_RESPONSE -> listOf("abaH abcF", "abAH abaF", "aBaH aBcF")
             speech == Speech.AMBIENT -> listOf("abAH abcF", "aAbH aAcF", "a.AH a.cF")
-            riff -> listOf("aaAH aaAF", "abaH abAF", "aAaH aAcF", "aabH aabF", "aabH ccaF")
+            riff -> listOf("abaH abAF", "aAbH aAcF", "aabH aabF", "aabH ccaF", "abaH acbF", "abcH abaF")
             speech == Speech.BAROQUE -> listOf("aAAH bAAF", "abAH acAF", "aAAH aAcF")
             speech == Speech.CLASSIC -> listOf("abaH abcF", "aAcH aAcF", "abAH abcF", "aAbH aAcF", "abcH abdF")
-            speech == Speech.FOLK || speech == Speech.REEL || speech == Speech.PLAY -> listOf("abaH abaF", "aabH aabF", "abaH cbaF", "aAaH aAcF", "abAH abAF", "aaAH ccaF")
+            speech == Speech.FOLK || speech == Speech.REEL || speech == Speech.PLAY -> listOf("abaH abcF", "aabH aabF", "abaH cbaF", "aAbH aAcF", "abAH cbAF", "abcH ccaF", "abcH abdF")
             speech == Speech.LAID -> listOf("abaH abAF", "aAbH aAcF", "a.aH a.AF", "abAH abcF")
             else -> listOf("abaH abcF", "aAbH aAbF", "aAcH aAdF", "abAH abcF", "abAH cbAF", "aAbH ccaF", "abcH abdF")
         }
@@ -206,7 +234,7 @@ internal class ThemeWriter(private val style: StyleSpec, private val clock: Cloc
         // A semitone above a chord tone fights with it; anything else is colour.
         val rub = ch.pcs.any { val d = mod(pc - it, 1200); d in 60..140 }
         val rel = mod(pc - ch.root, 1200)
-        return if (rub) 1.7 else if (jazzy) (if (rel == 200 || rel == 900) 0.22 else 0.5) else if (rel == 200) 0.6 else 0.8
+        return if (rub) 1.7 else if (jazzy) (if (rel == 200 || rel == 900) 0.22 else 0.6) else if (rel == 200) 0.65 else 0.9
     }
 
     private fun place(m: IntArray, cell: Cell, at: Double, anchor: Int, chart: Chart): IntArray {
@@ -239,7 +267,9 @@ internal class ThemeWriter(private val style: StyleSpec, private val clock: Cloc
                     val stem = if (r.chance(0.5f)) a.cell else null
                     // The middle close, a second one if there is one, and the last.
                     val which = if (ch == 'F') 2 else if (i >= units / 2 && ch != 'G') 1 else 0
-                    val cell = land(close(stem, if (ch == 'F') full else half), ends.arrive[which])
+                    val cell = land(close(stem, if (ch == 'F') full else half), ends.arrive[which].let { if (blues && ch == 'F') minOf(it, 4) else if (ch == 'F' && it >= 0) maxOf(it, homecoming(chart, at)) else it }).let { x ->
+                        // The last bar of a blues belongs to the turnaround.
+                        if (blues && ch == 'F' && units == 6) Cell(x.on, IntArray(x.size) { j -> minOf(x.len[j], maxOf(1, clock.steps / 2 - x.on[j])) }, x.steps) else x }
                     bits[i] = Bit(cell, cadence(cell, at, ch, arc[i], (bits[i - 1]?.target?.lastOrNull() ?: arc[i]), chart, Closes.of(speech)[ends.formula[which]], ends.land), 0.8, if (ch == 'F') 2 else 1)
                 }
                 'A', 'B' -> { // the same idea on another step
@@ -262,11 +292,15 @@ internal class ThemeWriter(private val style: StyleSpec, private val clock: Cloc
                 }
             }
         }
+        ends.event?.let { (e, at) -> if (!blues && at < units && bits[at]!!.cadence == 0 && bits[at]!!.cell.size > 0) bits[at] = event(e, bits[at]!!, at * u, arc[at], want, chart, r) }
         return solve(units, bits.map { it!! }, chart, plan, a, r).let { Theme(it.tones, it.chart, it.units, it.unitQ, it.phrase, it.scheme, it.score, it.motif, ends.formula.toSet()) }
     }
 
     /** Twelve bars: the line, the line again over the subdominant, the answer. Every line leaves room behind it. */
     private fun bluesPlan(units: Int, r: Rng): String = if (units == 6) r.pick(listOf("a.a.bF", "abaBcF", "a.a.cF", "abABcF")) else r.pick(listOf("aa.HaA.HcbF.", "ab.Hab.HccF.", "aA.HaA.HcdF."))
+
+    /** The step of the last unit on which the harmony has come home; the tune does not get there before it. */
+    private fun homecoming(chart: Chart, at: Double): Int { val x = chart.spans.last(); return if (x.chord.root == 0 && x.at > at) minOf(clock.steps * 3 / 4, Math.ceil((x.at - at) / clock.step - 1e-6).toInt()) else 0 }
 
     /** Lets the last note of a closing cell arrive on step [at] and stay. */
     private fun land(c: Cell, at: Int): Cell {
@@ -319,6 +353,7 @@ internal class ThemeWriter(private val style: StyleSpec, private val clock: Cloc
         }
         val k = notes.size
         if (k == 0) return Theme(emptyList(), chart, units, clock.unitQ, clock.phraseUnits, plan, -99.0, emptyList())
+        val under = notes.map { t -> val a = chart.index(t.q + 0.01); val z = chart.index(t.q + t.len - 0.4); if (z > a) (a + 1..z).map { chart.spans[it].chord } else emptyList() }
         // Memory: 0 stood still or stepped, 1 leapt up, 2 leapt down.
         val sz = states * 3
         var prev = DoubleArray(sz) { 1e9 }; val back = Array(k) { IntArray(sz) }
@@ -328,7 +363,9 @@ internal class ThemeWriter(private val style: StyleSpec, private val clock: Cloc
             val cur = DoubleArray(sz) { 1e9 }
             for (s in 0 until states) {
                 val step = lo + s
-                val e = cost(step, ch)
+                // A held note has to agree with every chord it is held over.
+                var e = cost(step, ch)
+                for (x in under[i]) e = maxOf(e, cost(step, x) * 0.9)
                 var c = t.w * e * 1.5 + abs(step - t.target) * 0.42 * t.hold + (if (abs(step - t.target) > 2) 0.4 else 0.0)
                 if (t.cad == 2 && step != t.target) c += 3.0
                 if (t.cad == 1) c += e * 1.4
@@ -372,10 +409,10 @@ internal class ThemeWriter(private val style: StyleSpec, private val clock: Cloc
             if (style.scale == ScaleId.HARMONIC_MINOR && falling && mod(cents, 1200) == 1100 && !ch.has(1100)) cents -= 100
             tones.add(Tone(t.q, t.len, cents, t.w, t.unit, t.last && (t.cad > 0)))
         }
-        return Theme(tones, chart, units, clock.unitQ, clock.phraseUnits, plan, judge(tones, path, total / k) + motif.worth * 0.5, motif.shape.toList())
+        return Theme(tones, chart, units, clock.unitQ, clock.phraseUnits, plan, judge(tones, path, total / k, units) + motif.worth * 0.5, motif.shape.toList())
     }
 
-    private fun judge(t: List<Tone>, p: IntArray, perNote: Double): Double {
+    private fun judge(t: List<Tone>, p: IntArray, perNote: Double, units: Int): Double {
         var s = -perNote * 2.2
         val k = p.size
         if (k < 4) return s
@@ -396,7 +433,7 @@ internal class ThemeWriter(private val style: StyleSpec, private val clock: Cloc
             val ds = t.map { it.dur }.sorted(); if (ds.last() >= ds[k / 2] * 2.4) s += 0.4
             if ((1 until k).any { t[it].at - t[it - 1].end > clock.step * 1.5 }) s += 0.25
             val kinds = t.groupBy { it.unit }.values.map { l -> l.map { Math.round((it.at % clock.unitQ) * 8) } }.distinct().size
-            s -= 0.35 * maxOf(0, 3 - kinds)
+            s -= 0.45 * maxOf(0, minOf(4, units / 2) - kinds)
         }
         val zig = (1 until d.size).count { d[it] * d[it - 1] < 0 }.toDouble() / d.size
         s -= 2.0 * maxOf(0.0, zig - 0.45)

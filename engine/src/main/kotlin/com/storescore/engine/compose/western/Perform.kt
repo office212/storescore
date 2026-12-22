@@ -8,6 +8,7 @@ import com.storescore.engine.compose.Ring
 import com.storescore.engine.compose.fold
 import com.storescore.engine.model.*
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.sin
 
 /** From the page to the room: one feel for the whole band, small human errors, and no holes in the air. */
@@ -18,9 +19,30 @@ internal class Performer(private val c: Stage) {
     fun perform(raw: List<Note>): List<NoteEvent> {
         val notes = ArrayList(raw.filter { it.at < c.bodyQ - 1e-6 && it.dur > 0 })
         sparate(notes)
+        unmask(notes)
         resonance(notes)
         if (s.final) close(notes)
         return events(notes)
+    }
+
+    /** Nothing may cover the tune: what sounds with it keeps a third away, or stops, or moves down, or is left out. */
+    private fun unmask(notes: ArrayList<Note>) {
+        val own = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<Note, Boolean>()).apply { addAll(c.tune); addAll(c.echo) }
+        val tune = notes.filter { it in own && it.role == s.tune && it.dur * c.qSec > 0.1 && it !in c.echo }.sortedBy { it.at }
+        if (tune.isEmpty()) return
+        val drop = HashSet<Note>(); var from = 0; val longest = tune.maxOf { it.dur }
+        for (n in notes.sortedBy { it.at }) {
+            if (n in own || n.role != s.tune && n.role != Role.CHORDS && n.role != Role.ARP && n.role != Role.PAD) continue
+            while (from < tune.size && tune[from].at + longest < n.at) from++
+            val gap = 0.1 * sec; val end = n.at + minOf(n.dur, audible(n) * sec)
+            fun bad(x: Double, m: Note) = if (c.over) x > m.pitch - 2.6 && x < m.pitch + 2.6 else x > m.pitch - 2.6
+            fun first(x: Double): Note? { for (i in from until tune.size) { val m = tune[i]; if (m.at > end - gap) break; if (m.at + m.dur > n.at + gap && bad(x, m)) return m }; return null }
+            val m = first(n.pitch) ?: continue
+            if (m.at - n.at > 0.4 * sec) { n.dur = m.at - n.at - 0.02; continue }
+            val low = n.pitch - 12; val p = c.band.of(n.role)
+            if (low >= maxOf(p.floor.toDouble(), 45.0) && first(low) == null && notes.none { it !== n && it !in drop && abs(it.at - n.at) < 0.1 && it.role != Role.DRUMS && it.role != Role.PERC && abs(it.pitch - low) < 2.6 }) n.pitch = low else drop.add(n)
+        }
+        if (drop.isNotEmpty()) notes.removeAll(drop)
     }
 
     /** Two parts on one instrument share its keys: the tune wins, and a key is not struck twice at once. */

@@ -214,21 +214,33 @@ internal class Bass(private val c: Stage) {
         }
     }
 
+    /** Root and fifth in dotted pairs, never the same bar for long: it holds back at phrase ends and steps into every new root. */
     private fun bossa() {
         val s = c.clock.stretch.toDouble()
-        var b = 0.0;
-        // One cell: root, fifth just before the middle, fifth held, root of what comes next just before the bar line.
         val cell = if (s == 2.0) 4.0 else 2.0
+        val k = cell / 4; val shape = habit.nextInt(3)
+        var b = 0.0; var i = 0
         while (b < c.bodyQ - 0.05) {
-            val ch = c.chart.at(b); val r = root(ch); val f = fifth(ch, r); val k = cell / 4
-            val e = minOf(b + cell, c.bodyQ)
-            val m = c.chart.at(b + cell / 2)
-            put(b, 1.4 * k, r, 0.6)
-            if (b + 1.5 * k < e) put(b + 1.5 * k, 0.45 * k, if (m === ch) f else root(m), 0.44)
-            val r2 = if (m === ch) f else root(m)
-            if (b + 2 * k < e) put(b + 2 * k, 1.4 * k, r2, 0.56)
-            if (b + 3.5 * k < e) put(b + 3.5 * k, 0.45 * k, if (end(b + 2 * k) - e < 0.1) root(next(b + 2 * k), r2) else r, 0.44)
-            b = e
+            val ch = c.chart.at(b); val r = root(ch); val e = minOf(b + cell, c.bodyQ); val half = b + 2 * k
+            val m = c.chart.at(minOf(half, e - 0.01)); val split = m !== ch
+            val into = c.chart.spans.any { abs(it.at - e) < 0.01 } || e >= c.bodyQ - 0.01
+            val rest = ((e - c.introQ) / (c.unitQ * c.clock.phraseUnits)).let { abs(it - Math.round(it)) < 1e-6 }
+            val kind = if (rest && c.level < 0.75) 3 else if (split) 0 else (i + shape) % 4
+            when (kind) {
+                3 -> put(b, 1.9 * k, r, 0.58) // one long root lets the phrase breathe
+                2 -> put(b, 1.45 * k, r, 0.6)
+                else -> { put(b, 1.4 * k, r, 0.6); if (b + 1.5 * k < e) put(b + 1.5 * k, 0.45 * k, if (split) approach(r, root(m, r), ch, true) else if (kind == 1) r else fifth(ch, r), 0.44) }
+            }
+            val r2 = if (split) root(m, r) else if (kind == 1 && ch.third != null && i % 8 == 5) at(ch.root + ch.third!!, r + 4) else fifth(ch, r)
+            if (half < e) {
+                val lead = into && kind != 3 || into && c.level > 0.5
+                put(half, (if (lead) 1.4 else 1.9) * k, r2, 0.56)
+                if (half + 1.5 * k < e) {
+                    if (lead) { val g = root(if (e >= c.bodyQ - 0.01) next(c.bodyQ - 0.01) else c.chart.at(e + 0.01), r2); put(half + 1.5 * k, 0.45 * k, if (rng.chance(0.62f)) approach(r2, g, m, true) else g, 0.46) }
+                    else if (kind == 0) put(half + 1.5 * k, 0.45 * k, r, 0.42)
+                }
+            }
+            b = e; i++
         }
     }
 

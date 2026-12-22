@@ -75,9 +75,9 @@ internal object WesternForm {
     fun plan(style: StyleSpec, seed: Long, durationSec: Int): Plan {
         val rng = Rng(Rng.derive(seed, "form"))
         val lo = minOf(style.bpmLow, style.bpmHigh).toDouble(); val hi = maxOf(style.bpmLow, style.bpmHigh).toDouble()
-        val base = lo + (hi - lo) * (0.15 + 0.7 * rng.nextDouble())
+        val base = lo + (hi - lo) * (0.03 + 0.94 * rng.nextDouble())
         val clock = Clock(style, base)
-        val band = Band(style)
+        val band = Band(style, rng.pick(listOf(-2.0, -0.5, 1.0, 2.5, 4.0)))
         val total = durationSec.toLong() * SAMPLE_RATE
         val long = durationSec >= SHORT
         fun barSec(q: Double) = clock.barQ * 60 / q
@@ -292,14 +292,14 @@ internal object WesternForm {
         val rest = Triple("Interlude", 'A', Kind.INTERLUDE); val stop = Triple("Break", 'A', Kind.BREAK)
         val form = if (turn == 0) style.form else listOf(FormId.RONDO, FormId.SONG_AABA, FormId.VERSE_CHORUS, FormId.TERNARY, FormId.STROPHIC_VARIATIONS).filter { it != style.form }.let { it[(turn - 1) % it.size] }
         val a = when (form) {
-            FormId.SONG_AABA -> if (blocks <= 3) listOf(t('A'), t('B', "Bridge")) else listOf(t('A'), t('A'), t('B', "Bridge"), t('A'), solo(), t('B', "Bridge"), t('A'), rest, t('C'), t('A'), solo())
-            FormId.VERSE_CHORUS -> listOf(t('A', "Verse"), t('B', "Chorus"), t('A', "Verse"), t('B', "Chorus"), t('C', "Bridge"), t('B', "Chorus"), rest, solo(), t('B', "Chorus"))
+            FormId.SONG_AABA -> if (blocks <= 3) rng.pick(listOf(listOf(t('A'), t('B', "Bridge")), listOf(t('A'), t('A'), t('B', "Bridge")), listOf(t('A'), t('B', "Bridge"), t('A'), solo()), listOf(t('A'), solo(), t('B', "Bridge")))) else listOf(t('A'), t('A'), t('B', "Bridge"), t('A'), solo(), t('B', "Bridge"), t('A'), rest, t('C'), t('A'), solo())
+            FormId.VERSE_CHORUS -> if (blocks <= 5) rng.pick(listOf(listOf(t('A', "Verse"), t('B', "Chorus")), listOf(t('A', "Verse"), t('A', "Verse"), t('B', "Chorus")), listOf(t('A', "Verse"), t('B', "Chorus"), t('C', "Bridge"), t('B', "Chorus")), listOf(t('A', "Verse"), t('B', "Chorus"), solo(), t('B', "Chorus")))) else listOf(t('A', "Verse"), t('B', "Chorus"), t('A', "Verse"), t('B', "Chorus"), t('C', "Bridge"), t('B', "Chorus"), rest, solo(), t('B', "Chorus"))
             FormId.STROPHIC_VARIATIONS -> if (rng.chance(0.5f)) listOf(t('A', "Theme"), t('A', "Variation"), solo(), t('B'), t('A', "Variation"), rest) else listOf(t('A', "Theme"), t('B'), t('A', "Variation"), solo(), t('A', "Variation"), rest)
-            FormId.TERNARY -> if (blocks <= 4) listOf(t('A'), t('B'), t('A')) else listOf(t('A'), t('A'), t('B'), t('C'), rest, t('A'), solo())
-            FormId.RONDO -> listOf(t('A'), t('B'), t('A'), t('C'), t('A'), solo(), rest)
+            FormId.TERNARY -> if (blocks <= 4) rng.pick(listOf(listOf(t('A'), t('B'), t('A')), listOf(t('A'), t('A'), t('B')), listOf(t('A'), t('B'), t('B')))) else listOf(t('A'), t('A'), t('B'), t('C'), rest, t('A'), solo())
+            FormId.RONDO -> if (rng.chance(0.5f)) listOf(t('A'), t('B'), t('A'), t('C'), t('A'), solo(), rest) else listOf(t('A'), t('A'), t('B'), t('A'), t('C'), t('A'), solo())
             FormId.THROUGH_COMPOSED -> listOf(t('A'), t('B'), t('C'), t('A'), t('D'), rest)
-            FormId.JAZZ_HEAD_SOLOS -> if (style.harmony == HarmonyId.BLUES_12) listOf(t('A', "Head"), t('A', "Head"), solo(), solo(), solo()) else if (blocks <= 4) listOf(t('A', "Head"), solo()) else listOf(t('A', "Head"), t('A', "Head"), t('B', "Bridge"), t('A', "Head"), solo(), solo(), solo('B'), solo())
-            FormId.GROOVE_LAYERS -> listOf(t('A'), t('A'), t('B'), stop, t('A'), solo())
+            FormId.JAZZ_HEAD_SOLOS -> if (style.harmony == HarmonyId.BLUES_12) listOf(t('A', "Head"), t('A', "Head"), solo(), solo(), solo()) else if (blocks <= 4) rng.pick(listOf(listOf(t('A', "Head"), solo()), listOf(t('A', "Head"), t('B', "Bridge"), solo()), listOf(t('A', "Head"), solo(), solo()))) else listOf(t('A', "Head"), t('A', "Head"), t('B', "Bridge"), t('A', "Head"), solo(), solo(), solo('B'), solo())
+            FormId.GROOVE_LAYERS -> rng.pick(listOf(listOf(t('A'), t('A'), t('B'), stop, t('A'), solo()), listOf(t('A'), t('B'), stop, t('A'), t('A'), t('C')), listOf(t('A'), stop, t('A'), t('B'), solo(), t('A'))))
             FormId.AMBIENT_ARC -> listOf(t('A'), t('B'), rest.copy(first = "Drift"), t('A'), t('C'), rest.copy(first = "Drift"))
             FormId.NIGUN_PARTS -> if (blocks <= 3) listOf(t('A'), t('B')) else listOf(t('A'), t('A'), t('B'), t('B'), t('D'), t('B'))
             FormId.TAQSIM_THEN_TUNE -> listOf(t('A'), t('B'), t('A'), solo())

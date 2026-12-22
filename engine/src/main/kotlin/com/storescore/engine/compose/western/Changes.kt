@@ -119,11 +119,38 @@ internal object Changes {
             List(phrases) { i -> (if (i % 2 == 0) b else e).split(" ") }
         } else if (f.loops && cells.loop.isNotEmpty()) {
             val l = rng.pick(cells.loop); val turn = rng.chance(0.4f); val e = rng.pick(cells.close)
-            List(phrases) { i -> (if (i % 2 == 1 && turn && !minor) e else l).split(" ") }
+            List(phrases) { i -> (if (i % 2 == 1 && (turn && !minor || h !in circles)) e else l).split(" ") }
         } else {
             val o = rng.pick(cells.open); val c = rng.pick(cells.close); val m = rng.pick(cells.half)
             List(phrases) { i -> (if (i % 2 == 1) c else if (i == 2) m else o).split(" ") }
         }
+    }
+
+    /** Music that goes round and round may stay open; everything else is told to its end. */
+    private val circles = setOf(LOFI_LOOP, HOUSE_VAMP, FUNK_VAMP, SYNTHWAVE, AMBIENT_FLOAT, MODAL_DRONE, MINIMALIST, REGGAE, JAZZ_MODAL)
+    /** Genres in which a tune never begins anywhere but at home. */
+    private val rooted = setOf(FOLK_SIMPLE, COUNTRY, CELTIC, CLASSICAL_FUNCTIONAL, BAROQUE_SEQUENCE, POP_DIATONIC, HOLIDAY, ITALIAN, GREEK, ROMANTIC, POP_MINOR, BLUES_12, GOSPEL)
+
+    private fun atHome(sym: String) = Roman.parse(sym.substringBefore('.')).root == 0
+
+    /**
+     * A first theme tells the listener where home is: it begins there, or in the freer genres now and then with a two-five that lands at once.
+     * Its second half comes home for good and stays for the last note.
+     */
+    private fun settled(style: StyleSpec, draw: () -> List<List<String>>, rng: Rng): List<List<String>> {
+        val h = style.harmony; val minor = minorTonic(h, style.scale)
+        val rare = h !in rooted && rng.chance(0.15f)
+        fun opens(s: List<List<String>>) = s[0][0].let { atHome(it) || rare && s[0][0].contains('.') && atHome(s[0][1]) }
+        fun closes(s: List<List<String>>) = h in circles || atHome(s.last()[3].substringAfterLast('.')) && !s.last()[3].contains("7/")
+        var s = draw()
+        var k = 0
+        while (k++ < 12 && !(opens(s) && closes(s))) s = draw()
+        val seventh = Progressions.family(h).colourBase >= 1.0
+        val one = if (minor) (if (seventh) "i7" else "i") else if (seventh && moodOf(style.scale) == Mood.MAJOR) "IM7" else "I"
+        val out = s.map { it.toMutableList() }
+        if (!opens(s)) out[0][0] = one
+        if (!closes(s)) { out.last()[3] = one; if (atHome(out.last()[2])) out.last()[2] = if (minor) "V7" else "ii.V7" }
+        return out
     }
 
     /** Harmony of a theme of [units] units laid out on [clock]; [fast] fits two slots into each unit. */
@@ -148,7 +175,8 @@ internal object Changes {
                     val h = style.harmony
                     val still = h in setOf(AMBIENT_FLOAT, MINIMALIST, JAZZ_MODAL, IMPRESSIONIST, HOUSE_VAMP, FUNK_VAMP, MODAL_DRONE)
                     val quick = clock.phraseUnits == 4 && clock.unitSec > (if (h == CLASSICAL_FUNCTIONAL || h == BAROQUE_SEQUENCE || h == POP_DIATONIC || h == POP_MINOR || h == SYNTHWAVE || h == REGGAE || h == LATIN_MONTUNO) 3.1 else 4.3) && !still && !clock.swung && rng.chance(0.55f)
-                    var slots = symbols(style, contrast, if (quick) phrases * 2 else phrases, rng)
+                    val draw = { symbols(style, contrast, if (quick) phrases * 2 else phrases, rng) }
+                    var slots = if (contrast) draw() else settled(style, draw, rng)
                     if (quick && !contrast && !looping(h)) slots = slots.mapIndexed { i, x -> if (i == 1) openEnd(x, minorTonic(h, style.scale)) else x }
                     if (clock.phraseUnits == 2) slots = slots.map { x -> listOf(x[0].substringBefore('.') + "." + x[1].substringBefore('.'), x[2].substringBefore('.') + "." + x[3].substringAfter('.')) }
                     lay(slots.flatten().map { sl -> sl.split(".").map { colour(it, style) } })
