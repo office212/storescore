@@ -95,7 +95,7 @@ class WidgetTest {
         fun at(h: Int, s: EngineState = EngineState()) = widgetModel(context, s, armed, ten.withHour(h), zone)
         assertTrue(at(10).canStartToday); assertEquals(listOf(true, false, false), at(10).blocks.map { it.now }); assertEquals("08:00", at(10).blocks[0].time)
         assertFalse(at(6).canStartToday); assertEquals("Music starts at 08:00", at(6).line)
-        assertEquals("No music right now", at(22).line)
+        assertEquals("No music right now", at(22).line); assertEquals("Closed now", at(22).short); assertEquals("Opens at 08:00", at(6).short)
         assertFalse(at(10, playing(SessionSource.Week(week()), "Morning")).canStartToday)
         assertTrue("other music plays, the program can still be started", at(10, playing(ENDLESS, null)).canStartToday)
         assertNull(at(10).next); assertEquals(3, widgetModel(context, EngineState(), plain, ten, zone).quick.size)
