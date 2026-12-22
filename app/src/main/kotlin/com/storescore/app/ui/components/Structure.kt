@@ -1,7 +1,6 @@
 package com.storescore.app.ui.components
 
 import androidx.compose.ui.unit.Dp
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.height
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -103,12 +102,10 @@ fun StoreNavBar(items: List<NavItem>, selected: String, onSelect: (String) -> Un
 /** The same choices at the start side, for windows 600 dp and wider. */
 @Composable
 fun StoreNavRail(items: List<NavItem>, selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
-    BoxWithConstraints(modifier.fillMaxHeight().width(92.dp)) {
-        // On a phone on its side all five still have to be in sight.
-        val low = maxHeight < 420.dp
-        Column(Modifier.fillMaxHeight().padding(top = if (low) 0.dp else Space.lg).selectableGroup(), if (low) Arrangement.SpaceEvenly else Arrangement.spacedBy(Space.sm)) {
-            for (item in items) NavCell(item, item.id == selected, { onSelect(item.id) }, Modifier.fillMaxWidth(), if (low) 0.dp else Space.sm)
-        }
+    // On a phone on its side all five still have to be in sight. (Not measured from inside: the shell asks the rail for its natural size.)
+    val low = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480
+    Column(modifier.fillMaxHeight().width(92.dp).padding(top = if (low) 0.dp else Space.lg).selectableGroup(), if (low) Arrangement.SpaceEvenly else Arrangement.spacedBy(Space.sm)) {
+        for (item in items) NavCell(item, item.id == selected, { onSelect(item.id) }, Modifier.fillMaxWidth(), if (low) 0.dp else Space.sm)
     }
 }
 
