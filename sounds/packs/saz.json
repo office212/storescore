@@ -1,0 +1,19 @@
+{
+ "id": "saz",
+ "sources": [
+  {
+   "title": "Versilian Community Sample Library",
+   "author": "Versilian Studios and contributors",
+   "url": "https://github.com/sgossner/VCSL",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "changes": "selected, trimmed, layered"
+  }
+ ],
+ "samples": 252,
+ "raw": "8841ba2ba882ce0b16a5e8524ca343339fd6483b",
+ "about": {
+  "en": "Built from real plucked strings of related instruments; not a recording of a saz.",
+  "he": "בנוי ממיתרים אמיתיים של כלי פריטה קרובים; לא הקלטה של סאז."
+ }
+}

@@ -16,7 +16,16 @@
    "licence": "CC BY 3.0",
    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
    "changes": "selected, trimmed, layered"
+  },
+  {
+   "title": "One Laptop per Child sound library: Open Path Music 44 V1",
+   "author": "Open Path Music",
+   "url": "https://archive.org/details/OpenPathMusic44V1",
+   "licence": "CC BY 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+   "changes": "selected, trimmed, layered"
   }
  ],
- "samples": 75
+ "samples": 87,
+ "raw": "1ad170c98e9406172058aadf2f61d1fc96c09ba1"
 }

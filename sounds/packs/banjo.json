@@ -1,0 +1,14 @@
+{
+ "id": "banjo",
+ "sources": [
+  {
+   "title": "ganjo",
+   "author": "itsclipping",
+   "url": "https://github.com/sfzinstruments/ganjo",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "changes": "selected, trimmed, tuned by measurement, levelled, looped where held, re-encoded"
+  }
+ ],
+ "samples": 48
+}

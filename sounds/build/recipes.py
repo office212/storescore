@@ -186,7 +186,7 @@ def upright(out):
     s = octave(grab(d, 'Sustains/*.wav', r'_(?P<k>[A-G]#?)(?P<o>\d)_vl(?P<v>\d)_rr(?P<r>\d)', 'pluck') + grab(d, 'Releases/*.wav', r'_(?P<k>[A-G]#?)(?P<o>\d)_vl(?P<v>\d)_rr(?P<r>\d)', 'release', dict(maxSec=0.7, down=30)))
     for q in s:
         if q['art'] == 'pluck': q['opt']['maxSec'] = np.interp(q['key'], [24, 60, 84, 104], [7, 5.5, 3.2, 1.6])
-    pack.build('upright', s, [S_VCSL], out, dict(releaseMs=160), stereo=True, opt=dict(fadeOut=0.8))
+    pack.build('upright', s, [S_VCSL], out, dict(releaseMs=160), opt=dict(fadeOut=0.8))
 
 
 @recipe
@@ -302,7 +302,11 @@ def strings(out):
 @recipe
 def harp(out):
     s = octave(grab(VCSL + 'Chordophones/Composite Chordophones/Concert Harp/', '*.wav', r'_(?P<k>[A-G]#?)(?P<o>\d)_(?P<v>p|mp|mf|f)(?P<r>\d)', 'pluck', dict(maxSec=5.5)))
-    for q in s: q['vel'] = min(1, q['vel'] // 2) if q['vel'] < 3 else 1
+    # Every key has two of the four written dynamics; the louder one of them is the upper layer.
+    for k in {q['key'] for q in s}:
+        own = [q for q in s if q['key'] == k]; top = max(q['vel'] for q in own)
+        for q in own: q['up'] = q['vel'] == top and any(o['vel'] < top for o in own)
+    for q in s: q['vel'] = int(q.pop('up'))
     pack.build('harp', s, [S_VCSL], out, dict(releaseMs=900, tremoloHz=11), stereo=True, opt=dict(fadeOut=1.2))
 @recipe
 def folk_harp(out):
@@ -325,7 +329,7 @@ def alto_flute(out):
     pack.build('alto_flute', iowa('altoflute', 'AltoFlute.%s.*', 'sustain'), [S_IOWA], out, dict(releaseMs=150, glideMs=60, vibCents=8, vibHz=5.0, vibAmp=0.10), opt=dict(AIR, hp=130))
 @recipe
 def bass_flute(out):
-    pack.build('bass_flute', iowa('bassflute', 'BassFlute.%s.*', 'sustain'), [S_IOWA], out, dict(releaseMs=170, glideMs=60, vibCents=7, vibHz=4.8, vibAmp=0.10), opt=dict(AIR, hp=100))
+    pack.build('bass_flute', iowa('bassflute', 'BassFlute.%s.*', 'sustain'), [S_IOWA], out, dict(releaseMs=170, glideMs=60, vibCents=7, vibHz=4.8, vibAmp=0.10), opt=dict(AIR, hp=100, gap=0.15))
 @recipe
 def piccolo(out):
     d = VSCO + 'Woodwinds/Piccolo/'
@@ -491,7 +495,7 @@ def upright_bass(out):
     pack.build('upright_bass', s, [karo('Meatbass', 'karoryfer.meatbass')], out, dict(releaseMs=150, glideMs=90), opt=dict(hp=28))
 def bass(out, name, d, extra=None):
     d = ROOT + '/sfzinstruments/karoryfer.black-and-blue-basses/Samples/' + d
-    s = grab(d, 'reg/*.wav', r'_(?P<k>[a-g]b?)(?P<o>\d)_(?P<v>p|mp|mf|f)_rr(?P<r>[12])', 'pluck', dict(maxSec=3.8))
+    s = grab(d, 'reg/*.wav', r'_(?P<k>[a-g]b?)(?P<o>\d)_(?P<v>p|mp|mf|f)_rr(?P<r>[12])', 'pluck', dict(maxSec=3.1))
     if extra: s += grab(d, 'stac/*.wav', r'_(?P<k>[a-g]b?)(?P<o>\d)_stac_rr(?P<r>[123])', 'mute', dict(maxSec=1.2))
     pack.build(name, spread(thin(octave(s), lambda k: 23 <= k <= 68), 2), [karo('Black And Blue Basses', 'karoryfer.black-and-blue-basses')], out, dict(releaseMs=100, glideMs=70, tremoloHz=9), opt=dict(chan=0, hp=26, fadeOut=0.6))
 @recipe
@@ -563,7 +567,11 @@ def timpani(out):
     for i in ('1A', '1B', '1C', '1D', '2A', '2B', '3A', '3B', '3C', '4A'):
         x = dsp.fold(next(q for q in s if q['id'] == i and q['vel'] == 1)['load']()); o = dsp.onset(x); y = x[0, o + 6000:o + 6000 + 88200]; f = np.abs(np.fft.rfft(y * np.hanning(len(y)), 1 << 19)); hz = np.arange(len(f)) * 44100 / (1 << 19)
         f[(hz < 60) | (hz > 280)] = 0; pitch[i] = dsp.key_of(hz[f.argmax()])
-    s = [dict(q, key=pitch[q['id']], trust=True) for q in s if q['id'] in pitch]
+    def own(q):
+        # The skin was not tuned alike for every stroke: each keeps the pitch it has, as long as it is this drum's note.
+        x = dsp.fold(q['load']()); o = dsp.onset(x); y = x[0, o + 6000:o + 6000 + 66150]; f = np.abs(np.fft.rfft(y * np.hanning(len(y)), 1 << 19)); hz = np.arange(len(f)) * 44100 / (1 << 19); c = dsp.hz(pitch[q['id']])
+        f[(hz < c * 2 ** (-0.8 / 12)) | (hz > c * 2 ** (0.8 / 12))] = 0; return dsp.key_of(hz[f.argmax()])
+    s = [dict(q, key=own(q), trust=True) for q in s if q['id'] in pitch]
     pack.build('timpani', s, [S_VCSL], out, dict(releaseMs=700, tremoloHz=13), opt=dict(chan=0, maxSec=4, fadeOut=1.0))
 
 
