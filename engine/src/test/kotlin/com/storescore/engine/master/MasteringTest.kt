@@ -23,6 +23,8 @@ class MasteringTest {
         "loud then quiet" to { Signals.noise(5, 180.0) { t -> if (t < 60) -16.0 else -25.0 } },
         "alternating sections" to { Signals.band(6, 240.0) { t -> if ((t / 40).toInt() % 2 == 0) -24.0 else -14.0 } },
         "soft intro" to { Signals.band(6, 60.0) { t -> if (t < 8) -30.0 else if (t < 16) -22.0 else -14.0 } },
+        // A soft piano with a loud note now and then: the loud notes are held down again and again, and the leveler has to make up for that.
+        "loud notes over quiet ones" to { Signals.noise(9, 120.0) { t -> val x = t % 6; if (t > 110) -31.0 - (t - 110) * 2 else if (x < 1.5) -20.0 - 4 * x else -31.0 } },
         "fade out" to { Signals.noise(7, 60.0) { t -> if (t < 50) -20.0 else -20.0 - (t - 50) * 5 } },
         "far too hot" to { Signals.noise(7, 60.0) { 10.0 } },
         "far too quiet" to { Signals.band(8, 60.0) { -45.0 } },
