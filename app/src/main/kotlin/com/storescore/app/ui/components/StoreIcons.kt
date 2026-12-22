@@ -72,6 +72,9 @@ object StoreIcons {
     val Duplicate by icon("M8.5 8.5h11.5v11.5h-11.5z", "M15.5 5.5v-1.5h-11.5v11.5h1.5")
     val Delete by icon("M4 6.5h16", "M9 6.5v-3h6v3", "M6 6.5l1 14h10l1-14", "M10.2 10.5v6", "M13.8 10.5v6")
     val Add by icon("M12 5v14", "M5 12h14")
+    /** A bookmark: this very track is kept. */
+    val Save by icon("M6.500 3.500h11v17l-5.500-4.500l-5.500 4.500z")
+    val Minus by icon("M5 12h14")
     val Edit by icon("M4 20l.9-4.3l10.9-10.9a2.4 2.4 0 0 1 3.4 3.4l-10.9 10.9z", "M13.6 7l3.4 3.4")
     val More by icon(o(5.5f, 12f, .6f), o(12f, 12f, .6f), o(18.5f, 12f, .6f), solid = true)
     val Check by icon("M4.5 12.5l5 5l10-10.5")
@@ -175,7 +178,10 @@ object StoreIcons {
     private val SixStar by icon("M12 3.2l7.6 13.2h-15.2z", "M12 20.8l-7.6-13.2h15.2z")
     private val Cart by icon("M2.5 4.5h2.8l2.2 11h10.5l2.5-8h-14.5", o(9f, 19.3f, 1.2f), o(16.5f, 19.3f, 1.2f))
     private val Stage by icon("M3 4.5h18", "M4.5 4.5c0 6-.2 9.5-1.2 15h4.7c2-4.5 3-9 3-15", "M19.5 4.5c0 6 .2 9.5 1.2 15h-4.7c-2-4.5-3-9-3-15")
-    private val Shop by icon("M4.5 4.5h15l1.5 5a3 3 0 0 1-6 0a3 3 0 0 1-6 0a3 3 0 0 1-6 0z", "M5 13v7h14v-7", "M10 20v-4.5h4v4.5")
+    val Shop by icon("M4.5 4.5h15l1.5 5a3 3 0 0 1-6 0a3 3 0 0 1-6 0a3 3 0 0 1-6 0z", "M5 13v7h14v-7", "M10 20v-4.5h4v4.5")
+
+    private val Gift by icon("M4 9h16v3.5h-16z", "M5.5 12.5v7.5h13v-7.5", "M12 9v11", "M12 9c-1.2-3.2-5-4.6-5.6-2.4c-.5 1.8 2.6 2.4 5.6 2.4c3 0 6.100-.6 5.600-2.4c-.6-2.200-4.400-.8-5.600 2.400z")
+    private val Lamp by icon("M8.500 4h7l3 8.500h-13z", "M12 12.500v7.500", "M8 20h8")
 
     /** Keys a business type may use; anything unknown gets the plain shop front. */
     val businessKeys = listOf(
@@ -184,23 +190,25 @@ object StoreIcons {
     )
 
     fun forBusiness(key: String): ImageVector = when (key) {
-        "cafe" -> Cup
+        "cafe", "coffee" -> Cup
         "restaurant" -> Cutlery
-        "fashion" -> Hanger
+        "fashion", "hanger" -> Hanger
         "spa" -> Lotus
         "hotel" -> HotelBell
         "office" -> Briefcase
         "clinic" -> Cross
         "bakery" -> Bread
-        "bookshop" -> Book
-        "kids" -> Balloon
-        "active" -> Dumbbell
-        "hair_salon" -> Scissors
-        "wine_bar" -> WineGlass
-        "eastern_restaurant" -> Tagine
+        "bookshop", "book" -> Book
+        "kids", "toy" -> Balloon
+        "active", "gym" -> Dumbbell
+        "hair_salon", "scissors" -> Scissors
+        "wine_bar", "wine" -> WineGlass
+        "eastern_restaurant", "eastern_food" -> Tagine
         "judaica" -> SixStar
-        "supermarket" -> Cart
-        "event_hall" -> Stage
+        "supermarket", "cart" -> Cart
+        "event_hall", "party" -> Stage
+        "gift" -> Gift
+        "lamp" -> Lamp
         else -> Shop
     }
 
@@ -211,7 +219,7 @@ object StoreIcons {
             "RepeatOne" to RepeatOne, "Heart" to Heart, "HeartFilled" to HeartFilled, "Search" to Search, "Filter" to Filter, "Home" to Home, "Library" to Library,
             "Playlist" to Playlist, "Queue" to Queue, "Calendar" to Calendar, "Week" to Week, "Clock" to Clock, "SleepTimer" to SleepTimer, "Counter" to Counter,
             "Share" to Share, "Export" to Export, "Certificate" to Certificate, "Settings" to Settings, "Mixer" to Mixer, "Swap" to Swap, "VolumeUp" to VolumeUp,
-            "VolumeOff" to VolumeOff, "Solo" to Solo, "Audition" to Audition, "DragHandle" to DragHandle, "Duplicate" to Duplicate, "Delete" to Delete, "Add" to Add,
+            "VolumeOff" to VolumeOff, "Solo" to Solo, "Audition" to Audition, "DragHandle" to DragHandle, "Duplicate" to Duplicate, "Delete" to Delete, "Add" to Add, "Minus" to Minus, "Save" to Save,
             "Edit" to Edit, "More" to More, "Check" to Check, "Close" to Close, "Back" to Back, "Chevron" to Chevron, "ChevronDown" to ChevronDown,
             "ArrowUp" to ArrowUp, "ArrowDown" to ArrowDown, "Battery" to Battery, "Warning" to Warning, "Info" to Info, "Dice" to Dice, "Seed" to Seed,
             "Template" to Template, "Star" to Star, "Theme" to Theme, "Language" to Language, "Shop" to Shop,

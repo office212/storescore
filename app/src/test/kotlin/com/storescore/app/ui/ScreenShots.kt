@@ -1,0 +1,119 @@
+package com.storescore.app.ui
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.storescore.app.core.*
+import com.storescore.app.testing.*
+import com.storescore.app.ui.components.SheetPanel
+import com.storescore.app.ui.nav.*
+import com.storescore.app.ui.screens.*
+import com.storescore.app.ui.theme.ThemeMode
+import com.storescore.engine.model.*
+import com.storescore.engine.session.*
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** The design gate: every page inside the real shell. */
+@RunWith(AndroidJUnit4::class)
+class ScreenShots {
+    @Before fun catalog() = Catalog.warmUp()
+
+    private val normal = Matrix(Lang.entries.flatMap { l -> listOf(ThemeMode.Light, ThemeMode.Dark).map { t -> Triple(l, t, Shot.Normal) } })
+    private val large = Matrix(Lang.entries.map { Triple(it, ThemeMode.Light, Shot.Small) })
+
+    @Composable private fun Around(graph: AppGraph, content: @Composable () -> Unit) =
+        CompositionLocalProvider(LocalClock provides SHOP_CLOCK, LocalInstruments provides FakeBank, LocalGraph provides graph, content = content)
+
+    /** [make] is told whether the picture is Hebrew, because names the owner typed are data. */
+    private fun page(name: String, route: Route?, matrix: Matrix = normal, fontScale: Float = 1f, make: (Boolean) -> FakeGraph = { Shop.graph(it) }) =
+        capture(name, matrix, fontScale = fontScale) {
+            val he = isHebrew(); val graph = remember { make(he).graph }
+            Around(graph) { AppRoot(graph, {}, route) }
+        }
+
+    private fun sheet(name: String, title: @Composable () -> String, graph: (Boolean) -> FakeGraph = { Shop.graph(it) }, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) =
+        capture(name, normal) {
+            val he = isHebrew(); val g = remember { graph(he).graph }
+            Around(g) { CompositionLocalProvider(LocalNav provides NoNav) { Column { SheetPanel(title(), {}, content) } } }
+        }
+
+    private object NoNav : Nav {
+        override fun go(route: Route) = Unit
+        override fun back() = Unit
+        override fun welcomeDone() = Unit
+        override fun export(target: ExportTarget) = Unit
+        override fun say(text: String, action: String?, onAction: () -> Unit) = Unit
+    }
+
+    // All three sizes
+    @Test fun home() = page("home", Route.Home, Matrix.Full)
+    @Test fun styles() = page("styles", Route.Styles, Matrix.Full)
+    @Test fun nowPlaying() = page("now", Route.NowPlaying, Matrix.Full)
+    @Test fun day() = page("day", Route.Day, Matrix.Full)
+    @Test fun mixer() = page("mixer", Route.Mixer, Matrix.Full)
+    @Test fun counter() = page("counter", Route.Counter, Matrix.Full)
+
+    @Test fun welcome() = page("welcome", null, Matrix.Full) { FakeGraph() }
+    @Test fun homeFirstDay() = page("home-first", Route.Home) {
+        FakeGraph(FakeLibrary(LibraryData(settings = Settings(businessType = "JUDAICA"))), FakePlayer(), health = FakeHealth(DeviceHealth(false, false, true, "samsung", 0)))
+    }
+    @Test fun dayFirst() = page("day-first", Route.Day) { Shop.graph(it, Shop.playingPreset(), program = false) }
+    @Test fun category() = page("category", Route.Category("MIDDLE_EASTERN"))
+    @Test fun style() = page("style", Route.Style("dinner-jazz"))
+    @Test fun presets() = page("presets", Route.Presets)
+    @Test fun favorites() = page("favorites", Route.Favorites)
+    @Test fun instruments() = page("instruments", Route.Instruments())
+    @Test fun instrumentPicker() = page("instrument-picker", Route.Instruments("LEAD"))
+    @Test fun newPiece() = page("new-piece", Route.NewPiece("grand-lobby"))
+    @Test fun library() = page("library", Route.Library)
+    @Test fun playlist() = page("playlist", Route.Playlist("p1"))
+    @Test fun settings() = page("settings", Route.Settings)
+    @Test fun business() = page("business", Route.Business)
+    @Test fun certificates() = page("certificates", Route.Certificates)
+    @Test fun about() = page("about", Route.About)
+    @Test fun reliability() = page("reliability", Route.Reliability) { he ->
+        Shop.graph(he).let { FakeGraph(it.library, it.player, it.exporter, FakeHealth(DeviceHealth(false, true, true, "xiaomi", 3))) }
+    }
+    @Test fun nowLong() = page("now-long", Route.NowPlaying) { he ->
+        Shop.graph(he, PlayerState(PlayerStatus.PLAYING, SessionSource.OfPlaylist(Shop.playlist(he)), L10n("Piano for dessert", "פסנתר לקינוח"), Shop.now("grand-lobby", seconds = 3600, at = 312, composed = 0.38f), endsAt = at(11, 19)))
+    }
+    @Test fun nowClosed() = page("now-closed", Route.NowPlaying) { Shop.graph(it, PlayerState(PlayerStatus.WAITING, SessionSource.Week(Shop.week(it)), L10n("Day program", "תוכנית יומית"), nextOpening = at(7))) }
+
+    @Test fun export() = sheet("sheet-export", { str(com.storescore.app.R.string.save_file) }) { ExportPanel(ExportTarget.Piece(PieceRequest("dinner-jazz", 77, 263), if (isHebrew()) "אור איטי" else "Slow Light")) {} }
+    @Test fun exportDone() = sheet("sheet-export-done", { str(com.storescore.app.R.string.save_file) }, { he ->
+        val t = ExportTarget.Piece(PieceRequest("dinner-jazz", 77, 263), "Slow Light")
+        Shop.graph(he).let { FakeGraph(it.library, it.player, FakeExporter(ExportState.Done(t, listOf(ExportedFile("Slow Light.mp3", "", "audio/mpeg"), ExportedFile("Slow Light - certificate.pdf", "", "application/pdf"))))) }
+    }) { ExportPanel(ExportTarget.Piece(PieceRequest("dinner-jazz", 77, 263), "Slow Light")) {} }
+    @Test fun filters() = sheet("sheet-filters", { str(com.storescore.app.R.string.filters) }) { FilterPanel(remember { StyleQuery(filters = com.storescore.engine.catalog.StyleFilters(moods = setOf(com.storescore.engine.catalog.Mood.CALM))) }) {} }
+    @Test fun block() = sheet("sheet-block", { str(com.storescore.app.R.string.block) }) { val d = Shop.week().days.values.first(); BlockEditor(d.blocks[1], d, {}, {}, {}) }
+    @Test fun picker() = capture("picker", normal) { val g = remember { Shop.graph().graph }; Around(g) { CompositionLocalProvider(LocalNav provides NoNav) { Column { Column(Modifier.weight(1f)) { PickerPanel(str(com.storescore.app.R.string.add_music), PickKind.entries.toSet(), {}, {}) }; PickedBar(runtimeText(Shop.playlist()), {}) } } } }
+
+    @Test fun closing() = sheet("sheet-closing", { str(com.storescore.app.R.string.closing_music) }) { ClosingPanel(Shop.week(isHebrew()).days.values.first(), {}, {}) }
+    @Test fun templates() = sheet("sheet-templates", { str(com.storescore.app.R.string.day_templates) }) { TemplateChooser(Shop.week(), com.storescore.app.ui.screens.Target.Weekday(java.time.DayOfWeek.TUESDAY)) {} }
+    @Test fun exportRunning() = sheet("sheet-export-running", { str(com.storescore.app.R.string.save_file) }, { he ->
+        Shop.graph(he).let { FakeGraph(it.library, it.player, FakeExporter(ExportState.Running(ExportTarget.Piece(PieceRequest("dinner-jazz", 77, 263), if (he) "אור איטי" else "Slow Light"), 0.42f))) }
+    }) { ExportPanel(ExportTarget.Piece(PieceRequest("dinner-jazz", 77, 263), "Slow Light")) {} }
+    @Test fun homeStopped() = page("home-stopped", Route.Home) { Shop.graph(it, PlayerState(sourceTitle = L10n("Morning Cafe", "קפה של בוקר"), offerContinue = true)) }
+    @Test fun nowError() = page("now-error", Route.NowPlaying) { he -> Shop.playingPreset().let { s -> Shop.graph(he, s.copy(status = PlayerStatus.ERROR)) } }
+    @Test fun notifications() = page("now-offer", Route.NowPlaying) { he -> Shop.graph(he, Shop.playingPreset()).let { FakeGraph(it.library, it.player, it.exporter, FakeHealth(DeviceHealth(true, true, false, null, 0))) } }
+    @Test fun special() = page("counter-closed", Route.Counter) { Shop.graph(it, PlayerState(PlayerStatus.WAITING, SessionSource.Week(Shop.week(it)), L10n("Day program", "תוכנית יומית"), nextOpening = at(7))) }
+    @Test fun mixerEmpty() = page("mixer-empty", Route.Mixer) { Shop.graph(it, PlayerState()) }
+    @Test fun favoritesEmpty() = page("favorites-empty", Route.Favorites) { FakeGraph() }
+
+    @Test fun largeText() {
+        for ((name, route) in listOf("home" to Route.Home, "styles" to Route.Styles, "now" to Route.NowPlaying, "day" to Route.Day, "mixer" to Route.Mixer, "counter" to Route.Counter, "new-piece" to Route.NewPiece("grand-lobby"), "playlist" to Route.Playlist("p1"), "settings" to Route.Settings, "library" to Route.Library))
+            page("large-$name", route, large, 1.5f)
+        page("large-welcome", null, large, 1.5f) { FakeGraph() }
+    }
+
+    @Test fun landscape() {
+        for ((name, route) in listOf("home" to Route.Home, "now" to Route.NowPlaying, "day" to Route.Day, "mixer" to Route.Mixer, "counter" to Route.Counter, "styles" to Route.Styles))
+            page("wide-$name", route, Matrix(Lang.entries.map { Triple(it, ThemeMode.Light, Shot.Landscape) }))
+    }
+}

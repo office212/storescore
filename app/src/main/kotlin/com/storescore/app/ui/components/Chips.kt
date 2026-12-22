@@ -55,7 +55,7 @@ fun StoreChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Mo
     val ink = if (selected) c.onPrimary else c.ink
     Box(modifier.heightIn(min = Space.touch).alpha(if (enabled) 1f else 0.45f).toggleable(selected, enabled = enabled, role = Role.Checkbox, interactionSource = null, indication = null) { onClick() }, Alignment.Center) {
         Row(
-            Modifier.heightIn(min = 36.dp).clip(Shape.round).background(fill).padding(horizontal = 12.dp, vertical = 6.dp),
+            Modifier.heightIn(min = 36.dp).clip(Shape.round).background(fill).then(if (selected) Modifier else Modifier.border(1.dp, c.seam, Shape.round)).padding(horizontal = 12.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
             if (icon != null) Icon(icon, null, Modifier.size(18.dp), tint = ink)

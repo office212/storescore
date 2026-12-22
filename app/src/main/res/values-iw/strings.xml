@@ -1,0 +1,431 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Navigation -->
+    <string name="tab_home">בית</string>
+    <string name="tab_styles">סגנונות</string>
+    <string name="tab_day">היום שלי</string>
+    <string name="tab_library">המוזיקה שלי</string>
+    <string name="library">המוזיקה שלי</string>
+
+    <!-- Shared words -->
+    <string name="play">ניגון</string>
+    <string name="play_now">ניגון עכשיו</string>
+    <string name="save">שמירה</string>
+    <string name="cancel">ביטול</string>
+    <string name="close">סגירה</string>
+    <string name="done">סיום</string>
+    <string name="undo">ביטול</string>
+    <string name="copy">העתקה</string>
+    <string name="open">פתיחה</string>
+    <string name="show">הצגה</string>
+    <string name="share">שיתוף</string>
+    <string name="reset">איפוס</string>
+    <string name="rename">שינוי שם</string>
+    <string name="duplicate">שכפול</string>
+    <string name="delete">מחיקה</string>
+    <string name="remove">הסרה</string>
+    <string name="restart">מההתחלה</string>
+    <string name="name">שם</string>
+    <string name="name_optional">שם (לא חובה)</string>
+    <string name="today">היום</string>
+    <string name="today_is">היום, %1$s</string>
+    <string name="closed">סגור</string>
+    <string name="paused">מושהה</string>
+    <string name="preparing">המוזיקה בהכנה</string>
+    <string name="endless">ללא סוף</string>
+    <string name="see_all">הכול</string>
+    <string name="more_for">אפשרויות נוספות: %1$s</string>
+    <string name="less">%1$s: פחות</string>
+    <string name="more">%1$s: יותר</string>
+    <string name="delete_named">מחיקת %1$s</string>
+    <string name="removed_named">%1$s: הוסר</string>
+    <string name="play_named">ניגון %1$s</string>
+    <string name="added">נוסף לפלייליסט</string>
+    <string name="set_time">קביעת שעה</string>
+    <string name="set_date">קביעת תאריך</string>
+    <string name="try_again">ניסיון נוסף</string>
+
+    <!-- First screen -->
+    <string name="welcome_title">איזה עסק יש לך?</string>
+    <string name="welcome_text">נגיעה אחת והמוזיקה מתחילה.</string>
+    <string name="business_change_text">הבחירה משנה את ההצעות. המוזיקה שמתנגנת עכשיו ממשיכה.</string>
+
+    <!-- Home -->
+    <string name="home_mixes">מוכן לניגון</string>
+    <string name="mixes_for_you">מתאים לעסק שלך</string>
+    <string name="mixes_all">עוד אפשרויות</string>
+    <string name="home_more">לחפש משהו אחר</string>
+    <string name="all_styles">כל הסגנונות</string>
+    <string name="all_instruments">כלי נגינה</string>
+    <string name="instruments">כלים</string>
+    <string name="favorites">מועדפים</string>
+    <string name="recent">הושמעו לאחרונה</string>
+    <string name="ready_to_play">מוכן לניגון</string>
+    <string name="was_stopped">המוזיקה נקטעה</string>
+    <string name="last_music">המוזיקה האחרונה</string>
+    <string name="continue_text">לחיצה על ניגון תמשיך מכאן.</string>
+    <string name="closed_now">סגור עכשיו</string>
+    <string name="starts_by_itself_at">המוזיקה תתחיל לבד בשעה %1$s</string>
+    <string name="no_opening">לא נקבעו שעות פתיחה</string>
+    <string name="player_error">המוזיקה לא התחילה</string>
+    <string name="player_error_text">לחיצה על ניגון תנסה שוב. אם זה חוזר, כדאי לבחור סגנון אחר.</string>
+    <string name="open_player">פתיחת הנגן</string>
+    <string name="day_offer_title">מוזיקה לכל היום</string>
+    <string name="day_offer_text">נגיעה אחת בבוקר, והמוזיקה משתנה לבד עד הסגירה.</string>
+    <string name="day_offer_use">לבחור ביום הזה</string>
+    <string name="day_offer_other">ימים אחרים</string>
+    <string name="closed_today">סגור היום</string>
+    <string name="day_running">התוכנית של היום פועלת</string>
+    <string name="day_start">להתחיל את היום</string>
+    <string name="day_edit">עריכה</string>
+
+    <!-- Styles -->
+    <string name="styles">סגנונות</string>
+    <string name="search_styles">חיפוש: ג׳אז, עוד, פסנתר רגוע</string>
+    <string name="filters">מסננים</string>
+    <string name="filter_tempo">מהירות</string>
+    <string name="filter_mood">אווירה</string>
+    <string name="filter_category">קטגוריה</string>
+    <string name="filter_with">עם: %1$s</string>
+    <string name="filters_clear">ניקוי</string>
+    <string name="filters_show">הצגת הסגנונות</string>
+    <string name="filters_reset">ניקוי החיפוש והמסננים</string>
+    <string name="no_styles">לא נמצא סגנון מתאים</string>
+    <string name="no_styles_text">כדאי לנסות מילה קצרה יותר או פחות מסננים.</string>
+    <string name="more_ways">עוד דרכים לבחור</string>
+    <string name="versions">גרסאות</string>
+    <string name="version_plain">הגרסה המקורית</string>
+    <string name="shown_now">מוצג למעלה</string>
+    <string name="play_endless">ניגון ללא סוף</string>
+    <string name="exact_length">יצירה באורך מדויק</string>
+    <string name="add_to_playlist">הוספה לפלייליסט</string>
+    <string name="scale">סולם</string>
+    <string name="rhythm">מקצב</string>
+    <string name="tempo_value">%1$s, בערך %2$d פעימות בדקה</string>
+    <string name="no_favorites">עדיין אין מועדפים</string>
+    <string name="no_favorites_text">נגיעה בלב ליד מה שאהבת, והוא יחכה כאן.</string>
+
+    <!-- Player -->
+    <string name="nothing_playing">לא מתנגן כלום</string>
+    <string name="close_player">סגירת הנגן</string>
+    <string name="ends_at">מתנגן עד %1$s</string>
+    <string name="ends_never">מתנגן עד שעוצרים</string>
+    <string name="ends_sleep">טיימר שינה: נעצר בשעה %1$s</string>
+    <string name="up_next">הבא בתור</string>
+    <string name="composed_so_far">עד עכשיו הולחנו %1$d%% מהיצירה</string>
+    <string name="save_track">שמירת הקטע הזה</string>
+    <string name="track_saved">נשמר במוזיקה שלי</string>
+    <string name="track_removed">הקטע כבר לא שמור</string>
+    <string name="sleep_timer">טיימר שינה</string>
+    <string name="sleep_text">המוזיקה תיחלש ותיעצר אחרי:</string>
+    <string name="sleep_off">כבוי</string>
+    <string name="sleep_set">טיימר השינה הופעל</string>
+    <string name="save_file">שמירה כקובץ</string>
+    <string name="notify_offer">שליטה במוזיקה ממסך הנעילה?</string>
+    <string name="notify_offer_text">עם אישור להתראות, ניגון והשהיה תמיד בהישג יד.</string>
+
+    <!-- Mixer and instruments -->
+    <string name="mixer">הכלים שמנגנים</string>
+    <string name="mixer_text">מנגנים ב\"%1$s\". כל שינוי נשמע תוך רגע ונשאר עד שמתחילה מוזיקה אחרת.</string>
+    <string name="mixer_empty">אין כלים על הבמה</string>
+    <string name="mixer_empty_text">כשתתחיל מוזיקה, הכלים שלה יופיעו כאן.</string>
+    <string name="mixer_reset_done">הצליל חזר למקור</string>
+    <string name="overall_volume">עוצמה כללית</string>
+    <string name="choose_music">בחירת מוזיקה</string>
+    <string name="choose_instrument">%1$s: בחירת כלי</string>
+    <string name="search_instruments">חיפוש כלי נגינה</string>
+    <string name="instruments_text">נגיעה בכלי משמיעה אותו.</string>
+    <string name="no_instruments">לא נמצא כלי מתאים</string>
+    <string name="no_instruments_text">כדאי לנסות מילה אחרת.</string>
+    <string name="plays_now">מנגן עכשיו</string>
+
+    <!-- Pieces -->
+    <string name="my_pieces">היצירות שלי</string>
+    <string name="new_piece">יצירה חדשה</string>
+    <string name="new_piece_text">יצירה אחת עם התחלה וסוף, בדיוק באורך שבחרת.</string>
+    <string name="change_style">בחירת סגנון אחר</string>
+    <string name="piece_name">%1$s, %2$s</string>
+    <string name="have_code">יש לי קוד מוזיקה</string>
+    <string name="music_code">קוד מוזיקה</string>
+    <string name="music_code_text">אותו קוד, עם אותו סגנון ואותו אורך, נותן שוב בדיוק את אותה מוזיקה.</string>
+    <string name="music_code_error">בקוד יש 13 אותיות וספרות</string>
+    <string name="show_code">הצגת קוד המוזיקה</string>
+    <string name="create_and_play">יצירה וניגון</string>
+    <string name="no_pieces">עדיין אין יצירות</string>
+    <string name="no_pieces_text">אפשר לשמור קטע שאהבת בזמן שהוא מתנגן, או ליצור יצירה באורך מדויק.</string>
+
+    <!-- Playlists -->
+    <string name="playlist">פלייליסט</string>
+    <string name="playlists">פלייליסטים</string>
+    <string name="playlists_text">כמה סוגי מוזיקה בסדר שנוח לך, כל אחד לכמה זמן שרוצים. אפשר גם להתחיל מפלייליסט מוכן.</string>
+    <string name="playlist_templates">פלייליסטים מוכנים</string>
+    <string name="new_playlist">פלייליסט חדש</string>
+    <string name="new_playlist_name">פלייליסט %1$d</string>
+    <string name="no_playlists">עדיין אין פלייליסטים</string>
+    <string name="no_playlists_text">פלייליסטים יוצרים ב\"המוזיקה שלי\".</string>
+    <string name="empty_playlist">ריק</string>
+    <string name="empty_playlist_text">כדאי להוסיף כמה סגנונות. שלוש נגיעות הן שעה וחצי של מוזיקה.</string>
+    <string name="add_music">הוספת מוזיקה</string>
+    <string name="total_exact">משך כולל, עם המעברים</string>
+    <string name="one_round">סבב אחד אורך %1$s, ואז ממשיכה מוזיקה חדשה</string>
+    <string name="play_from_here">ניגון מכאן</string>
+    <string name="set_length">קביעת אורך</string>
+    <string name="by_time">לפי זמן</string>
+    <string name="by_tracks">לפי קטעים</string>
+    <string name="track_count">קטעים</string>
+    <string name="endless_text">מתנגן עד שעוצרים. מה שמופיע אחריו לא יושמע.</string>
+    <string name="how_it_plays">איך זה מתנגן</string>
+    <string name="shuffle">ערבוב</string>
+    <string name="shuffle_text">סדר אחר בכל פעם</string>
+    <string name="repeat">חזרה</string>
+    <string name="repeat_text">בסוף מתחילים שוב, עם מוזיקה חדשה</string>
+    <string name="crossfade">מעבר בין קטעים</string>
+    <string name="save_as_template">שמירה כתבנית</string>
+    <string name="template_saved">התבנית נשמרה</string>
+
+    <!-- Day program -->
+    <string name="day_program">התוכנית היומית</string>
+    <string name="day_mine">היום שלי</string>
+    <string name="day_templates">ימים מוכנים</string>
+    <string name="day_first_text">בחירה ביום מוכן ממלאת את כל השבוע, ואפשר לשנות אחר כך כל שעה.</string>
+    <string name="day_empty_start">להתחיל מיום פשוט, 9 עד 19</string>
+    <string name="use_template">לבחור ביום הזה</string>
+    <string name="template_used">היום מוכן</string>
+    <string name="apply_day">רק היום הזה</string>
+    <string name="apply_week">כל השבוע</string>
+    <string name="day_changed">התוכנית השתנתה, והמוזיקה עדיין לפי הקודמת.</string>
+    <string name="day_use_now">לעבור עכשיו לתוכנית החדשה</string>
+    <string name="day_copy_to">העתקה לימים אחרים</string>
+    <string name="day_copy_title">העתקת %1$s</string>
+    <string name="day_copy_text">לבחור את הימים שיהיו זהים. התוכנית שלהם תוחלף.</string>
+    <string name="all_days">כל הימים</string>
+    <string name="day_close">סגור ביום הזה</string>
+    <string name="day_closed_done">%1$s: סגור</string>
+    <string name="day_open">פתוח ביום הזה</string>
+    <string name="closed_text">סגור, ולכן לא מתוכננת מוזיקה.</string>
+    <string name="export_day">שמירת היום כקובץ</string>
+    <string name="block">חלק ביום</string>
+    <string name="block_add">הוספת חלק ליום</string>
+    <string name="block_change_music">נגיעה להחלפת המוזיקה</string>
+    <string name="block_name">שם (לא חובה)</string>
+    <string name="block_name_hint">לדוגמה: צהריים</string>
+    <string name="block_delete">הסרה</string>
+    <string name="block_removed">%1$s: הוסר</string>
+    <string name="starts_at">מתחיל בשעה</string>
+    <string name="earlier">15 דקות מוקדם יותר</string>
+    <string name="later">15 דקות מאוחר יותר</string>
+    <string name="after_midnight">אחרי חצות</string>
+    <string name="closing">סגירה</string>
+    <string name="closing_time">שעת סגירה</string>
+    <string name="closing_fade">היחלשות לפני הסוף</string>
+    <string name="closing_fade_text">המוזיקה נחלשת בהדרגה, ובשעת הסגירה בדיוק יש שקט.</string>
+    <string name="fade_none">ללא</string>
+    <string name="closing_music">מוזיקת סגירה</string>
+    <string name="closing_music_text">כמה דקות של מוזיקה אחרת רומזות לאורחים שסוגרים.</string>
+    <string name="closing_music_last">%1$s, למשך %2$s בסוף</string>
+    <string name="closing_music_none">ללא</string>
+    <string name="closing_music_pick">בחירת מוזיקת סגירה</string>
+    <string name="closing_music_remove">בלי מוזיקת סגירה</string>
+    <string name="closing_length">לכמה זמן</string>
+    <string name="specials">חגים וימים מיוחדים</string>
+    <string name="specials_text">סגור בחג, או פתוח ערב אחד עד מאוחר? קובעים כאן, והשבוע הרגיל לא משתנה.</string>
+    <string name="special_add">הוספת יום מיוחד</string>
+    <string name="special_default_name">יום מיוחד</string>
+    <string name="special_closed">סגור</string>
+    <string name="special_open_text">מתחיל כהעתק של היום הרגיל, ואפשר לשנות.</string>
+    <string name="special_delete">הסרת היום המיוחד</string>
+    <string name="special_today">היום יום מיוחד: %1$s</string>
+    <string name="special_today_text">הוא מחליף את התוכנית הרגילה שלמטה.</string>
+    <string name="edit_dates">שינוי שם ותאריכים</string>
+    <string name="from_date">מתאריך</string>
+    <string name="to_date">עד תאריך</string>
+    <string name="problem_empty_playlist">יש פלייליסט ריק, ולכן לא יתנגן כלום.</string>
+    <string name="problem_crossfade">מעבר בין קטעים צריך להימשך בין 4 ל־8 שניות.</string>
+    <string name="problem_length">אחד הפריטים קצר מדי או ארוך מדי.</string>
+    <string name="problem_never_reached">פריט אחד מתנגן ללא סוף, ומה שאחריו לא יושמע. צריך לקבוע לו אורך.</string>
+    <string name="problem_no_blocks">ביום הזה עדיין אין מוזיקה.</string>
+    <string name="problem_overlap">שני חלקים של היום מתחילים באותה שעה. רק אחד מהם יתנגן.</string>
+    <string name="problem_end_before_start">שעת הסגירה מוקדמת משעת הפתיחה.</string>
+    <string name="problem_after_closing">חלק אחד מתחיל אחרי הסגירה, ולכן לא יתנגן.</string>
+    <string name="problem_longer_than_day">היום הזה ארוך מ־24 שעות.</string>
+    <string name="problem_closing">מוזיקת הסגירה או ההיחלשות ארוכות מדי.</string>
+    <string name="problem_days_overlap">%1$s: התוכנית נמשכת אחרי חצות, אל תוך הפתיחה של %2$s.</string>
+    <string name="problem_exception_dates">יום מיוחד מסתיים לפני שהוא מתחיל.</string>
+    <string name="problem_exceptions_overlap">לשני ימים מיוחדים יש תאריך משותף. ייקבע זה שנוסף אחרון.</string>
+
+    <!-- Files and certificates -->
+    <string name="format_mp3">\u200EMP3</string>
+    <string name="format_mp3_text">קובץ קטן, מתנגן בכל מקום</string>
+    <string name="format_wav">\u200EWAV</string>
+    <string name="format_wav_text">קובץ גדול, איכות מלאה</string>
+    <string name="with_certificate">לצרף אישור</string>
+    <string name="with_certificate_text">קובץ PDF בעברית ובאנגלית: מאיפה המוזיקה ומה מותר לעשות בה</string>
+    <string name="save_file_now">שמירת הקובץ</string>
+    <string name="only_certificate">רק האישור</string>
+    <string name="export_running">הושלמו %1$d%%</string>
+    <string name="export_background">להמשיך להשתמש באפליקציה</string>
+    <string name="export_cancel">עצירה ומחיקה</string>
+    <string name="export_done">הקבצים מוכנים</string>
+    <string name="export_failed">הקובץ לא נשמר</string>
+    <string name="export_failed_text">משהו השתבש בזמן הכתיבה.</string>
+    <string name="export_no_space">אין מספיק מקום בטלפון. צריך לפנות מקום ולנסות שוב.</string>
+    <string name="yours_to_use">המוזיקה הזו שלך לשימוש בעסק</string>
+    <string name="certificates">זכויות ואישורים</string>
+    <string name="certificates_text">StoreScore מלחינה כל קטע מההתחלה, בטלפון הזה. מותר להשמיע אותו ללקוחות ולהשתמש בו בפרסומות ובסרטונים. אפשר להדפיס אישור שכתוב בו בדיוק את זה.</string>
+    <string name="certificate_example">שם המוזיקה שלך</string>
+    <string name="get_certificate">אישור לקטע הזה</string>
+
+    <!-- Counter mode -->
+    <string name="counter_mode">מצב דלפק</string>
+    <string name="counter_short">מצב דלפק</string>
+    <string name="counter_exit">יציאה ממצב דלפק</string>
+    <string name="counter_open">פתיחה עכשיו</string>
+    <string name="counter_text">מסך כהה עם שעון גדול, לטלפון שנשאר על הדלפק</string>
+    <string name="counter_auto">פתיחה אוטומטית</string>
+    <string name="counter_auto_text">אחרי דקה בלי נגיעה, בזמן שמוזיקה מתנגנת</string>
+    <string name="counter_brightness">בהירות</string>
+    <string name="next_at">הבא: %1$s, בשעה %2$s</string>
+    <string name="next_is">הבא: %1$s</string>
+
+    <!-- Settings -->
+    <string name="settings">הגדרות</string>
+    <string name="set_business">העסק שלך</string>
+    <string name="set_business_type">סוג העסק</string>
+    <string name="set_business_name">שם העסק</string>
+    <string name="set_business_name_text">מופיע על האישורים</string>
+    <string name="set_look">שפה ומראה</string>
+    <string name="language">שפה</string>
+    <string name="language_system">כמו בטלפון</string>
+    <string name="theme">בהיר או כהה</string>
+    <string name="theme_system">כמו בטלפון</string>
+    <string name="theme_light">בהיר</string>
+    <string name="theme_dark">כהה</string>
+    <string name="set_day">ניגון לאורך היום</string>
+    <string name="set_autostart">התחלה אוטומטית בשעת הפתיחה</string>
+    <string name="set_autostart_text">התוכנית היומית מתחילה בלי לגעת</string>
+    <string name="set_boot">המשך אחרי הדלקה</string>
+    <string name="set_boot_text">כשמדליקים את הטלפון, המוזיקה האחרונה ממשיכה</string>
+    <string name="set_sound">צליל</string>
+    <string name="set_duck">להנמיך כשיש הודעה</string>
+    <string name="set_duck_text">כשאפליקציה אחרת משמיעה קול, המוזיקה נחלשת ולא נעצרת</string>
+    <string name="set_about">זכויות ומידע</string>
+
+    <!-- Reliability -->
+    <string name="reliability">שהמוזיקה לא תיעצר</string>
+    <string name="rel_ok">הכול מוגדר</string>
+    <string name="rel_open">נשאר משהו לסדר</string>
+    <string name="rel_intro">אנדרואיד סוגר אפליקציות כדי לחסוך בסוללה. ההגדרות האלה עוזרות למוזיקה להתנגן כל היום, גם כשהמסך כבוי.</string>
+    <string name="rel_done">מסודר</string>
+    <string name="rel_battery">חיסכון בסוללה</string>
+    <string name="rel_battery_why">החיסכון בסוללה יכול לסגור את StoreScore כשהמסך כבוי, ואז יהיה שקט בחנות. כדאי לאפשר לה לפעול ללא הגבלה, ולהשאיר את הטלפון מחובר למטען במשך היום.</string>
+    <string name="rel_battery_action">לאפשר פעולה ברקע</string>
+    <string name="rel_alarm">התחלה בזמן</string>
+    <string name="rel_alarm_why">בלי ההרשאה הזו, התוכנית היומית עלולה להתחיל באיחור של כמה דקות.</string>
+    <string name="rel_alarm_action">לאפשר שעות מדויקות</string>
+    <string name="rel_notify">התראות</string>
+    <string name="rel_notify_why">הן מציגות את לחצני המוזיקה במסך הנעילה, ומודיעות אם המוזיקה לא הצליחה להתחיל.</string>
+    <string name="rel_notify_action">לאפשר התראות</string>
+    <string name="rel_kills_text">ההגדרות שלמטה עוזרות למנוע את זה.</string>
+    <string name="rel_maker_title">בטלפונים של %1$s</string>
+    <string name="rel_maker_text">היצרן הזה מוסיף הגבלות סוללה משלו. השמות יכולים להיות מעט שונים בין דגמים.</string>
+    <string name="rel_maker_action">פתיחת הגדרות הטלפון</string>
+    <string name="rel_maker_note">StoreScore לא יכולה לבדוק את ההגדרות האלה בעצמה.</string>
+    <string name="rel_offer_title">שהמוזיקה לא תיעצר באמצע היום</string>
+    <string name="rel_offer_text">הטלפון עלול לעצור אותה כדי לחסוך בסוללה. שתי הגדרות עוזרות למנוע את זה.</string>
+    <string name="rel_offer_action">להגדרה</string>
+    <string name="maker_samsung">סמסונג</string>
+    <string name="maker_xiaomi">שיאומי</string>
+    <string name="maker_huawei">וואווי והונור</string>
+    <string name="maker_oppo">אופו וריאלמי</string>
+    <string name="maker_vivo">ויוו</string>
+    <string name="maker_oneplus">וואן פלוס</string>
+    <string name="maker_other">המותג הזה</string>
+
+    <!-- About -->
+    <string name="about">על StoreScore</string>
+    <string name="version">גרסה %1$s</string>
+    <string name="about_music">המוזיקה</string>
+    <string name="about_music_text">כל קטע מולחן בטלפון הזה בזמן שהוא מתנגן. שום דבר לא יורד מהרשת, ושום דבר לא מועתק משירים קיימים.</string>
+    <string name="about_sounds">הצלילים</string>
+    <string name="about_sounds_text">את כל הכלים מפיק מנוע הצליל של StoreScore. אין בו הקלטות ואין בו דגימות צליל של אחרים.</string>
+    <string name="about_privacy">פרטיות</string>
+    <string name="about_privacy_text">ב־StoreScore אין חשבון, אין פרסומות ואין הרשאה להשתמש באינטרנט. מה שיוצרים נשאר בטלפון.</string>
+    <string name="about_font">הגופן</string>
+    <string name="about_font_text">\u200EHeebo\u200E, ברישיון SIL Open Font License 1.1.</string>
+    <string name="about_libraries">תוכנות קוד פתוח</string>
+
+    <!-- Numbers -->
+    <plurals name="styles">
+        <item quantity="one">סגנון אחד</item>
+        <item quantity="two">שני סגנונות</item>
+        <item quantity="other">%1$,d סגנונות</item>
+    </plurals>
+    <plurals name="styles_proven">
+        <item quantity="one">סגנון אחד</item>
+        <item quantity="two">שני סגנונות</item>
+        <item quantity="other">%1$,d סגנונות. בבדיקה הופק כל אחד מהם, ואין שניים זהים.</item>
+    </plurals>
+    <plurals name="instruments">
+        <item quantity="one">כלי אחד</item>
+        <item quantity="two">שני כלים</item>
+        <item quantity="other">%1$,d כלים</item>
+    </plurals>
+    <plurals name="items">
+        <item quantity="one">חלק אחד</item>
+        <item quantity="two">שני חלקים</item>
+        <item quantity="other">%1$d חלקים</item>
+    </plurals>
+    <plurals name="tracks">
+        <item quantity="one">קטע אחד</item>
+        <item quantity="two">שני קטעים</item>
+        <item quantity="other">%1$d קטעים</item>
+    </plurals>
+    <plurals name="seconds">
+        <item quantity="one">שנייה</item>
+        <item quantity="two">%1$d שנ׳</item>
+        <item quantity="other">%1$d שנ׳</item>
+    </plurals>
+    <plurals name="rel_kills">
+        <item quantity="one">הטלפון סגר את StoreScore פעם אחת בשבוע האחרון</item>
+        <item quantity="two">הטלפון סגר את StoreScore פעמיים בשבוע האחרון</item>
+        <item quantity="other">הטלפון סגר את StoreScore‏ %1$d פעמים בשבוע האחרון</item>
+    </plurals>
+
+    <!-- What the owner has to do in the settings of each maker -->
+    <string-array name="steps_samsung">
+        <item>לפתוח הגדרות, אחר כך סוללה, ואז מגבלות שימוש ברקע.</item>
+        <item>לפתוח \"אפליקציות שלעולם אינן במצב שינה\" ולהוסיף את StoreScore.</item>
+        <item>לוודא ש־StoreScore לא מופיעה ב\"אפליקציות במצב שינה\" או ב\"שינה עמוקה\".</item>
+    </string-array>
+    <string-array name="steps_xiaomi">
+        <item>לפתוח הגדרות, אחר כך אפליקציות, ניהול אפליקציות, ואז StoreScore.</item>
+        <item>להפעיל \"הפעלה אוטומטית\".</item>
+        <item>לפתוח \"חיסכון בסוללה\" ולבחור \"ללא הגבלות\".</item>
+        <item>ברשימת האפליקציות האחרונות, ללחוץ לחיצה ארוכה על StoreScore ולגעת במנעול.</item>
+    </string-array>
+    <string-array name="steps_huawei">
+        <item>לפתוח הגדרות, אחר כך סוללה, ואז הפעלת אפליקציות.</item>
+        <item>למצוא את StoreScore ולכבות \"ניהול אוטומטי\".</item>
+        <item>להפעיל את שלוש האפשרויות: הפעלה אוטומטית, הפעלה משנית ופעולה ברקע.</item>
+    </string-array>
+    <string-array name="steps_oppo">
+        <item>לפתוח הגדרות, אחר כך סוללה, ואז StoreScore.</item>
+        <item>לאפשר פעילות ברקע והפעלה אוטומטית.</item>
+        <item>ברשימת האפליקציות האחרונות, לפתוח את התפריט מעל StoreScore ולבחור \"נעילה\".</item>
+    </string-array>
+    <string-array name="steps_vivo">
+        <item>לפתוח הגדרות, אחר כך סוללה, ואז ניהול צריכת חשמל ברקע.</item>
+        <item>למצוא את StoreScore ולאפשר צריכה גבוהה ברקע.</item>
+        <item>תחת אפליקציות, הרשאות, הפעלה אוטומטית: להפעיל את StoreScore.</item>
+    </string-array>
+    <string-array name="steps_oneplus">
+        <item>לפתוח הגדרות, אחר כך אפליקציות, StoreScore, ואז שימוש בסוללה.</item>
+        <item>לאפשר פעילות ברקע והפעלה אוטומטית.</item>
+        <item>ברשימת האפליקציות האחרונות, לפתוח את התפריט מעל StoreScore ולבחור \"נעילה\".</item>
+    </string-array>
+    <string-array name="steps_other">
+        <item>לפתוח הגדרות ולחפש \"סוללה\" או \"הפעלת אפליקציות\".</item>
+        <item>למצוא את StoreScore ולאפשר לה לפעול ברקע ולהתחיל לבד.</item>
+    </string-array>
+</resources>

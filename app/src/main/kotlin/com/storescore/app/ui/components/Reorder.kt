@@ -58,6 +58,9 @@ import kotlinx.coroutines.launch
 
 @Stable
 internal class ReorderState(private val list: LazyListState, private val scope: CoroutineScope, private val onMove: (Int, Int) -> Unit) {
+    /** List positions of the movable rows; a header or footer around them stays put. */
+    var movable: IntRange = 0..Int.MAX_VALUE
+
     var key by mutableStateOf<Any?>(null); private set
     var offset by mutableFloatStateOf(0f); private set
 
@@ -73,14 +76,14 @@ internal class ReorderState(private val list: LazyListState, private val scope: 
         val me = visible.firstOrNull { it.key == key } ?: return
         if (awaiting >= 0) { if (me.index != awaiting) return else awaiting = -1 }
         val top = me.offset + offset; val middle = top + me.size / 2f
-        val other = visible.firstOrNull { it.key != key && if (it.index > me.index) middle > it.offset + it.size / 2f else middle < it.offset + it.size / 2f && it.index < me.index }
+        val other = visible.firstOrNull { it.key != key && it.index in movable && if (it.index > me.index) middle > it.offset + it.size / 2f else middle < it.offset + it.size / 2f && it.index < me.index }
         if (other != null) {
             // Keep the row under the finger while the list changes beneath it.
             offset += if (other.index > me.index) -(other.offset + other.size - me.offset - me.size).toFloat() else (me.offset - other.offset).toFloat()
             // Without this the list would keep the first visible row in place by scrolling.
             if (me.index == list.firstVisibleItemIndex || other.index == list.firstVisibleItemIndex) list.requestScrollToItem(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset)
             awaiting = other.index
-            onMove(me.index, other.index)
+            onMove(me.index - movable.first, other.index - movable.first)
             return
         }
         val info = list.layoutInfo
@@ -105,12 +108,17 @@ fun <T> ReorderableColumn(
     state: LazyListState = rememberLazyListState(),
     contentPadding: PaddingValues = PaddingValues(),
     onSettled: () -> Unit = {},
+    header: (@Composable () -> Unit)? = null,
+    footer: (@Composable () -> Unit)? = null,
     row: @Composable ReorderScope.(index: Int, item: T) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val move by rememberUpdatedState(onMove)
     val reorder = remember(state) { ReorderState(state, scope) { a, b -> move(a, b) } }
+    val first = if (header != null) 1 else 0
+    reorder.movable = first until first + items.size
     LazyColumn(modifier, state, contentPadding) {
+        if (header != null) item("header") { header() }
         itemsIndexed(items, key = { _, it -> key(it) }) { index, item ->
             val k = key(item); val dragging = reorder.key == k
             Box(placement(dragging, reorder)) {
@@ -120,6 +128,7 @@ fun <T> ReorderableColumn(
                 inner.row(index, item)
             }
         }
+        if (footer != null) item("footer") { footer() }
     }
 }
 
@@ -159,7 +168,7 @@ fun ReorderScope.TrackRow(cover: CoverKey, title: String, subtitle: String, modi
         CoverArt(cover, Modifier.size(44.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = StoreTheme.type.titleSmall, color = if (playing) c.accent else c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(subtitle, style = StoreTheme.type.bodySmall, color = c.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, style = StoreTheme.type.bodySmall, color = c.inkMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Row(verticalAlignment = Alignment.CenterVertically) { trailing(); Handle(title) }
     }

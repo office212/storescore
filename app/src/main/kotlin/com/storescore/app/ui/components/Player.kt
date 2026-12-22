@@ -165,7 +165,7 @@ fun UpNextRow(cover: CoverKey, title: String, subtitle: String, modifier: Modifi
         CoverArt(cover, Modifier.size(44.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = StoreTheme.type.titleSmall, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(subtitle, style = StoreTheme.type.bodySmall, color = c.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, style = StoreTheme.type.bodySmall, color = c.inkMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         if (time != null) Text(time, style = StoreTheme.type.label, color = c.inkMuted)
         trailing()
