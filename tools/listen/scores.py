@@ -63,6 +63,15 @@ class Ears:
         keys = list(GENRE); s = emb.mean(0) @ self.models.text([GENRE[k] for k in keys]).T
         return int((s > s[keys.index(category)]).sum()) + 1
 
+    def prepare(self, paths, notes=True):
+        """The heavy part for many tracks, one model in memory at a time. track() then only reads the cache."""
+        self.models.prepare(paths)
+        self.words(np.zeros((1, 512), np.float32)); self.models.text(list(GENRE.values())); self.models.drop("clap")
+        if notes:
+            for p in paths:
+                if p.with_suffix(".tsv").exists(): self.notes.score(p.with_suffix(".tsv"))
+            self.notes.m = None
+
     def track(self, path, category=None, notes=True):
         path = Path(path); category = category or path.name.split("__")[0]
         aes, emb = self.models.track(path)
