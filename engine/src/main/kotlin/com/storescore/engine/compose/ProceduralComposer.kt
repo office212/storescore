@@ -13,8 +13,7 @@ object ProceduralComposer : Composer {
     override fun compose(style: StyleSpec, request: PieceRequest): Piece {
         require(request.durationSec in 1..MAX_PIECE_SEC * 2) { "duration ${request.durationSec}" }
         traditions.firstOrNull { it.plays(style) }?.let { return it.compose(style, request) }
-        val outline = Form.plan(style, Rng.derive(request.seed, style.id), request.durationSec)
-        return ComposedPiece(request, style, outline)
+        return com.storescore.engine.compose.western.WesternComposer.compose(style, request)
     }
 }
 
