@@ -1,5 +1,6 @@
 .gradle/
 build/
+!/sounds/build/
 .idea/
 *.iml
 local.properties
@@ -11,3 +12,5 @@ local.properties
 .DS_Store
 captures/
 /emulator-results/
+__pycache__/
+sounds/build/*.so

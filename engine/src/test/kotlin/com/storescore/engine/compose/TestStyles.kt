@@ -45,10 +45,6 @@ internal object TestStyles {
     fun get(id: String) = all.first { it.id == id }
     fun compose(s: StyleSpec, seed: Long = 1, sec: Int = 180): Piece = ProceduralComposer.compose(s, PieceRequest(s.id, seed, sec))
 
-    /** The composer of the common forms leaves some styles to a [Tradition], which plans in its own way. Tests that read an [Outline] pass over those. */
-    fun hasOutline(s: StyleSpec) = compose(s, 1, 15) is ComposedPiece
-    fun outlined(s: StyleSpec, seed: Long = 1, sec: Int = 180): ComposedPiece = compose(s, seed, sec) as ComposedPiece
-
     /** Seconds for which a note carries the room, by the rules of [Continuity], from the event alone. */
     fun audible(s: StyleSpec, e: NoteEvent): Double {
         if (e.role == Role.PERC) return 0.0

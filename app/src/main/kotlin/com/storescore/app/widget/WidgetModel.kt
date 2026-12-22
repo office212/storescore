@@ -4,6 +4,7 @@ import android.content.Context
 import com.storescore.app.R
 import com.storescore.app.core.LibraryData
 import com.storescore.app.data.isHebrew
+import com.storescore.app.di.app
 import com.storescore.app.playback.TrackWords
 import com.storescore.engine.catalog.BusinessType
 import com.storescore.engine.catalog.Presets
@@ -77,6 +78,7 @@ private fun blockName(context: Context, c: BlockContent, he: Boolean): String = 
     is BlockContent.OfItem -> when (val i = c.item) {
         is PlayItem.Preset -> Presets.find(i.presetId)?.name?.get(he)
         is PlayItem.Style -> com.storescore.engine.catalog.Styles.find(i.styleId)?.name?.get(he)
+        is PlayItem.Recipe -> i.title?.takeIf { it.isNotBlank() } ?: context.app.parts.recipes.name(i.recipe).get(he)
         else -> i.title
     }
     is BlockContent.OfPlaylist -> c.playlist.name

@@ -17,6 +17,7 @@ import com.storescore.app.data.StoredSession
 import com.storescore.app.reliability.Restart
 import com.storescore.engine.model.L10n
 import com.storescore.engine.model.MixerState
+import com.storescore.engine.model.PieceRequest
 import com.storescore.engine.play.EngineParts
 import com.storescore.engine.play.EngineState
 import com.storescore.engine.play.EngineStatus
@@ -65,7 +66,7 @@ class PlaybackHub(
     private val engine: SessionEngine = SessionEngine(
         parts, Instant::now, SystemClock::elapsedRealtime, ZoneId::systemDefault, latencyFrames = { output.latencyFrames() },
         // Not as low as BACKGROUND: Android puts such threads on a small share of the processor, too little for a weak phone.
-        onRenderPace = { urgent -> Process.setThreadPriority(if (urgent) Process.THREAD_PRIORITY_FOREGROUND else 5) },
+        onRenderPace = { urgent -> renderUrgent = urgent; Process.setThreadPriority(if (urgent) Process.THREAD_PRIORITY_FOREGROUND else 5) },
         onProblem = { Log.e(TAG, "music could not be made", it) },
     )
     private val output: AudioOutput = AudioOutput(object : PcmFeed {
@@ -79,7 +80,7 @@ class PlaybackHub(
         onOutputReturned = { engine.onOutputReturned(); settle(true) },
     )
 
-    private val preparation = Preparation(context, parts, { library.data.value }, { engine.isSounding })
+    private val preparation = Preparation(context, parts, { library.data.value }, { engine.isSounding }, { renderUrgent && engine.isSounding })
     private val states = MutableStateFlow(EngineState())
     val state: StateFlow<EngineState> = states.asStateFlow()
 
@@ -88,6 +89,8 @@ class PlaybackHub(
     val firstSoundMs: Long get() = output.firstWriteMs
     val outputRestarts: Int get() = output.restarts
 
+    /** The running music is short of buffered audio, so nothing else may take the processor. */
+    @Volatile private var renderUrgent = false
     private var sounding = false
     private var screenOn = true
     private var savedMs = 0L
@@ -139,6 +142,9 @@ class PlaybackHub(
 
     /** Somebody looks at this music; see [Preparation.hint]. */
     fun expect(source: SessionSource) { control.post { if (!engine.isSounding) preparation.hint(source) } }
+
+    /** Proposals of a recipe in view; see [Preparation.propose]. */
+    fun expect(proposals: List<PieceRequest>) = preparation.propose(proposals)
 
     /** Runs [then], on the control thread, when everything asked for so far has been done. */
     fun afterCommands(then: () -> Unit) { control.post(then) }

@@ -10,6 +10,10 @@ import com.storescore.engine.model.MixerState
 import com.storescore.engine.model.Piece
 import com.storescore.engine.model.PieceRequest
 import com.storescore.engine.model.Rng
+import com.storescore.engine.model.InstrumentBank
+import com.storescore.engine.recipe.EnsembleRenderers
+import com.storescore.engine.recipe.Recipes
+import com.storescore.engine.synth.SynthBank
 import com.storescore.engine.model.SAMPLE_RATE
 import com.storescore.engine.model.ScoreRendererFactory
 import com.storescore.engine.model.StyleCatalog
@@ -20,9 +24,13 @@ import com.storescore.engine.session.PresetSource
 class EngineParts(
     val catalog: StyleCatalog,
     val composer: Composer,
-    val renderers: ScoreRendererFactory,
+    renderers: ScoreRendererFactory,
     val presets: PresetSource,
+    val bank: InstrumentBank = SynthBank,
 ) {
+    val recipes = Recipes(catalog, bank, composer) { presets.fallbackStyleId }
+    val renderers: ScoreRendererFactory = EnsembleRenderers(renderers)
+
     /** Openings made in advance. */
     val readiness = Readiness(this)
 
@@ -34,7 +42,7 @@ class EngineParts(
     fun piece(request: PieceRequest): Piece {
         val key = request.copy(mixer = MixerState())
         synchronized(pieces) { pieces[key]?.let { return it } }
-        val piece = composer.compose(style(request.styleId), key)
+        val piece = if (key.recipe != null) recipes.compose(key) else composer.compose(style(request.styleId), key)
         synchronized(pieces) { pieces[key] = piece }
         return piece
     }
@@ -47,7 +55,7 @@ class EngineParts(
      * Returns the request that worked.
      */
     fun pieceOrSubstitute(request: PieceRequest): Pair<PieceRequest, Piece> {
-        val attempts = listOf(request, request.copy(seed = Rng.derive(request.seed, "again")), request.copy(styleId = presets.fallbackStyleId))
+        val attempts = listOf(request, request.copy(seed = Rng.derive(request.seed, "again")), request.copy(styleId = presets.fallbackStyleId, recipe = null))
         var problem: Throwable? = null
         for (r in attempts) try { return r to piece(r) } catch (e: Exception) { problem = problem ?: e }
         throw problem!!

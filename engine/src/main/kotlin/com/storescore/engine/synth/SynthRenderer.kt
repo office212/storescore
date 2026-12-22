@@ -22,6 +22,8 @@ internal class SynthRenderer(private val piece: Piece, mixer: MixerState, startF
     private val verb = if (reverb) Reverb(piece.space) else null
     private val samples = Array(POOL) { SampleVoice() }
     private val tones = Array(POOL) { SustainVoice() }
+    private val takes = Array(POOL) { RecVoice() }
+    private val voices: Array<Voice> = Array(POOL * 3) { i -> if (i < POOL) samples[i] else if (i < 2 * POOL) tones[i - POOL] else takes[i - 2 * POOL] }
     private val queue = PriorityQueue<Note>(256) { a, b -> if (a.start != b.start) a.start.compareTo(b.start) else a.order.compareTo(b.order) }
 
     private val busL = FloatArray(BLOCK); private val busR = FloatArray(BLOCK)
@@ -107,10 +109,7 @@ internal class SynthRenderer(private val piece: Piece, mixer: MixerState, startF
             begin(n, now)
         }
         var count = 0
-        for (i in 0 until POOL) {
-            val a = samples[i]; if (a.active) { if (!a.dying) count++; run(a, now, audio) }
-            val b = tones[i]; if (b.active) { if (!b.dying) count++; run(b, now, audio) }
-        }
+        for (v in voices) if (v.active) { if (!v.dying) count++; run(v, now, audio) }
         if (count > MAX_VOICES) for (i in 0 until count - MAX_VOICES) steal(until)
         block = until
         if (!audio) return
@@ -128,8 +127,7 @@ internal class SynthRenderer(private val piece: Piece, mixer: MixerState, startF
 
     private fun steal(now: Long) {
         var worst: Voice? = null; var least = Float.MAX_VALUE
-        for (i in 0 until POOL * 2) {
-            val v: Voice = if (i < POOL) samples[i] else tones[i - POOL]
+        for (v in voices) {
             if (!v.active || v.dying) continue
             // The tune and the bass line are what people notice.
             val keep = when (v.part!!.role) { LEAD -> 6f; BASS -> 4f; COUNTER -> 2f; else -> 1f }
@@ -140,8 +138,14 @@ internal class SynthRenderer(private val piece: Piece, mixer: MixerState, startF
     }
 
     private fun begin(n: Note, now: Long) {
-        if (n.part.patch is SusPatch) {
-            val p = n.part.patch
+        val p = n.part.patch
+        if (p is RecPatch) recorded(n, p, now)
+        else if (p is RecKitPatch) {
+            val h = p.hits[n.pitch.toInt()]
+            // The two cymbals of a hi-hat cannot ring on once they are closed.
+            if (n.pitch.toInt() in RecVoice.HATS) for (v in takes) if (v.active && v.part === n.part && v.sound == RecVoice.OPEN_HAT) v.choke()
+            free(takes, now)?.hit(n, h, SoundPacks.get(h.pack)!!, Kit.level(n.pitch.toInt()), Kit.place(n.pitch.toInt()))
+        } else if (p is SusPatch) {
             if (n.art == Articulation.LEGATO && p.pad == 0.0 && p.sustain > 0.0) {
                 var best: SustainVoice? = null; var d = 12.5f
                 for (v in tones) if (v.active && !v.dying && v.part === n.part && v.start < n.start - 900 && v.end > n.start - 4400) {
@@ -158,6 +162,27 @@ internal class SynthRenderer(private val piece: Piece, mixer: MixerState, startF
         }
     }
 
+    private fun recorded(n: Note, p: RecPatch, now: Long) {
+        val k = SoundPacks.get(p.pack)!!
+        if (n.off) {
+            for (v in takes) if (v.active && v.note == n.order && v.part === n.part && !v.dying) { free(takes, now)?.letGo(n, k, v); return }
+            return
+        }
+        var tie: RecVoice? = null
+        if (p.held && n.art == Articulation.LEGATO) {
+            var d = 12.5f
+            for (v in takes) if (v.canTie(n)) {
+                val x = abs(v.pitch - n.pitch) + (if (v.end > n.start + 4400) 6f else 0f)
+                if (x < d) { d = x; tie = v }
+            }
+        } else if (!p.held) for (v in takes) if (v.active && !v.dying && v.part === n.part && v.pitch == n.pitch) v.kill()
+        val v = free(takes, now) ?: return
+        val end = v.start(n, p, k, tie, false)
+        if (tie != null) { val of = tie.note; for (o in takes) if (o.active && o !== v && o.part === n.part && o.note == of) o.handOver(n, k.legatoMs) }
+        if (p.double > 0) free(takes, now)?.start(n, p, k, tie, true)
+        if (end >= 0) queue += Note(n.part, end, 0, n.pitch, n.velocity, n.art, Float.NaN, n.order, n.seed, n.turn, true)
+    }
+
     private fun <V : Voice> free(pool: Array<V>, now: Long): V? {
         for (v in pool) if (!v.active) return v
         // Only reachable with absurd scores; reuse the quietest.
@@ -169,7 +194,8 @@ internal class SynthRenderer(private val piece: Piece, mixer: MixerState, startF
         val sections = piece.sections
         while (nextSection < sections.size && sections[nextSection].startFrame <= until) {
             val index = nextSection++
-            val turns = IntArray(DrumSound.entries.size)
+            // Drum sounds first, then one counter per part for the takes of its notes.
+            val turns = IntArray(DrumSound.entries.size + Role.entries.size)
             for ((i, e) in piece.events(index).withIndex()) {
                 val part = parts[e.role.ordinal] ?: continue
                 if (e.velocity <= 0f || e.frames <= 0) continue
@@ -183,14 +209,14 @@ internal class SynthRenderer(private val piece: Piece, mixer: MixerState, startF
         val r = part.role; val info = part.instrument.info
         val drumPart = SynthBank.instrument(spec.getValue(e.role).instrumentId)?.info?.kit ?: (e.role == Role.DRUMS || e.role == Role.PERC)
         if (info.kit) {
-            val sound = if (drumPart) Math.floorMod(e.pitch.toInt(), turns.size) else strokeFor(e.pitch, section.rootMidi)
+            val sound = if (drumPart) Math.floorMod(e.pitch.toInt(), DrumSound.entries.size) else strokeFor(e.pitch, section.rootMidi)
             val turn = turns[sound]++ + section.index * 3
             queue += Note(part, e.start, e.frames, sound.toFloat(), e.velocity, if (e.articulation == Articulation.ACCENT) Articulation.ACCENT else Articulation.NORMAL, Float.NaN, order, seed, turn)
             return
         }
         var pitch = e.pitch; var from = e.glideFrom; var frames = e.frames; var vel = e.velocity
         if (drumPart) {
-            val sound = DrumSound.entries[Math.floorMod(e.pitch.toInt(), turns.size)]
+            val sound = DrumSound.entries[Math.floorMod(e.pitch.toInt(), DrumSound.entries.size)]
             pitch = noteFor(sound, section.rootMidi) ?: return
             from = Float.NaN; frames = maxOf(frames, 5000); vel *= 0.8f
         }
@@ -203,17 +229,23 @@ internal class SynthRenderer(private val piece: Piece, mixer: MixerState, startF
         }
         pitch = pitch.coerceIn(12f, 118f)
         val p = part.patch
-        val struck = p is StruckPatch
-        if (struck && (e.articulation == Articulation.TREMOLO || e.articulation == Articulation.TRILL) && frames > 9000) strokes(e, part, p as StruckPatch, pitch, from, frames, vel, order, seed)
-        else queue += Note(part, e.start, frames, pitch, vel, e.articulation, from, order, seed)
+        val turn = turns[DrumSound.entries.size + r]++ + section.index * 7
+        // Plucked and struck instruments repeat the stroke, unless a real tremolo was recorded.
+        val strokesHz = when (p) {
+            is StruckPatch -> p.tremoloHz
+            is RecPatch -> { val k = SoundPacks.get(p.pack)!!; if (p.held || (e.articulation == Articulation.TREMOLO && "tremolo" in k.arts)) 0.0 else (if (p.tremoloHz > 0) p.tremoloHz else k.tremoloHz).toDouble() }
+            else -> 0.0
+        }
+        if (strokesHz > 0 && (e.articulation == Articulation.TREMOLO || e.articulation == Articulation.TRILL) && frames > 9000) strokes(e, part, strokesHz, pitch, from, frames, vel, order, seed)
+        else queue += Note(part, e.start, frames, pitch, vel, e.articulation, from, order, seed, turn)
     }
 
     /** Plucked and struck instruments hold a long note by repeating it; a trill alternates with the upper note. */
-    private fun strokes(e: NoteEvent, part: Part, p: StruckPatch, pitch: Float, from: Float, frames: Int, vel: Float, order: Long, seed: Int) {
+    private fun strokes(e: NoteEvent, part: Part, hz: Double, pitch: Float, from: Float, frames: Int, vel: Float, order: Long, seed: Int) {
         val rng = Rng(seed.toLong())
         val trill = e.articulation == Articulation.TRILL
         val upper = if (!from.isNaN() && abs(from - pitch) in 0.4f..3.1f) from else pitch + 2f
-        val gap = SR / (if (trill) 8.5 else p.tremoloHz)
+        val gap = SR / (if (trill) 8.5 else hz)
         val n = (frames / gap).toInt().coerceIn(2, 250)
         var at = 0.0
         for (i in 0 until n) {
@@ -222,7 +254,7 @@ internal class SynthRenderer(private val piece: Piece, mixer: MixerState, startF
             val hi = trill && i % 2 == 1
             // Two alternating strokes a hair apart in pitch, so the restrike rule does not choke the ring.
             val q = (if (hi) upper else pitch) + (if (!trill && i % 2 == 1) 0.012f else 0f)
-            queue += Note(part, e.start + at.toLong(), (gap * 1.15).toInt(), q, v.coerceIn(0.05f, 1f), if (hi) Articulation.LEGATO else Articulation.NORMAL, if (i == 0 && !trill) from else Float.NaN, order + i, (seed + i * 101) and 0x3FFFFFFF)
+            queue += Note(part, e.start + at.toLong(), (gap * 1.15).toInt(), q, v.coerceIn(0.05f, 1f), if (hi) Articulation.LEGATO else Articulation.NORMAL, if (i == 0 && !trill) from else Float.NaN, order + i, (seed + i * 101) and 0x3FFFFFFF, i)
             at += gap * (1 + 0.035 * rng.gaussian())
             if (at > frames) break
         }

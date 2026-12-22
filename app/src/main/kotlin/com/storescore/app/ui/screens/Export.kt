@@ -125,9 +125,9 @@ private fun Meter(progress: Float) {
     })
 }
 
-private class CatalogNames(val bank: InstrumentBank) : MusicNames {
+private class CatalogNames(val bank: InstrumentBank, val recipes: com.storescore.engine.recipe.Recipes) : MusicNames {
     override fun style(styleId: String) = Styles.find(styleId)?.name ?: L10n(styleId, styleId)
-    override fun instruments(request: PieceRequest) = Styles.find(request.styleId)?.instruments?.map { (role, id) -> request.mixer.of(role).instrumentId ?: id }.orEmpty().distinct().filter(bank::has).map { bank.info(it).name }
+    override fun instruments(request: PieceRequest) = (if (request.recipe != null) recipes.players(request) else Styles.find(request.styleId)?.instruments?.map { (role, id) -> request.mixer.of(role).instrumentId ?: id }).orEmpty().distinct().filter(bank::has).map { bank.info(it).name }
 }
 
 /** What the owner may do with the music, in plain words, with the certificate of what is playing as the example. */
@@ -135,12 +135,13 @@ private class CatalogNames(val bank: InstrumentBank) : MusicNames {
 fun CertificatesScreen() {
     val nav = LocalNav.current; val c = StoreTheme.colors; val he = isHebrew()
     val bank = LocalInstruments.current; val clock = LocalClock.current
+    val recipes = com.storescore.app.ui.nav.LocalGraph.current.studio.recipes
     val now by player { it.now?.let { n -> n.request to n.title } }
     val business by library { it.settings.businessName }
     Page(str(R.string.certificates)) {
         if (!catalogReady()) return@Page
         val request = now?.first ?: remember { PieceRequest(Presets.beginner[0].styles[0].styleId, 1, 240) }
-        val text = remember(request, business, he) { Certificates(CatalogNames(bank), BuildConfig.VERSION_NAME).forPiece(request, now?.second?.get(he), business, LocalDate.now(clock)).text(he) }
+        val text = remember(request, business, he) { Certificates(CatalogNames(bank, recipes), BuildConfig.VERSION_NAME).forPiece(request, now?.second?.get(he), business, LocalDate.now(clock)).text(he) }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Space.lg, vertical = Space.sm).column(), Arrangement.spacedBy(Space.lg)) {
             Text(str(R.string.yours_to_use), Modifier.semantics { heading() }, style = StoreTheme.type.headline, color = c.ink)
             Text(str(R.string.certificates_text), style = StoreTheme.type.body, color = c.ink)

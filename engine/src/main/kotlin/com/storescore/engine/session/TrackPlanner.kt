@@ -4,6 +4,7 @@ import com.storescore.engine.model.MIN_PIECE_SEC
 import com.storescore.engine.model.PieceRequest
 import com.storescore.engine.model.Rng
 import com.storescore.engine.model.SAMPLE_RATE
+import com.storescore.engine.recipe.ProposalFeed
 import kotlinx.serialization.Serializable
 import java.time.Duration
 import java.time.Instant
@@ -195,6 +196,7 @@ class TrackPlanner(private val presets: PresetSource) {
     private fun request(slot: Slot, salt: Long, seconds: Int): PieceRequest = when (val item = slot.item) {
         is PlayItem.Fixed -> item.request.copy(durationSec = ItemSequence.fixedSec(item))
         is PlayItem.Style -> PieceRequest(item.styleId, Rng.derive(item.seed, salt, slot.ordinal), seconds, item.mixer)
+        is PlayItem.Recipe -> ProposalFeed.request(item.recipe, if (salt == 0L) item.seed else Rng.derive(item.seed, salt), item.from + slot.ordinal, seconds, item.like, item.mixer)
         is PlayItem.Preset -> PieceRequest(style(item, salt, slot.ordinal), Rng.derive(item.seed, salt, slot.ordinal), seconds, item.mixer)
     }
 

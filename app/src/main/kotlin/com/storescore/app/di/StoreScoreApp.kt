@@ -6,12 +6,14 @@ import android.content.Context
 import android.os.Bundle
 import androidx.work.Configuration
 import com.storescore.app.core.AppGraph
+import com.storescore.app.core.RealStudio
 import com.storescore.app.data.FileLibrary
 import com.storescore.app.data.SessionStore
 import com.storescore.app.data.Storage
 import com.storescore.app.export.ExportService
 import com.storescore.app.export.RealExporter
 import com.storescore.app.playback.Artwork
+import com.storescore.app.playback.AssetPacks
 import com.storescore.app.playback.PlaybackHub
 import com.storescore.app.playback.RealPlayer
 import com.storescore.app.playback.SamplePlayer
@@ -29,6 +31,7 @@ import com.storescore.engine.play.Auditions
 import com.storescore.engine.play.EngineParts
 import com.storescore.engine.session.PresetSource
 import com.storescore.engine.session.WeightedStyle
+import com.storescore.engine.synth.SoundPacks
 import com.storescore.engine.synth.SynthBank
 import com.storescore.engine.synth.SynthRendererFactory
 import kotlinx.coroutines.CoroutineScope
@@ -62,7 +65,8 @@ open class StoreScoreApp : Application(), HasGraph, Configuration.Provider {
     /** Made anew each time, because the language may have changed. */
     val notices get() = Notices(this)
     override val graph: AppGraph by lazy {
-        AppGraph(library, RealPlayer(hub, samples, scope), RealExporter(this, parts, SynthBank, library, { ExportService.carry(this) }), RealHealth(this, reliability)).also {
+        val player = RealPlayer(hub, samples, scope)
+        AppGraph(library, player, RealExporter(this, parts, SynthBank, library, { ExportService.carry(this) }), RealHealth(this, reliability), RealStudio(library, player, parts.recipes)).also {
             // The first look at the graph means that a person opened the app.
             hub.peek(safe = reliability.guard.verdict() != CrashGuard.Verdict.RESTART)
         }
@@ -74,8 +78,9 @@ open class StoreScoreApp : Application(), HasGraph, Configuration.Provider {
         super.onCreate()
         reliability.installCrashHandler()
         Instruments.bank = SynthBank
+        SoundPacks.source = AssetPacks(assets)
         // The catalog and the instruments take a moment to build on a weak phone. Whoever taps "play" should find them ready.
-        Thread({ Styles.all; Presets.all; SynthBank.all }, "warm-up").apply { priority = Thread.NORM_PRIORITY - 1 }.start()
+        Thread({ Styles.all; Presets.all; SynthBank.all; SoundPacks.warm() }, "warm-up").apply { priority = Thread.NORM_PRIORITY - 1 }.start()
         scope.launch { library.data.map { listOf(it.week, it.programs, it.settings.autoStartProgram) }.distinctUntilChanged().drop(1).collect { reliability.scheduleOpening() } }
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             private var seen = 0

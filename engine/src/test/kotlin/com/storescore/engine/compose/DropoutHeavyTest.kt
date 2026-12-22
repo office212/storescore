@@ -21,7 +21,9 @@ class DropoutHeavyTest {
             fill += n
             if (fill == hop) { var s = 0.0; for (x in buf) s += (x * x).toDouble(); e.add(s / buf.size); fill = 0 }
         }
-        val close = ((piece as? ComposedPiece)?.outline?.sections?.last()?.closeFrame ?: piece.events(piece.sections.lastIndex).last().start) / hop
+        // The last chord rings alone; everything up to it must sound.
+        val last = piece.events(piece.sections.lastIndex)
+        val close = last.maxOf { it.start } / hop
         var worst = 0.0; var at = 0.0; var bad = 0
         for (i in 20 until (close - 10).toInt()) {
             var s = 0.0; for (k in 0 until 10) s += e[i + k]
@@ -41,7 +43,7 @@ class DropoutHeavyTest {
             val p = TestStyles.compose(s, seed, sec)
             val (db, at, bad) = quietest(p)
             val sect = p.sections.last { it.startFrame <= at * SAMPLE_RATE }
-            Triple(db, "%-40s %.1f dB at %.1f s (%s, %.1f in, %s) windows %d".format(id, db, at, sect.label, at - sect.startFrame.toDouble() / SAMPLE_RATE, s.instruments.keys, bad), bad)
+            Triple(db, "%-40s %.1f dB at %.1f s (%s, %.1f in) windows %d".format(id, db, at, sect.label, at - sect.startFrame.toDouble() / SAMPLE_RATE, bad), bad)
         }.collect(Collectors.toList()).sortedBy { it.first }
         val fails = rows.filter { it.third > 0 }
         println("QUIET ${fails.size} of ${rows.size} below $FLOOR dBFS"); rows.take(40).forEach { println("QUIET ${it.second}") }

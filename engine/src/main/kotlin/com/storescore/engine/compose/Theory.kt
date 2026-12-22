@@ -169,7 +169,7 @@ internal class Voicer(private val tonic: Double, private val lo: Double, private
             val gap = v[i] - v[i - 1]
             if (v[i - 1] < 48 && gap < 4.9) c += 5.0
             if (v[i - 1] < 52 && gap < 2.9) c += 3.0
-            if (gap < 1.6) c += if (i == v.size - 1) 2.5 else 0.8
+            if (gap < 1.6) c += if (i == v.size - 1) 2.5 else if (i == 1 && v[0] < 57) 2.2 else 0.8
             if (open && gap < 2.6) c += 0.8
             if (gap > 12.5) c += 2.0
         }

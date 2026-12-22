@@ -31,8 +31,7 @@ object Edit {
     /** For a long-form piece only [ItemLimit.Minutes] applies, and it makes it a different piece. A saved track has the length it has. */
     fun setLimit(p: Playlist, itemId: String, limit: ItemLimit): Playlist = change(p, itemId) {
         when (it) {
-            is PlayItem.Style -> it.copy(limit = limit)
-            is PlayItem.Preset -> it.copy(limit = limit)
+            is PlayItem.Generated -> it.limited(limit)
             is PlayItem.LongForm -> if (limit is ItemLimit.Minutes) it.copy(request = it.request.copy(durationSec = limit.minutes * 60)) else it
             is PlayItem.SavedTrack -> it
         }
@@ -41,8 +40,7 @@ object Edit {
     fun setMixer(p: Playlist, itemId: String, mixer: MixerState): Playlist = change(p, itemId) { withMixer(it, mixer) }
 
     fun withMixer(item: PlayItem, mixer: MixerState): PlayItem = when (item) {
-        is PlayItem.Style -> item.copy(mixer = mixer)
-        is PlayItem.Preset -> item.copy(mixer = mixer)
+        is PlayItem.Generated -> item.remixed(mixer)
         is PlayItem.LongForm -> item.copy(request = item.request.copy(mixer = mixer))
         is PlayItem.SavedTrack -> item.copy(request = item.request.copy(mixer = mixer))
     }
@@ -120,8 +118,7 @@ object Edit {
     private fun renew(p: Playlist, ids: Ids): Playlist = p.copy(id = ids.id(), items = p.items.map { renew(it, ids) })
 
     private fun renew(item: PlayItem, ids: Ids, longForms: Boolean = true): PlayItem = when (item) {
-        is PlayItem.Style -> item.copy(id = ids.id(), seed = ids.seed())
-        is PlayItem.Preset -> item.copy(id = ids.id(), seed = ids.seed())
+        is PlayItem.Generated -> item.reseeded(id = ids.id(), seed = ids.seed())
         is PlayItem.LongForm -> item.copy(id = ids.id(), request = if (longForms) item.request.copy(seed = ids.seed()) else item.request)
         is PlayItem.SavedTrack -> item.copy(id = ids.id())
     }
