@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -61,7 +62,7 @@ fun DurationPicker(minutes: Int, onMinutesChange: (Int) -> Unit, modifier: Modif
     val type = StoreTheme.type; val c = StoreTheme.colors
     var typed by remember { mutableStateOf(minutes.toString()) }
     // Follow outside changes, but never fight a half-typed number.
-    var seen by remember { mutableStateOf(minutes) }
+    var seen by remember { mutableIntStateOf(minutes) }
     if (seen != minutes) { seen = minutes; if (DurationScale.parse(typed) != minutes) typed = minutes.toString() }
     val valid = DurationScale.parse(typed) != null
 

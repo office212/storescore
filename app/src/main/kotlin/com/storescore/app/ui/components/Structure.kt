@@ -32,6 +32,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -103,8 +106,15 @@ private fun NavCell(item: NavItem, on: Boolean, onClick: () -> Unit, modifier: M
         Box(Modifier.clip(Shape.medium).background(if (on) c.primarySoft else c.surface).padding(horizontal = Space.lg, vertical = Space.xs)) {
             Icon(item.icon, null, Modifier.size(24.dp), tint = if (on) c.onPrimarySoft else c.inkMuted)
         }
-        Text(item.label, style = StoreTheme.type.caption, color = if (on) c.ink else c.inkMuted, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        IconLabels { Text(item.label, style = StoreTheme.type.caption, color = if (on) c.ink else c.inkMuted, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis) }
     }
+}
+
+/** Four labels share one line. Beyond this text size their words would be cut, and the icons carry them. */
+@Composable
+fun IconLabels(content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.2f)), content = content)
 }
 
 // --- Above the page ---

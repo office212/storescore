@@ -57,7 +57,7 @@ fun PresetCard(cover: CoverKey, title: String, subtitle: String, onClick: () -> 
         Row(Modifier.fillMaxWidth().padding(start = Space.md, end = Space.md, top = 10.dp, bottom = Space.md), horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
                 Text(title, style = StoreTheme.type.titleSmall, color = c.ink, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                Text(subtitle, style = StoreTheme.type.bodySmall, color = c.inkMuted, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, style = StoreTheme.type.bodySmall, color = c.inkMuted, minLines = 2, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
             if (playing) PlayingMark(Modifier.padding(top = Space.xs))
         }
@@ -147,7 +147,7 @@ fun StyleRow(
 fun CategoryTile(title: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier, count: String? = null, cover: CoverKey? = null) {
     val c = StoreTheme.colors
     Row(
-        modifier.heightIn(min = 76.dp).height(IntrinsicSize.Min).clip(Shape.medium).background(c.surface)
+        modifier.heightIn(min = 84.dp).height(IntrinsicSize.Min).clip(Shape.medium).background(c.surface)
             .then(if (c.isCounter) Modifier.border(1.dp, c.seam, Shape.medium) else Modifier).clickable(role = Role.Button, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
