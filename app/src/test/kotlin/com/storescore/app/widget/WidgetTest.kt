@@ -106,4 +106,19 @@ class WidgetTest {
         val m = widgetModel(context, EngineState(), plain.copy(week = week(bar)), ten.withHour(1), zone)
         assertTrue(m.canStartToday); assertEquals("22:00", m.blocks.single { it.now }.time)
     }
+
+    /** Android scales one large picture for the notification, the lock screen and the media controls, so it is looked at large and small. */
+    @Test fun `cover art of the notification is a full square in every category`() {
+        val art = Artwork { Styles }
+        val some = Styles.all.distinctBy { it.category }
+        val sheet = Bitmap.createBitmap(4 * 250, ((some.size + 3) / 4) * 250, Bitmap.Config.ARGB_8888); val c = Canvas(sheet)
+        for ((i, st) in some.withIndex()) {
+            val b = art.bitmap(st.id, 480)
+            assertEquals(480, b.width); assertEquals(480, b.height)
+            for ((x, y) in listOf(0 to 0, 479 to 0, 0 to 479, 479 to 479)) assertEquals(st.id, 255, b.getPixel(x, y) ushr 24)
+            val x = (i % 4) * 250; val y = (i / 4) * 250
+            c.drawBitmap(b, null, android.graphics.Rect(x + 5, y + 5, x + 245, y + 245), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
+        }
+        File(screenshotDir, "notification_art.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
 }

@@ -76,6 +76,11 @@ class PlaybackServiceTest {
         throw AssertionError("no $what within $seconds s, sample ${app.samples.state.value}, state ${app.hub.state.value}")
     }
 
+    private fun focus(change: Int) {
+        val request = shadowOf(app.getSystemService(AudioManager::class.java)).lastAudioFocusRequest.audioFocusRequest
+        org.robolectric.util.ReflectionHelpers.callInstanceMethod<AudioManager.OnAudioFocusChangeListener>(request, "getOnAudioFocusChangeListener").onAudioFocusChange(change)
+    }
+
     private fun playing() = app.hub.state.value.status == EngineStatus.PLAYING && peak > 500
 
     @Test fun `play gives sound, a notification and a watchdog, and all go away with stop`() {
@@ -127,16 +132,32 @@ class PlaybackServiceTest {
     @Test fun `a call rests the music, its end brings it back, and another player keeps it quiet`() {
         app.hub.play(ENDLESS, null)
         waitFor("sound") { playing() }
-        val focus = shadowOf(app.getSystemService(AudioManager::class.java)).lastAudioFocusRequest.audioFocusRequest
-        val change = { c: Int -> org.robolectric.util.ReflectionHelpers.callInstanceMethod<AudioManager.OnAudioFocusChangeListener>(focus, "getOnAudioFocusChangeListener").onAudioFocusChange(c) }
-        change(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
+        focus(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
         waitFor("rest") { app.hub.state.value.pause == PauseCause.INTERRUPTED }
         assertTrue(app.reliability.shouldPlay)
-        change(AudioManager.AUDIOFOCUS_GAIN)
+        focus(AudioManager.AUDIOFOCUS_GAIN)
         waitFor("return") { app.hub.state.value.status == EngineStatus.PLAYING }
-        change(AudioManager.AUDIOFOCUS_LOSS)
+        focus(AudioManager.AUDIOFOCUS_LOSS)
         waitFor("rest") { app.hub.state.value.pause == PauseCause.TAKEN_OVER }
         assertFalse(app.reliability.shouldPlay)
+    }
+
+    @Test fun `swiping the app away stops neither the music nor its return after a call`() {
+        app.hub.play(ENDLESS, null)
+        waitFor("sound") { playing() }
+        controller.get().onTaskRemoved(null)
+        focus(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT); waitFor("rest") { app.hub.state.value.pause == PauseCause.INTERRUPTED }
+        controller.get().onTaskRemoved(null)
+        assertFalse(shadowOf(controller.get()).isStoppedBySelf)
+        app.hub.pause(); waitFor("pause") { app.hub.state.value.pause == PauseCause.USER }
+        controller.get().onTaskRemoved(null)
+        assertTrue(shadowOf(controller.get()).isStoppedBySelf)
+    }
+
+    @Test fun `a strange intent from another app does no harm`() {
+        controller.get().onStartCommand(PlaybackService.intent(app, PlaybackService.RECOVER), 0, 1)
+        controller.get().onStartCommand(PlaybackService.intent(app, PlaybackService.PLAY_PRESET).putExtra(PlaybackService.PRESET, "nonsense"), 0, 2)
+        waitFor("end of service") { !PlaybackService.foreground }
     }
 
     @Test fun `a sample rests the music and the music comes back after it`() {

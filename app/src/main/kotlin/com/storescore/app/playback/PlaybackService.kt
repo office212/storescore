@@ -103,7 +103,8 @@ class PlaybackService : MediaSessionService() {
             // A null intent is the system bringing the service back after killing the process.
             null -> if (allowed) recover(RestartReason.SYSTEM_KILL) else retryByAlarm()
             RECOVER -> {
-                val reason = RestartReason.valueOf(intent.getStringExtra(REASON)!!)
+                // The service is open to other apps, so nothing about an intent can be taken for granted.
+                val reason = RestartReason.entries.firstOrNull { it.name == intent.getStringExtra(REASON) } ?: RestartReason.SYSTEM_KILL
                 if (allowed) recover(reason) else refused()
             }
             CARRY -> if (!allowed) refused()
@@ -177,7 +178,11 @@ class PlaybackService : MediaSessionService() {
     }
 
     /** Swiping the app out of the list of recent apps means "tidy up", not "stop the shop's music". */
-    override fun onTaskRemoved(rootIntent: Intent?) { if (!hub.state.value.status.sounds) super.onTaskRemoved(rootIntent) }
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        val s = hub.state.value
+        val resting = s.pause == PauseCause.INTERRUPTED || s.pause == PauseCause.OUTPUT_LOST
+        if (!s.status.sounds && !resting) super.onTaskRemoved(rootIntent)
+    }
 
     override fun onDestroy() {
         alive = false; foreground = false
