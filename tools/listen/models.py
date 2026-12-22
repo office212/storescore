@@ -1,5 +1,5 @@
 """The outside opinions: two models trained by others on human judgement and on descriptions of music. Nothing here is ours but the plumbing."""
-import hashlib, os, subprocess
+import gc, hashlib, os, subprocess
 from pathlib import Path
 import numpy as np
 
@@ -94,17 +94,27 @@ class Models:
         CACHE.mkdir(parents=True, exist_ok=True); np.save(key, v)
         return v
 
+    def _keys(self, path):
+        raw = Path(path).read_bytes()
+        return [CACHE / (hashlib.sha256(VERSION + rev.encode() + raw).hexdigest()[:32] + ".npy") for rev in (AES_REV, CLAP_REV)]
+
+    def prepare(self, paths):
+        """Scores everything not scored yet, all of it with one model before the next is loaded: each takes over 1 GB."""
+        keys = {p: self._keys(p) for p in paths}
+        for n, (name, run) in enumerate((("aes", self._aes), ("clap", self._embed))):
+            todo = [p for p in paths if not keys[p][n].exists()]
+            if todo and os.environ.get("LISTEN_CACHED_ONLY"): raise LookupError(f"not scored yet: {todo[0]}")
+            for p in todo:
+                w = windows(level(load(p)))
+                if len(w) > 4: w = w[::2]  # every second window: half the wait, and neighbours agree closely anyway
+                CACHE.mkdir(parents=True, exist_ok=True); tmp = keys[p][n].with_suffix(f".{os.getpid()}.tmp.npy")
+                np.save(tmp, np.concatenate([run(w[i:i + 3]) for i in range(0, len(w), 3)])); tmp.replace(keys[p][n])
+            if len(paths) > 1: self.drop(name)
+
+    def drop(self, name):
+        setattr(self, name, None); gc.collect()
+
     def track(self, path):
         """(aesthetics per window [n,4], CLAP embedding per window [n,512]); cached by content."""
-        raw = Path(path).read_bytes(); parts = []; w = None
-        for rev, run in ((AES_REV, self._aes), (CLAP_REV, self._embed)):
-            key = CACHE / (hashlib.sha256(VERSION + rev.encode() + raw).hexdigest()[:32] + ".npy")
-            if not key.exists():
-                if os.environ.get("LISTEN_CACHED_ONLY"): raise LookupError(f"not scored yet: {path}")
-                if w is None:
-                    w = windows(level(load(path)))
-                    if len(w) > 4: w = w[::2]  # every second window: half the wait, and neighbours agree closely anyway
-                CACHE.mkdir(parents=True, exist_ok=True); tmp = key.with_suffix(f".{os.getpid()}.tmp.npy")
-                np.save(tmp, np.concatenate([run(w[i:i + 6]) for i in range(0, len(w), 6)])); tmp.replace(key)
-            parts.append(np.load(key))
-        return tuple(parts)
+        self.prepare([path])
+        return tuple(np.load(k) for k in self._keys(path))
