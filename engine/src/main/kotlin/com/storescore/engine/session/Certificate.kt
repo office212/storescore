@@ -2,6 +2,7 @@ package com.storescore.engine.session
 
 import com.storescore.engine.model.L10n
 import com.storescore.engine.model.MixerState
+import com.storescore.engine.model.MusicRecipe
 import com.storescore.engine.model.PieceRequest
 import com.storescore.engine.model.SAMPLE_RATE
 import kotlinx.serialization.Serializable
@@ -61,6 +62,8 @@ data class ManifestItem(
     val playedSeconds: Double,
     val mixer: MixerState,
     val instruments: List<L10n> = emptyList(),
+    /** What the owner chose, if the piece was made from a recipe. Also needed to get the same music again. */
+    val recipe: MusicRecipe? = null,
 )
 
 @Serializable
@@ -114,7 +117,7 @@ class Certificates(private val names: MusicNames, private val appVersion: String
                 styleId = r.styleId, style = names.style(r.styleId),
                 seed = r.seed.toString(), seedCode = SeedCode.of(r.seed),
                 pieceSeconds = r.durationSec, startSeconds = seconds(t.track.startFrame), playedSeconds = seconds(t.track.playFrames),
-                mixer = r.mixer, instruments = names.instruments(r),
+                mixer = r.mixer, instruments = names.instruments(r), recipe = r.recipe,
             )
         }
         val subject = name?.takeIf { it.isNotBlank() }?.let { L10n(it, it) } ?: items.firstOrNull()?.title ?: kind.title
@@ -263,6 +266,10 @@ internal object CertificateNumber {
                 put(role.name); put(p.instrumentId); put(p.volume.toRawBits()); put(p.mute); put(p.solo)
             }
             put(i.instruments.size); for (n in i.instruments) { put(n.en); put(n.he) }
+            // Numbers issued before there were recipes have to stay valid.
+            i.recipe?.let { r ->
+                put(r.styleId); put(r.instruments.size); r.instruments.forEach(::put); put(r.scale?.name); put(r.rhythm?.name); put(r.bpm); put(r.energy?.toRawBits())
+            }
         }
         for (t in m.terms) { put(t.en); put(t.he) }
         val hash = MessageDigest.getInstance("SHA-256").digest(text.toString().toByteArray(Charsets.UTF_8))

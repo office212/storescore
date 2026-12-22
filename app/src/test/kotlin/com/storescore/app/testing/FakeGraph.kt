@@ -30,6 +30,8 @@ class FakePlayer(state: PlayerState = PlayerState()) : Player {
     val calls = ArrayList<String>()
     var played: SessionSource? = null
     var expected: SessionSource? = null
+    var proposals: List<PieceRequest> = emptyList()
+    override fun expect(proposals: List<PieceRequest>) { this.proposals = proposals }
     override fun levels() = floatArrayOf(0.7f, 0.5f, 0.4f, 0.3f, 0.5f, 0.2f)
     override fun expect(source: SessionSource) { expected = source }
     override fun play(source: SessionSource, title: L10n) {
@@ -67,7 +69,7 @@ class FakeHealth(state: DeviceHealth = DeviceHealth(true, true, true, null, 0)) 
 }
 
 class FakeGraph(val library: FakeLibrary = FakeLibrary(), val player: FakePlayer = FakePlayer(), val exporter: FakeExporter = FakeExporter(), val health: FakeHealth = FakeHealth()) {
-    val graph = AppGraph(library, player, exporter, health)
+    val graph = AppGraph(library, player, exporter, health, RealStudio(library, player, com.storescore.engine.recipe.Recipes(Styles, com.storescore.engine.synth.SynthBank, com.storescore.engine.compose.ProceduralComposer), newSeed = { 1 }))
 }
 
 /** The core instruments under the names the catalog itself uses for them. */

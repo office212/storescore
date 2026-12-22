@@ -8,15 +8,18 @@ import com.storescore.engine.model.*
  */
 class ProposalFeed internal constructor(
     private val recipes: Recipes, val recipe: MusicRecipe, val seed: Long, val lengthSec: Int,
-    /** Set when this stream was made by [moreLikeThis]. */
-    val likeness: Proposal? = null,
+    /** Set when this stream consists of relatives of one piece. */
+    val like: PieceRequest? = null, given: Proposal? = null,
 ) {
+    /** The proposal that [moreLikeThis] was asked for. */
+    val likeness: Proposal? by lazy { given ?: like?.let { recipes.propose(it, 0) } }
+
     private val seen = object : LinkedHashMap<Int, Proposal>(64, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, Proposal>) = size > 200
     }
 
     /** Free of any work: what [at] will be made from. */
-    fun request(index: Int): PieceRequest = request(recipe, seed, index.toLong(), lengthSec, likeness?.request?.seed)
+    fun request(index: Int): PieceRequest = request(recipe, seed, index.toLong(), lengthSec, like?.seed)
 
     fun at(index: Int): Proposal {
         require(index >= 0)
@@ -27,10 +30,10 @@ class ProposalFeed internal constructor(
     }
 
     /** Same character and same seats, new tunes. */
-    fun moreLikeThis(p: Proposal): ProposalFeed = ProposalFeed(recipes, p.request.recipe ?: recipe, Rng.derive(p.request.seed, "more"), lengthSec, p)
+    fun moreLikeThis(p: Proposal): ProposalFeed = ProposalFeed(recipes, p.request.recipe ?: recipe, Rng.derive(p.request.seed, "more"), lengthSec, p.request, p)
 
     /** The same stream with pieces of another length. */
-    fun ofLength(sec: Int): ProposalFeed = ProposalFeed(recipes, recipe, seed, sec, likeness)
+    fun ofLength(sec: Int): ProposalFeed = ProposalFeed(recipes, recipe, seed, sec, like, if (like == null) null else likeness)
 
     companion object {
         /** Track [index] of the stream [seed]. Sessions that play a recipe use this too, so what plays on is what the stream shows. */

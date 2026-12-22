@@ -144,7 +144,8 @@ class SessionEngine(
 
     fun play(source: SessionSource, title: L10n?) {
         mixer = null; mixerDirty = false
-        sleep = null; gains.setSleep(null)
+        // Trying one proposal after the other is still the same evening.
+        if (!(source.proposal && session?.source?.proposal == true)) { sleep = null; gains.setSleep(null) }
         val now = clock()
         val prepared = if (ahead == null && source.scheduled) parts.readiness.program(source, now) else null
         val d = prepared?.let { Recovery.decide(it, now, RestartReason.SCHEDULED_OPENING, zone()) }
@@ -173,7 +174,7 @@ class SessionEngine(
         session = s
         if (s.clocked && Schedule.of(source, s.zone)!!.segmentAt(now) == null) return unload(waiting = true)
         waiting = false
-        switchTo(true) { frame, lead ->
+        switchTo(true, if (source.proposal) QUICK_LEAD_SEC else LEAD_SEC) { frame, lead ->
             // The clock names the moment the first new frame is heard; a swap is prepared a little before that.
             val fresh = if (lead == null && frame == 0L || !s.clocked) s else newSession(source, title, heardTime(frame))
             if (fresh !== s) synchronized(this) { if (session === s) session = fresh }
@@ -231,7 +232,7 @@ class SessionEngine(
         target = following
         pausedByUser = false; outputLost = false; failed = false
         gains.onAudio(AudioEvent.USER_PLAY, steadyMs())
-        switchTo(true) { frame, lead -> Line(parts, s.score, frame, frame, Opening(following), lead, mixer, tag = s) }
+        switchTo(true, if (s.source.proposal) QUICK_LEAD_SEC else LEAD_SEC) { frame, lead -> Line(parts, s.score, frame, frame, Opening(following), lead, mixer, tag = s) }
     }
 
     /** Heard within a moment, without a restart. Holding a fader sends many of these; each waits for the one before. */
@@ -326,7 +327,7 @@ class SessionEngine(
                 val state = masterState(snap)
                 // In a running buffer the playhead moves on until the swap; then the live position counts, not the saved one.
                 switchTo(false) { frame, _ ->
-                    val here = heardAt(frame)?.takeIf { it.cue.request.seed == d.track.request.seed }
+                    val here = heardAt(frame)?.takeIf { it.cue.request.seed == d.track.request.seed && it.cue.request.recipe == d.track.request.recipe }
                     val position = here?.frame ?: d.positionFrames
                     val after = frame + d.track.handoverFrame - d.track.startFrame - position
                     Line(
@@ -432,7 +433,7 @@ class SessionEngine(
     // ---- plumbing ----
 
     /** Builds a line on the producer thread and moves to it: with a full crossfade out of the running music, or at the same spot when not [withLead]. */
-    private fun switchTo(withLead: Boolean, make: (frame: Long, lead: ShortArray?) -> Line) {
+    private fun switchTo(withLead: Boolean, leadSec: Double = LEAD_SEC, make: (frame: Long, lead: ShortArray?) -> Line) {
         val a = ahead
         mixerDirty = false
         refreshing = false
@@ -457,7 +458,7 @@ class SessionEngine(
             synchronized(this) { line?.let { lines = lines + it } }
             swapsDone = ticket
         }) { frame ->
-            make(frame, if (withLead) lead(a, frame) else null).also { line = it }
+            make(frame, if (withLead) lead(a, frame, leadSec) else null).also { line = it }
         }
         update()
     }
@@ -490,9 +491,9 @@ class SessionEngine(
     }
 
     /** The next seconds of what is playing, for the new music to fade in over. */
-    private fun lead(a: RenderAhead, frame: Long): ShortArray? {
+    private fun lead(a: RenderAhead, frame: Long, sec: Double): ShortArray? {
         val hop = SAMPLE_RATE / 10
-        val room = (a.playheadFrame + a.bufferedFrames - frame).coerceAtMost(frames(LEAD_SEC))
+        val room = (a.playheadFrame + a.bufferedFrames - frame).coerceAtMost(frames(sec))
         val n = (room / hop * hop).toInt()
         if (n < SAMPLE_RATE) return null
         val pcm = ShortArray(2 * n)
@@ -591,7 +592,7 @@ class SessionEngine(
             now = PlayingTrack(
                 cue.request, titleOf(owner, cue.planned, cue.piece.title), blockName(owner, cue.planned),
                 ms(cue.endFrame), ms(h.frame.coerceAtMost(cue.endFrame)),
-                cue.piece.parts.map { it.role to (live.of(it.role).instrumentId ?: it.instrumentId) }.sortedBy { it.first },
+                cue.piece.parts.map { it.role to (live.of(it.role).instrumentId ?: it.instrumentId) }.distinctBy { it.first }.sortedBy { it.first },
                 if (rendered == null || rendered.cue !== cue) 1f else (rendered.frame.toFloat() / cue.endFrame).coerceIn(0f, 1f),
             ),
             mixer = mixer ?: live,
@@ -634,6 +635,8 @@ class SessionEngine(
         val REBASE: Duration = Duration.ofSeconds(60)
         const val REFILL = SAMPLE_RATE * 3L / 2
         const val LEAD_SEC = 6.0
+        /** Somebody is comparing proposals and wants to hear the new one, not the old one leaving. */
+        const val QUICK_LEAD_SEC = 1.2
         const val MIN_CLOSING_FADE_SEC = 3
         const val MAX_PROBLEMS = 4
         const val REFRESH_MS = 350L
@@ -647,6 +650,13 @@ internal fun SessionSource.blocks() = when (this) {
     is SessionSource.Day -> program.blocks
     is SessionSource.Week -> (program.days.values + program.exceptions.mapNotNull { it.program }).flatMap { it.blocks }
     else -> emptyList()
+}
+
+/** Music tapped in the stream of a recipe: that piece alone, or the stream from there on. */
+internal val SessionSource.proposal: Boolean get() = when (this) {
+    is SessionSource.Endless -> (item as? PlayItem.Recipe)?.trackSec != null
+    is SessionSource.OfPlaylist -> (playlist.items.singleOrNull() as? PlayItem.Fixed)?.request?.recipe != null
+    else -> false
 }
 
 internal fun SessionSource.items(): List<PlayItem> = when (this) {
