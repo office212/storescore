@@ -157,7 +157,7 @@ internal fun CategoryBook.world() {
         S.DORIAN, H.CELTIC, R.RUBATO, 60..70, M.ORNAMENTED, A.ARP_WAVE, B.NONE, F.STROPHIC_VARIATIONS, C.WAVES, x(20, 34, 42, 18, 48), "calm wistful dreamy",
         v(I.HARP, ch = I.HARP), listOf(v(I.WHISTLE), v(I.VIOLIN), v(I.VOICE_LEAD, pad = I.AIR_PAD)),
         listOf(q(T.MAJOR, s = S.MAJOR, m = M.LYRICAL), q(T.WALTZ, r = R.NONE_3, a = A.BROKEN_TENTHS), q(T.drum(1.15f), r = R.SLOW_6_8, m = M.FOLK_DANCE, pc = I.KIT_FRAME_DRUMS)))
-    base("kora-river", "Kora River", "נהר במערב אפריקה", "West African plucked patterns, endlessly cascading.", "תבניות פריטה מערב אפריקאיות בזרימה אינסופית.",
+    base("kora-river", "Kora River", "נהר אפריקאי", "West African plucked patterns, endlessly cascading.", "תבניות פריטה מערב אפריקאיות בזרימה אינסופית.",
         S.LYDIAN, H.MODAL_DRONE, R.AFRO_6_8, 120..134, M.ARPEGGIO_TUNE, A.OSTINATO, B.PEDAL, F.STROPHIC_VARIATIONS, C.WAVES, x(40, 64, 30, 10, 30), "bright calm",
         v(I.KORA, ch = I.KORA, bs = I.ACOUSTIC_BASS, pc = I.KIT_SOFT_PERC), listOf(v(I.VOICE_LEAD), v(I.FLUTE), v(I.MARIMBA)),
         listOf(q(T.QUIET, r = R.NONE, m = M.SPARSE), q(T.mode("Mixolydian", "גוון מיקסולידי"), s = S.MIXOLYDIAN, m = M.CALL_RESPONSE), q(T.GROOVE, r = R.AFROBEAT, b = B.SYNCOPATED)))
