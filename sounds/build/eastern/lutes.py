@@ -17,7 +17,7 @@ def string(A,key,sd,gain,tk=1.,B=None,shape=lambda f,h:0.,dur=3.6):
     r=np.random.default_rng(sd); d=dict(zip(A['h'],zip(A['lev'],A['t60']))); hh=np.array(A['h']); L=np.array(A['lev']); T=np.array(A['t60'])
     lev=lambda f,h:(d[h][0] if h in d else float(np.interp(h,hh,L,right=L[-3:].mean()-3*max(0,h-hh[-1]))-3))+r.normal(0,.8)+shape(f,h)
     t60=lambda f:float(np.clip((lambda h:d[h][1] if h in d else np.interp(h,hh,T))(int(round(f/float(hz(key)))))*tk,.15,6.))
-    return together(A,key,lev,t60,A['B'] if B is None else B,dur,sd)*gain,A['resid']*gain
+    return together(A,key,lev,t60,A['B'] if B is None else B,dur,sd)*gain,scrape(A)*gain
 def take(PO,key,v,sd,kinds,cs,ws,octave,modes,tl,tk,pickgain,spread,dur,donorpick=None):
     r=np.random.default_rng(sd); y=np.zeros(int((dur+.1)*SR)); at=0.; used=[]; X=[]
     for i,(c,w) in enumerate(zip(cs,ws)):
@@ -25,7 +25,7 @@ def take(PO,key,v,sd,kinds,cs,ws,octave,modes,tl,tk,pickgain,spread,dur,donorpic
     B=float(np.clip(np.median([a['B'] for _,_,_,a in X]),0,1.3e-4))   # one gauge of string in a course
     for i,(c,w,k,A) in enumerate(X):
         n=w/np.sqrt((10**(np.array(A['lev'])/10)).sum()); q,p=string(A,k+(c+r.normal(0,.2))/100,sd+i,n,tk,B,dur=dur); a=60+int(at*SR); y[a:a+len(q)]+=q[:len(y)-a]
-        P=donorpick or A; p=P['resid']*w/np.sqrt((10**(np.array(P['lev'])/10)).sum())*pickgain; y[a-60:a-60+len(p)]+=p; at+=abs(r.normal(spread,spread*.35))
+        P=donorpick or A; p=scrape(P)*w/np.sqrt((10**(np.array(P['lev'])/10)).sum())*pickgain; y[a-60:a-60+len(p)]+=p; at+=abs(r.normal(spread,spread*.35))
     return y,B
 def build(id,PO,scale,cfg,rrs=3,mute=True):
     I=Inst(id)
