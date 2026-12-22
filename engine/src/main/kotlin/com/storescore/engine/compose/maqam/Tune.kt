@@ -68,6 +68,8 @@ internal object Tune {
         val unitQ = m.eighths * 0.5
         val rate get() = i.rate
         var cap = i.high; var peak = false
+        /** Some tunes speak only after the dum has fallen. */
+        val late = Rng(Rng.derive(i.seed, "late")).chance(0.36f)
 
         fun station(u: Int): Station {
             val st = i.stations; val half = if (scheme.length <= st.size) u else u * st.size / scheme.length
@@ -157,7 +159,7 @@ internal object Tune {
             for (k in 0 until c.size) { ats.add(u * unitQ + c.at[k]); durs.add(c.dur[k]); degs.add(d[k].coerceIn(i.low, i.high)); sts.add(st) }
         }
 
-        fun body(rng: Rng, want: Double): Cell = pick(rng, m.body, want)
+        fun body(rng: Rng, want: Double): Cell = pick(rng, (if (late && !rng.chance(0.2f)) m.upbeat else m.onbeat), want)
         fun pick(rng: Rng, from: List<Cell>, want: Double): Cell {
             val w = FloatArray(from.size) { val x = from[it].size - want; (exp(-x * x / 1.8) * exp(0.35 * from[it].with(i.accents))).toFloat() + 1e-5f }
             return from[rng.weighted(w)]

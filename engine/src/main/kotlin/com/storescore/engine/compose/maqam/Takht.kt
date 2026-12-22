@@ -117,12 +117,15 @@ internal class Takht(private val band: Band, private val s: Sec, private val the
         val under = !leading && p.hand != Hand.SECTION && r.chance(0.3f) && base(p) - 12 >= p.low - 1
         val doubled = p.hand == Hand.QANUN && (!leading || s.tutti || r.chance(0.4f)) || p.hand == Hand.KEYS && s.tutti
         var prev: Tn? = null
+        // The octave that suits most of this tune on this instrument.
+        val all = line.map { base(p) + it.cents / 100.0 }
+        val home = listOf(0.0, -12.0, 12.0).minBy { o -> all.sumOf { max(0.0, p.low - 0.5 - it - o) * 1.2 + max(0.0, it + o - p.high - 1.5) } + abs(o) * 0.05 * all.size }
         // A unit whose notes would leave the instrument is moved as a whole, never note by note.
         val shifts = HashMap<Int, Double>()
         fun shift(n: Tn): Double = shifts.getOrPut((n.at / unitQ + 1e-6).toInt()) {
             val u = (n.at / unitQ + 1e-6).toInt(); val g = line.filter { (it.at / unitQ + 1e-6).toInt() == u }
-            val lo = g.minOf { base(p) + it.cents / 100.0 }; val hi = g.maxOf { base(p) + it.cents / 100.0 }
-            if (hi > p.high + 1.5 && lo - 12 >= p.low - 1.5) -12.0 else if (lo < p.low - 1.5) 12.0 else 0.0
+            val lo = g.minOf { base(p) + home + it.cents / 100.0 }; val hi = g.maxOf { base(p) + home + it.cents / 100.0 }
+            home + if (hi > p.high + 2.5 && lo - 12 >= p.low - 1.5) -12.0 else if (lo < p.low - 1.5) 12.0 else 0.0
         }
         for ((k, n) in line.withIndex()) {
             val next = line.getOrNull(k + 1)
