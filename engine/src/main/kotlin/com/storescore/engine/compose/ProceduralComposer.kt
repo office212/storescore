@@ -8,7 +8,7 @@ import com.storescore.engine.model.*
  */
 object ProceduralComposer : Composer {
     /** Music with rules of its own has its own composer, from form to ornament. The first that claims a style writes it. */
-    private val traditions: List<Tradition> = listOf()
+    private val traditions: List<Tradition> = listOf(com.storescore.engine.compose.maqam.MaqamComposer)
 
     override fun compose(style: StyleSpec, request: PieceRequest): Piece {
         require(request.durationSec in 1..MAX_PIECE_SEC * 2) { "duration ${request.durationSec}" }
