@@ -60,19 +60,20 @@ private fun NavDestination?.tab(): Route = when {
 
 private val TABS = listOf(Route.Home, Route.Styles, Route.Day, Route.Library)
 
+/** [start] is gone to again whenever [openings] changes. */
 @Composable
-fun AppRoot(graph: AppGraph, onLanguage: (LanguageChoice) -> Unit, start: Route? = null) {
+fun AppRoot(graph: AppGraph, onLanguage: (LanguageChoice) -> Unit, start: Route? = null, openings: Int = 0) {
     val settings by graph.library.data.collectAsStateWithLifecycle()
     // Kept for the life of the task: the answer changes a second after the first tap, but the start of the graph must not.
     val welcome = rememberSaveable { start == null && graph.library.data.value.settings.businessType == null }
     val mode = when (settings.settings.theme) { ThemeChoice.SYSTEM -> ThemeMode.System; ThemeChoice.LIGHT -> ThemeMode.Light; ThemeChoice.DARK -> ThemeMode.Dark }
     CompositionLocalProvider(LocalGraph provides graph) {
-        StoreScoreTheme(mode) { Shell(graph, if (welcome) Route.Welcome else Route.Home, start, onLanguage) }
+        StoreScoreTheme(mode) { Shell(graph, if (welcome) Route.Welcome else Route.Home, start, openings, onLanguage) }
     }
 }
 
 @Composable
-private fun Shell(graph: AppGraph, first: Route, open: Route?, onLanguage: (LanguageChoice) -> Unit) {
+private fun Shell(graph: AppGraph, first: Route, open: Route?, openings: Int, onLanguage: (LanguageChoice) -> Unit) {
     val controller = rememberNavController()
     val snack = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -97,7 +98,7 @@ private fun Shell(graph: AppGraph, first: Route, open: Route?, onLanguage: (Lang
             }
         }
     }
-    LaunchedEffect(open) { if (open != null && open != Route.Home) { controller.currentBackStackEntry; nav.go(open) } }
+    LaunchedEffect(open, openings) { if (open != null && open != Route.Home) { controller.currentBackStackEntry; nav.go(open) } }
 
     val entry by controller.currentBackStackEntryAsState()
     val at = entry?.destination

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notifications, widget, exported files. -->
+<resources>
+    <string name="pb_channel_music">Music playing</string>
+    <string name="pb_channel_alerts">When the music needs you</string>
+    <string name="pb_channel_export">Saving files</string>
+    <string name="pb_play">Play</string>
+    <string name="pb_pause">Pause</string>
+    <string name="pb_skip">Next track</string>
+    <string name="pb_stop">Stop</string>
+    <string name="pb_next">Next: %1$s</string>
+    <string name="pb_next_at">Next at %2$s: %1$s</string>
+    <string name="pb_rest_call">Resting during the call</string>
+    <string name="pb_rest_speaker">Speaker disconnected. The music returns with it</string>
+    <string name="pb_rest_other_app">Another app is playing</string>
+    <string name="pb_tap_title">Tap to start the music</string>
+    <string name="pb_tap_text">The phone did not let the music start by itself.</string>
+    <string name="pb_tap_crashes">The music stopped several times in a row. Tap to try again.</string>
+    <string name="pb_start">Start</string>
+    <string name="pb_export_running">Saving music</string>
+    <string name="pb_export_cancel">Cancel</string>
+    <string name="pb_export_done">Saved</string>
+    <string name="pb_export_failed">Not saved</string>
+    <string name="pb_export_failed_text">Something went wrong. No file was left behind.</string>
+    <string name="pb_export_no_space">Not enough free space on the phone.</string>
+    <string name="pb_export_first_hour">%1$s (first hour)</string>
+    <string name="pb_export_part">%1$s (part %2$d of %3$d)</string>
+    <string name="pb_cert_contents">Contents</string>
+    <string name="pb_cert_page">Page %1$d of %2$d</string>
+    <string name="pb_widget_description">What is playing, and today\'s program in one tap</string>
+    <string name="pb_widget_start_today">Start today\'s program</string>
+    <string name="pb_widget_today">Today\'s program</string>
+    <string name="pb_widget_opens">Music starts at %1$s</string>
+    <string name="pb_widget_quiet">No music right now</string>
+    <string name="pb_widget_music">Music</string>
+    <string name="pb_widget_play_named">Play %1$s</string>
+</resources>

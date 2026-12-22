@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# Runs on a rooted emulator image (target google_apis). First the instrumented tests, then everything in which the app's process has to die.
+# Results, screenshots and the log end up in emulator-results/.
+set -u
+PKG=com.storescore.app
+SERVICE=$PKG/.playback.PlaybackService
+SESSION=/data/user_de/0/$PKG/files/session.json
+OUT=emulator-results
+FAILED=0
+mkdir -p $OUT
+
+say() { echo "== $*" | tee -a $OUT/results.txt; }
+fail() { say "FAILED: $*"; FAILED=1; adb exec-out screencap -p > "$OUT/failed_$(date +%s).png"; }
+sh_() { adb shell "$@" | tr -d '\r'; }
+pid() { sh_ pidof $PKG | awk '{print $1}'; }
+seed() { sh_ cat $SESSION | grep -o '"track":{"request":{[^}]*' | grep -o '"seed":-\?[0-9]*' | head -1; }
+frames() { sh_ cat $SESSION | grep -o '"positionFrames":[0-9]*' | head -1 | cut -d: -f2; }
+# The process that is running now has written audio.
+sounds() { local p; p=$(pid); [ -n "$p" ] && adb logcat -d --pid="$p" -s StoreScore | grep -q "first audio written"; }
+wait_sound() { for _ in $(seq "$1"); do sounds && return 0; sleep 1; done; return 1; }
+root() { adb root > /dev/null; adb wait-for-device; sleep 2; }
+allow() { sh_ appops set $PKG SCHEDULE_EXACT_ALARM allow; sh_ pm grant $PKG android.permission.POST_NOTIFICATIONS; }
+
+root
+adb logcat -G 16M; adb logcat -c
+adb logcat > $OUT/logcat.txt & LOGCAT=$!
+adb install -r -t app/build/outputs/apk/debug/app-debug.apk || exit 1
+adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk || exit 1
+sh_ svc power stayon true; sh_ input keyevent KEYCODE_WAKEUP; sh_ wm dismiss-keyguard
+
+instrument() { sh_ am instrument -w "$@" $PKG.test/androidx.test.runner.AndroidJUnitRunner; }
+collect() { adb pull "/sdcard/Android/data/$PKG/files/Pictures/." $OUT/ > /dev/null 2>&1 || true; }
+
+# One run per class, so that the start-up test meets a cold process.
+for c in PlaybackOnDeviceTest ExportOnDeviceTest; do
+  instrument -e class $PKG.$c | tee "$OUT/$c.txt"
+  grep -q "^OK (" "$OUT/$c.txt" || fail "$c"
+done
+collect
+
+# --- a killed process ---
+allow
+sh_ am start -n $PKG/.MainActivity > /dev/null; sleep 5; sh_ input keyevent KEYCODE_HOME
+sh_ am start-foreground-service -a $PKG.PLAY_PRESET --es preset morning-cafe $SERVICE
+if wait_sound 30; then sleep 20; else fail "music from outside the app"; fi
+
+after_death() { # name, how
+  local s f p t
+  s=$(seed); f=$(frames); p=$(pid)
+  t=$(date +%s)
+  eval "$2"
+  for _ in $(seq 60); do n=$(pid); [ -n "$n" ] && [ "$n" != "$p" ] && sounds && break; sleep 1; done
+  if [ -z "$(pid)" ] || [ "$(pid)" = "$p" ] || ! sounds; then fail "$1: music did not come back within 60 s"; return; fi
+  local away=$(( $(date +%s) - t ))
+  sleep 7 # the next regular save
+  local s2 f2; s2=$(seed); f2=$(frames)
+  say "$1: back after $away s, track $s -> $s2, position $(( f / 44100 )) s -> $(( f2 / 44100 )) s"
+  [ "$s" = "$s2" ] || fail "$1: another track"
+  [ "$f2" -ge "$f" ] && [ "$f2" -le $(( f + 44100 * 25 )) ] || fail "$1: another position"
+  sh_ dumpsys activity services $SERVICE | grep -q "isForeground=true" || fail "$1: not in the foreground"
+}
+after_death "kill -9" 'sh_ kill -9 $p'
+sleep 15
+after_death "crash" 'sh_ am crash $PKG'
+sh_ input keyevent KEYCODE_HOME
+
+# --- stopped by a person: nothing may start it again ---
+sh_ am start-foreground-service -a $PKG.STOP $SERVICE; sleep 6
+p=$(pid); [ -n "$p" ] && sh_ kill -9 "$p"; sleep 20
+if sounds; then fail "stopped music came back"; else say "stopped music stays stopped after a kill"; fi
+
+# --- the phone is switched off and on ---
+instrument -e class $PKG.OpenAllDay | tee $OUT/OpenAllDay.txt
+allow
+sh_ am start -n $PKG/.MainActivity > /dev/null; sleep 3
+sh_ am start-foreground-service -a $PKG.PLAY_TODAY $SERVICE
+wait_sound 30 || fail "today's program"
+sleep 8
+kill $LOGCAT; adb reboot; sleep 5; adb wait-for-device
+for _ in $(seq 180); do [ "$(sh_ getprop sys.boot_completed)" = 1 ] && break; sleep 1; done
+root
+adb logcat -G 16M; adb logcat > $OUT/logcat_after_boot.txt & LOGCAT=$!
+t=$(date +%s)
+if wait_sound 120; then say "restart of the phone: music within $(( $(date +%s) - t )) s of the end of booting"; else fail "restart of the phone"; fi
+sh_ dumpsys alarm | grep -A4 "$PKG" > $OUT/alarms.txt
+sh_ dumpsys media_session > $OUT/media_session.txt
+sh_ input keyevent KEYCODE_WAKEUP; sh_ wm dismiss-keyguard; sh_ cmd statusbar expand-notifications; sleep 3; adb exec-out screencap -p > $OUT/after_boot.png
+
+kill $LOGCAT
+cat $OUT/results.txt
+exit $FAILED

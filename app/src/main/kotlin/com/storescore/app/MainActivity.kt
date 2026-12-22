@@ -1,10 +1,15 @@
 package com.storescore.app
 
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import com.storescore.app.core.AppGraph
 import com.storescore.app.core.LanguageChoice
@@ -12,13 +17,10 @@ import com.storescore.app.ui.nav.AppLanguage
 import com.storescore.app.ui.nav.AppRoot
 import com.storescore.app.ui.nav.HasGraph
 import com.storescore.app.ui.nav.Route
-import com.storescore.app.ui.nav.memoryGraph
 import com.storescore.app.ui.screens.Catalog
 import com.storescore.app.ui.screens.setting
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-
-private val fallback by lazy(::memoryGraph)
 
 class MainActivity : ComponentActivity() {
     private val graph: AppGraph get() = graphOf(applicationContext)
@@ -35,8 +37,22 @@ class MainActivity : ComponentActivity() {
         // Building the catalog takes a moment on a weak phone; it must not hold up the first frame.
         lifecycleScope.launch(Dispatchers.Default) { Catalog.warmUp() }
         AppLanguage.fromSystem(this)?.let { chosen -> if (graph.library.data.value.settings.language != chosen) graph.setting { it.copy(language = chosen) } }
-        val open = if (savedInstanceState == null && intent.getStringExtra(EXTRA_OPEN) == OPEN_PLAYER && graph.library.data.value.settings.businessType != null) Route.NowPlaying else null
-        setContent { AppRoot(graph, ::language, open) }
+        if (savedInstanceState == null) follow(intent)
+        setContent { AppRoot(graph, ::language, open, openings) }
+    }
+
+    /** The app was already there when the notification was tapped. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        follow(intent)
+    }
+
+    private var open by mutableStateOf<Route?>(null)
+    private var openings by mutableIntStateOf(0)
+
+    private fun follow(intent: Intent) {
+        if (intent.getStringExtra(EXTRA_OPEN) != OPEN_PLAYER || graph.library.data.value.settings.businessType == null) return
+        open = Route.NowPlaying; openings++
     }
 
     private fun language(choice: LanguageChoice) {
@@ -49,6 +65,6 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_OPEN = "open"
         const val OPEN_PLAYER = "player"
 
-        private fun graphOf(app: Context?): AppGraph = (app as? HasGraph)?.graph ?: fallback
+        private fun graphOf(app: Context): AppGraph = (app as HasGraph).graph
     }
 }

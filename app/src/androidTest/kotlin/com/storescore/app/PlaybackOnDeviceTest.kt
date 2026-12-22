@@ -1,0 +1,110 @@
+package com.storescore.app
+
+import android.media.AudioManager
+import android.os.SystemClock
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Until
+import com.storescore.app.Device.app
+import com.storescore.app.Device.note
+import com.storescore.app.Device.picture
+import com.storescore.app.Device.position
+import com.storescore.app.Device.ui
+import com.storescore.app.Device.waitFor
+import com.storescore.app.playback.PlaybackService
+import com.storescore.engine.catalog.Presets
+import com.storescore.engine.play.EngineStatus
+import com.storescore.engine.session.Block
+import com.storescore.engine.session.BlockContent
+import com.storescore.engine.session.DayProgram
+import com.storescore.engine.session.PlayItem
+import com.storescore.engine.session.SessionSource
+import com.storescore.engine.session.WeekProgram
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.FixMethodOrder
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
+import java.time.DayOfWeek
+import java.time.LocalTime
+
+/** The first test has to be the first: it meets an app that has not compiled or loaded anything yet. */
+@RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+class PlaybackOnDeviceTest {
+    @Before fun fresh() = Device.fresh()
+    @After fun wake() { ui.wakeUp(); app.hub.stop() }
+
+    /** From the finger on the screen to the first audio handed to Android, with the real first screen. */
+    @Test fun a_oneTapFromTheFirstScreenGivesSoundWithinTwoSeconds() {
+        Device.launch()
+        val cafe = ui.wait(Until.findObject(By.text("Cafe")), 30_000)
+        assertNotNull("first screen", cafe)
+        picture("welcome")
+        val tap = SystemClock.elapsedRealtime()
+        cafe.click()
+        waitFor("sound", 30) { app.hub.firstSoundMs > tap }
+        val fromTap = app.hub.firstSoundMs - tap; val fromRequest = app.hub.firstSoundMs - app.hub.askedMs
+        note("API ${android.os.Build.VERSION.SDK_INT}: tap to first audio $fromTap ms, of which engine $fromRequest ms")
+        assertTrue("took $fromTap ms", fromTap < 2000)
+        waitFor("the player", 10) { position() > 2000 }
+        picture("player")
+        // The same again for a style nobody could have prepared.
+        val style = com.storescore.engine.catalog.Styles.all[1234]
+        app.hub.stop(); waitFor("silence", 5) { app.hub.state.value.status == EngineStatus.IDLE }
+        val ask = SystemClock.elapsedRealtime()
+        app.hub.play(SessionSource.Endless(PlayItem.Style("x", style.id, 99)), style.name)
+        waitFor("sound", 30) { app.hub.firstSoundMs > ask }
+        note("unprepared style, warm process: ${app.hub.firstSoundMs - ask} ms")
+        assertTrue("took ${app.hub.firstSoundMs - ask} ms", app.hub.firstSoundMs - ask < 2000)
+    }
+
+    @Test fun b_musicGoesOnInTheBackgroundAndWithTheScreenOff() {
+        Device.launch()
+        app.graph.player.play(SessionSource.Endless(PlayItem.Preset("p", Presets.beginner[0].id, 5)), Presets.beginner[0].name)
+        waitFor("sound", 20) { app.hub.state.value.status == EngineStatus.PLAYING }
+        ui.pressHome()
+        ui.openNotification(); Thread.sleep(2500); picture("notification"); ui.pressBack()
+        val dry = app.hub.state.value.underruns
+        ui.sleep()
+        val from = position(); val t0 = SystemClock.elapsedRealtime(); val track = app.hub.state.value.now!!.request.seed
+        Thread.sleep(45_000)
+        val heard = position() - from; val passed = SystemClock.elapsedRealtime() - t0
+        note("screen off: heard $heard ms in $passed ms, buffer ran dry ${app.hub.state.value.underruns - dry} times")
+        assertEquals(track, app.hub.state.value.now!!.request.seed)
+        assertTrue("heard $heard of $passed ms", heard > passed - 1500)
+        assertTrue(PlaybackService.foreground)
+        assertTrue(app.getSystemService(AudioManager::class.java).isMusicActive)
+        val dump = Device.shell("dumpsys activity services ${app.packageName}/.playback.PlaybackService")
+        assertTrue(dump, dump.contains("isForeground=true"))
+    }
+
+    @Test fun c_theProgramOpensByItselfThroughAnExactAlarm() {
+        // Midnight would put the opening on another day.
+        val opening = LocalTime.now().plusMinutes(2).withSecond(0).withNano(0)
+        org.junit.Assume.assumeTrue(opening.isAfter(LocalTime.of(0, 5)) && opening.isBefore(LocalTime.of(23, 40)))
+        val day = DayProgram("d", "Test day", listOf(Block("b", opening, BlockContent.OfItem(PlayItem.Preset("p", Presets.beginner[1].id, 3)))), opening.plusMinutes(15))
+        app.library.update { it.copy(week = WeekProgram("w", "", DayOfWeek.entries.associateWith { day })) }
+        waitFor("alarm", 10) { Device.shell("dumpsys alarm").contains("*walarm*:OPENING") }
+        ui.pressHome(); ui.sleep()
+        waitFor("opening", 150) { app.hub.state.value.status == EngineStatus.PLAYING }
+        note("opening alarm: music at ${LocalTime.now()} for $opening")
+        assertTrue(PlaybackService.foreground)
+    }
+
+    @Test fun d_aSampleRestsTheMusic() {
+        app.graph.player.play(SessionSource.Endless(PlayItem.Preset("p", Presets.beginner[0].id, 5)), Presets.beginner[0].name)
+        waitFor("sound", 20) { position() > 1000 }
+        val t = SystemClock.elapsedRealtime()
+        app.graph.player.audition(com.storescore.engine.catalog.Styles.all[40].id)
+        waitFor("sample", 10) { (app.graph.player.state.value.audition?.progress ?: 0f) > 0f }
+        note("sample after ${SystemClock.elapsedRealtime() - t} ms")
+        val rested = position(); Thread.sleep(2000); assertTrue(position() - rested < 400)
+        waitFor("end of the sample", 25) { app.graph.player.state.value.audition == null }
+        waitFor("return", 5) { position() > rested + 1000 }
+    }
+}

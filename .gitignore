@@ -10,3 +10,4 @@ local.properties
 *.p12
 .DS_Store
 captures/
+/emulator-results/
