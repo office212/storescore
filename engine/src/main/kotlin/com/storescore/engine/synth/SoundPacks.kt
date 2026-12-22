@@ -121,9 +121,11 @@ internal class Pack(val name: String, bytes: ByteBuffer) {
         val names = List(artCount) { ByteArray(b.get().toInt()).also { n -> b.get(n) }.toString(Charsets.US_ASCII) }
         b.position(after)
         val lists = List(artCount) { ArrayList<Take>() }
+        var before = -1; var labelBefore = 0f
         repeat(count) {
             val art = b.get().toInt(); val vel = b.get().toInt(); val turn = b.get().toInt(); val ch = b.get().toInt()
-            lists[art] += Take(vel, turn, ch == 2, b.float, b.float, b.float, b.int, b.int, b.int, b.int, b.int, b.int, b.int, b.int)
+            val label = b.float; val same = art * 65536 + vel * 256 + turn; val again = same == before && label == labelBefore; before = same; labelBefore = label
+            lists[art] += Take(vel, turn, ch == 2, Labels.key(name, names[art], label, vel, turn, again), b.float, b.float, b.int, b.int, b.int, b.int, b.int, b.int, b.int, b.int)
         }
         index = IntArray(indexSize) { b.int }
         envs = ByteArray(envBytes); b.get(envs)

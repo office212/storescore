@@ -79,16 +79,16 @@ internal object Calibration {
         "harmonica:-2.6 chromatic_harmonica:-3.4 woodwind_ensemble:-4.7 trumpet:-6.0 trumpet_soft:-4.4 trumpet_muted:-2.6 " +
         "trumpet_cup:-3.5 flugelhorn:-4.4 cornet:-3.3 french_horn:-5.7 horn_section:-3.7 horn_stopped:-5.7 " +
         "trombone:1.7 trombones:-3.0 euphonium:-4.3 brass_section:-3.3 brass_soft:-2.3 brass_mizrahi:-5.4 " +
-        "alphorn:-6.9 nylon_guitar:-1.3 nylon_bright:-2.4 nylon_soft:-1.6 steel_guitar:-1.5 steel_fingers:-2.3 " +
+        "alphorn:-6.9 nylon_guitar:-1.4 nylon_bright:-2.5 nylon_soft:-1.8 steel_guitar:-1.5 steel_fingers:-2.3 " +
         "twelve_string:-2.8 steel_muted:2.2 resonator_guitar:-4.3 parlor_guitar:-2.6 jazz_guitar:-2.5 clean_electric:-3.5 " +
         "tremolo_guitar:0.2 ambient_guitar:-1.1 surf_guitar:-6.6 lofi_guitar:-1.4 funk_guitar:-0.0 pedal_steel:-3.6 " +
         "hawaiian_guitar:-2.4 mandolin:-0.7 mandola:-2.5 banjo:-0.2 banjo_open:-1.5 ukulele:-1.4 " +
-        "ukulele_baritone:-2.1 bouzouki:-0.1 baglamas:0.8 lute:-2.4 zither:-1.8 celtic_harp:-2.1 " +
-        "upright_bass:-0.8 jazz_bass_soft:0.1 acoustic_bass:-4.8 finger_bass:-3.4 vintage_bass:-1.0 pick_bass:-3.5 " +
-        "muted_bass:-1.1 fretless_bass:-4.3 guitarron:-0.4 tuba:-4.0 kit_acoustic:-0.3 kit_jazz:0.2 " +
+        "ukulele_baritone:-2.1 bouzouki:-0.1 baglamas:0.8 lute:-2.9 zither:-1.8 celtic_harp:-2.1 " +
+        "upright_bass:-3.3 jazz_bass_soft:-3.3 acoustic_bass:-4.8 finger_bass:-3.4 vintage_bass:-1.0 pick_bass:-3.5 " +
+        "muted_bass:-1.1 fretless_bass:-4.3 guitarron:-0.1 tuba:-4.0 kit_acoustic:-0.3 kit_jazz:0.2 " +
         "kit_brush:1.3 kit_rods:-0.3 kit_vintage:4.1 kit_studio_big:-0.6 kit_soft_perc:2.1 kit_cajon:1.2 " +
         "kit_latin:1.4 kit_bossa:-4.0 kit_afro:0.2 kit_lofi:3.7 kit_orchestral:0.9 kit_march:2.9 " +
-        "kit_folk:1.7 kit_kids:-1.1 kit_sleigh:-0.1 timpani:-1.4 kit_darbuka:0.2 kit_darbuka_metal:0.5 " +
+        "kit_folk:1.7 kit_kids:-1.1 kit_sleigh:-0.1 timpani:-0.7 kit_darbuka:0.2 kit_darbuka_metal:0.5 " +
         "kit_doholla:-1.0 kit_riq:1.6 kit_riq_soft:5.9 kit_frame_drums:0.5 kit_bendir:0.9 kit_daf:1.1 " +
         "kit_tar_frame:-0.4 kit_mazhar:-0.2 kit_davul:1.0 kit_dohol:2.8 kit_tombak:3.5 kit_sagat:2.9 " +
         "kit_khaliji:2.0 kit_takht:0.4 kit_mizrahi_stage:0.9 drone:1.5 choir_ah:-4.1 choir_oo:-5.1 " +
