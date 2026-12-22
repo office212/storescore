@@ -40,6 +40,13 @@ class AlarmsTest {
         assertNotNull("opening time is an alarm clock", alarm(Alarms.Kind.OPENING)!!.alarmClockInfo)
     }
 
+    @Test @Config(sdk = [32]) fun `without the permission an older Android starts at boot directly`() {
+        ShadowAlarmManager.setCanScheduleExactAlarms(false)
+        app.library.update { it.copy(week = week()) }
+        boot(Intent.ACTION_BOOT_COMPLETED)
+        assertEquals(PlaybackService.RECOVER, nextService()!!.action); assertNull(alarm(Alarms.Kind.BOOT))
+    }
+
     @Test fun `without the permission the alarms are inexact but still there`() {
         ShadowAlarmManager.setCanScheduleExactAlarms(false)
         app.library.update { it.copy(week = week()) }

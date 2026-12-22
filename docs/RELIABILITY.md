@@ -9,7 +9,7 @@ What StoreScore does so that a shop's music plays from opening to closing withou
 | Which session returns after a crash, kill, boot, update, alarm | `RestartTest`, engine `RecoveryTest`, `SessionEngineTest` | computer |
 | Boot never starts the service directly; alarms, fallbacks, watchdog, crash loop, refused start | `AlarmsTest`, `CrashGuardTest` | Robolectric (simulated Android) |
 | Service, hub, engine and output thread together: play, pause, stop, call, take-over, sample, return after a kill | `PlaybackServiceTest` | Robolectric, with a simulated speaker |
-| Real process death by `kill -9` and `am crash`, real restart of the phone, 45 s with the screen off, exact alarm at opening time, two-second start | `PlaybackOnDeviceTest`, `.github/emulator-test.sh` | passed on emulators with Android 14 and 16, 2026-12-22; figures below |
+| Real process death by `kill -9` and `am crash`, real restart of the phone, 45 s with the screen off, exact alarm at opening time, two-second start | `PlaybackOnDeviceTest`, `.github/emulator-test.sh` | CI job `emulator`, Android 14 and 16; figures below are from one passing run on 2026-12-22 |
 | Any real phone | nothing yet | |
 
 Measured on the CI emulators (two processors, software graphics), one run each:
@@ -39,7 +39,7 @@ An emulator is Android without a maker's battery manager, without Bluetooth and 
 7. **Watchdog**: an exact alarm every 12 minutes while music should play. Android allows such alarms even in deep sleep. If the service is gone it is started again.
 8. **WorkManager**, every 15 minutes, in case a maker has removed the alarms.
 9. **Opening time** is an alarm clock alarm, the one kind that no battery saver postpones.
-10. **Restart of the phone, update of the app, change of clock or time zone**: a receiver sets an alarm a few seconds ahead; the alarm starts the music. Android 15 and later forbid starting media playback from the boot receiver itself.
+10. **Restart of the phone, update of the app, change of clock or time zone**: a receiver sets an alarm a few seconds ahead; the alarm starts the music. Without the exact alarm permission, Android 14 and older start directly from the receiver; Android 15 and later show the notification of point 11. Android 15 and later forbid starting media playback from the boot receiver itself.
 11. **If Android refuses** every automatic way, the notification "Tap to start the music" appears. It never fails silently, as long as notifications are allowed.
 
 A person always wins: what was paused or stopped by hand is not started again by layers 5 to 8. Only the next opening time starts the music anew.

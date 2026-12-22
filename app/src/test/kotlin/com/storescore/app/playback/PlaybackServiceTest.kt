@@ -172,6 +172,12 @@ class PlaybackServiceTest {
         controller = Robolectric.buildService(PlaybackService::class.java).create()
     }
 
+    @Test fun `tidying up by the system does not stop music that plays`() {
+        assertFalse(PlaybackService.mayStop("com.android.systemui", sounds = true))
+        assertTrue(PlaybackService.mayStop("com.android.systemui", sounds = false))
+        assertTrue(PlaybackService.mayStop("com.android.bluetooth", sounds = true))
+    }
+
     @Test fun `a strange intent from another app does no harm`() {
         controller.get().onStartCommand(PlaybackService.intent(app, PlaybackService.RECOVER), 0, 1)
         controller.get().onStartCommand(PlaybackService.intent(app, PlaybackService.PLAY_PRESET).putExtra(PlaybackService.PRESET, "nonsense"), 0, 2)

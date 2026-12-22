@@ -79,7 +79,7 @@ class AlarmReceiver : BroadcastReceiver() {
 }
 
 /**
- * Boot, update and clock changes. Never starts the service itself: from Android 15 on a receiver of BOOT_COMPLETED may not start media playback.
+ * Boot, update and clock changes. Leaves the start to an alarm: from Android 15 on a receiver of BOOT_COMPLETED may not start media playback.
  * A few seconds of delay also let the phone's audio system and Bluetooth come up.
  */
 class BootReceiver : BroadcastReceiver() {
@@ -88,7 +88,11 @@ class BootReceiver : BroadcastReceiver() {
         when (intent.action) {
             Intent.ACTION_LOCKED_BOOT_COMPLETED, Intent.ACTION_BOOT_COMPLETED -> {
                 // Arrives twice on phones with a screen lock; the second alarm replaces the first or finds the music playing.
-                if (r.worthWaking()) r.alarms.after(BOOT_DELAY_MS, Alarms.Kind.BOOT)
+                if (r.worthWaking()) {
+                    // An inexact alarm carries no right to start the service. Before Android 15 this receiver has that right itself.
+                    if (Build.VERSION.SDK_INT < 35 && !r.alarms.exactAllowed) PlaybackService.recover(context, RestartReason.BOOT)
+                    else r.alarms.after(BOOT_DELAY_MS, Alarms.Kind.BOOT)
+                }
                 r.scheduleOpening()
             }
             Intent.ACTION_MY_PACKAGE_REPLACED -> {

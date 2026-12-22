@@ -85,12 +85,15 @@ sh_ am start -n $PKG/.MainActivity > /dev/null; sleep 3
 sh_ am start-foreground-service -a $PKG.PLAY_TODAY $SERVICE
 wait_sound 30 || fail "today's program"
 sleep 8
+# Android writes permissions like the one for exact alarms to disk only now and then; a phone in use has long done so.
+sh_ cmd appops write-settings; sync_=$(sh_ cmd appops get $PKG SCHEDULE_EXACT_ALARM); say "before the restart: $sync_"
 kill $LOGCAT; adb reboot; sleep 5; adb wait-for-device
 for _ in $(seq 180); do [ "$(sh_ getprop sys.boot_completed)" = 1 ] && break; sleep 1; done
 root
 adb logcat -G 16M; adb logcat > $OUT/logcat_after_boot.txt & LOGCAT=$!
 t=$(date +%s)
 if wait_sound 120; then say "restart of the phone: music within $(( $(date +%s) - t )) s of the end of booting"; else fail "restart of the phone"; fi
+say "after the restart: $(sh_ cmd appops get $PKG SCHEDULE_EXACT_ALARM)"
 sh_ dumpsys alarm | grep -A4 "$PKG" > $OUT/alarms.txt
 sh_ dumpsys media_session > $OUT/media_session.txt
 sh_ input keyevent KEYCODE_WAKEUP; sh_ wm dismiss-keyguard; sh_ cmd statusbar expand-notifications; sleep 3; adb exec-out screencap -p > $OUT/after_boot.png

@@ -17,6 +17,8 @@ import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
+import androidx.media3.common.Player
+import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -76,6 +78,12 @@ class PlaybackService : MediaSessionService() {
                 override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult =
                     MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                         .setAvailableSessionCommands(MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon().add(stop).build()).build()
+
+                override fun onPlayerCommandRequest(session: MediaSession, controller: MediaSession.ControllerInfo, playerCommand: Int): Int {
+                    if (playerCommand != Player.COMMAND_STOP) return SessionResult.RESULT_SUCCESS
+                    Log.i(TAG, "stop from ${controller.packageName}")
+                    return if (mayStop(controller.packageName, hub.state.value.status.sounds)) SessionResult.RESULT_SUCCESS else SessionError.ERROR_NOT_SUPPORTED
+                }
 
                 override fun onCustomCommand(session: MediaSession, controller: MediaSession.ControllerInfo, command: SessionCommand, args: android.os.Bundle): ListenableFuture<SessionResult> {
                     if (command.customAction == STOP) hub.stop()
@@ -230,6 +238,12 @@ class PlaybackService : MediaSessionService() {
         @Volatile var foreground = false; private set
 
         private val EngineStatus.sounds get() = this == EngineStatus.PLAYING || this == EngineStatus.PREPARING
+
+        /**
+         * When Android tidies up its media card it sends a plain "stop" that nobody pressed, seen on Android 14 when music starts right after other music
+         * ended. That must not silence a shop. Our own stop button is a command of its own, and headsets and watches come under other names.
+         */
+        internal fun mayStop(from: String, sounds: Boolean) = !(sounds && from == "com.android.systemui")
 
         fun intent(context: Context, action: String): Intent = Intent(context, PlaybackService::class.java).setAction(action)
 
