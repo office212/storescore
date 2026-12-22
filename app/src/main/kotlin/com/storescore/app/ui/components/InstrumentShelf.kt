@@ -8,7 +8,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -17,9 +20,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.storescore.app.ui.theme.Space
 import com.storescore.app.ui.theme.StoreTheme
@@ -48,13 +53,17 @@ fun InstrumentTile(
                 },
                 Alignment.BottomCenter,
             ) { InstrumentArt(info.id, info.category, Modifier.height(stands), on, stage = true) }
-            Row(Modifier.padding(horizontal = Space.xxs, vertical = Space.sm), Arrangement.spacedBy(Space.xs, Alignment.CenterHorizontally)) {
-                SoundMark(info.kind, Modifier.padding(top = 4.dp), if (on) c.accent else c.inkMuted)
-                Text(
-                    name, Modifier.weight(1f, false), style = StoreTheme.type.caption,
-                    color = if (on) c.ink else c.inkMuted, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                )
-            }
+            // The mark stands at the head of the first line, wherever the words begin.
+            var line by remember(name) { mutableStateOf<TextLayoutResult?>(null) }; val mark = if (on) c.accent else c.inkMuted
+            Text(
+                name,
+                Modifier.padding(vertical = Space.sm).drawBehind {
+                    val l = line ?: return@drawBehind
+                    val rtl = layoutDirection == LayoutDirection.Rtl; val gap = 9.dp.toPx(); val inset = 14.dp.toPx()
+                    soundMark(info.kind, mark, Offset(inset + if (rtl) l.getLineRight(0) + gap else l.getLineLeft(0) - gap, (l.getLineTop(0) + l.getLineBottom(0)) / 2), rtl)
+                }.padding(horizontal = 14.dp),
+                style = StoreTheme.type.caption, color = if (on) c.ink else c.inkMuted, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, onTextLayout = { line = it },
+            )
         }
         corner?.invoke(this)
     }

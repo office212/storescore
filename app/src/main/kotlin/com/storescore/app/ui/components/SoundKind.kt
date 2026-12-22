@@ -7,12 +7,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -38,15 +37,15 @@ val InstrumentInfo.kind get() = SoundKind.of(source)
 /** Full, half or empty: as quiet as a full stop, and told apart without colour. */
 @Composable
 fun SoundMark(kind: SoundKind, modifier: Modifier = Modifier, color: Color = StoreTheme.colors.accent) {
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    Canvas(modifier.size(9.dp).scale(if (rtl) -1f else 1f, 1f)) {
-        val w = 1.4.dp.toPx(); val r = size.minDimension / 2 - w / 2
-        if (kind == SoundKind.RECORDED) drawCircle(color, r + w / 2, center, style = Fill)
-        else {
-            drawCircle(color, r, center, style = Stroke(w))
-            if (kind == SoundKind.RELATIVE) drawArc(color, 90f, 180f, true, Offset(w / 2, w / 2), androidx.compose.ui.geometry.Size(r * 2, r * 2))
-        }
-    }
+    Canvas(modifier.size(9.dp)) { soundMark(kind, color, center, layoutDirection == LayoutDirection.Rtl) }
+}
+
+/** The same mark for a drawing of its own. The filled half looks at the word. */
+internal fun DrawScope.soundMark(kind: SoundKind, color: Color, at: Offset, rtl: Boolean) {
+    val w = 1.4.dp.toPx(); val r = 4.5.dp.toPx() - w / 2
+    if (kind == SoundKind.RECORDED) { drawCircle(color, r + w / 2, at); return }
+    drawCircle(color, r, at, style = Stroke(w))
+    if (kind == SoundKind.RELATIVE) drawArc(color, if (rtl) 90f else -90f, 180f, true, at - Offset(r, r), Size(r * 2, r * 2))
 }
 
 /** What the marks mean, once, above the shelves. */
