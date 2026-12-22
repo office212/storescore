@@ -57,7 +57,8 @@ internal class RecVoice : Voice() {
             else -> a["sustain"]
         } ?: a["sustain"] ?: a["vibrato"] ?: a["pluck"] ?: a.values.first()
         var v = if (n.art == Articulation.ACCENT) minOf(1f, n.velocity * 1.18f) else n.velocity
-        val touch = p.soft + (p.loud - p.soft) * ((v - 0.3f) / 0.62f).coerceIn(0f, 1f)
+        // Composed parts lie between 0.3 (chords) and 0.75 (the peaks of a tune): that span has to reach every recorded dynamic.
+        val touch = p.soft + (p.loud - p.soft) * ((v - 0.28f) / 0.47f).coerceIn(0f, 1f)
         val want = n.pitch + p.bigger
         val zone = takes.zone(want)
         val t = choose(takes, zone, want, touch, n.turn + (if (second) 1 else 0))
@@ -66,8 +67,8 @@ internal class RecVoice : Voice() {
         begin(n, k, t, if (tied && looped) t.attack + (abs(Lut.noise[n.seed and 65535]) * 0.05 * SR).toInt().coerceAtMost(maxOf(0, t.loop - t.attack)) else 0)
         held = looped
         val layers = takes.top + 1
-        // Between two recorded dynamics the brightness follows the touch, so there is no step from layer to layer.
-        val inside = if (layers == 1) (1 - touch) * 0.32f else (0.5f - ((touch * (layers - 1)) - (touch * (layers - 1)).roundToInt())).coerceIn(0f, 1f) * 0.20f
+        // A recorded dynamic already has its own brightness. Only a touch softer than the recording takes a little off, which leaves no step from layer to layer.
+        val inside = if (layers == 1) (1 - touch) * 0.2f else ((touch * (layers - 1)).roundToInt() - touch * (layers - 1)).coerceIn(0f, 0.5f) * 0.20f
         tilt = 1 - (1 - p.dark) * (1 - inside); tiltNow = tilt
         var frames = n.frames
         if (n.art == Articulation.STACCATO) frames = if (looped) maxOf(frames / 2, 2600) else maxOf((frames * 0.55f).toInt(), 2200)
@@ -128,13 +129,13 @@ internal class RecVoice : Voice() {
     fun hit(n: Note, h: RecHit, k: Pack, level: Float, place: Float) {
         val takes = k.arts[h.sound] ?: k.arts.values.first()
         val v = if (n.art == Articulation.ACCENT) minOf(1f, n.velocity * 1.18f) else n.velocity
-        val l = takes.at[0]; val touch = ((v - 0.25f) / 0.67f).coerceIn(0f, 1f) * (l.size - 1)
+        val l = takes.at[0]; val touch = ((v - 0.25f) / 0.52f).coerceIn(0f, 1f) * (l.size - 1)
         val layer = l[touch.roundToInt()]
         val t = layer[Math.floorMod(n.turn, layer.size)]
         begin(n, k, t, 0)
         sound = n.pitch.toInt(); end = Long.MAX_VALUE
         pitch = t.key + h.semis; detune = 0.10 * Lut.noise[n.seed and 65535]
-        tilt = 1 - (1 - h.dark) * (1 - (0.5f - (touch - touch.roundToInt())).coerceIn(0f, 1f) * 0.15f); tiltNow = tilt
+        tilt = 1 - (1 - h.dark) * (1 - (touch.roundToInt() - touch).coerceIn(0f, 0.5f) * 0.15f); tiltNow = tilt
         gain = velocityGain(v) * t.gain * level * db(h.gainDb.toDouble()).toFloat() * (1f + 0.05f * Lut.noise[(n.seed + 33) and 65535])
         if (h.ring > 0) damp = fall(h.ring)
         val at = if (t.pan != 0f) t.pan else if (t.stereo) 0f else place

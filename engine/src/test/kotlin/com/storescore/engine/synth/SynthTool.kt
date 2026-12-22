@@ -188,6 +188,33 @@ fun main(args: Array<String>) {
             var up = 0f; var down = 0f; for (n in i.low..i.high) { val w = n + p.bigger; val d = w - t.keys[t.zone(w)]; up = maxOf(up, d + (if (p.bigger < 0) -p.bigger else 0f)); down = minOf(down, d) }
             println("%-22s %-20s down %5.1f  up %5.1f%s".format(id, p.pack, down, up, if (down < -6 || up > 5) "   <<<" else ""))
         }
+        // heap: what opened packs keep on the heap; their audio stays in mapped files.
+        "heap" -> {
+            fun used(): Long { repeat(4) { System.gc(); Thread.sleep(50) }; val r = Runtime.getRuntime(); return (r.totalMemory() - r.freeMemory()) / 1024 }
+            fun show(what: String) = println("%-32s heap %6d KB, mapped %6d KB".format(what, used(), java.lang.management.ManagementFactory.getPlatformMXBeans(java.lang.management.BufferPoolMXBean::class.java).sumOf { it.memoryUsed } / 1024))
+            show("start")
+            val band = listOf("grand_piano", "string_quartet", "violin", "cello", "clarinet", "upright_bass", "kit_brush", "percussion").filter { i -> SynthBank.all.any { it.id == i } }
+            for (id in band) Lab.render(Lab.piece(id, listOf(NoteEvent(if (SynthBank.info(id).kit) Role.PERC else Role.LEAD, 0, 20000, if (SynthBank.info(id).kit) 0f else 55f, 0.6f)), 1.0)); show("${band.size} instruments opened")
+            SoundPacks.warm(); show("all ${Recorded.packs.size} packs opened")
+        }
+        // note <file.f32> <id> <key or drum sound> <velocity>: one note, two seconds, stereo floats.
+        "note" -> {
+            val id = args[2]; val kit = SynthBank.info(id).kit; val key = if (kit) DrumSound.valueOf(args[3]).ordinal.toFloat() else args[3].toFloat()
+            val x = Lab.render(Lab.piece(id, listOf(NoteEvent(if (kit) Role.PERC else Role.LEAD, 0, Lab.sec(1.8).toInt(), key, args[4].toFloat())), 2.2))
+            val b = java.nio.ByteBuffer.allocate(x.size * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN); b.asFloatBuffer().put(x); File(args[1]).writeBytes(b.array())
+        }
+        // stems <dir> <style> <seed> <seconds>: the whole mix and every role alone, before mastering, for checking the balance.
+        "stems" -> {
+            val style = com.storescore.engine.catalog.Styles.get(args[2]); val dir = File(args[1]).apply { mkdirs() }
+            val piece = com.storescore.engine.compose.ProceduralComposer.compose(style, PieceRequest(style.id, args[3].toLong(), args[4].toInt()))
+            for (role in listOf<Role?>(null) + piece.parts.map { it.role }) {
+                val mix = if (role == null) MixerState() else MixerState().with(role, PartMix(solo = true))
+                val src = SynthRendererFactory.create(piece, mix, 0); val x = FloatArray(args[4].toInt() * 2 * SR.toInt()); var at = 0
+                while (at < x.size / 2) { val n = src.render(x, at, minOf(4096, x.size / 2 - at)); if (n <= 0) break; at += n }
+                val b = java.nio.ByteBuffer.allocate(at * 8).order(java.nio.ByteOrder.LITTLE_ENDIAN); b.asFloatBuffer().put(x, 0, at * 2)
+                File(dir, "${style.id}-${args[3]}-${role ?: "ALL"}-${piece.parts.firstOrNull { it.role == role }?.instrumentId ?: "mix"}.f32").writeBytes(b.array())
+            }
+        }
         // decode <pack> <articulation> <out.f32>: the first take as the app hears it, at its own pitch, to compare with sounds/build/codec.py.
         "decode" -> {
             val k = SoundPacks.get(args[1])!!; val t = k.arts[args[2]]!!.at[0][0][0]; val l = FloatArray(t.frames); val r = FloatArray(t.frames); val x = TakeReader(); x.open(k, t, 0)

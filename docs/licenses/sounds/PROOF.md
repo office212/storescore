@@ -25,6 +25,8 @@ Read on 2026-12-22. Which instrument uses which source, and what was changed, is
 | https://archive.org/details/tamtam44old | read 2026-12-22 | One Laptop per Child, TamTam project | CC BY 3.0 | licence field of the page, uploaded by the project itself |
 | https://archive.org/details/OpenPathMusic44V1 | read 2026-12-22 | Open Path Music, One Laptop per Child sound library | CC BY 3.0 | licence field of the page |
 | https://commons.wikimedia.org/wiki/File:Bęben_obręczowy_uderzenia_pojedyncze.flac | read 2026-12-22 | Swietliste, own recording | CC0 1.0 | licence field of the page |
+| https://zenodo.org/record/3685367 | read 2026-12-22 | TinySOL (Carmine Emanuele Cella, Daniele Ghisi, Vincent Lostanlen, Fabien Lévy, Joshua Fineberg, Yan Maresz; Ircam) | CC BY 4.0 | licence field of the Zenodo record, published by the makers |
+| https://archive.org/details/BoulangerTamTamReplacements | read 2026-12-22 | Richard Boulanger, One Laptop per Child sound library | CC BY 3.0 | licence field of the page |
 
 Texts: `CC0-1.0.txt`, `CC-BY-3.0.txt`, `CC-BY-4.0.txt`.
 CC BY sources must be credited wherever the app shows its credits.
