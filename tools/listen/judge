@@ -1,0 +1,5 @@
+#!/bin/bash
+# Runs judge.py in the listening environment (see setup). Works from any copy of this directory.
+export LISTEN_HOME=${LISTEN_HOME:-/tmp/claude-0/s/892982780187/scratchpad/ears}
+export HF_HOME=$LISTEN_HOME/cache/hf TOKENIZERS_PARALLELISM=false PYTHONWARNINGS=ignore NUMBA_CACHE_DIR=$LISTEN_HOME/cache/numba PYTHONDONTWRITEBYTECODE=1
+exec "$LISTEN_HOME/venv/bin/python" "$(dirname "$(readlink -f "$0")")/${LISTEN_RUN:-judge.py}" "$@" 2> >(grep -v -i warn >&2)

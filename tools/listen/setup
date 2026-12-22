@@ -1,0 +1,11 @@
+#!/bin/bash
+# Builds the listening environment and fetches the model weights (about 3 GB) into LISTEN_HOME, outside the repository.
+set -e
+export LISTEN_HOME=${LISTEN_HOME:-/tmp/claude-0/s/892982780187/scratchpad/ears} HF_HOME; HF_HOME=$LISTEN_HOME/cache/hf
+here=$(dirname "$(readlink -f "$0")"); mkdir -p "$LISTEN_HOME"; [ -d "$LISTEN_HOME/venv" ] || python3 -m venv "$LISTEN_HOME/venv"
+"$LISTEN_HOME/venv/bin/pip" install -q --extra-index-url https://download.pytorch.org/whl/cpu -r "$here/requirements.txt"
+cd "$here" && "$LISTEN_HOME/venv/bin/python" - <<'P'
+from huggingface_hub import snapshot_download
+import models, notes
+for r, v in ((models.AES_REPO, models.AES_REV), (models.CLAP_REPO, models.CLAP_REV), (notes.REPO, notes.REV)): print(snapshot_download(r, revision=v))
+P
