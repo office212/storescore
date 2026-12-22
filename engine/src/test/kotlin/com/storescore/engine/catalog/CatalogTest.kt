@@ -44,9 +44,9 @@ class CatalogTest {
 
     /** Printed on every run so names can be reviewed by reading them. */
     @Test fun `print a random sample of names`() {
-        val rng = com.storescore.engine.model.Rng(System.getProperty("sampleSeed")?.toLong() ?: 7L)
-        repeat(170) { val s = rng.pick(all); println("${s.category.name.take(4)} | ${s.name.en} | ${s.name.he}") }
-        repeat(25) { val s = rng.pick(all); println("${s.id}\n  ${s.description.en}\n  ${s.description.he}") }
+        val rng = com.storescore.engine.model.Rng(System.getProperty("sampleSeed")?.toLong() ?: 2026L)
+        repeat(60) { val s = rng.pick(all); println("${s.category.name.take(4)} | ${s.name.en} | ${s.name.he}") }
+        repeat(8) { val s = rng.pick(all); println("${s.id}\n  ${s.description.en}\n  ${s.description.he}") }
         println(Styles.countByCategory); println("longer than 34: ${all.count { maxOf(it.name.en.length, it.name.he.length) > 34 }} of ${all.size}")
     }
 

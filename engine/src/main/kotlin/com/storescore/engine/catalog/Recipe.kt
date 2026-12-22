@@ -57,8 +57,8 @@ internal fun q(
     ch: String? = null, bs: String? = null, dr: String? = null, pc: String? = null, co: String? = null, arp: String? = null, pad: String? = null,
 ) = Feel(turn, s, h, r, m, a, b, f, c, sw, parts(null, co, ch, arp, pad, bs, dr, pc))
 
-/** A family of styles: one recipe with the ensembles and feels that suit it. */
-class StyleFamily internal constructor(val id: String, val category: StyleCategory, val name: L10n, val styleIds: List<String>)
+/** A family of styles: one recipe with the ensembles and feels that suit it. [plainIds] are the ensembles without any added feel. */
+class StyleFamily internal constructor(val id: String, val category: StyleCategory, val name: L10n, val styleIds: List<String>, val plainIds: List<String>)
 
 internal class CategoryBook(private val category: StyleCategory, private val out: MutableList<StyleSpec>, private val families: MutableList<StyleFamily>) {
 
@@ -67,7 +67,7 @@ internal class CategoryBook(private val category: StyleCategory, private val out
         s: ScaleId, h: HarmonyId, r: RhythmId, bpm: IntRange, m: MelodyId, a: AccompId, b: BassId, f: FormId, c: EnergyCurve,
         dial: Dial, moods: String, band: Band, vars: List<Band>, feels: List<Feel>, sw: Float = 0f, keys: List<Int> = emptyList(),
     ) {
-        val ids = ArrayList<String>()
+        val ids = ArrayList<String>(); val plain = ArrayList<String>()
         for (variant in listOf<Band?>(null) + vars) for (feel in listOf<Feel?>(null) + feels) {
             val t = feel?.turn
             val rhythm = feel?.r ?: r
@@ -110,8 +110,9 @@ internal class CategoryBook(private val category: StyleCategory, private val out
                 instruments = ins, tonics = keys, tags = moodTags(moods, t),
             )
             ids += id
+            if (feel == null) plain += id
         }
-        families += StyleFamily(slug, category, L10n(en, he), ids)
+        families += StyleFamily(slug, category, L10n(en, he), ids, plain)
     }
 
     private val tagCache = HashMap<String, List<String>>()

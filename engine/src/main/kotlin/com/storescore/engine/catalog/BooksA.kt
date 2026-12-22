@@ -67,7 +67,7 @@ internal fun CategoryBook.cafe() {
         v(I.WHISTLE, ch = I.UKULELE, bs = I.ACOUSTIC_BASS, pc = I.KIT_CAJON),
         listOf(v(I.GLOCKENSPIEL), v(I.UKULELE, ch = I.STEEL_GUITAR), v(I.CLARINET, co = I.STRINGS_PIZZ)),
         listOf(q(T.MORNING, a = A.FINGERPICK, r = R.SOFT_BACKBEAT), q(T.SWING, r = R.SHUFFLE, b = B.WALKING, sw = .7f), q(T.QUIET, r = R.NONE, a = A.FINGERPICK, b = B.ROOTS_LONG)))
-    base("tapas-bar", "Tapas Bar", "בר טאפאס", "Flamenco-flavoured rumba with handclaps and cajon.", "רומבה בניחוח פלמנקו, עם מחיאות כף וקחון.",
+    base("tapas-bar", "Tapas Bar", "בר טאפאס", "Flamenco-flavoured rumba carried by a cajon.", "רומבה בניחוח פלמנקו, עם קחון שמחזיק את הקצב.",
         S.PHRYGIAN_DOMINANT, H.ANDALUSIAN, R.RUMBA_FLAMENCA, 104..118, M.HOOK, A.RASGUEADO, B.SYNCOPATED, F.VERSE_CHORUS, C.WAVES, x(60, 56, 40, 28, 16), "energetic warm",
         v(I.NYLON_GUITAR, ch = I.NYLON_GUITAR, bs = I.FRETLESS_BASS, pc = I.KIT_CAJON),
         listOf(v(I.FLUTE), v(I.TRUMPET, ch = I.STEEL_GUITAR), v(I.VIOLIN)),
@@ -77,7 +77,7 @@ internal fun CategoryBook.cafe() {
         v(I.CLEAN_ELECTRIC, ch = I.ORGAN_JAZZ, bs = I.FINGER_BASS, dr = I.KIT_ACOUSTIC),
         listOf(v(I.UPRIGHT_PIANO, ch = I.CLEAN_ELECTRIC), v(I.TENOR_SAX), v(I.STEEL_GUITAR, ch = I.STEEL_GUITAR, bs = I.UPRIGHT_BASS, dr = I.KIT_BRUSH)),
         listOf(q(T.SLOW, r = R.SLOW_6_8, b = B.ROOTS_LONG), q(T.LIVELY, r = R.TRAIN, b = B.ROOT_FIFTH, sw = 0f), q(T.GROOVE, r = R.FUNK, a = A.FUNK_STABS, b = B.FUNK, sw = 0f)), sw = .9f)
-    base("sushi-counter", "Sushi Counter", "דלפק סושי", "Japanese phrases over a clean modern beat.", "משפטים יפניים מעל ביט נקי ועכשווי.",
+    base("sushi-counter", "Sushi Counter", "דלפק סושי", "Japanese phrases over a clean modern beat.", "מנגינות ברוח יפנית מעל ביט נקי ועכשווי.",
         S.HIRAJOSHI, H.AMBIENT_FLOAT, R.DOWNTEMPO, 84..94, M.SPARSE, A.OSTINATO, B.SUB_SPARSE, F.GROOVE_LAYERS, C.STEADY, x(34, 30, 28, 40, 36), "elegant calm",
         v(I.KOTO, ch = I.SYNTH_PLUCK, pad = I.AIR_PAD, bs = I.SUB_BASS, dr = I.KIT_ELECTRONIC),
         listOf(v(I.SHAKUHACHI), v(I.MARIMBA, ch = I.KOTO), v(I.ERHU, ch = I.RHODES)),

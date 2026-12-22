@@ -68,7 +68,7 @@ internal object Voices {
         a(Core.CELESTA, "celesta", "צ'לסטה"); a(Core.CLAVINET, "clavinet", "קלווינט")
         a(Core.VIOLIN, "violin", "כינור"); a(Core.VIOLA, "viola", "ויולה"); a(Core.CELLO, "cello", "צ'לו"); a(Core.STRING_ENSEMBLE, "strings", "כלי קשת", "string ensemble", "תזמורת כלי קשת")
         a(Core.STRINGS_PIZZ, "pizzicato", "פיציקטו", "pizzicato strings", "כלי קשת בפריטה"); a(Core.HARP, "harp", "נבל")
-        a(Core.OUD, "oud", "עוד"); a(Core.QANUN, "qanun", "קאנון"); a(Core.EASTERN_VIOLIN, "violin", "כינור", "eastern violin", "כינור מזרחי")
+        a(Core.OUD, "oud", "עוּד"); a(Core.QANUN, "qanun", "קאנון"); a(Core.EASTERN_VIOLIN, "violin", "כינור", "eastern violin", "כינור מזרחי")
         a(Core.BUZUQ, "buzuq", "בוזוק"); a(Core.SAZ, "saz", "סאז"); a(Core.SANTUR, "santur", "סנטור"); a(Core.KEMENCHE, "kemenche", "קמנצ'ה")
         a(Core.EASTERN_STRINGS, "takht strings", "כלי קשת", "eastern string section", "כלי קשת מזרחיים")
         a(Core.FLUTE, "flute", "חליל", "flute", "חליל צד"); a(Core.CLARINET, "clarinet", "קלרינט"); a(Core.KLEZMER_CLARINET, "clarinet", "קלרינט", "klezmer clarinet", "קלרינט כליזמרי")
@@ -84,7 +84,7 @@ internal object Voices {
         a(Core.KIT_ACOUSTIC, "drums", "תופים", "drum kit", "מערכת תופים"); a(Core.KIT_BRUSH, "brushes", "מברשות", "brushed drums", "תופים במברשות"); a(Core.KIT_LOFI, "lo-fi beat", "ביט לו-פיי", "dusty lo-fi beat", "ביט לו-פיי מאובק")
         a(Core.KIT_ELECTRONIC, "electronic beat", "ביט אלקטרוני"); a(Core.KIT_HOUSE, "house beat", "ביט האוס"); a(Core.KIT_LATIN, "latin percussion", "כלי הקשה לטיניים")
         a(Core.KIT_CAJON, "cajon", "קחון"); a(Core.KIT_SOFT_PERC, "soft percussion", "הקשה עדינה", "soft percussion", "כלי הקשה עדינים"); a(Core.KIT_DARBUKA, "darbuka", "דרבוקה"); a(Core.KIT_FRAME_DRUMS, "frame drums", "תופי מסגרת")
-        a(Core.KIT_RIQ, "riq", "ריק", "riq", "תוף ריק"); a(Core.KIT_DAVUL, "davul", "דאבול")
+        a(Core.KIT_RIQ, "riq", "תוף מרים", "riq", "תוף מרים מזרחי"); a(Core.KIT_DAVUL, "davul", "דאבול")
         a(Core.WARM_PAD, "warm pad", "פד חם"); a(Core.GLASS_PAD, "glass pad", "פד זכוכית"); a(Core.AIR_PAD, "airy pad", "פד אוורירי"); a(Core.ANALOG_PAD, "analog pad", "פד אנלוגי")
         a(Core.SYNTH_PLUCK, "synth pluck", "פריטת סינת'", "plucked synth", "סינתיסייזר בפריטה"); a(Core.SYNTH_LEAD, "synth", "סינתיסייזר", "lead synth", "סינתיסייזר"); a(Core.SOFT_LEAD, "soft synth", "סינת' רך", "soft synth", "סינתיסייזר רך")
         a(Core.DRONE, "drone", "צליל עוגן", "low drone", "צליל עוגן נמוך")
@@ -92,7 +92,7 @@ internal object Voices {
         a(Core.VIBRAPHONE, "vibraphone", "ויברפון"); a(Core.MARIMBA, "marimba", "מרימבה"); a(Core.GLOCKENSPIEL, "glockenspiel", "פעמוניה"); a(Core.MUSIC_BOX, "music box", "תיבת נגינה")
         a(Core.KALIMBA, "kalimba", "קלימבה"); a(Core.TUBULAR_BELLS, "bells", "פעמונים", "tubular bells", "פעמונים צינוריים"); a(Core.XYLOPHONE, "xylophone", "קסילופון"); a(Core.SINGING_BOWL, "singing bowl", "קערה טיבטית", "singing bowls", "קערות טיבטיות")
         a(Core.KOTO, "koto", "קוטו"); a(Core.SITAR, "sitar", "סיטאר"); a(Core.SHAKUHACHI, "shakuhachi", "שקוהאצ'י"); a(Core.PAN_FLUTE, "pan flute", "חליל פאן")
-        a(Core.STEEL_PAN, "steel pan", "תוף פלדה"); a(Core.DUDUK, "duduk", "דודוק"); a(Core.KORA, "kora", "קורה"); a(Core.HANDPAN, "handpan", "האנדפאן"); a(Core.ERHU, "erhu", "ארהו")
+        a(Core.STEEL_PAN, "steel pan", "תוף פלדה"); a(Core.DUDUK, "duduk", "דודוק"); a(Core.KORA, "kora", "קורה", "kora", "קורה אפריקאית"); a(Core.HANDPAN, "handpan", "האנדפאן"); a(Core.ERHU, "erhu", "ארהו")
     }
 }
 
