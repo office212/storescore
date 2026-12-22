@@ -60,6 +60,7 @@ them for at least 4.5:1 for text and 3:1 for the edge of a control.
 ## Type
 
 One family, **IBM Plex Sans Hebrew** (SIL OFL 1.1, text in `docs/licenses/IBMPlexSansHebrew-OFL.txt`), five weights. Hebrew and Latin were drawn together. Digits have one width, so times do not jitter.
+The widget and the media notification are drawn by Android with the phone's own font: neither `RemoteViews` nor the system's media controls take a font from the app.
 
 | Style | Size / line | Weight | Use |
 |---|---|---|---|
@@ -71,7 +72,7 @@ One family, **IBM Plex Sans Hebrew** (SIL OFL 1.1, text in `docs/licenses/IBMPle
 | body | 16 / 24 | 400 | reading |
 | bodySmall | 14 / 20 | 400 | second line |
 | label | 14 / 18 | 600 | chips, small facts |
-| caption | 12.5 / 16 | 500 | rulers, navigation. Nothing is smaller |
+| caption | 13 / 17 | 500 | rulers, navigation. Nothing is smaller |
 
 Large is light, small is firm. No all-caps, no letter-spacing: Hebrew has no capitals and both scripts lose by it. No text has a fixed height; screens are checked at 1.5 text size on a 360 dp phone.
 

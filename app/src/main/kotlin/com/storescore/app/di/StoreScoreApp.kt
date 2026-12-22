@@ -1,5 +1,6 @@
 package com.storescore.app.di
 
+import com.storescore.app.data.isHebrew
 import android.app.Activity
 import android.app.Application
 import android.content.Context
@@ -60,7 +61,7 @@ open class StoreScoreApp : Application(), HasGraph, Configuration.Provider {
     val library by lazy { FileLibrary(File(Storage.dir(this), "library.json")) }
     private val store by lazy { SessionStore(File(Storage.dir(this), "session.json")) }
     val parts by lazy { makeParts() }
-    val artwork by lazy { Artwork { Styles } }
+    val artwork by lazy { Artwork({ isHebrew }) { Styles } }
     val reliability by lazy { Reliability(this, Storage.dir(this), library, store) }
     val hub by lazy { PlaybackHub(this, parts, library, store, reliability).also { WidgetUpdates.follow(this, it) } }
     val samples by lazy { SamplePlayer(Auditions(parts, SynthBank)) { hub.hold(it) } }

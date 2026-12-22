@@ -56,6 +56,8 @@ data class SectionInfo(
     val bpm: Float,
     val energy: Float,
     val rootMidi: Int,
+    /** The part that has the tune here, when the composer knows; whoever deals the parts out must leave it alone. */
+    val tune: Role? = null,
 )
 
 /**

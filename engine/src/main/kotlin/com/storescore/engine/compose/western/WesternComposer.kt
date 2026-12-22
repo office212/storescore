@@ -21,7 +21,7 @@ internal class WesternPiece(override val request: PieceRequest, val plan: Plan) 
     override val totalFrames: Long = plan.totalFrames
     override val parts: List<PartSpec> = Balance.parts(plan.style)
     override val space: Float = plan.style.space
-    override val sections: List<SectionInfo> = plan.sections.map { SectionInfo(it.index, it.startFrame, it.endFrame, it.movement, it.label, it.qpm.toFloat(), it.energy, Math.round(it.tonic).toInt()) }
+    override val sections: List<SectionInfo> = plan.sections.map { SectionInfo(it.index, it.startFrame, it.endFrame, it.movement, it.label, it.qpm.toFloat(), it.energy, Math.round(it.tonic).toInt(), it.tune) }
     override fun events(index: Int): List<NoteEvent> = Arranger.write(Stage(plan, plan.sections[index]))
 }
 

@@ -24,6 +24,8 @@ data class WidgetModel(
     val title: String, val line: String, val next: String?, val styleId: String?,
     val playing: Boolean, val active: Boolean,
     val blocks: List<BlockLine>, val canStartToday: Boolean, val quick: List<Quick>,
+    /** The second line where there is room for two words. */
+    val short: String,
 ) {
     data class BlockLine(val time: String, val name: String, val now: Boolean)
     data class Quick(val presetId: String, val name: String, val styleId: String)
@@ -62,6 +64,12 @@ fun widgetModel(context: Context, s: EngineState, d: LibraryData, now: LocalDate
         next = if (active) words.next else null,
         styleId = if (active) s.now?.request?.styleId ?: s.next?.request?.styleId else quick.firstOrNull()?.styleId,
         playing = playing, active = active, blocks = blocks, canStartToday = open && !scheduled, quick = quick,
+        short = when {
+            active -> words.subtitle.substringBefore(" · ")
+            opening != null && !open -> context.getString(R.string.pb_widget_opens_short, opening)
+            week != null && !open -> context.getString(R.string.closed_now)
+            else -> context.getString(R.string.pb_widget_quiet_short)
+        },
     )
 }
 

@@ -84,18 +84,22 @@ internal class Ensemble(private val base: Piece, arrangement: Arrangement, priva
         val shared = turns.values.any { it.size > 1 }
         if (!shared && opening < 0 && guests.isEmpty() && borrowed.isEmpty()) return events.mapNotNull { e -> turns[e.role]?.let { it[0] to e } }
         val out = ArrayList<Pair<Int, NoteEvent>>(events.size + 64)
+        val tune = events.filter { it.role == Role.LEAD }
         for ((role, notes) in events.groupBy { it.role }) if (role in turns) for ((number, phrase) in phrases(s, notes)) {
             val here = guests[Phrase(index, number)]?.filter { it.role == role }.orEmpty()
             if (here.none { !it.doubled }) {
                 val solo = cast == Cast.SOLO_OPENING && opening >= 0 && (index < opening || index == opening && number <= soloPhrase)
-                val together = cast == Cast.UNISON && opening >= 0 && index >= opening && (index - opening) % 2 == 0
-                val answers = cast == Cast.DIALOGUE && opening >= 0 && index >= opening && (index + number - opening) % 2 == 1
+                // Only a tune in the lead can change hands. Elsewhere it is somebody else's, perhaps in a part of the partner.
+                val free = s.tune == null || s.tune == Role.LEAD
+                val together = free && cast == Cast.UNISON && opening >= 0 && index >= opening && (index - opening) % 2 == 0
+                val answers = free && cast == Cast.DIALOGUE && opening >= 0 && index >= opening && (index + number - opening) % 2 == 1
                 when {
                     solo || answers || together -> if (role == Role.LEAD) {
                         if (together) play(turn(role, index, number), phrase, out)
                         play(partner, if (together) phrase.map { later(it, s) } else phrase, out)
                     } else if (!(solo && index == opening && number == soloPhrase) && (solo || role !in dropped)) play(turn(role, index, number), phrase, out)
-                    cast == Cast.SMALL_START && index >= opening && opening >= 0 && (index - opening) % 4 == 0 && role in BEDS && chairs[turn(role, index, number)].spec.instrumentId != leader -> Unit
+                    else if (!solo) play(turn(role, index, number), phrase.filter { apart(it, tune) }, out)
+                    cast == Cast.SMALL_START && index >= opening && opening >= 0 && (index - opening) % 4 == 0 && role in BEDS && role != s.tune && chairs[turn(role, index, number)].spec.instrumentId != leader -> Unit
                     else -> play(turn(role, index, number), phrase, out)
                 }
             }
@@ -105,6 +109,9 @@ internal class Ensemble(private val base: Piece, arrangement: Arrangement, priva
         out.sortBy { it.second.start }
         return out
     }
+
+    /** The partner rests its other parts only while there is a tune to play: a composer may have written the tune itself into one of them. */
+    private fun apart(n: NoteEvent, tune: List<NoteEvent>) = tune.none { n.start > it.start - SAMPLE_RATE / 3 && n.start < it.end + SAMPLE_RATE }
 
     /** Two people never strike at the very same instant. */
     private fun later(n: NoteEvent, s: SectionInfo) = NoteEvent(n.role, minOf(n.start + SAMPLE_RATE * 9 / 1000, s.endFrame - 1), n.frames, n.pitch, n.velocity * .9f, n.articulation, n.glideFrom)

@@ -97,9 +97,11 @@ fun DayTimeline(
     val density = LocalDensity.current
     val is24 = is24Hour()
     val ruler = remember(blocks, fromHour, toHour, hourHeight, density) {
-        with(density) { TimeRuler(blocks, fromHour * 60, toHour * 60, hourHeight.toPx(), max(56.dp.toPx(), 48.sp().toPx())) }
+        with(density) { TimeRuler(blocks, fromHour * 60, toHour * 60, hourHeight.toPx(), max(56.dp.toPx(), 3.7f * 13.sp().toPx())) }
     }
-    val gutter = with(density) { (if (is24) 52.sp() else 84.sp()).toDp() }
+    // Android enlarges small type more than large type, so the room is measured in letters of the size that stands in it.
+    val letter = with(density) { type.caption.fontSize.toDp() }
+    val gutter = letter * if (is24) 4f else 6.2f
     // Room for one line of label, centred on its mark; grows with the text size.
     val lane = with(density) { max(16.dp.toPx(), 20.sp().toPx()).toDp() }
     fun dp(px: Float) = with(density) { px.toDp() }
@@ -151,7 +153,8 @@ private fun BlockCard(b: TimeBlock, live: Boolean, is24: Boolean, nowLine: Int?,
             .then(if (live) Modifier.border(1.5.dp, c.metal, Shape.medium) else Modifier)
             .clickable(role = Role.Button, onClick = onClick),
     ) {
-        CoverArt(b.cover, Modifier.width(64.dp).fillMaxHeight(), RectangleShape)
+        // Very large type needs the width more than the picture does.
+        if (LocalDensity.current.fontScale < 1.6f) CoverArt(b.cover, Modifier.width(64.dp).fillMaxHeight(), RectangleShape)
         // Lines that do not fit are dropped whole, never cut in half.
         Layout(
             content = {
