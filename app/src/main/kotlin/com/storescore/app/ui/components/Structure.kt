@@ -131,7 +131,10 @@ fun StoreDialog(
     icon: ImageVector? = null,
     danger: Boolean = false,
     content: @Composable ColumnScope.() -> Unit = {},
-) = Dialog(onDismiss) { DialogPanel(title, confirm, onConfirm, onDismiss, text, dismiss, icon, danger, content) }
+) = Dialog(onDismiss, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+    // Our own margin: what Android gives differs between versions.
+    Box(Modifier.padding(Space.lg)) { DialogPanel(title, confirm, onConfirm, onDismiss, text, dismiss, icon, danger, content) }
+}
 
 /** The dialog without its window. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -156,7 +159,8 @@ fun DialogPanel(
         if (icon != null) Icon(icon, null, Modifier.size(28.dp), tint = if (danger) c.danger else c.accent)
         Text(title, Modifier.semantics { heading() }, style = StoreTheme.type.title, color = c.ink)
         if (text != null) Text(text, style = StoreTheme.type.body, color = c.inkMuted)
-        content()
+        // On a low screen the content gives way, so that the buttons are always there.
+        Column(Modifier.weight(1f, fill = false), Arrangement.spacedBy(Space.md), content = content)
         FlowRow(Modifier.fillMaxWidth().padding(top = Space.sm), Arrangement.spacedBy(Space.sm, Alignment.End), Arrangement.spacedBy(Space.sm)) {
             if (dismiss != null) StoreButton(dismiss, onDismiss, style = ButtonStyle.Quiet)
             StoreButton(confirm, onConfirm, style = if (danger) ButtonStyle.Danger else ButtonStyle.Primary)

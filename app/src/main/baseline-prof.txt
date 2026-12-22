@@ -1,0 +1,3 @@
+# Tells Android to compile the music engine ahead of time instead of while the first music is being made.
+HSPLcom/storescore/engine/**->**(**)**
+HSPLcom/storescore/app/playback/**->**(**)**

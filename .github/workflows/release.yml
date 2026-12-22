@@ -28,11 +28,25 @@ jobs:
           STORESCORE_VERSION_CODE: ${{ github.run_number }}
         run: |
           export STORESCORE_VERSION_NAME="${GITHUB_REF_NAME#v}"
-          ./gradlew :engine:test :app:testReleaseUnitTest :app:assembleRelease :app:bundleRelease --stacktrace
+          ./gradlew :engine:test :app:testDebugUnitTest :app:assembleRelease :app:bundleRelease --stacktrace
+      - name: Check the signature and name the files
+        run: |
+          mkdir out
+          cp app/build/outputs/apk/release/app-release.apk "out/StoreScore-$GITHUB_REF_NAME.apk"
+          cp app/build/outputs/bundle/release/app-release.aab "out/StoreScore-$GITHUB_REF_NAME.aab"
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          certs=$("$tools/apksigner" verify --verbose --print-certs "out/StoreScore-$GITHUB_REF_NAME.apk"); echo "$certs"
+          if echo "$certs" | grep -q "CN=Android Debug"; then echo "::error::signed with the debug key"; exit 1; fi
+          "$tools/aapt" dump badging "out/StoreScore-$GITHUB_REF_NAME.apk" | grep -E "^package|INTERNET|debuggable" | tee out/badging.txt
+          if grep -qE "INTERNET|debuggable" out/badging.txt; then echo "::error::must be neither debuggable nor able to use the internet"; exit 1; fi
+          rm out/badging.txt; cd out; sha256sum * > SHA256SUMS.txt; cat SHA256SUMS.txt
       - name: Remove keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks"
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --generate-notes app/build/outputs/apk/release/*.apk app/build/outputs/bundle/release/*.aab
+        run: |
+          notes="docs/releases/$GITHUB_REF_NAME.md"
+          if [ -f "$notes" ]; then set -- --notes-file "$notes"; else set -- --generate-notes; fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "StoreScore ${GITHUB_REF_NAME#v}" "$@" out/*

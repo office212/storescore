@@ -251,6 +251,11 @@ fun StyleScreen(id: String) {
     Page(if (ready) Styles.familyOf(id)?.name?.text().orEmpty() else "") {
         if (s == null) return@Page
         val audition = rememberAudition()
+        val graph = LocalGraph.current
+        LaunchedEffect(s.id) {
+            delay(300) // Not for a version that is only passed by.
+            graph.player.expect(SessionSource.Endless(PlayItem.Style("ready", s.id, fresh.seed())))
+        }
         val versions = remember(id) { Styles.familyOf(id)?.styleIds.orEmpty().map(Styles::get) }
         val favorites by library { it.favoriteStyles.toSet() }
         if (windowDp().width >= 840.dp) Row(Modifier.fillMaxSize()) {
@@ -343,7 +348,7 @@ fun AddToPlaylist(item: () -> PlayItem, name: String, onDismiss: () -> Unit) {
         onDismiss(); nav.say(added, open) { nav.go(Route.Playlist(p.id)) }
     }
     StoreDialog(str(R.string.add_to_playlist), str(R.string.cancel), onDismiss, onDismiss, name) {
-        Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+        Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState())) {
             for (p in lists) SettingsRow(p.name, icon = StoreIcons.Playlist, onClick = { add(p) })
             SettingsRow(str(R.string.new_playlist), icon = StoreIcons.Add, onClick = { add(Playlist(fresh.id(), title)) })
         }

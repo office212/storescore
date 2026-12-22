@@ -137,6 +137,9 @@ class PlaybackHub(
         }
     }
 
+    /** Somebody looks at this music; see [Preparation.hint]. */
+    fun expect(source: SessionSource) { control.post { if (!engine.isSounding) preparation.hint(source) } }
+
     /** Runs [then], on the control thread, when everything asked for so far has been done. */
     fun afterCommands(then: () -> Unit) { control.post(then) }
 

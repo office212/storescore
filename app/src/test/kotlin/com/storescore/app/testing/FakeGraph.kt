@@ -29,7 +29,9 @@ class FakePlayer(state: PlayerState = PlayerState()) : Player {
     override val state = MutableStateFlow(state)
     val calls = ArrayList<String>()
     var played: SessionSource? = null
+    var expected: SessionSource? = null
     override fun levels() = floatArrayOf(0.7f, 0.5f, 0.4f, 0.3f, 0.5f, 0.2f)
+    override fun expect(source: SessionSource) { expected = source }
     override fun play(source: SessionSource, title: L10n) {
         calls += "play"; played = source
         state.update { it.copy(status = PlayerStatus.PLAYING, source = source, sourceTitle = title) }

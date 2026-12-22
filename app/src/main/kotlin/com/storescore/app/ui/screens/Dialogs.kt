@@ -10,6 +10,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.storescore.engine.session.Format
 import com.storescore.app.R
 import com.storescore.app.ui.components.*
 import com.storescore.app.ui.theme.Space
@@ -48,14 +49,19 @@ fun DateDialog(initial: LocalDate, onDismiss: () -> Unit, onPick: (LocalDate) ->
         StoreButton(str(R.string.set_date), {
             state.selectedDateMillis?.let { onPick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }; onDismiss()
         }, Modifier.padding(end = Space.md, bottom = Space.md))
-    }, dismissButton = { StoreButton(str(R.string.cancel), onDismiss, style = ButtonStyle.Quiet) }) { DatePicker(state, title = null, showModeToggle = false) }
+    }, dismissButton = { StoreButton(str(R.string.cancel), onDismiss, style = ButtonStyle.Quiet) }) {
+        DatePicker(state, title = null, showModeToggle = false, headline = {
+            val day = state.selectedDateMillis?.let { Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
+            Text(day?.let { Format.date(it, isHebrew()) }.orEmpty(), Modifier.padding(start = Space.xl, end = Space.xl, top = Space.xl, bottom = Space.md), style = StoreTheme.type.title, color = StoreTheme.colors.ink)
+        })
+    }
 }
 
 /** One of a few. Choosing closes the dialog. */
 @Composable
 fun <T> ChoiceDialog(title: String, options: List<Pair<T, String>>, selected: T, onDismiss: () -> Unit, text: String? = null, onPick: (T) -> Unit) {
     StoreDialog(title, str(R.string.cancel), onDismiss, onDismiss, text) {
-        Column(Modifier.selectableGroup().heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+        Column(Modifier.selectableGroup().weight(1f, false).verticalScroll(rememberScrollState())) {
             for ((value, label) in options) ChoiceRow(label, value == selected, { onPick(value); onDismiss() })
         }
     }

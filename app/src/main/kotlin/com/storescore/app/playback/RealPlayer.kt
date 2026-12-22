@@ -21,6 +21,7 @@ class RealPlayer(private val hub: PlaybackHub, private val samples: SamplePlayer
         combine(hub.state, samples.state, ::playerState).stateIn(scope, SharingStarted.Eagerly, playerState(hub.state.value, null))
 
     override fun levels(): FloatArray = hub.levels()
+    override fun expect(source: SessionSource) = hub.expect(source)
     override fun play(source: SessionSource, title: L10n) { samples.stop(); hub.play(source, title) }
     override fun pause() = hub.pause()
     override fun resume() { samples.stop(); hub.resume() }

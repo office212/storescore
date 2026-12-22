@@ -37,6 +37,14 @@ class Preparation(context: Context, private val parts: EngineParts, private val 
         handler.post { if (last != null) guarded { last(Instant.now()) }; round() }
     }
 
+    /** Makes [source] ready before everything else that waits. */
+    fun hint(source: SessionSource) {
+        wanted = true
+        handler.postAtFrontOfQueue {
+            if (wanted && !busy()) guarded { parts.readiness.hint(source, Instant.now(), ZoneId.systemDefault()) }
+        }
+    }
+
     /** Music plays: it covers the start of whatever comes next, and the memory is better used elsewhere. */
     fun end() {
         if (!wanted) return

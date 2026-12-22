@@ -42,6 +42,7 @@ class Readiness(private val parts: EngineParts) {
     }
 
     private val ready = ArrayList<Ready>()
+    private var hinted: Ready? = null
 
     /** How many openings are waiting. */
     val size: Int get() = synchronized(ready) { ready.size }
@@ -57,6 +58,14 @@ class Readiness(private val parts: EngineParts) {
         keep(make(source, source, snapshot, track.request, track.request.mixer, 0, null, seconds))
     }
 
+    /** Like [prepare], for something that is only being looked at: it takes the place of the last such thing, so that browsing does not fill the memory. */
+    fun hint(source: SessionSource, now: Instant, zone: ZoneId, seconds: Double = 3.0) {
+        if (has(source, now)) return
+        synchronized(ready) { hinted?.let { ready.remove(it) }; hinted = null }
+        prepare(source, now, zone, seconds)
+        synchronized(ready) { hinted = ready.lastOrNull()?.takeIf { it.wanted == source } }
+    }
+
     /** The place where an interrupted session would go on. */
     fun prepare(request: PieceRequest, live: MixerState, position: Long, state: MasterState?, seconds: Double = 3.0) {
         if (synchronized(ready) { ready.any { it.fits(request, live, position) } }) return
@@ -69,7 +78,7 @@ class Readiness(private val parts: EngineParts) {
     }
 
     /** Frees the memory. While music plays nobody waits for a start, because the running music covers it. */
-    fun clear() = synchronized(ready) { ready.clear() }
+    fun clear() = synchronized(ready) { ready.clear(); hinted = null }
 
     /** [source] with the seed of the opening that is ready for it, if there is one. */
     internal fun adopt(source: SessionSource): SessionSource = synchronized(ready) {

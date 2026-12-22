@@ -39,6 +39,15 @@ class ReadinessTest {
         assertEquals(3L, (s.engine.state().source as SessionSource.Endless).item.seed)
     }
 
+    @Test fun `browsing keeps only the last thing looked at, next to what was prepared`() {
+        val s = Sim(nine); val r = s.fake.parts.readiness
+        r.prepare(preset(1), nine, JLM)
+        for (i in 0..3) r.hint(SessionSource.Endless(PlayItem.Style("t", STYLES[i % 2], 50L + i)), nine, JLM)
+        assertEquals(2, r.size)
+        assertTrue(r.has(preset(9), nine)); assertTrue(r.has(SessionSource.Endless(PlayItem.Style("u", STYLES[1], 9)), nine))
+        r.hint(preset(7), nine, JLM); assertEquals("already there", 2, r.size)
+    }
+
     private val day = SessionSource.Day(DayProgram("d", "Day", listOf(
         Block("a", t("09:00"), BlockContent.OfItem(PlayItem.Preset("p", "x", 1)), name = "Morning"), Block("b", t("09:20"), BlockContent.OfItem(PlayItem.Preset("q", "x", 2)), name = "Noon"),
     ), t("18:00")))

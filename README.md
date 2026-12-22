@@ -7,6 +7,10 @@ Background music for shops and businesses, composed on the phone itself. Pick yo
 ![Choosing a business, now playing, a day program, the style catalog](docs/screenshots/main.png)
 ![Hebrew: home, instruments, day program, counter mode](docs/screenshots/hebrew.png)
 
+## Install
+
+Download the APK from the [latest release](https://github.com/office212/storescore/releases/latest), open it on the phone and allow the installation. Android 8 or newer. Updates are installed the same way.
+
 ## What it does
 
 - **Two taps to music.** Open, choose your business type, and it plays. No account, no tutorial.
@@ -43,7 +47,7 @@ The certificate states where the music came from. It is not legal advice, and it
 | Crossfades of 4 to 8 seconds without a level jump | `CrossfadingSequenceTest` |
 | Same seed, same piece | composer and synth tests |
 | No internet permission | `MergedManifestTest` |
-| Start time, kill, crash and reboot recovery | CI job `emulator` |
+| Start time, kill, crash and reboot recovery | CI job `emulator`, on Android 14 and 16 |
 
 What tests cannot prove: that the music is beautiful, and that every phone maker leaves the app alone. See [RELIABILITY.md](docs/RELIABILITY.md) for what has and has not been tried on real phones.
 
@@ -69,6 +73,7 @@ Needs JDK 17 or newer and the Android SDK (platform 36).
 
 ## Sources and licences
 
+- Code: [MIT](LICENSE). It covers the program; the music you make with it is yours to use as described above.
 - Sounds: all synthesised here, listed one by one in [SOUNDS.md](docs/SOUNDS.md).
 - MP3 encoder: our own, with tables from the CC0 project minimp3. See [MP3.md](docs/MP3.md).
 - Font: Heebo, SIL Open Font License 1.1 ([text](docs/licenses/Heebo-OFL.txt)).

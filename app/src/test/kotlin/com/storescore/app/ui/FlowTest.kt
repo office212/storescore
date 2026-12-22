@@ -56,6 +56,13 @@ class FlowTest {
         rule.onNodeWithText("Tamar Coffee").assertIsDisplayed()
     }
 
+    @Test fun `a style that is looked at is made ready`() {
+        val g = FakeGraph(); open(g, Route.Style("dinner-jazz"))
+        rule.waitUntil(5000) { g.player.expected != null }
+        assertEquals("dinner-jazz", ((g.player.expected as SessionSource.Endless).item as PlayItem.Style).styleId)
+        assertTrue(g.player.calls.isEmpty())
+    }
+
     @Test fun `the day starts with one tap`() {
         val g = Shop.graph(player = PlayerState()); open(g)
         tap("Start the day")

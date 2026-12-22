@@ -54,6 +54,8 @@ interface Player {
     /** Smoothed frequency band levels 0..1 for FlowField. Cheap to call every frame. */
     fun levels(): FloatArray
 
+    /** Somebody looks at this music and may ask for it next. While nothing plays, its start is made ready. */
+    fun expect(source: SessionSource) = Unit
     fun play(source: SessionSource, title: L10n)
     fun pause()
     fun resume()
