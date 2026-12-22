@@ -98,9 +98,17 @@ sh_ input keyevent KEYCODE_WAKEUP; sh_ wm dismiss-keyguard; sh_ cmd statusbar ex
 # --- the shrunk release build: does it play, and can it still read what it saved? ---
 adb uninstall $PKG > /dev/null; adb logcat -c
 if adb install app/build/outputs/apk/release/app-release.apk; then
-  allow; settle
-  sh_ am start -n $PKG/.MainActivity > /dev/null; sleep 8
+  allow; settle; sh_ cmd statusbar collapse
+  # The promise of two seconds, in the hardest case: a cold app, tapped as soon as its first screen can be seen.
+  sh_ am start -W -n $PKG/.MainActivity | grep TotalTime; sleep 1
   adb exec-out screencap -p > $OUT/release_first_screen.png
+  sh_ input tap 201 853
+  if wait_sound 30; then
+    ms=$(adb logcat -d -v epoch -s StoreScore | tr -d '\r' | awk '/command play/ && !a {a=$1} /first audio written/ && a && !b {b=$1} END {if (b) printf "%d", (b-a)*1000}')
+    say "release build, first tap in a cold app: sound after ${ms:-?} ms"
+    [ "${ms:-9999}" -lt 2000 ] || fail "release build: two seconds"
+  else fail "release build: no music after the first tap"; fi
+  sleep 3; adb exec-out screencap -p > $OUT/release_after_tap.png
   sh_ am start-foreground-service -a $PKG.PLAY_PRESET --es preset morning-cafe $SERVICE
   if wait_sound 30; then sleep 20; adb exec-out screencap -p > $OUT/release_player.png; after_death "release build, kill -9" 'sh_ kill -9 $p'; else fail "release build: no music"; fi
 else fail "release build: not installed"; fi

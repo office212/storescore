@@ -133,6 +133,9 @@ class PlaybackHub(
         }
     }
 
+    /** Runs [then], on the control thread, when everything asked for so far has been done. */
+    fun afterCommands(then: () -> Unit) { control.post(then) }
+
     /** Time or time zone changed. */
     fun clockChanged() = act { engine.tick() }
 

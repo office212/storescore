@@ -130,7 +130,10 @@ class PlaybackService : MediaSessionService() {
     }
 
     /** A command that changed nothing, such as "stop" while nothing plays, must not leave a notification behind. */
-    private val nothingToDo = Runnable { if (hub.state.value.status.let { it == EngineStatus.IDLE || it == EngineStatus.WAITING || it == EngineStatus.ERROR }) leave() }
+    private val nothingToDo = Runnable { hub.afterCommands { main.post(::leaveIfIdle) } }
+
+    /** Asked only once the hub has worked off its commands: after a boot, a slow phone needs longer than five seconds just to load the session. */
+    private fun leaveIfIdle() { if (hub.state.value.status.let { it == EngineStatus.IDLE || it == EngineStatus.WAITING || it == EngineStatus.ERROR }) leave() }
 
     private fun recover(reason: RestartReason) {
         val verdict = app.reliability.guard.verdict()
