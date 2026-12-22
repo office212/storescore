@@ -71,3 +71,22 @@ UI style count == proven count.
 - No documented time limit for `mediaPlayback` services.
 
 ## Log
+
+### Batch 1, 2026-12-22: engine modules and design system
+
+Merged: 343 synthesised instruments, procedural composer, mastering and render-ahead buffer, MP3/WAV encoders, sessions and schedules,
+3,584-style catalog with 63 presets and 44 day templates, the "Inlay" design system.
+
+Real-music measurements (`RealMusicHeavyTest`): 113 of 113 pieces, 60 s to 1 h, within -14 LUFS +-0.5 and under -1 dBTP, exact length.
+
+Track inspection (spectrogram, level curve, score; not heard by a person):
+- `bossa-cafe`, seed 7, 180 s: clean harmonics, guitar tune over syncopated bass, even level, natural ending. Pass.
+- `cairo-cafe`, seed 7, 180 s: heterophonic oud and violin with quarter tones visible, but **more than 1 s of complete silence at 1:32**. Fail, sent back.
+
+Repeat test: 11 of 12 beginner presets share almost no 10-note phrases in 4 h; Quiet Focus shared 9% between broken-chord tunes. Fail, sent back.
+
+Catalog proof: the first threshold for "audibly distinct" was a guess. Calibration showed that trivial changes score up to 1.19, so it was raised
+from 1.0 to 1.5, and the one pair below it (Wedding Joy and its major version) was rewritten. Known limit: siblings of one recipe rendered from the same seed are variations
+of the same tune. Two tracks of one style with different seeds differ about as much (median 4.9) as neighbouring styles do (median 4.4).
+
+Design screenshots (component gallery, Hebrew/English, light/dark): distinctive, correct RTL. Pass for components; screens follow in batch 2.

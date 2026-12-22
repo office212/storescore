@@ -20,6 +20,8 @@ tasks.register<Test>("heavyTest") {
     classpath = sourceSets["test"].runtimeClasspath
     maxHeapSize = "4g"
     filter { includeTestsMatching("*Heavy*"); isFailOnNoMatchingTests = false }
+    outputs.upToDateWhen { false }
+    systemProperty("writeProof", providers.gradleProperty("writeProof").getOrElse("false"))
     testLogging { events("passed", "failed"); showStandardStreams = true }
 }
 // Developer CLI: ./gradlew -q :engine:cli --args="render ..."
