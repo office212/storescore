@@ -62,8 +62,8 @@ enum class ScaleId(val cents: IntArray, val dominant: Int, val maqam: Boolean = 
     KURD(intArrayOf(0, 100, 300, 500, 700, 800, 1000), 3, true),
     AJAM(intArrayOf(0, 200, 400, 500, 700, 900, 1100), 4, true),
     SIKAH(intArrayOf(0, 150, 350, 550, 700, 850, 1050), 2, true),
-    HUZAM(intArrayOf(0, 150, 350, 450, 850, 950, 1050), 2, true),
-    IRAQ(intArrayOf(0, 150, 350, 500, 700, 850, 1050), 2, true),
+    HUZAM(intArrayOf(0, 150, 350, 450, 750, 850, 1050), 2, true),
+    IRAQ(intArrayOf(0, 150, 350, 500, 650, 850, 1050), 2, true),
     NIKRIZ(intArrayOf(0, 200, 300, 600, 700, 900, 1000), 4, true),
     ;
     val descending: IntArray = descending ?: cents
