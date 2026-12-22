@@ -3,6 +3,7 @@ package com.storescore.engine.catalog
 import com.storescore.engine.model.AccompId
 import com.storescore.engine.model.BassId
 import com.storescore.engine.model.Core
+import com.storescore.engine.synth.SynthBank
 import com.storescore.engine.model.HarmonyId
 import com.storescore.engine.model.RhythmId
 import com.storescore.engine.model.Role
@@ -171,6 +172,27 @@ class CatalogTest {
     @Test fun `every core instrument except kits is used and has a name`() {
         val used = all.flatMap { it.instruments.values }.toSet()
         for (id in Core.ids) Voices.of(id)
-        none("unused", Core.ids.filter { it !in used })
+        none("unused", Core.ids.filter { it !in used && it !in COMPUTER_MADE && it != Core.VOICE_LEAD })
+    }
+
+    /** Models of acoustic instruments that do not sound real enough: anyone may pick them, no style brings them in by itself. */
+    @Test fun `styles bring in recorded instruments and declared electronic ones only`() {
+        val bank = SynthBank; val used = all.flatMap { it.instruments.values }.toSet()
+        none("computer-made", used.filter { it in COMPUTER_MADE })
+        // One recorded singer note by note still sounds like an instrument with a voice, not like a person singing.
+        none("solo voice", used.filter { it == Core.VOICE_LEAD })
+        none("neither recorded nor electronic", used.filter { !bank.info(it).source.startsWith("Recorded") && it !in ELECTRONIC })
+        none("recorded by now, may return to the styles", COMPUTER_MADE.filter { bank.info(it).source.startsWith("Recorded") })
+    }
+
+    private companion object {
+        val COMPUTER_MADE = setOf(
+            Core.CLAVINET, Core.MUSIC_BOX, Core.SINGING_BOWL, Core.SITAR, Core.SHAKUHACHI, Core.PAN_FLUTE, Core.STEEL_PAN, Core.DUDUK, Core.KORA, Core.ERHU,
+        )
+        /** Synthesisers and drum machines are made this way in the real world too; the electric pianos and the jazz organ are models and say so. */
+        val ELECTRONIC = setOf(
+            Core.SYNTH_BASS, Core.SUB_BASS, Core.WARM_PAD, Core.GLASS_PAD, Core.AIR_PAD, Core.ANALOG_PAD, Core.SYNTH_PLUCK, Core.SYNTH_LEAD, Core.SOFT_LEAD,
+            Core.KIT_ELECTRONIC, Core.KIT_HOUSE, Core.KIT_LOFI, Core.RHODES, Core.WURLI, Core.ORGAN_JAZZ,
+        )
     }
 }
