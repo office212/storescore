@@ -11,7 +11,7 @@ class RecordedTest {
     private val folder = SoundPacks.source
     @After fun restore() { SoundPacks.source = folder }
 
-    private val free = setOf("CC0 1.0", "Public domain", "CC BY 3.0", "CC BY 4.0", "Free for any use")
+    private val free = setOf("CC0 1.0", "CC BY 3.0", "CC BY 4.0", "Permission by the maker")
 
     @Test fun everyPackIsThereAndEveryRecordingHasAFreeLicence() {
         for (p in Recorded.packs) {

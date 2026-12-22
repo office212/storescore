@@ -45,7 +45,7 @@ object SoundPacks {
     }
 
     /** Reads the directories of all packs ahead of time; the sound itself is read when it is played. */
-    fun warm() { for (n in Recorded.packs) get(n) }
+    fun warm() { TakeReader(); for (n in Recorded.packs) get(n) }
 }
 
 /** One recording inside a pack. */
@@ -63,13 +63,30 @@ internal class Take(
 internal class Takes(all: List<Take>) {
     @JvmField val keys: FloatArray
     @JvmField val at: Array<Array<Array<Take>>>
+    /** The loudest recorded dynamic of any note. */
+    @JvmField val top: Int
 
     init {
+        // Written out in loops: this runs before the first note of a cold app, where every helper would have to be loaded first.
+        val l = all.toTypedArray()
+        var most = 0; for (t in l) most = maxOf(most, t.vel); top = most
+        for (i in 1 until l.size) { val t = l[i]; var j = i; while (j > 0 && l[j - 1].key > t.key) { l[j] = l[j - 1]; j-- }; l[j] = t }
         // The same note is never tuned exactly alike in two takes, so keys within half a semitone are one zone.
-        val groups = ArrayList<MutableList<Take>>()
-        for (t in all.sortedBy { it.key }) { val g = groups.lastOrNull(); if (g != null && t.key - g[0].key < 0.6f) g += t else groups += mutableListOf(t) }
-        keys = FloatArray(groups.size) { i -> groups[i].map { it.key }.average().toFloat() }
-        at = Array(groups.size) { i -> val v = groups[i].groupBy { it.vel }.toSortedMap(); v.values.map { l -> l.sortedBy { it.turn }.toTypedArray() }.toTypedArray() }
+        val from = IntArray(l.size + 1); var zones = 0
+        for (i in l.indices) if (i == 0 || l[i].key - l[from[zones - 1]].key >= 0.6f) from[zones++] = i
+        from[zones] = l.size
+        keys = FloatArray(zones) { z -> var x = 0.0; for (i in from[z] until from[z + 1]) x += l[i].key; (x / (from[z + 1] - from[z])).toFloat() }
+        at = Array(zones) { z ->
+            val count = IntArray(128); for (i in from[z] until from[z + 1]) count[l[i].vel]++
+            var layers = 0; for (c in count) if (c > 0) layers++
+            var vel = -1
+            Array(layers) {
+                do vel++ while (count[vel] == 0)
+                var next = from[z]; val row = Array(count[vel]) { while (l[next].vel != vel) next++; l[next++] }
+                for (i in 1 until row.size) { val t = row[i]; var j = i; while (j > 0 && row[j - 1].turn > t.turn) { row[j] = row[j - 1]; j-- }; row[j] = t }
+                row
+            }
+        }
     }
 
     fun zone(pitch: Float): Int {

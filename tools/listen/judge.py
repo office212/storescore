@@ -10,8 +10,8 @@ from models import HOME
 from scores import Ears, GROUP, files
 
 # Which way is good. Only scores that passed docs/LISTENING.md; the rest are in --json.
-SHOW = [("kin", 1), ("real_vs_synth", 1), ("human", 1), ("CE", 1), ("melody", 1), ("notes_solo", -1), ("notes_lead", -1)]
-TITLE = {"kin": "kinship", "real_vs_synth": "real-synth", "human": "human", "CE": "enjoy", "melody": "tune", "notes_solo": "tune bits", "notes_lead": "lead bits"}
+SHOW = [("kin", 1), ("real_vs_synth", 1), ("human", 1), ("CE", 1), ("notes_solo", -1), ("notes_lead", -1)]
+TITLE = {"kin": "kinship", "real_vs_synth": "real-synth", "human": "human", "CE": "enjoy", "notes_solo": "tune bits", "notes_lead": "lead bits"}
 # Where a score cannot rank real recordings above v0.9.0 it is left out rather than shown (table in docs/LISTENING.md).
 BLIND = {"ambient": {"kin", "real_vs_synth", "human", "CE"}, "electronic": {"kin", "real_vs_synth", "human", "CE"}, "klezmer": {"kin"}}
 
@@ -46,6 +46,9 @@ def main():
     num = lambda v, w=9: f"{v:{w}.2f}" if v is not None and np.isfinite(v) else f"{'-':>{w}}"
     noise = lambda k: N.get(k, {}).get("noise", 0)
     two = len(a.paths) == 2 and all(Path(x).is_dir() for x in a.paths)
+    todo = [f for x in a.paths for f in (files(x) if Path(x).is_dir() else [Path(x)]) if not only or cat(f) in only]
+    if not todo: sys.exit("judge: no audio files found")
+    ears.prepare(todo, not a.no_notes)
     sets = [score(x) for x in a.paths]
     if a.json: Path(a.json).write_text(json.dumps([{str(f): v for f, v in s.items()} for s in sets], indent=1))
     if not two:
@@ -56,7 +59,7 @@ def main():
             print(f"{'real recordings: ' + g:44}" + "".join(num(N.get(k, {}).get("real", {}).get(g), 11) for k, _ in SHOW))
         print(f"{'noise between seeds':44}" + "".join(num(noise(k), 11) for k, _ in SHOW)); return
     A, B = sets
-    print(f"A = {a.paths[0]}\nB = {a.paths[1]}\nEach cell: B, and B minus A. ** three standard errors of seed noise or more, * two; unmarked means no difference shown. bits: lower is better.\n")
+    print(f"A = {a.paths[0]}\nB = {a.paths[1]}\nEach cell: B, and B minus A. ** three standard errors of seed noise or more, * two; unmarked means no difference shown.\nkinship, real-synth, human, enjoy hear the SOUND, not the notes. bits read the NOTES, lower is less aimless, but a good value proves nothing. None hears a wrong maqam or a stiff groove.\n- = not validated for this genre. See docs/LISTENING.md.\n")
     print(f"{'category':15}{'n':>5}" + "".join(f"{TITLE[k]:>19}" for k, _ in SHOW))
     cats = [c for c in GROUP if any(cat(f) == c for f in B) or any(cat(f) == c for f in A)]
     for c in cats + ["ALL"]:

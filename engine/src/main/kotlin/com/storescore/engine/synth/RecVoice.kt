@@ -57,7 +57,8 @@ internal class RecVoice : Voice() {
             else -> a["sustain"]
         } ?: a["sustain"] ?: a["vibrato"] ?: a["pluck"] ?: a.values.first()
         var v = if (n.art == Articulation.ACCENT) minOf(1f, n.velocity * 1.18f) else n.velocity
-        val touch = p.soft + (p.loud - p.soft) * ((v - 0.3f) / 0.62f).coerceIn(0f, 1f)
+        // Composed parts lie between 0.3 (chords) and 0.75 (the peaks of a tune): that span has to reach every recorded dynamic.
+        val touch = p.soft + (p.loud - p.soft) * ((v - 0.28f) / 0.47f).coerceIn(0f, 1f)
         val want = n.pitch + p.bigger
         val zone = takes.zone(want)
         val t = choose(takes, zone, want, touch, n.turn + (if (second) 1 else 0))
@@ -65,9 +66,9 @@ internal class RecVoice : Voice() {
         val looped = t.loop >= 0
         begin(n, k, t, if (tied && looped) t.attack + (abs(Lut.noise[n.seed and 65535]) * 0.05 * SR).toInt().coerceAtMost(maxOf(0, t.loop - t.attack)) else 0)
         held = looped
-        val layers = takes.at[zone].size
-        // Between two recorded dynamics the brightness follows the touch, so there is no step from layer to layer.
-        val inside = if (layers == 1) (1 - touch) * 0.32f else (0.5f - ((touch * (layers - 1)) - (touch * (layers - 1)).roundToInt())).coerceIn(0f, 1f) * 0.20f
+        val layers = takes.top + 1
+        // A recorded dynamic already has its own brightness. Only a touch softer than the recording takes a little off, which leaves no step from layer to layer.
+        val inside = if (layers == 1) (1 - touch) * 0.2f else ((touch * (layers - 1)).roundToInt() - touch * (layers - 1)).coerceIn(0f, 0.5f) * 0.20f
         tilt = 1 - (1 - p.dark) * (1 - inside); tiltNow = tilt
         var frames = n.frames
         if (n.art == Articulation.STACCATO) frames = if (looped) maxOf(frames / 2, 2600) else maxOf((frames * 0.55f).toInt(), 2200)
@@ -78,7 +79,7 @@ internal class RecVoice : Voice() {
         if (p.damp > 0) damp = StrictMath.pow(10.0, -p.damp * BLOCK / SR / 20).toFloat()
         val attack = if (p.attackMs >= 0) p.attackMs else k.attackMs
         when {
-            tied -> { fadeIn = 0f; fadeInStep = (BLOCK / (k.legatoMs / 1000 * SR)).toFloat(); if (!n.glideFrom.isNaN()) slide(n.glideFrom, p, k) else if (abs(from!!.sounding - n.pitch) < 5.1f) { bend = (from.sounding - n.pitch) * 0.6; bendK = decay(22.0) } }
+            tied -> { fadeIn = 0f; fadeInStep = (BLOCK / (k.legatoMs / 1000 * SR)).toFloat(); if (!n.glideFrom.isNaN()) slide(n.glideFrom, p, k) else if (p.glideMs != 0f && abs(from!!.sounding - n.pitch) < 5.1f) { bend = (from.sounding - n.pitch) * 0.6; bendK = decay(22.0) } }
             n.art == Articulation.LEGATO && !held -> { reader.skip(4294967296L, (0.010 * SR).toInt()); fadeIn = 0f; fadeInStep = 0.2f; v *= 0.9f; slide(n.glideFrom, p, k) }
             else -> { if (attack > 0) { fadeIn = 0f; fadeInStep = (BLOCK / (attack / 1000 * SR)).toFloat() }; slide(n.glideFrom, p, k) }
         }
@@ -91,7 +92,8 @@ internal class RecVoice : Voice() {
             vib = (if (p.vibCents >= 0) p.vibCents else k.vibCents) / 100.0; vibHz = (if (p.vibHz > 0) p.vibHz else k.vibHz) * (1 + 0.07 * Lut.noise[(n.seed + 5) and 65535]); vibDelay = k.vibDelayMs * 44.1; vibAmp = k.vibAmp
         }
         if (n.art == Articulation.TREMOLO && held && takes !== a["tremolo"]) { tremble = true; tremHz = (if (p.tremoloHz > 0) p.tremoloHz else k.tremoloHz).toDouble() }
-        if (held && !tied && k.scoopCents != 0f) scoop = k.scoopCents / 100.0 * (0.6 + 0.6 * abs(Lut.noise[(n.seed + 9) and 65535]))
+        val from0 = if (p.scoopCents != 0f) p.scoopCents else k.scoopCents
+        if (held && !tied && from0 != 0f) scoop = from0 / 100.0 * (0.6 + 0.6 * abs(Lut.noise[(n.seed + 9) and 65535]))
         // Nobody plays two notes exactly alike.
         val chance = Lut.noise[(n.seed + 21) and 65535]
         detune = 0.012 * chance + (if (p.double > 0) p.double / 100.0 * (if (second) 0.5 else -0.5) else 0.0)
@@ -103,7 +105,12 @@ internal class RecVoice : Voice() {
     }
 
     private fun choose(takes: Takes, zone: Int, want: Float, touch: Float, turn: Int): Take {
-        fun layer(z: Int): Array<Take> { val l = takes.at[z]; return l[(touch * (l.size - 1)).roundToInt()] }
+        // Some notes lack a dynamic; the nearest one they have stands in, not the one with the same number.
+        fun layer(z: Int): Array<Take> {
+            val l = takes.at[z]; val want = touch * takes.top; var best = l[0]
+            for (r in l) if (abs(r[0].vel - want) < abs(best[0].vel - want)) best = r
+            return best
+        }
         val own = layer(zone)
         if (own.size >= 3) return own[Math.floorMod(turn, own.size)]
         // Too few takes of this note: its neighbours, retuned, are further takes.
@@ -115,20 +122,20 @@ internal class RecVoice : Voice() {
     }
 
     private fun slide(from: Float, p: RecPatch, k: Pack) {
-        if (from.isNaN()) return
+        if (from.isNaN() || p.glideMs == 0f) return
         bend = (from - pitch).toDouble().coerceIn(-12.0, 12.0); bendK = decay((if (p.glideMs > 0) p.glideMs else k.glideMs) / 2.5)
     }
 
     fun hit(n: Note, h: RecHit, k: Pack, level: Float, place: Float) {
         val takes = k.arts[h.sound] ?: k.arts.values.first()
         val v = if (n.art == Articulation.ACCENT) minOf(1f, n.velocity * 1.18f) else n.velocity
-        val l = takes.at[0]; val touch = ((v - 0.25f) / 0.67f).coerceIn(0f, 1f) * (l.size - 1)
+        val l = takes.at[0]; val touch = ((v - 0.25f) / 0.52f).coerceIn(0f, 1f) * (l.size - 1)
         val layer = l[touch.roundToInt()]
         val t = layer[Math.floorMod(n.turn, layer.size)]
         begin(n, k, t, 0)
         sound = n.pitch.toInt(); end = Long.MAX_VALUE
         pitch = t.key + h.semis; detune = 0.10 * Lut.noise[n.seed and 65535]
-        tilt = 1 - (1 - h.dark) * (1 - (0.5f - (touch - touch.roundToInt())).coerceIn(0f, 1f) * 0.15f); tiltNow = tilt
+        tilt = 1 - (1 - h.dark) * (1 - (touch.roundToInt() - touch).coerceIn(0f, 0.5f) * 0.15f); tiltNow = tilt
         gain = velocityGain(v) * t.gain * level * db(h.gainDb.toDouble()).toFloat() * (1f + 0.05f * Lut.noise[(n.seed + 33) and 65535])
         if (h.ring > 0) damp = fall(h.ring)
         val at = if (t.pan != 0f) t.pan else if (t.stereo) 0f else place
@@ -151,9 +158,9 @@ internal class RecVoice : Voice() {
     }
 
     /** Another note takes over: same bow, same breath. */
-    fun handOver(to: Note, ms: Float) {
+    fun handOver(to: Note, ms: Float, bends: Boolean) {
         dying = true; note = -1; fadeStep = (BLOCK / (ms / 1000 * SR)).toFloat()
-        if (abs(to.pitch - sounding) < 5.1f && to.glideFrom.isNaN()) { bend -= to.pitch - pitch; pitch = to.pitch; bendK = decay(22.0) }
+        if (bends && abs(to.pitch - sounding) < 5.1f && to.glideFrom.isNaN()) { bend -= to.pitch - pitch; pitch = to.pitch; bendK = decay(22.0) }
     }
 
     fun choke() { dying = true; fadeStep = 0.05f }

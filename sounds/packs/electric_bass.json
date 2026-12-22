@@ -1,0 +1,14 @@
+{
+ "id": "electric_bass",
+ "sources": [
+  {
+   "title": "Black And Blue Basses",
+   "author": "Karoryfer Samples",
+   "url": "https://github.com/sfzinstruments/karoryfer.black-and-blue-basses",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "changes": "selected, trimmed, tuned by measurement, levelled, looped where held, re-encoded"
+  }
+ ],
+ "samples": 242
+}

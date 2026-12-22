@@ -168,19 +168,71 @@ fun main(args: Array<String>) {
         "level" -> for (i in SynthBank.all) { val x = Lab.phraseAudio(i); println("%-24s %6.1f LUFS %6.1f dB cal %s".format(i.id, Lab.lufs(x), Lab.peakDb(x), Calibration.of(i.id, SynthBank.instrument(i.id)!!.let { it.patch === it.recorded }))) }
         "profile" -> {
             val p = Lab.band(60); val buf = FloatArray(8192)
-            fun time(q: Piece, verb: Boolean): Double { var best = 1e9; repeat(6) { val r = SynthRenderer(q, MixerState(), 0, verb); val t = System.nanoTime(); while (r.render(buf, 0, 4096) > 0) { }; best = minOf(best, (System.nanoTime() - t) / 1e6) }; return best }
+            fun time(q: Piece, verb: Boolean): Double { var best = 1e9; repeat(6) { val r = SynthRenderer(q, MixerState(), 0, verb); val t = cpu(); while (r.render(buf, 0, 4096) > 0) { }; best = minOf(best, (cpu() - t) / 1e6) }; return best }
             println("all %.0f ms, no reverb %.0f ms".format(time(p, true), time(p, false)))
             for (part in p.parts) { val q = TestPiece(listOf(part), (0 until p.sections.size).flatMap { p.events(it) }, p.totalFrames, 0.5f, Lab.sec(9.6)); println("${part.instrumentId}: %.0f ms".format(time(q, false))) }
+        }
+        // One cold run, step by step: how long the first sound takes in a fresh process. "cold warm" does the app's warm-up first.
+        "cold" -> {
+            var t = System.nanoTime(); fun lap(what: String) { val n = System.nanoTime(); println("%-22s %6.1f ms".format(what, (n - t) / 1e6)); t = System.nanoTime() }
+            val p = Lab.band(60); lap("piece"); SynthBank.all; lap("bank")
+            if (args.getOrNull(1) == "warm") { SoundPacks.warm(); lap("warm up") }
+            for (x in p.parts) when (val q = SynthBank.instrument(x.instrumentId)!!.patch) { is RecPatch -> { SoundPacks.get(q.pack); lap("open " + q.pack) }; is RecKitPatch -> for (n in q.packs) { SoundPacks.get(n); lap("open $n") }; else -> {} }
+            val r = SynthRenderer(p, MixerState(), 0, true); lap("renderer")
+            val b = FloatArray(2 * 4410); repeat(20) { r.render(b, 0, 4410); if (it < 5 || it == 19) lap(if (it < 5) "100 ms no. $it" else "the rest of 2 s") }
+        }
+        // How far, in semitones, each recorded instrument has to stretch its nearest recording at the ends of its range.
+        "reach" -> for (id in Recorded.ids) {
+            val p = Recorded.of(id)!!.patch as? RecPatch ?: continue; val k = SoundPacks.get(p.pack); if (k == null) { println("$id: NO PACK ${p.pack}"); continue }
+            val i = SynthBank.info(id); val t = k.arts[p.only] ?: k.arts["sustain"] ?: k.arts["vibrato"] ?: k.arts["pluck"]!!
+            var up = 0f; var down = 0f; for (n in i.low..i.high) { val w = n + p.bigger; val d = w - t.keys[t.zone(w)]; up = maxOf(up, d + (if (p.bigger < 0) -p.bigger else 0f)); down = minOf(down, d) }
+            println("%-22s %-20s down %5.1f  up %5.1f%s".format(id, p.pack, down, up, if (down < -6 || up > 5) "   <<<" else ""))
+        }
+        // heap: what opened packs keep on the heap; their audio stays in mapped files.
+        "heap" -> {
+            fun used(): Long { repeat(4) { System.gc(); Thread.sleep(50) }; val r = Runtime.getRuntime(); return (r.totalMemory() - r.freeMemory()) / 1024 }
+            fun show(what: String) = println("%-32s heap %6d KB, mapped %6d KB".format(what, used(), java.lang.management.ManagementFactory.getPlatformMXBeans(java.lang.management.BufferPoolMXBean::class.java).sumOf { it.memoryUsed } / 1024))
+            show("start")
+            val band = listOf("grand_piano", "string_quartet", "violin", "cello", "clarinet", "upright_bass", "kit_brush", "percussion").filter { i -> SynthBank.all.any { it.id == i } }
+            for (id in band) Lab.render(Lab.piece(id, listOf(NoteEvent(if (SynthBank.info(id).kit) Role.PERC else Role.LEAD, 0, 20000, if (SynthBank.info(id).kit) 0f else 55f, 0.6f)), 1.0)); show("${band.size} instruments opened")
+            SoundPacks.warm(); show("all ${Recorded.packs.size} packs opened")
+        }
+        // note <file.f32> <id> <key or drum sound> <velocity>: one note, two seconds, stereo floats.
+        "note" -> {
+            val id = args[2]; val kit = SynthBank.info(id).kit; val key = if (kit) DrumSound.valueOf(args[3]).ordinal.toFloat() else args[3].toFloat()
+            val x = Lab.render(Lab.piece(id, listOf(NoteEvent(if (kit) Role.PERC else Role.LEAD, 0, Lab.sec(1.8).toInt(), key, args[4].toFloat())), 2.2))
+            val b = java.nio.ByteBuffer.allocate(x.size * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN); b.asFloatBuffer().put(x); File(args[1]).writeBytes(b.array())
+        }
+        // stems <dir> <style> <seed> <seconds>: the whole mix and every role alone, before mastering, for checking the balance.
+        "stems" -> {
+            val style = com.storescore.engine.catalog.Styles.get(args[2]); val dir = File(args[1]).apply { mkdirs() }
+            val piece = com.storescore.engine.compose.ProceduralComposer.compose(style, PieceRequest(style.id, args[3].toLong(), args[4].toInt()))
+            for (role in listOf<Role?>(null) + piece.parts.map { it.role }) {
+                val mix = if (role == null) MixerState() else MixerState().with(role, PartMix(solo = true))
+                val src = SynthRendererFactory.create(piece, mix, 0); val x = FloatArray(args[4].toInt() * 2 * SR.toInt()); var at = 0
+                while (at < x.size / 2) { val n = src.render(x, at, minOf(4096, x.size / 2 - at)); if (n <= 0) break; at += n }
+                val b = java.nio.ByteBuffer.allocate(at * 8).order(java.nio.ByteOrder.LITTLE_ENDIAN); b.asFloatBuffer().put(x, 0, at * 2)
+                File(dir, "${style.id}-${args[3]}-${role ?: "ALL"}-${piece.parts.firstOrNull { it.role == role }?.instrumentId ?: "mix"}.f32").writeBytes(b.array())
+            }
+        }
+        // decode <pack> <articulation> <out.f32>: the first take as the app hears it, at its own pitch, to compare with sounds/build/codec.py.
+        "decode" -> {
+            val k = SoundPacks.get(args[1])!!; val t = k.arts[args[2]]!!.at[0][0][0]; val l = FloatArray(t.frames); val r = FloatArray(t.frames); val x = TakeReader(); x.open(k, t, 0)
+            x.mix(1L shl 32, l, r, 0, t.frames, 1f, 0f, 1f, 0f, 0f, FloatArray(2))
+            val b = java.nio.ByteBuffer.allocate(8 * t.frames).order(java.nio.ByteOrder.LITTLE_ENDIAN); for (i in 0 until t.frames) { b.putFloat(l[i]); b.putFloat(r[i]) }; File(args[3]).writeBytes(b.array())
         }
         "bench" -> {
             repeat(4) {
                 SoundCache.clear()
                 val p = Lab.band(60)
-                val t0 = System.nanoTime(); val r = SynthRenderer(p, MixerState(), 0, true); r.render(FloatArray(2 * 88200), 0, 88200)
-                val t1 = System.nanoTime(); Lab.render(p, true); val t2 = System.nanoTime()
-                val c = SynthRenderer(p, MixerState(), Lab.sec(41.3), true); val t3 = System.nanoTime(); c.render(FloatArray(8192), 0, 4096); val t4 = System.nanoTime()
+                val t0 = cpu(); val r = SynthRenderer(p, MixerState(), 0, true); r.render(FloatArray(2 * 88200), 0, 88200)
+                val t1 = cpu(); Lab.render(p, true); val t2 = cpu()
+                val c = SynthRenderer(p, MixerState(), Lab.sec(41.3), true); val t3 = cpu(); c.render(FloatArray(8192), 0, 4096); val t4 = cpu()
                 println("first 2 s: %.0f ms, 60 s: %.0f ms = %.0fx, seek %.0f ms + %.0f ms, cache %.1f MB".format((t1 - t0) / 1e6, (t2 - t1) / 1e6, 60e9 / (t2 - t1), (t3 - t2) / 1e6, (t4 - t3) / 1e6, SoundCache.bytes() / 1048576.0))
             }
         }
     }
 }
+
+/** Processor time of this thread: does not count what other programs take on a busy machine. */
+private fun cpu() = java.lang.management.ManagementFactory.getThreadMXBean().currentThreadCpuTime

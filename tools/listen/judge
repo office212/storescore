@@ -2,4 +2,11 @@
 # Runs judge.py in the listening environment (see setup). Works from any copy of this directory.
 export LISTEN_HOME=${LISTEN_HOME:-/tmp/claude-0/s/892982780187/scratchpad/ears}
 export HF_HOME=$LISTEN_HOME/cache/hf TOKENIZERS_PARALLELISM=false PYTHONWARNINGS=ignore NUMBA_CACHE_DIR=$LISTEN_HOME/cache/numba PYTHONDONTWRITEBYTECODE=1
-exec "$LISTEN_HOME/venv/bin/python" "$(dirname "$(readlink -f "$0")")/${LISTEN_RUN:-judge.py}" "$@" 2> >(grep -v -i warn >&2)
+free=$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo)
+[ "$free" -ge 2000 ] || { echo "judge: ERROR only $free MB of memory free, a model needs about 2000. Nothing was scored." >&2; exit 4; }
+# Not exec: a run killed for lack of memory or time dies without a word, so someone must be left to say it.
+"$LISTEN_HOME/venv/bin/python" "$(dirname "$(readlink -f "$0")")/${LISTEN_RUN:-judge.py}" "$@" 2> >(grep -v -i warning >&2) &
+child=$!; trap 'kill $child 2>/dev/null; echo "judge: ERROR stopped from outside (time limit?). Finished tracks are cached: run the same command again to go on." >&2; exit 143' TERM INT
+wait $child; rc=$?
+[ $rc = 0 ] || echo "judge: ERROR no result, exit code $rc$([ $rc = 137 ] && echo ' (killed, most likely out of memory)'). Finished tracks are cached: run the same command again to go on." >&2
+exit $rc

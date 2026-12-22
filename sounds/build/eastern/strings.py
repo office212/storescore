@@ -27,6 +27,9 @@ def apart(x,on,f0,dur=2.8,nh=70,fmax=8500,end=None):
         env=np.interp(tt,np.arange(N)*64/SR,lin)*10**((lev+k*np.maximum(tt,0))/20)*(tt>=0)*np.clip(tt/.0006,0,1); har+=env*np.cos(2*np.pi*fc*(np.arange(len(s)))/SR+np.interp(tt,np.arange(N)*64/SR,lph))
     r=(s-har)[on-60:on+int(.09*SR)]
     return dict(p=p,B=B,h=np.array(H),fc=np.array(FC),lev=np.array(L),t60=np.array(T),mod=np.array(M),resid=r,cens=CE,noise=s[max(0,on-int(.1*SR)):on-int(.01*SR)],on=on)
+def scrape(A):
+    """the pick's own noise, gone within some 40 ms; what is left over later is only misfit of the partials"""
+    q=A['resid']; t=(np.arange(len(q))-60)/SR; return q*np.clip(np.arange(len(q))/40,0,1)*np.exp(-np.maximum(t-.004,0)/.014)*np.clip((.085-t)/.02,0,1)
 def cached(tag,f):
     import pickle; p='out/cache_%s.pkl'%tag   # own intermediate results only
     if os.path.exists(p): return pickle.load(open(p,'rb'))

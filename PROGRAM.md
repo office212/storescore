@@ -200,3 +200,23 @@ Merged into the working branch: recipes and the proposal feed, the sampler with 
 General composer checks, run on all three composers together: 9 of 28 failed. Silences of 0.8 to 2.1 seconds (73 pieces), tunes that start late (5), Hasidic endings whose last note is the fifth (3 tests), chords below the range of celesta and music box, wide steps in the Japanese style, a repetition limit under review, and a speed check on a loaded machine. They were sent back to the composers.
 
 The model that rates enjoyment does not notice wrong notes, so it is used for sound only, never for melody.
+
+### Round two, first A/B with recorded instruments (22 December 2026)
+
+36 pieces against v0.9.0, one seed each for the new version, with the first 21 recorded packs. Nobody has listened to them: these are outside models plus spectrum measurements, two to four pieces per category. Differences are quoted only where they exceed the seed noise. No model here hears wrong notes.
+
+| Category | Against v0.9.0 | Verdict |
+|---|---|---|
+| Classical | closer to real recordings, more human, more pleasant | better, passes this check only |
+| Hotel | closer to real recordings, more human | better, not shown to be more pleasant |
+| Jazz | closer to real recordings, "pleasant" slightly down | mixed; blue-ballad is weak |
+| Cafe | more human, slightly more pleasant | better |
+| Middle Eastern | closer to real recordings, more human, not more pleasant | not accepted; dusk-taqsim and village-dabke are weak |
+| Hasidic | less synthetic, more human, not more pleasant | not accepted; dveykus-nigun is weak |
+| Office | more human | better in one respect |
+| World | slightly closer to real recordings | no clear gain otherwise |
+| Mediterranean | clearly more synthetic | worse than v0.9.0; taverna's bouzouki was still synthetic |
+| Kids, acoustic, seasonal | no gain shown | not accepted; music-box-nap is weak |
+| Spa, lo-fi, retail, electronic | the sound models do not cover them | open |
+
+Causes found: composed velocities almost never reached the loud recorded layers, the felt piano played one dark layer only, the harp likewise. Fixed in the sampler, not in these renders.

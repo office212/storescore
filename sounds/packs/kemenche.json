@@ -1,0 +1,19 @@
+{
+ "id": "kemenche",
+ "sources": [
+  {
+   "title": "TinySOL",
+   "author": "Carmine Emanuele Cella, Daniele Ghisi, Vincent Lostanlen, Fabien Levy, Joshua Fineberg, Yan Maresz (Ircam)",
+   "url": "https://zenodo.org/record/3685367",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "changes": "selected, trimmed, loops found"
+  }
+ ],
+ "samples": 174,
+ "raw": "2edf2d8a2c0154b6886e4302f797f392444181d6",
+ "about": {
+  "en": "Real bowed violin notes, reshaped towards a kemenche; not a kemenche recording.",
+  "he": "צלילי כינור אמיתיים בקשת, מעוצבים לכיוון קמנצ'ה; לא הקלטה של קמנצ'ה."
+ }
+}
