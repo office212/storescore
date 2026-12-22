@@ -14,8 +14,10 @@ internal class Note(
     @JvmField val art: Articulation, @JvmField val glideFrom: Float,
     /** Unique within the piece and independent of where rendering began. */
     @JvmField val order: Long, @JvmField val seed: Int,
-    /** Round-robin index for drums. */
+    /** Round-robin index. */
     @JvmField val turn: Int = 0,
+    /** Not a note but the moment the note with this [order] is let go. */
+    @JvmField val off: Boolean = false,
 )
 
 internal class Part(@JvmField val role: Int, @JvmField val instrument: Instrument, gain: Float, pan: Float, reverb: Float) {
@@ -33,7 +35,7 @@ internal class Part(@JvmField val role: Int, @JvmField val instrument: Instrumen
 
     init {
         val a = (pan.coerceIn(-1f, 1f) + 1) * Math.PI / 4
-        val g = gain * instrument.calibration * 1.41421356f
+        val g = gain * instrument.calibration(patch) * 1.41421356f
         gainL = g * cs(a).toFloat(); gainR = g * sn(a).toFloat()
     }
 
