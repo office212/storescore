@@ -28,7 +28,8 @@ internal class BankBuilder {
     }
 
     private fun add(id: String, en: String, he: String, range: IntRange, sustained: Boolean, kit: Boolean, source: String, patch: Patch) {
-        list += Instrument(InstrumentInfo(id, category, L10n(en, he), range.first, range.last, sustained, kit, source), patch, list.size)
+        val r = Recorded.of(id)
+        list += Instrument(InstrumentInfo(id, category, L10n(en, he), range.first, range.last, sustained, kit, r?.source ?: source), patch, list.size, r?.patch)
     }
 
     fun pluck(id: String, en: String, he: String, range: IntRange, what: String, m: Pluck, rel: Double = 160.0, vib: Double = 0.0, vibHz: Double = 5.0, glide: Double = 70.0, wow: Double = 0.0, trem: Double = 11.0, width: Double = 0.12, motion: Motion? = null) =

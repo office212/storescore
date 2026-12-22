@@ -7,6 +7,7 @@ import com.storescore.app.core.PlayerState
 import com.storescore.app.core.UpNext
 import com.storescore.engine.model.L10n
 import com.storescore.engine.model.MixerState
+import com.storescore.engine.model.PieceRequest
 import com.storescore.engine.play.EngineState
 import com.storescore.engine.session.SessionSource
 import kotlinx.coroutines.CoroutineScope
@@ -22,6 +23,7 @@ class RealPlayer(private val hub: PlaybackHub, private val samples: SamplePlayer
 
     override fun levels(): FloatArray = hub.levels()
     override fun expect(source: SessionSource) = hub.expect(source)
+    override fun expect(proposals: List<PieceRequest>) = hub.expect(proposals)
     override fun play(source: SessionSource, title: L10n) { samples.stop(); hub.play(source, title) }
     override fun pause() = hub.pause()
     override fun resume() { samples.stop(); hub.resume() }

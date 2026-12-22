@@ -50,7 +50,8 @@ import java.util.concurrent.Executors
 class CatalogNames(private val parts: EngineParts, private val bank: InstrumentBank) : MusicNames {
     override fun style(styleId: String): L10n = parts.style(styleId).name
     override fun title(request: PieceRequest): L10n = parts.piece(request).title
-    override fun instruments(request: PieceRequest): List<L10n> = parts.piece(request).parts.map { request.mixer.of(it.role).instrumentId ?: it.instrumentId }
+    override fun instruments(request: PieceRequest): List<L10n> = 
+        (if (request.recipe != null) parts.recipes.players(request) else parts.piece(request).parts.map { request.mixer.of(it.role).instrumentId ?: it.instrumentId })
         .distinct().filter(bank::has).map { bank.info(it).name }
 }
 
@@ -179,7 +180,7 @@ class RealExporter(
 
     private fun tag(target: ExportTarget, title: String) = when (target) {
         is ExportTarget.Piece -> target.request.let { r ->
-            Id3Tag(title, comment = "Style ${r.styleId}, seed ${SeedCode.of(r.seed)}, ${r.durationSec} s. $LICENCE", album = parts.style(r.styleId).name.get(words().isHebrew), year = today().year, lengthMs = r.durationSec * 1000L)
+            Id3Tag(title, comment = "Style ${r.styleId}, seed ${SeedCode.of(r.seed)}, ${r.durationSec} s. $LICENCE", album = (r.recipe?.let(parts.recipes::name) ?: parts.style(r.styleId).name).get(words().isHebrew), year = today().year, lengthMs = r.durationSec * 1000L)
         }
         is ExportTarget.Session -> Id3Tag(title, comment = LICENCE, album = target.name, year = today().year)
     }

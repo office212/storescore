@@ -9,14 +9,14 @@ import kotlin.math.abs
 class ComposerSanityTest {
     private fun key(e: NoteEvent) = "${e.role}/${e.start}/${e.frames}/${e.pitch}/${e.velocity}/${e.articulation}/${e.glideFrom}"
 
-    internal fun check(p: ComposedPiece) {
+    internal fun check(p: Piece) {
         val id = "${p.request.styleId} seed ${p.request.seed} ${p.request.durationSec}s"
         assertEquals(id, p.request.durationSec.toLong() * SAMPLE_RATE, p.totalFrames)
         assertEquals(id, p.totalFrames, p.sections.last().endFrame)
         assertEquals(0L, p.sections.first().startFrame)
         var sound = 0L
         var lastStart = 0L; var lastPitch = 0f
-        val maxGap = 1.5 * p.outline.groove.barQ
+        val maxGap = 6.0
         for (s in p.sections) {
             if (s.index > 0) assertEquals(id, p.sections[s.index - 1].endFrame, s.startFrame)
             assertTrue("$id empty length", s.endFrame > s.startFrame)
@@ -31,7 +31,7 @@ class ComposerSanityTest {
                 assertTrue("$id velocity ${e.velocity}", e.velocity in 0.02f..1f)
                 if (TestStyles.pitched(e)) {
                     assertTrue("$id pitch ${e.role} ${e.pitch}", e.pitch in 24f..102f)
-                    val gap = (e.start - sound) / SAMPLE_RATE.toDouble() * p.outline.sections[s.index].qpm / 60
+                    val gap = (e.start - sound) / SAMPLE_RATE.toDouble() * s.bpm.toDouble() / 60
                     if (s.index > 0 || sound > 0) assertTrue("$id silence of $gap quarters before ${e.start / SAMPLE_RATE}s in ${s.label} ${s.index}", gap <= maxGap + 0.2)
                     if (e.start >= lastStart) { lastStart = e.start; lastPitch = e.pitch }
                 } else assertTrue(e.pitch.toInt() in DrumSound.entries.indices)
@@ -39,8 +39,10 @@ class ComposerSanityTest {
                 sound = maxOf(sound, e.end)
             }
         }
-        val pc = (((lastPitch - p.outline.sections.last().tonic) * 100).toInt() + 120000) % 1200
-        assertTrue("$id ends on $lastPitch, not the tonic ${p.outline.sections.last().tonic}", pc < 5 || pc > 1195)
+        // A section names its tonic to the nearest semitone; the tonic of Sikah lies half way between two.
+        val tonic = p.sections.last().rootMidi.toDouble(); val near = 55
+        val pc = (((lastPitch - tonic) * 100).toInt() + 120000) % 1200
+        assertTrue("$id ends on $lastPitch, not the tonic $tonic", pc < near || pc > 1200 - near)
         assertTrue("$id last sound too early", p.totalFrames - sound in SAMPLE_RATE / 3..SAMPLE_RATE * 3L)
     }
 

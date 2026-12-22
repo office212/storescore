@@ -31,7 +31,7 @@ class SynthBankTest {
             assertTrue(i.id, i.name.he.any { it in 'א'..'ת' })
             assertTrue(i.id, i.source.length > 20 && '\n' !in i.source)
             if (!i.kit) assertTrue(i.id, i.high - i.low >= 20)
-            assertNotNull("not calibrated: ${i.id}", Calibration.of(i.id))
+            assertNotNull("not calibrated: ${i.id}", Calibration.of(i.id, false))
         }
     }
 

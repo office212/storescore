@@ -3,6 +3,7 @@ package com.storescore.engine.session
 import com.storescore.engine.model.MAX_CROSSFADE_SEC
 import com.storescore.engine.model.MIN_CROSSFADE_SEC
 import com.storescore.engine.model.MixerState
+import com.storescore.engine.model.MusicRecipe
 import com.storescore.engine.model.PieceRequest
 import com.storescore.engine.model.Rng
 import kotlinx.serialization.SerialName
@@ -39,6 +40,10 @@ sealed interface PlayItem {
 
     sealed interface Generated : PlayItem {
         val limit: ItemLimit
+        /** Same music, stopping after [limit]. */
+        fun limited(limit: ItemLimit): Generated
+        fun reseeded(seed: Long, id: String = this.id): Generated
+        fun remixed(mixer: MixerState): Generated
     }
 
     sealed interface Fixed : PlayItem {
@@ -56,7 +61,11 @@ sealed interface PlayItem {
         override val limit: ItemLimit = ItemLimit.Endless,
         override val mixer: MixerState = MixerState(),
         override val title: String? = null,
-    ) : Generated
+    ) : Generated {
+        override fun limited(limit: ItemLimit) = copy(limit = limit)
+        override fun reseeded(seed: Long, id: String) = copy(seed = seed, id = id)
+        override fun remixed(mixer: MixerState) = copy(mixer = mixer)
+    }
 
     @Serializable @SerialName("preset")
     data class Preset(
@@ -66,7 +75,33 @@ sealed interface PlayItem {
         override val limit: ItemLimit = ItemLimit.Endless,
         override val mixer: MixerState = MixerState(),
         override val title: String? = null,
-    ) : Generated
+    ) : Generated {
+        override fun limited(limit: ItemLimit) = copy(limit = limit)
+        override fun reseeded(seed: Long, id: String) = copy(seed = seed, id = id)
+        override fun remixed(mixer: MixerState) = copy(mixer = mixer)
+    }
+
+    /**
+     * The proposals of a recipe one after the other, starting with number [from] of the stream [seed].
+     * With [trackSec] every track has that length, as the stream shows them; otherwise lengths vary as for styles.
+     * [like] is the seed of a proposal that all of them resemble.
+     */
+    @Serializable @SerialName("recipe")
+    data class Recipe(
+        override val id: String,
+        val recipe: MusicRecipe,
+        override val seed: Long,
+        override val limit: ItemLimit = ItemLimit.Endless,
+        override val mixer: MixerState = MixerState(),
+        override val title: String? = null,
+        val from: Int = 0,
+        val trackSec: Int? = null,
+        val like: Long? = null,
+    ) : Generated {
+        override fun limited(limit: ItemLimit) = copy(limit = limit)
+        override fun reseeded(seed: Long, id: String) = copy(seed = seed, id = id, from = 0)
+        override fun remixed(mixer: MixerState) = copy(mixer = mixer)
+    }
 
     @Serializable @SerialName("saved")
     data class SavedTrack(override val id: String, override val request: PieceRequest, override val title: String) : Fixed

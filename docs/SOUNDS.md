@@ -1,18 +1,28 @@
 # Sounds
 
-Every sound in StoreScore is synthesised by the code in `engine/src/main/kotlin/com/storescore/engine/synth`. The app ships no samples, no soundfonts and no recordings, so there is no third-party sound licence to track: the sounds are covered by this repository's own licence.
+3 of 343 instruments are played from recordings of real instruments, 340 are synthesised by the code in `engine/src/main/kotlin/com/storescore/engine/synth`. The last column of the tables says which, and for a recording what was recorded: an instrument that borrows the recording of a relative says so. Trade names are not used to claim any origin.
 
-Names say what a sound is modelled on. They are synthetic versions, not recordings, and trade names are not used to claim any origin.
+Every recording is free for commercial use and redistribution: CC0, public domain, Creative Commons Attribution, or equally free terms, named below. Texts and proofs are in [licenses](licenses). The scripts that turn the recordings into the packs of `sounds/packs` are in `sounds/build`.
 
-This file is generated from `SynthBank`; `SynthBankTest` fails when it is out of date. Regenerate it with `SynthTool docs`.
+This file is generated from `SynthBank` and the pack descriptions; `SynthBankTest` fails when it is out of date. Regenerate it with `SynthTool docs`.
+
+## Recordings
+
+| Pack | Played by | Source | Author | Licence | Changes |
+|---|---|---|---|---|---|
+| `grand_steinway` | `grand_piano` | [Versilian Community Sample Library](https://github.com/sgossner/VCSL) | Versilian Studios (Sam Gossner) and contributors | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | selected, trimmed, tuned by measurement, levelled, looped where held, re-encoded |
+| `upright_bass` | `upright_bass` | [Meatbass](https://github.com/sfzinstruments/karoryfer.meatbass) | Karoryfer Samples | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | selected, trimmed, tuned by measurement, levelled, looped where held, re-encoded |
+| `violin` | `violin` | [VSCO 2: Community Edition](https://github.com/sgossner/VSCO-2-CE) | Versilian Studios (Sam Gossner); upright piano: Ivy Audio (Simon Dalzell) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | selected, trimmed, tuned by measurement, levelled, looped where held, re-encoded |
+
+## Instruments
 
 343 instruments in 13 categories. Ranges are MIDI note numbers.
 
-## Piano and Keys (37)
+### Piano and Keys (37)
 
 | Id | Name | שם | Range | How it is made |
 |---|---|---|---|---|
-| `grand_piano` | Grand Piano | פסנתר כנף | 24-103 | Modal piano model: medium grand, felt hammers, three strings per note |
+| `grand_piano` | Grand Piano | פסנתר כנף | 24-103 | Recorded: Steinway B grand piano, 43 notes in three dynamics with key releases |
 | `concert_grand` | Concert Grand | פסנתר כנף קונצרטי | 21-106 | Modal piano model: long strings, open lid, slow decay |
 | `bright_piano` | Bright Pop Piano | פסנתר פופ בהיר | 24-103 | Modal piano model: hard hammers and forward top end |
 | `soft_piano` | Soft Piano | פסנתר רך | 28-96 | Modal piano model: gentle touch with the soft pedal |
@@ -50,11 +60,11 @@ This file is generated from `SynthBank`; `SynthBankTest` fails when it is out of
 | `melodica` | Melodica | מלודיקה | 53-89 | Synthesised tone: single blown free reeds |
 | `celesta` | Celesta | צ'לסטה | 60-108 | Modal percussion model: felt hammers on steel plates over wooden resonators |
 
-## Strings (26)
+### Strings (26)
 
 | Id | Name | שם | Range | How it is made |
 |---|---|---|---|---|
-| `violin` | Violin | כינור | 55-100 | Synthesised tone: bowed string spectrum through violin body resonances, delayed vibrato |
+| `violin` | Violin | כינור | 55-100 | Recorded: solo violin with the player's own vibrato, short bows and tremolo |
 | `violin_mute` | Violin con sordino | כינור עם עמעם | 55-96 | Synthesised tone: practice mute on the bridge: veiled and soft |
 | `violin_ponticello` | Violin sul ponticello | כינור ליד הגשר | 55-96 | Synthesised tone: bowed at the bridge: glassy upper partials |
 | `violin_harmonics` | Violin Harmonics | פלז'ולטים בכינור | 72-108 | Synthesised tone: flageolet notes: almost pure, with bow air |
@@ -81,7 +91,7 @@ This file is generated from `SynthBank`; `SynthBankTest` fails when it is out of
 | `harp` | Concert Harp | נבל | 28-100 | Modal string model: gut and nylon strings, plucked in the middle, let ring |
 | `harp_near_board` | Harp près de la table | נבל ליד התיבה | 31-96 | Modal string model: plucked near the soundboard: guitar-like bite |
 
-## Eastern Strings (27)
+### Eastern Strings (27)
 
 | Id | Name | שם | Range | How it is made |
 |---|---|---|---|---|
@@ -113,7 +123,7 @@ This file is generated from `SynthBank`; `SynthBankTest` fails when it is out of
 | `yemeni_oud` | Yemenite Qanbus | קנבוס תימני | 45-76 | Modal string model: small skin-topped lute of Sana'a, dry and earthy |
 | `oriental_synth_strings` | Oriental Stage Strings | מיתרים מזרחיים של קלידן | 43-93 | Synthesised tone: stylised: the arranger-keyboard strings of modern Mizrahi pop |
 
-## Winds (30)
+### Winds (30)
 
 | Id | Name | שם | Range | How it is made |
 |---|---|---|---|---|
@@ -148,7 +158,7 @@ This file is generated from `SynthBank`; `SynthBankTest` fails when it is out of
 | `chromatic_harmonica` | Chromatic Harmonica | מפוחית כרומטית | 60-96 | Synthesised tone: smooth jazz-style mouth organ |
 | `woodwind_ensemble` | Woodwind Ensemble | הרכב כלי נשיפה מעץ | 48-88 | Synthesised tone: flutes, oboe and clarinets blended |
 
-## Brass (19)
+### Brass (19)
 
 | Id | Name | שם | Range | How it is made |
 |---|---|---|---|---|
@@ -172,7 +182,7 @@ This file is generated from `SynthBank`; `SynthBankTest` fails when it is out of
 | `alphorn` | Alphorn | קרן אלפים | 36-67 | Synthesised tone: long wooden horn in open air |
 | `synth_brass` | Vintage Synth Brass | נשיפה סינתטית וינטג' | 41-86 | Synthesised tone: two detuned oscillators with an opening filter |
 
-## Guitar and Plucked (30)
+### Guitar and Plucked (30)
 
 | Id | Name | שם | Range | How it is made |
 |---|---|---|---|---|
@@ -207,11 +217,11 @@ This file is generated from `SynthBank`; `SynthBankTest` fails when it is out of
 | `zither` | Alpine Zither | ציתר | 48-91 | Modal string model: plucked zither on a table |
 | `celtic_harp` | Celtic Lever Harp | נבל קלטי | 43-91 | Modal string model: lighter strings than a concert harp |
 
-## Bass (23)
+### Bass (23)
 
 | Id | Name | שם | Range | How it is made |
 |---|---|---|---|---|
-| `upright_bass` | Upright Bass | קונטרבס | 28-60 | Modal string model: gut-like strings pulled by the finger, large body, woody growl |
+| `upright_bass` | Upright Bass | קונטרבס | 28-60 | Recorded: 1958 double bass, plucked, four dynamics with four takes each |
 | `upright_bass_slap` | Slap Upright Bass | קונטרבס סלאפ | 28-58 | Modal string model: string snapping back on the fingerboard |
 | `jazz_bass_soft` | Ballad Upright Bass | קונטרבס בלדה | 28-58 | Modal string model: deep, rounded, long notes |
 | `acoustic_bass` | Acoustic Bass Guitar | גיטרת בס אקוסטית | 28-62 | Modal string model: bronze strings on a big guitar body |
@@ -235,7 +245,7 @@ This file is generated from `SynthBank`; `SynthBankTest` fails when it is out of
 | `moog_bass` | Fat Transistor Bass | בס אנלוגי שמן | 26-58 | Synthesised tone: three oscillators, ladder-style filter |
 | `tuba` | Tuba | טובה | 28-60 | Synthesised tone: wide conical bore, soft tongue |
 
-## Drums and Percussion (24)
+### Drums and Percussion (24)
 
 | Id | Name | שם | Range | How it is made |
 |---|---|---|---|---|
@@ -264,7 +274,7 @@ This file is generated from `SynthBank`; `SynthBankTest` fails when it is out of
 | `timpani` | Timpani | טימפני | 36-57 | Modal percussion model: kettledrum with near-harmonic preferred modes |
 | `rototoms` | Tuned Toms | טמטומים מכוונים | 41-72 | Modal percussion model: single-headed drums tuned to notes |
 
-## Eastern Percussion (19)
+### Eastern Percussion (19)
 
 | Id | Name | שם | Range | How it is made |
 |---|---|---|---|---|
@@ -288,7 +298,7 @@ This file is generated from `SynthBank`; `SynthBankTest` fails when it is out of
 | `kit_takht` | Takht Percussion | הרכב הקשה ערבי | kit | Synthesised strokes: darbuka, riq and frame drum as one ensemble |
 | `kit_mizrahi_stage` | Mizrahi Stage Kit | תופים מזרחיים מודרניים | kit | Synthesised strokes: darbuka on top of an electronic kick and clap |
 
-## Synth and Pads (31)
+### Synth and Pads (31)
 
 | Id | Name | שם | Range | How it is made |
 |---|---|---|---|---|
@@ -324,7 +334,7 @@ This file is generated from `SynthBank`; `SynthBankTest` fails when it is out of
 | `pulse_seq` | Pulse Sequence | פולס סיקוונסר | 40-84 | Synthesised tone: narrow pulse for repeating figures |
 | `granular_cloud` | Granular Cloud | ענן צלילים | 48-91 | Synthesised tone: grainy flickering texture |
 
-## Choir and Voice-like (18)
+### Choir and Voice-like (18)
 
 | Id | Name | שם | Range | How it is made |
 |---|---|---|---|---|
@@ -347,7 +357,7 @@ This file is generated from `SynthBank`; `SynthBankTest` fails when it is out of
 | `voice_ee` | Angelic Ee Voices | קולות מלאכים | 55-88 | Synthesised tone: thin bright vowel, long tails |
 | `throat_singing` | Overtone Singing | שירת גרון | 36-57 | Synthesised tone: stylised: a whistling overtone moves above the drone |
 
-## Bells and Mallets (27)
+### Bells and Mallets (27)
 
 | Id | Name | שם | Range | How it is made |
 |---|---|---|---|---|
@@ -379,7 +389,7 @@ This file is generated from `SynthBank`; `SynthBankTest` fails when it is out of
 | `temple_blocks` | Tuned Temple Blocks | קוביות מקדש | 57-86 | Modal percussion model: hollow wood, almost no ring |
 | `cowbells_tuned` | Tuned Alpine Bells | פעמוני אלפים | 60-91 | Modal percussion model: small forged bells |
 
-## World (32)
+### World (32)
 
 | Id | Name | שם | Range | How it is made |
 |---|---|---|---|---|
