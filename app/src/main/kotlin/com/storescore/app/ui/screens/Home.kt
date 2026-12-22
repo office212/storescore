@@ -1,5 +1,6 @@
 package com.storescore.app.ui.screens
 
+import com.storescore.app.ui.theme.LocalLight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -175,13 +176,18 @@ private fun OwnMusic() {
     val recipe = studio.feed?.recipe ?: remember(type) { graph.firstRecipe() }
     val players = remember(recipe) { graph.studio.recipes.instruments(recipe) }
     InLight(Styles.find(recipe.styleId)?.category) {
-        Column(Modifier.fillMaxWidth().padding(top = Space.sm)) {
+        val open = { nav.go(Route.Create) }
+        Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = str(R.string.home_create_action), onClick = open).padding(top = Space.sm)) {
             Text(str(R.string.home_create_title), Modifier.padding(horizontal = Space.lg).semantics { heading() }, style = StoreTheme.type.headline, color = c.ink)
-            Text(str(R.string.home_create_text), Modifier.padding(horizontal = Space.lg, vertical = Space.xs).widthIn(max = 520.dp), style = StoreTheme.type.body, color = c.inkMuted)
-            LazyRow(Modifier.fillMaxWidth().padding(top = Space.md), contentPadding = PaddingValues(horizontal = Space.lg), horizontalArrangement = Arrangement.spacedBy(Space.xl)) {
-                items(players, key = { it }) { id -> InstrumentArt(id, if (bank.has(id)) bank.info(id).category else null, Modifier.height(96.dp), stage = true) }
+            // The band stands in the light of its own style, ready to play.
+            Box(Modifier.fillMaxWidth().height(264.dp)) {
+                LightField(Styles.find(recipe.styleId)?.category ?: LocalLight.current, 7, Modifier.matchParentSize(), calmTop = 12.dp, calmBottom = 176.dp)
+                Row(Modifier.align(Alignment.BottomStart).padding(horizontal = Space.lg), Arrangement.spacedBy(Space.md), Alignment.Bottom) {
+                    players.take(if (windowDp().width < 600.dp) 4 else 8).forEach { id -> InstrumentArt(id, if (bank.has(id)) bank.info(id).category else null, Modifier.weight(1f, false).heightIn(max = 124.dp), stage = true) }
+                }
             }
-            StoreButton(str(R.string.home_create_action), { nav.go(Route.Create) }, Modifier.padding(start = Space.lg, top = Space.lg), icon = StoreIcons.Create)
+            Text(str(R.string.home_create_text), Modifier.padding(horizontal = Space.lg).padding(top = Space.md).widthIn(max = 520.dp), style = StoreTheme.type.body, color = c.ink)
+            StoreButton(str(R.string.home_create_action), open, Modifier.padding(start = Space.lg, top = Space.md), icon = StoreIcons.Create)
         }
     }
 }

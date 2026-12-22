@@ -83,7 +83,7 @@ fun LightField(
     /** On a wide page: the light falls on the half where reading starts, because the controls are on the other one. */
     atStart: Boolean = false,
 ) {
-    LocalContext.current.let { c -> remember(c) { LightTextures.attach(c) } }
+    LocalContext.current.let { c -> remember(c) { LightTextures.attach(c); true } }
     val quiet = LocalReducedMotion.current
     Crossfade(category to seed, modifier.clipToBounds().clearAndSetSemantics { }, if (quiet) snap() else tween(Motion.AMBIENT, easing = Motion.Drift), "light") { (c, s) ->
         Wall(c, s, if (quiet) null else levels, playing, calmTop, calmBottom, atStart)
@@ -94,7 +94,7 @@ fun LightField(
 private fun Wall(category: StyleCategory, seed: Long, levels: (() -> FloatArray)?, playing: Boolean, calmTop: Dp?, calmBottom: Dp?, atStart: Boolean) {
     val day = !StoreTheme.colors.isDark
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val hebrew = LocalContext.current.resources.configuration.locales[0].language in setOf("iw", "he")
+    val hebrew = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language in setOf("iw", "he")
     val density = LocalDensity.current
     var size by remember { mutableStateOf(IntSize.Zero) }
     val view = remember(category, seed, day, rtl, hebrew, calmTop, calmBottom, atStart, size, density) {

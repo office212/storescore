@@ -113,6 +113,8 @@ if adb install app/build/outputs/apk/release/app-release.apk; then
     [ "${ms:-9999}" -lt 2000 ] || fail "release build: two seconds"
   else fail "release build: no music after the first tap"; fi
   sleep 3; adb exec-out screencap -p > $OUT/release_after_tap.png
+  # A gap in the first seconds is what a customer hears. Reported, not judged, until a few runs show what an emulator can do.
+  sleep 12; say "release build, first 15 s: output ran dry $(adb logcat -d -s StoreScore | grep -c "ran dry") times"
   sh_ am start-foreground-service -a $PKG.PLAY_PRESET --es preset morning-cafe $SERVICE
   if wait_sound 30; then sleep 20; adb exec-out screencap -p > $OUT/release_player.png; after_death "release build, kill -9" 'sh_ kill -9 $p'; else fail "release build: no music"; fi
 else fail "release build: not installed"; fi

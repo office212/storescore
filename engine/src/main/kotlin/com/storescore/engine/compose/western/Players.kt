@@ -48,7 +48,7 @@ internal class Player(val id: String) {
     val complete get() = hands == Hands.KEYS && voice.lo < 64 || hands == Hands.FRETS && tuning!![0] <= 50 || hands == Hands.HARP && voice.lo <= 57 || hands == Hands.ORGAN || hands == Hands.MALLETS && voice.lo <= 58
 
     /** Lowest string or key a composer may ask for in an accompaniment. */
-    val floor = when { tuning != null -> tuning.min(); hands == Hands.KEYS || hands == Hands.ORGAN -> maxOf(38, voice.lo.toInt() - 24); hands == Hands.HARP && "harp" in id -> 40; else -> voice.lo.toInt() }
+    val floor = when { any("celesta", "music_box", "toy_piano") -> 60; any("vibraphone") -> 53; tuning != null -> tuning.min(); hands == Hands.KEYS || hands == Hands.ORGAN -> maxOf(38, voice.lo.toInt() - 24); hands == Hands.HARP && "harp" in id -> 40; else -> voice.lo.toInt() }
 }
 
 /** Finds chord shapes a left hand can really hold: one note a string, within four frets, open strings where they belong to the chord. */
@@ -99,7 +99,7 @@ internal class Fretboard(private val tuning: IntArray, private val tonic: Double
 }
 
 /** The band of a style: who holds which role and in which register everybody plays. */
-internal class Band(val style: StyleSpec) {
+internal class Band(val style: StyleSpec, /** Some pieces are told darker, some brighter. */ private val lift: Double = 0.0) {
     private val players = HashMap<Role, Player>()
     init { for ((r, id) in style.instruments) players[r] = Player(id) }
     fun of(r: Role): Player = players.getValue(r)
@@ -128,6 +128,7 @@ internal class Band(val style: StyleSpec) {
             Role.BASS -> when {
                 v.lo < 36 -> span(28.0, 46.0)
                 p.hands == Hands.KEYS || p.hands == Hands.ORGAN -> span(36.0, 52.0)
+                p.floor < 44 && v.lo > 44 -> span(p.floor.toDouble(), p.floor + 14.0)
                 v.lo > 50 -> span(v.lo, v.lo + 14)
                 else -> span(maxOf(36.0, v.lo), maxOf(36.0, v.lo) + 14)
             }
@@ -139,7 +140,12 @@ internal class Band(val style: StyleSpec) {
     fun sweet(r: Role): Double {
         val v = of(r).voice
         val mid = v.lo + 0.5 * (v.hi - v.lo)
-        return if (v.lo >= 65) mid - 2 else minOf(mid, 70.0)
+        // A low voice sings in its upper half, or the band has no room under it.
+        val h = of(r).hands
+        // Whoever plays his own chords needs both hands: the tune goes to the right one, above the middle of the keyboard.
+        val own = (h == Hands.KEYS || h == Hands.HARP || h == Hands.ORGAN) && (alone || listOf(Role.CHORDS, Role.ARP).any { it != r && it in players && of(it).id == of(r).id })
+        val low = if (own) 73.0 else if (h == Hands.KEYS) 71.0 else if (h == Hands.FRETS || h == Hands.HARP) 69.0 else if (h == Hands.ENSEMBLE || h == Hands.BOW) 70.0 else 65.0
+        return (if (v.lo >= 65) mid - 2 else minOf(maxOf(mid, minOf(low, v.hi - 9)), maxOf(70.0, low))) + (if (v.hi - v.lo > 20) lift else 0.0)
     }
     init { require(leadSpan == null || leadSpan.hi > leadSpan.lo) }
 }

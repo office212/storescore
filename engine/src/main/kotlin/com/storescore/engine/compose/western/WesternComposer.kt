@@ -65,7 +65,9 @@ internal object Arranger {
         val by = if (v.decays && c.band.of(tune).polyphonic) tune else return
         val mean = c.tune.sumOf { it.pitch } / maxOf(1, c.tune.size)
         val up = mean + 12 <= v.hi + 1
-        for (n in c.tune.toList()) if (n.dur * c.qSec > 0.14 && n.shift > -0.03) { val x = n.pitch + (if (up) 12 else -12); if (x >= v.lo - 5 && x <= v.hi + 2) notes.add(Note(by, n.at, n.dur, x, n.vel * 0.6, n.art, shift = 0.004)) }
+        val echo = ArrayList<Note>()
+        for (n in c.tune.toList()) if (n.dur * c.qSec > 0.14 && n.shift > -0.03) { val x = n.pitch + (if (up) 12 else -12); if (x >= v.lo - 5 && x <= v.hi + 2) echo.add(Note(by, n.at, n.dur, x, n.vel * 0.6, n.art, shift = 0.004)) }
+        c.echo = echo; notes += echo
     }
 }
 

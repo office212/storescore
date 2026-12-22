@@ -46,13 +46,19 @@ internal class Plan(val style: StyleSpec, val seed: Long, val clock: Clock, val 
     val blues = WesternForm.blues(style, clock)
     val world = harmonicWorld(style.harmony, style.scale)
     private val themes = HashMap<Long, Theme>()
+    /** With the key given, the tune has to be written for the compass of whoever plays it; otherwise the key follows the tune. */
+    private val reach: ClosedFloatingPointRange<Double>? = band.leader?.takeIf { style.tonics.size == 1 }?.let { r ->
+        val v = band.of(r).voice; val sweet = band.sweet(r)
+        val t = (0..8).map { style.tonics[0] % 12 + 12.0 * it }.minBy { abs(it + 7 - sweet) + (if (maxOf(v.lo - 2, sweet - 12) - it > -1) 20 else 0) + (if (minOf(v.hi + 1.6, sweet + 9) - it < 7) 20 else 0) }
+        (maxOf(v.lo - 2, sweet - 12) - t)..(minOf(v.hi + 1.6, sweet + 9) - t)
+    }
 
     fun themeSeed(letter: Char, owner: Int) = Rng.derive(seed, 37, owner.toLong(), letter.code.toLong())
 
     /** Themes are written when first needed and belong to this piece alone. */
     fun theme(letter: Char, owner: Int): Theme = synchronized(themes) {
         themes.getOrPut(owner * 1000L + letter.code) {
-            val w = ThemeWriter(style, clock, speech)
+            val w = ThemeWriter(style, clock, speech, reach)
             // The refrain of a song is a tune of its own; a bridge is there to lead away and back.
             val contrast = letter == 'C' || letter == 'B' && style.form != FormId.VERSE_CHORUS && style.form != FormId.NIGUN_PARTS
             w.write(if (blues) WesternForm.bluesUnits(clock) else clock.phraseUnits * 2, contrast && !blues, blues, themeSeed(letter, owner), if (letter == 'A') null else theme('A', owner))
@@ -75,9 +81,9 @@ internal object WesternForm {
     fun plan(style: StyleSpec, seed: Long, durationSec: Int): Plan {
         val rng = Rng(Rng.derive(seed, "form"))
         val lo = minOf(style.bpmLow, style.bpmHigh).toDouble(); val hi = maxOf(style.bpmLow, style.bpmHigh).toDouble()
-        val base = lo + (hi - lo) * (0.15 + 0.7 * rng.nextDouble())
+        val base = lo + (hi - lo) * (0.03 + 0.94 * rng.nextDouble())
         val clock = Clock(style, base)
-        val band = Band(style)
+        val band = Band(style, rng.pick(listOf(-2.0, -0.5, 1.0, 2.5, 4.0)))
         val total = durationSec.toLong() * SAMPLE_RATE
         val long = durationSec >= SHORT
         fun barSec(q: Double) = clock.barQ * 60 / q
@@ -206,8 +212,8 @@ internal object WesternForm {
             else -> listOf(0, 5, 7, 2, 3, 10, 8)
         }.distinct()
         val draft = plan.theme('A', 0)
-        val sweet = band.sweet(lead)
-        return liked.map { pc -> val t = (if (pc > 8) 36 else 48) + pc; val mid = t + (draft.low + draft.high) / 200.0; t.toDouble() to (0..4).minOf { o -> abs(mid - 12 + o * 12 - sweet) } + 2.5 * rng.nextDouble() }.minBy { it.second }.first
+        val sweet = band.sweet(lead); val v = p.voice
+        return liked.map { pc -> val t = (if (pc > 8) 36 else 48) + pc; val mid = t + (draft.low + draft.high) / 200.0; t.toDouble() to (0..4).minOf { o -> (mid - 12 + o * 12 - sweet).let { if (it < 0) -1.7 * it else it } + 3 * maxOf(0.0, v.lo - 2 - (t - 12 + o * 12 + draft.low / 100.0)) + 3 * maxOf(0.0, t - 12 + o * 12 + draft.high / 100.0 - v.hi - 1.6) } + 2.4 * rng.nextDouble() }.minBy { it.second }.first
     }
 
     private fun level(style: StyleSpec, kind: Kind, theme: Char, x: Double, mx: Double, movements: Int, rng: Rng): Double {
@@ -279,7 +285,8 @@ internal object WesternForm {
                 }
             }
         }
-        if (middle > 0) out.add(maxOf(at, out.size - 1), if (plan.blues && middle >= 4) Draft("Solo", Kind.SOLO, 'A', Cut.LAST, middle) else Draft("Interlude", Kind.INTERLUDE, 'A', Cut.NONE, middle))
+        // After the only statement, or before the last of several.
+        if (middle > 0) out.add(if (out.size - at <= 1) out.size else out.size - 1, if (plan.blues && middle >= 4) Draft("Solo", Kind.SOLO, 'A', Cut.LAST, middle) else Draft("Interlude", Kind.INTERLUDE, 'A', Cut.NONE, middle))
         if (tag > 0) out.add(Draft(if (last) "Ending" else "Tag", Kind.ENDING, out.last().theme, Cut.LAST, tag))
         return out
     }
@@ -291,14 +298,14 @@ internal object WesternForm {
         val rest = Triple("Interlude", 'A', Kind.INTERLUDE); val stop = Triple("Break", 'A', Kind.BREAK)
         val form = if (turn == 0) style.form else listOf(FormId.RONDO, FormId.SONG_AABA, FormId.VERSE_CHORUS, FormId.TERNARY, FormId.STROPHIC_VARIATIONS).filter { it != style.form }.let { it[(turn - 1) % it.size] }
         val a = when (form) {
-            FormId.SONG_AABA -> if (blocks <= 3) listOf(t('A'), t('B', "Bridge")) else listOf(t('A'), t('A'), t('B', "Bridge"), t('A'), solo(), t('B', "Bridge"), t('A'), rest, t('C'), t('A'), solo())
-            FormId.VERSE_CHORUS -> listOf(t('A', "Verse"), t('B', "Chorus"), t('A', "Verse"), t('B', "Chorus"), t('C', "Bridge"), t('B', "Chorus"), rest, solo(), t('B', "Chorus"))
+            FormId.SONG_AABA -> if (blocks <= 3) rng.pick(listOf(listOf(t('A'), t('B', "Bridge")), listOf(t('A'), t('A'), t('B', "Bridge")), listOf(t('A'), t('B', "Bridge"), t('A'), solo()), listOf(t('A'), solo(), t('B', "Bridge")))) else listOf(t('A'), t('A'), t('B', "Bridge"), t('A'), solo(), t('B', "Bridge"), t('A'), rest, t('C'), t('A'), solo())
+            FormId.VERSE_CHORUS -> if (blocks <= 5) rng.pick(listOf(listOf(t('A', "Verse"), t('B', "Chorus")), listOf(t('A', "Verse"), t('A', "Verse"), t('B', "Chorus")), listOf(t('A', "Verse"), t('B', "Chorus"), t('C', "Bridge"), t('B', "Chorus")), listOf(t('A', "Verse"), t('B', "Chorus"), solo(), t('B', "Chorus")))) else listOf(t('A', "Verse"), t('B', "Chorus"), t('A', "Verse"), t('B', "Chorus"), t('C', "Bridge"), t('B', "Chorus"), rest, solo(), t('B', "Chorus"))
             FormId.STROPHIC_VARIATIONS -> if (rng.chance(0.5f)) listOf(t('A', "Theme"), t('A', "Variation"), solo(), t('B'), t('A', "Variation"), rest) else listOf(t('A', "Theme"), t('B'), t('A', "Variation"), solo(), t('A', "Variation"), rest)
-            FormId.TERNARY -> if (blocks <= 4) listOf(t('A'), t('B'), t('A')) else listOf(t('A'), t('A'), t('B'), t('C'), rest, t('A'), solo())
-            FormId.RONDO -> listOf(t('A'), t('B'), t('A'), t('C'), t('A'), solo(), rest)
+            FormId.TERNARY -> if (blocks <= 4) rng.pick(listOf(listOf(t('A'), t('B'), t('A')), listOf(t('A'), t('A'), t('B')), listOf(t('A'), t('B'), t('B')))) else listOf(t('A'), t('A'), t('B'), t('C'), rest, t('A'), solo())
+            FormId.RONDO -> if (rng.chance(0.5f)) listOf(t('A'), t('B'), t('A'), t('C'), t('A'), solo(), rest) else listOf(t('A'), t('A'), t('B'), t('A'), t('C'), t('A'), solo())
             FormId.THROUGH_COMPOSED -> listOf(t('A'), t('B'), t('C'), t('A'), t('D'), rest)
-            FormId.JAZZ_HEAD_SOLOS -> if (style.harmony == HarmonyId.BLUES_12) listOf(t('A', "Head"), t('A', "Head"), solo(), solo(), solo()) else if (blocks <= 4) listOf(t('A', "Head"), solo()) else listOf(t('A', "Head"), t('A', "Head"), t('B', "Bridge"), t('A', "Head"), solo(), solo(), solo('B'), solo())
-            FormId.GROOVE_LAYERS -> listOf(t('A'), t('A'), t('B'), stop, t('A'), solo())
+            FormId.JAZZ_HEAD_SOLOS -> if (style.harmony == HarmonyId.BLUES_12) listOf(t('A', "Head"), t('A', "Head"), solo(), solo(), solo()) else if (blocks <= 4) rng.pick(listOf(listOf(t('A', "Head"), solo()), listOf(t('A', "Head"), t('B', "Bridge"), solo()), listOf(t('A', "Head"), solo(), solo()))) else listOf(t('A', "Head"), t('A', "Head"), t('B', "Bridge"), t('A', "Head"), solo(), solo(), solo('B'), solo())
+            FormId.GROOVE_LAYERS -> rng.pick(listOf(listOf(t('A'), t('A'), t('B'), stop, t('A'), solo()), listOf(t('A'), t('B'), stop, t('A'), t('A'), t('C')), listOf(t('A'), stop, t('A'), t('B'), solo(), t('A'))))
             FormId.AMBIENT_ARC -> listOf(t('A'), t('B'), rest.copy(first = "Drift"), t('A'), t('C'), rest.copy(first = "Drift"))
             FormId.NIGUN_PARTS -> if (blocks <= 3) listOf(t('A'), t('B')) else listOf(t('A'), t('A'), t('B'), t('B'), t('D'), t('B'))
             FormId.TAQSIM_THEN_TUNE -> listOf(t('A'), t('B'), t('A'), solo())

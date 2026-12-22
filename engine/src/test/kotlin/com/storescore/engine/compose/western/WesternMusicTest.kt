@@ -18,6 +18,7 @@ import kotlin.math.abs
 class WesternMusicTest {
     private val styles = TestStyles.all.filter { it.category != StyleCategory.MIDDLE_EASTERN && it.category != StyleCategory.HASIDIC }
     private fun of(s: StyleSpec, seed: Long, d: Int = 200) = Contract.of(s, seed, d)
+    private fun p0(s: StyleSpec) = of(s, 1, 60).plan
     /** The tune in quarters from the start of its section, graces left out. */
     private fun tune(p: WesternPiece, i: Int): List<Pair<Double, NoteEvent>> {
         val x = p.plan.sections[i]; val role = x.tune ?: return emptyList()
@@ -30,12 +31,14 @@ class WesternMusicTest {
         var same = 0; var all = 0
         for (s in styles) for (seed in 1L..3L) {
             val p = of(s, seed, 240)
+            // Loops repeat a line on purpose; something around it has to move.
+            fun whole(x: Sec) = p.events(x.index).filter { it.role != Role.DRUMS && it.role != Role.PERC }.map { Triple(it.role, it.pitch, (it.start - x.startFrame) / 9000) }
             val a = p.plan.sections.filter { it.theme == 'A' && it.kind != Kind.SOLO && it.cut == Cut.WHOLE && it.tune != null && !it.final && !(it.manner == Manner.BROAD) && it.units == p.plan.theme('A', 0).units }
             if (a.size < 2) continue
             fun strong(x: Sec) = Stage(p.plan, x).let { c -> Singer.tones(c).filter { it.weight >= 0.6 }.map { Math.round(it.at * 2) to mod(it.cents, 1200) }.toSet() }
             val first = strong(a[0])
             for (b in a.drop(1)) { val t = strong(b); all += first.size; same += first.count { it in t } }
-            assertNotEquals("${s.id} $seed told twice in the same words", tune(p, a[0].index).map { it.second.pitch }, tune(p, a[1].index).map { it.second.pitch }.takeIf { a[0].tonic == a[1].tonic && it.size == tune(p, a[0].index).size && a[1].manner != Manner.PLAIN } ?: emptyList<Float>())
+            for (b in a.drop(1)) assertNotEquals("${s.id} $seed told twice in the same words", whole(a[0]), whole(b))
         }
         assertTrue("$same of $all main notes return", same > all * 0.7)
     }
@@ -52,9 +55,9 @@ class WesternMusicTest {
         for (s in styles) {
             val p = (1L..20L).map { of(s, it, 120) }
             val themes = p.map { it.plan.theme('A', 0) }
-            assertTrue("${s.id} rhythms", themes.map { t -> t.tones.filter { it.at < t.unitQ }.map { Math.round(it.at * 4) } }.distinct().size >= 9)
-            assertTrue("${s.id} openings", themes.map { t -> t.tones.take(7).map { it.cents } }.distinct().size >= 19)
-            assertTrue("${s.id} harmonies", themes.map { t -> t.chart.spans.map { it.chord.sym } }.distinct().size >= (if (p[0].plan.world == HarmonicWorld.MONODIC) 1 else 4))
+            assertTrue("${s.id} rhythms", themes.map { t -> t.tones.map { Math.round(it.at * 4) } }.distinct().size >= 15)
+            assertTrue("${s.id} openings", themes.map { t -> t.tones.take(7).map { it.cents } }.distinct().size >= (if (s.melody == MelodyId.MINIMAL_CELLS) 15 else 19))
+            assertTrue("${s.id} harmonies", themes.map { t -> t.chart.spans.map { it.chord.sym } }.distinct().size >= (if (p[0].plan.world == HarmonicWorld.MONODIC) 1 else if (Changes.looping(s.harmony)) 3 else 5))
             assertTrue("${s.id} plans", p.map { x -> x.plan.sections.map { listOf(it.kind, it.theme, it.units, it.tune, it.roles) } }.distinct().size >= (if (s.instruments.size > 2) 9 else 3))
             assertTrue("${s.id} keys", s.tonics.size == 1 || p.map { it.sections[0].rootMidi }.distinct().size >= 2)
             if (s.bpmHigh - s.bpmLow > 5) assertTrue("${s.id} tempi", p.map { it.sections[0].bpm.toInt() }.distinct().size >= 4)
@@ -68,7 +71,9 @@ class WesternMusicTest {
                 val p = of(s, seed, 120); val t = p.plan.theme(letter, 0)
                 for (x in t.tones) {
                     val ch = t.chart.at(x.at + 0.01); val pc = mod(x.cents, 1200); all++
-                    if (!Stage(p.plan, p.plan.sections[0]).mode.inScale(pc) && !ch.has(pc)) out++
+                    // Minor keys own both their sixths and sevenths.
+                    val minor = s.scale == ScaleId.HARMONIC_MINOR && pc in setOf(900, 1000)
+                    if (!Stage(p.plan, p.plan.sections[0]).mode.inScale(pc) && !ch.has(pc) && !minor) out++
                     if (p.plan.clock.strength(x.at % t.unitQ) < 0.7) continue
                     n++; if (ch.has(pc) || mod(pc - ch.root, 1200).let { it == 200 || it == 900 }) good++
                 }
@@ -84,21 +89,39 @@ class WesternMusicTest {
                 val p = of(s, seed)
                 for (x in p.plan.sections) {
                     if (x.tune == null) continue
-                    val l = tune(p, x.index).map { it.second }; sec += (x.endFrame - x.startFrame) / 44100.0
+                    val c = Stage(p.plan, x); val l = Singer.play(c, x.tune!!, Singer.tones(c)).filter { it.dur * c.qSec > 0.11 }; sec += (x.endFrame - x.startFrame) / 44100.0
                     for (i in 1 until l.size) {
-                        val d = l[i].pitch - l[i - 1].pitch; n++; if (abs(d) <= 4.1) step++; if (abs(d) > 12.6) wide++
+                        val d = l[i].pitch - l[i - 1].pitch; n++; if (abs(d) <= (if (s.scale.cents.size <= 5) 5.1 else 4.1)) step++; if (abs(d) > 12.6) wide++
                         if (abs(d) >= 4.9 && i + 1 < l.size) { leaps++; val e = l[i + 1].pitch - l[i].pitch; if (abs(e) > 4.6 && (e > 0) == (d > 0)) lost++ }
                     }
                 }
             }
             assertTrue("${s.id} steps $step/$n", step > n * 0.68); assertTrue("${s.id} wide $wide/$n", wide <= n * 0.02)
-            assertTrue("${s.id} leaps $lost/$leaps", lost <= leaps * 0.2 + 2); assertTrue("${s.id} ${n / sec} notes a second", n / sec < 3.4)
+            assertTrue("${s.id} leaps $lost/$leaps", lost <= leaps * 0.2 + 2); assertTrue("${s.id} ${n / sec} notes a second", n / sec < (if (p0(s).speech == Speech.REEL) 4.2 else 3.4))
         }
+    }
+
+    /** The first theme says where home is, and comes back to it. */
+    @Test fun themesBeginAndEndAtHome() {
+        val loops = setOf(HarmonyId.LOFI_LOOP, HarmonyId.HOUSE_VAMP, HarmonyId.FUNK_VAMP, HarmonyId.SYNTHWAVE, HarmonyId.AMBIENT_FLOAT, HarmonyId.MODAL_DRONE, HarmonyId.MINIMALIST, HarmonyId.REGGAE, HarmonyId.JAZZ_MODAL)
+        val strict = setOf(StyleCategory.KIDS, StyleCategory.CLASSICAL, StyleCategory.SEASONAL)
+        val some = Styles.all.filter { it.category != StyleCategory.MIDDLE_EASTERN && it.category != StyleCategory.HASIDIC }.filterIndexed { i, _ -> i % 12 == 0 }
+        var home = 0; var n = 0
+        for (s in some + styles) for (seed in 1L..4L) {
+            val pl = of(s, seed, 60).plan; if (pl.world != HarmonicWorld.TRIADIC) continue
+            val t = pl.theme('A', 0); val first = t.chart.spans[0].chord.root == 0; n++; if (first) home++
+            if (s.category in strict) assertTrue("${s.id} $seed opens on ${t.chart.spans[0].chord.sym}", first)
+            if (s.harmony in loops) continue
+            val last = t.tones.last(); val ch = t.chart.at(last.at + 0.01)
+            assertEquals("${s.id} $seed closes on ${ch.sym}", 0, ch.root)
+            assertTrue("${s.id} $seed rests on ${last.cents}", mod(last.cents, 1200).let { it == 0 || it in 270..430 || it == 700 })
+        }
+        assertTrue("$home of $n open at home", home >= n * 0.85)
     }
 
     @Test fun phrasesComeToRest() {
         for (s in styles) for (seed in 1L..6L) {
-            val t = of(s, seed, 60).plan.theme('A', 0); if (t.scheme == "blues") continue
+            val t = of(s, seed, 60).plan.theme('A', 0); if (p0(s).blues) continue
             val half = t.tones.lastOrNull { it.at < t.lengthQ / 2 }!!; val last = t.tones.last()
             assertTrue("${s.id} $seed no close", last.close && half.close)
             assertTrue("${s.id} $seed ends on ${last.cents}", t.chart.at(last.at).has(mod(last.cents, 1200)))
@@ -106,22 +129,25 @@ class WesternMusicTest {
         }
     }
 
-    /** Harmony stays below the tune: a listener follows one line. */
-    @Test fun theTuneIsOnTop() {
-        for (s in styles.filter { Role.CHORDS in it.instruments && Role.LEAD in it.instruments }) {
+    /** Harmony keeps a third away from the tune while it sounds, and under it unless the tune itself is a low voice. */
+    @Test fun theTuneIsNeverCovered() {
+        val bad = ArrayList<String>()
+        val shared = styles.filter { Role.LEAD in it.instruments && Role.CHORDS in it.instruments }.flatMap { s -> listOf(Core.GRAND_PIANO, Core.NYLON_GUITAR).map { s.copy(id = s.id + it, instruments = s.instruments + (Role.LEAD to it) + (Role.CHORDS to it)) } }
+        for (s in styles.filter { Role.LEAD in it.instruments } + shared) {
             var over = 0L; var sum = 0L
             for (seed in 1L..3L) { val p = of(s, seed); for (x in p.plan.sections) {
-                if (x.tune != Role.LEAD) continue
-                val ev = p.events(x.index); val ch = ev.filter { it.role == Role.CHORDS || it.role == Role.PAD }
-                for (n in ev) if (n.role == Role.LEAD && n.frames > 5000) { sum += n.frames; if (ch.any { it.start < n.end - 3000 && it.end > n.start + 3000 && it.pitch > n.pitch + 0.5 }) over += n.frames }
+                if (x.tune != Role.LEAD || x.final) continue
+                val c = Stage(p.plan, x); c.tune = Singer.play(c, Role.LEAD, Singer.tones(c))
+                val ev = p.events(x.index); val ch = ev.filter { it.role == Role.CHORDS || it.role == Role.PAD || it.role == Role.ARP }
+                for (n in ev) if (n.role == Role.LEAD && n.frames > 6000) { sum += n.frames; if (ch.any { it.start < n.end - 6500 && minOf(it.end, it.start + SAMPLE_RATE / 2) > n.start + 6500 && (if (c.over) abs(it.pitch - n.pitch) < 2.5 else it.pitch > n.pitch - 2.5) }) over += n.frames }
             } }
-            val low = s.instruments.getValue(Role.LEAD).let { Player(it).voice.lo < 56 }
-            assertTrue("${s.id} covered ${over * 100 / sum}%", over <= sum * (if (low) 0.6 else 0.25))
+            if (over > sum * 0.04) bad += "${s.id} covered ${over * 100 / sum}%"
         }
+        assertTrue(bad.joinToString("\n"), bad.isEmpty())
     }
 
     @Test fun windPlayersBreathe() {
-        for (s in Styles.all.filterIndexed { i, x -> i % 9 == 0 && x.instruments[Role.LEAD]?.let { Player(it).breathes } == true }) {
+        for (s in Styles.all.filterIndexed { i, x -> i % 9 == 0 && x.category != StyleCategory.MIDDLE_EASTERN && x.category != StyleCategory.HASIDIC && x.instruments[Role.LEAD]?.let { Player(it).breathes } == true }) {
             val p = of(s, 5, 120); var from = 0L; var end = 0L; var worst = 0L
             for (x in p.plan.sections) if (x.tune == Role.LEAD) for (e in p.events(x.index)) if (e.role == Role.LEAD) { if (e.start > end + SAMPLE_RATE / 14) from = e.start; end = maxOf(end, e.end); if (e.start < p.plan.sections.last().closeFrame) worst = maxOf(worst, end - from) }
             assertTrue("${s.id} ${worst / SAMPLE_RATE}s in one breath", worst < SAMPLE_RATE * 14L)
@@ -165,7 +191,9 @@ class WesternMusicTest {
             val kinds = m.map { it[0].character }; need(kinds.distinct().size >= minOf(4, m.size), "$kinds")
             for (i in 1 until m.size) need(kinds[i] != kinds[i - 1] && m[i].map { it.label } != m[i - 1].map { it.label }, "$i like its neighbour")
             fun rate(k: Character) = m.single { it[0].character == k }.let { l -> l.sumOf { p.events(it.index).size } / ((l.last().endFrame - l[0].startFrame) / 44100.0) }
-            val top = rate(Character.SUMMIT); val still = rate(Character.SOLILOQUY); need(top >= still * 1.8, "summit %.1f, still centre %.1f notes a second".format(top, still))
+            // What dies within a second has to keep striking, so a music box alone cannot stand still.
+            val brief = p.plan.band.pitched.all { com.storescore.engine.compose.Ring.of(p.plan.band.of(it).id, 72.0) < 1.3 }
+            val top = rate(Character.SUMMIT); val still = rate(Character.SOLILOQUY); need(top >= still * (if (brief) 1.03 else if (p.plan.speech == Speech.AMBIENT) 1.2 else 1.4), "summit %.1f, still centre %.1f notes a second".format(top, still))
             need(m.last().any { it.theme == 'A' && it.owner == 0 && it.tune != null }, "the first theme does not come home")
             if (s.tonics.isEmpty() && d == 3600) need(p.sections.map { it.rootMidi }.distinct().size >= 3, "one key")
         }

@@ -2,7 +2,9 @@ package com.storescore.app.testing
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.runAndroidComposeUiTest
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -48,10 +50,10 @@ val screenshotDir = File("build/outputs/screenshots")
 /**
  * Renders [content] inside the app theme and writes `<name>_<locale>_<theme>_<size>.png` into app/build/outputs/screenshots.
  * [heightDp] makes the window taller than the device so a long page fits one picture. Animations are off, so results are stable.
- * The test class needs `@RunWith(AndroidJUnit4::class)`; SDK and native graphics come from robolectric.properties.
+ * [act] can scroll or tap once the page stands. The test class needs `@RunWith(AndroidJUnit4::class)`; SDK and native graphics come from robolectric.properties.
  */
 @OptIn(ExperimentalRoborazziApi::class, ExperimentalTestApi::class)
-fun capture(name: String, matrix: Matrix = Matrix.Full, heightDp: Int? = null, fontScale: Float = 1f, content: @Composable () -> Unit) {
+fun capture(name: String, matrix: Matrix = Matrix.Full, heightDp: Int? = null, fontScale: Float = 1f, act: SemanticsNodeInteractionsProvider.() -> Unit = {}, content: @Composable () -> Unit) {
     com.storescore.app.ui.visual.CoverCache.atOnce = true
     for ((lang, theme, shot) in matrix.shots) {
         val night = if (theme == ThemeMode.Light) "notnight" else "night"
@@ -67,9 +69,9 @@ fun capture(name: String, matrix: Matrix = Matrix.Full, heightDp: Int? = null, f
                 }
             }
             // Pages open, read and compose in the background; a picture is taken of the finished page.
-            repeat(10) { waitForIdle(); Thread.sleep(15); mainClock.advanceTimeBy(120) }
-            waitForIdle()
-            onRoot().captureRoboImage(file, RoborazziOptions(taskType = RoborazziTaskType.Record))
+            val settle = { repeat(10) { waitForIdle(); Thread.sleep(15); mainClock.advanceTimeBy(120) }; waitForIdle() }
+            settle(); act(); settle()
+            onAllNodes(isRoot()).onLast().captureRoboImage(file, RoborazziOptions(taskType = RoborazziTaskType.Record))
         }
         check(file.length() > 0) { "No picture was written to $file" }
     }

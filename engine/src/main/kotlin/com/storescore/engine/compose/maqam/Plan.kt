@@ -180,14 +180,19 @@ internal class Planner(val style: StyleSpec, val seconds: Double, seed: Long, pr
                 val n = max(1, (length / unitSec).toInt())
                 items.add(Item('Z', n * unitQ, 1.0, iqa))
             } else items.addAll(fit)
+            // A refrain heard too often is a jingle. The taslim of the court forms is another matter: its returns are the form.
+            val most = if (form == Form.SAMAI || form == Form.BASHRAF) 99 else max(3, Math.ceil(length / 65).toInt())
+            fun refrains() = items.count { it.sign in "RZ" }
+            if (items.size > 4 && refrains() > 2 && items[items.size - 2].sign == 'R' && most < 99) items.removeAt(items.size - 2)
+            while (refrains() > most) { val k = items.indices.filter { items[it].sign == 'R' && it > 1 }; if (k.isEmpty()) break; items.removeAt(k[k.size / 2]) }
             left -= items.sumOf { sec(it) }
             // Verses are sung twice, or another round is added, for as long as there is time.
             val refrains = 'R' in layout.last()
-            val rounds = (if (refrains) "RA RB RC RG AA BB RAB RGB" else "AB BA CA GA GBA AAB BB").split(" ").filter { x -> x.all { it == 'G' || it in layout.last() } }
+            val rounds = (if (refrains) "RA RB RC RG RAB RGB AB BA CA GA GB A B" else "AB BA CA GA GBA AAB BB").split(" ").filter { x -> x.all { it == 'G' || it in layout.last() } }
             var guard = 0; var lastRound = ""
             while (guard++ < 60) {
                 val doubles = items.indices.filter { items[it].sign in form.twice && sec(items[it]) <= left && items.count { x -> x.sign == items[it].sign } < 2 + guard / 6 }
-                val fitting = rounds.map { x -> x to x.map { item(it) } }.filter { (_, row) -> row.sumOf { sec(it) } <= left && items.size > 3 }
+                val fitting = rounds.map { x -> x to x.map { item(it) } }.filter { (name, row) -> row.sumOf { sec(it) } <= left && items.size > 3 && (guard > 24 || 'R' !in name || refrains() < most) && (guard > 24 || !refrains || name[0] != items[items.size - 2].sign && ('R' in name || items[items.size - 2].sign == 'R')) }
                 // Not the same turn twice in a row while there is another.
                 val fresh = fitting.filter { it.first != lastRound }.ifEmpty { fitting }
                 if (doubles.isNotEmpty() && (guard < 4 || fresh.isEmpty())) { val k = r.pick(doubles); left -= sec(items[k]); items.add(k + 1, item(items[k].sign)) }
@@ -257,10 +262,14 @@ internal class Planner(val style: StyleSpec, val seconds: Double, seed: Long, pr
             val tune = i.sign in "RZABCKQD"
             val themeKey = when (i.sign) { 'R', 'Z' -> 0; 'A' -> 1; 'B' -> 2; 'C' -> 3; 'K' -> 4; 'Q' -> 5 + occ % 2; 'D' -> 6; else -> 7 }
             val metre = Cells.of(i.iqa.unitEighths, i.iqa.ternary)
-            val leader = when (i.sign) { 'R', 'Z', 'D' -> 0; 'Q', 'P', 'V', 'F' -> offset; else -> (offset + (if (i.sign == 'T') m + occ else occ + leg)) % max(1, melody) }
+            // Once the refrain is known, another player may bring it back while the first answers him.
+            val handed = i.sign == 'R' && occ % 2 == 1 && melody > 1
+            // The first voice a listener hears is the one he will follow.
+            val opens = m == 0 && items.take(k).none { it.sign !in "VPF" }
+            val leader = if (opens && i.sign !in "VP") 0 else when (i.sign) { 'R' -> if (handed) 1 else 0; 'Z', 'D' -> 0; 'Q', 'P', 'V', 'F' -> offset; else -> (offset + (if (i.sign == 'T') m + occ else occ + leg)) % max(1, melody) }
             // After two rounds a verse has said its say: the third brings new words to the same melody road.
-            val fresh = if (i.sign in "ABC" && form != Form.DABKE && form != Form.CIRCLE) occ / 2 else 0
-            val (lo, hi) = spans.getOrPut(themeKey * 100 + fresh) { band.degrees(tonic, stations, leader) }
+            val fresh = if (i.sign !in "ABC") 0 else if (form == Form.DABKE || form == Form.CIRCLE) occ / 4 else occ / 2
+            val (lo, hi) = spans.getOrPut(themeKey * 100 + fresh * 2 + (if (stations[0].root == high.root) 1 else 0)) { band.degrees(tonic, stations, leader) }
             val dens = 1.2 + 2.2 * style.density + (if (form.manner == Manner.INSTRUMENTAL) 0.3 else 0.0) - (if (style.melody == MelodyId.CHANT || style.melody == MelodyId.SPARSE || style.melody == MelodyId.LYRICAL) 0.45 else 0.0)
             val pace = if (i.sign == 'A' || i.sign == 'C' || i.sign == 'R' || i.sign == 'Z') (if ((i.sign in "RZ") == brisk) 1.16 else 0.84) else 1.0
             val rate = (pace * dens * i.iqa.unitEighths * 0.5 * 60 / qpm0).coerceIn(3.0, metre.eighths * 1.05)
@@ -272,7 +281,7 @@ internal class Planner(val style: StyleSpec, val seconds: Double, seed: Long, pr
             val part = when (i.sign) { 'F' -> Part.FLOURISH; 'V' -> Part.VAMP; 'T' -> Part.TAQSIM; 'G' -> Part.GROOVE_TAQSIM; 'P' -> Part.SOLO_DRUMS; 'Q' -> Part.EXCHANGE; else -> Part.TUNE }
             val label = when (i.sign) { 'R', 'Z' -> if (form == Form.SAMAI || form == Form.BASHRAF) "Taslim" else "Refrain"; 'A' -> khana(form, 1); 'B' -> khana(form, 2); 'C' -> khana(form, 3); 'K' -> khana(form, 4); 'T' -> "Taqsim"; 'D' -> "Dulab"; 'G' -> "Taqsim over ${i.iqa.name}"; 'P' -> "Drums"; 'Q' -> "Exchange"; else -> "Intro" }
             val quarters = i.quarters
-            out.add(Sec(out.size, m, part, label, t, quarters, q, i.iqa, maqam, tonic, idea, stations, level, leader, i.sign in "RZD", !free && part != Part.TAQSIM && part != Part.FLOURISH, Rng.derive(seed, 50L + m, k.toLong()), themes[themeKey], final, k == items.size - 1,
+            out.add(Sec(out.size, m, part, label, t, quarters, q, i.iqa, maqam, tonic, idea, stations, level, leader, i.sign in "RZD" && !handed, !free && part != Part.TAQSIM && part != Part.FLOURISH, Rng.derive(seed, 50L + m, k.toLong()), themes[themeKey], final, k == items.size - 1,
                 items.getOrNull(k + 1).let { n -> n == null && !final || n != null && (n.sign != i.sign) }, m == 0 && k == 0))
             t += quarters * 60 / q
         }
@@ -298,7 +307,7 @@ internal class Planner(val style: StyleSpec, val seconds: Double, seed: Long, pr
             EnergyCurve.STEADY -> 0.0; EnergyCurve.GENTLE_ARCH -> 0.14 * (sin(PI * mx) - 0.5); EnergyCurve.SLOW_BUILD -> 0.28 * (mx - 0.5)
             EnergyCurve.WAVES -> 0.1 * sin(2 * PI * (mx * 2.2)); EnergyCurve.DESCENDING -> 0.22 * (0.5 - mx); EnergyCurve.SPARSE_TO_FULL -> 0.36 * (min(1.0, mx * 1.6) - 0.6)
         }
-        return (part + curve + 0.22 * (style.energy - 0.45) + 0.05 * (r.nextDouble() - 0.5) + 0.06 * (x - 0.5)).coerceIn(0.15, 1.0)
+        return (part + curve + 0.22 * (style.energy - 0.45) + 0.05 * (r.nextDouble() - 0.5) + 0.06 * (x - 0.5)).coerceIn(0.15, 0.68 + 0.27 * style.energy)
     }
 }
 
