@@ -191,7 +191,7 @@ internal class Backing(private val c: Stage, private val role: Role) {
 
     /** Quiet chords where the bar asks for them, with an inner reply when the tune is silent. */
     private fun blocks(v: Double) {
-        if (c.clock.swung && p.hands == Hands.KEYS && c.clock.metre == Metre.QUAD && c.barQ * c.qSec > 2.6 && !c.s.still) return ballad(v)
+        if (slowHand) return ballad(v)
         val slow = c.barQ * c.qSec > 3.0
         val pattern = habit.nextInt(3)
         for (s in c.chart.spans) {
@@ -214,16 +214,20 @@ internal class Backing(private val c: Stage, private val role: Role) {
         replies(v)
     }
 
+    private val slowHand get() = (c.clock.swung || c.plan.speech == Speech.LAID) && p.hands == Hands.KEYS && c.clock.metre == Metre.QUAD && c.barQ * c.qSec > 2.6 && !c.s.still
+
     /** A ballad pianist: each chord is placed once, opened or answered from inside, and no two bars are laid down alike. */
     private fun ballad(v: Double) {
         var prior = -1
+        // A loop keeps its four bars; a ballad does not.
+        val loop = if (c.plan.speech == Speech.LAID) IntArray(4) { habit.nextInt(15) } else null
         for (s in c.chart.spans) {
             var q = s.at
             while (q < s.end - 0.1) {
                 val bar = Math.floor((q - c.introQ) / c.barQ + 1e-6); val end = minOf(s.end, c.introQ + (bar + 1) * c.barQ); val len = end - q
                 val g = grip(q); val top = g.last(); val vv = v * (0.93 + 0.14 * rng.nextDouble())
                 if (low) put(q, len, bassOf(s.chord), vv)
-                var way = rng.nextInt(if (len > 2.6) 5 else 3); if (way == prior) way = (way + 1) % (if (len > 2.6) 5 else 3); prior = way
+                var way = loop?.let { it[Math.floorMod(bar.toInt(), 4)] % (if (len > 2.6) 5 else 3) } ?: rng.nextInt(if (len > 2.6) 5 else 3); if (way == prior) way = (way + 1) % (if (len > 2.6) 5 else 3); prior = way
                 val n = g.size
                 when (way) {
                     0 -> { chord(q, len, vv); if (len > 1.6 && quiet(q + len - 1, q + len)) put(q + len - 1.0 + 0.5, 0.6, top, vv * 0.62) }
@@ -317,6 +321,7 @@ internal class Backing(private val c: Stage, private val role: Role) {
 
     /** Jazz comping: short remarks between the phrases of the soloist, never the same bar four times. */
     private fun comp(v: Double) {
+        if (slowHand) return ballad(v)
         val four = listOf(
             "0L 1.5S", "0.5S 2.5L", "1.5L", "0L", "1S 2.5L", "0S 1.5L 3.5S", "0.5L 3S", "0L 2.5S", "1.5S 3.5L", "0.5S 1.5L",
         )
