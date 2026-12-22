@@ -132,4 +132,7 @@ First three-round run (51026508668): Android 16 3/3, Android 14 2/3. The lost ro
 Changed: (1) the render thread has raised priority only below 8 s of buffered music (until 20 s are in hand) or while a change waits, before that always;
 (2) the build under test on the emulator is no longer debuggable, because Android runs debuggable apps several times slower than what a customer gets.
 
+Result (run 51033913335): six of six emulator rounds, build and audio proof green; merged into `main`. Known limits, for the next wave: a style that was not prepared took up to 2.6 s on the emulator, over the two-second target;
+music can stutter once or twice in the first seconds after a restart of the phone. Next: these two, then what listening and real phones bring up.
+
 Open: no person has listened yet; no real Samsung or Xiaomi phone; certificate wording needs a native reader and a lawyer.
