@@ -56,6 +56,8 @@ interface Player {
 
     /** Somebody looks at this music and may ask for it next. While nothing plays, its start is made ready. */
     fun expect(source: SessionSource) = Unit
+    /** The proposals in view, the most likely first. Their starts are made ready also while something else plays; an empty list lets go of them. */
+    fun expect(proposals: List<PieceRequest>) = Unit
     fun play(source: SessionSource, title: L10n)
     fun pause()
     fun resume()

@@ -48,9 +48,11 @@ class Recipes(private val catalog: StyleCatalog, private val bank: InstrumentBan
         if (recipe.instruments.none(bank::has)) style(recipe).name else Words.list(instruments(recipe).map { bank.info(it).name })
 
     /** Everybody heard in a piece made from [request], for the certificate and the export. */
-    fun players(request: PieceRequest): List<String> = arrangement(request).instruments.toList()
+    fun players(request: PieceRequest): List<String> = arrangement(request).let { a ->
+        (a.spec.instruments.map { (role, id) -> request.mixer.of(role).instrumentId ?: id } + a.desks.values.flatten()).distinct()
+    }
 
-    fun feed(recipe: MusicRecipe, seed: Long, lengthSec: Int = DEFAULT_LENGTH): ProposalFeed = ProposalFeed(this, recipe, seed, lengthSec)
+    fun feed(recipe: MusicRecipe, seed: Long, lengthSec: Int = DEFAULT_LENGTH, like: PieceRequest? = null): ProposalFeed = ProposalFeed(this, recipe, seed, lengthSec, like)
 
     companion object { const val DEFAULT_LENGTH = 210 }
 

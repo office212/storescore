@@ -43,6 +43,8 @@ class Readiness(private val parts: EngineParts) {
 
     private val ready = ArrayList<Ready>()
     private var hinted: Ready? = null
+    /** The proposals in view, apart from the rest because they are also kept ready while music plays. */
+    private val proposals = ArrayList<Ready>()
 
     /** How many openings are waiting. */
     val size: Int get() = synchronized(ready) { ready.size }
@@ -55,7 +57,7 @@ class Readiness(private val parts: EngineParts) {
         if (has(source, now)) return
         val track = TrackPlanner(parts.presets).plan(source, now, zone).trackAt(0) ?: return
         val snapshot = if (source.scheduled) SessionSnapshot(source, now, track, 0, now) else null
-        keep(make(source, source, snapshot, track.request, track.request.mixer, 0, null, seconds))
+        keep(make(source, source, snapshot, track.request, track.request.mixer, 0, null, seconds)!!)
     }
 
     /** Like [prepare], for something that is only being looked at: it takes the place of the last such thing, so that browsing does not fill the memory. */
@@ -66,10 +68,28 @@ class Readiness(private val parts: EngineParts) {
         synchronized(ready) { hinted = ready.lastOrNull()?.takeIf { it.wanted == source } }
     }
 
+    /**
+     * Makes these proposals ready, the most wanted first, and forgets the ones not asked for any more. [go] is asked before every tenth of a second of
+     * audio: it may wait, to let the running music go first, and returns false when nobody needs this any longer.
+     */
+    fun propose(requests: List<PieceRequest>, seconds: Double = 2.0, go: () -> Boolean) {
+        val wanted = requests.take(MOST_PROPOSALS)
+        synchronized(ready) { proposals.removeAll { r -> r.request !in wanted } }
+        for (r in wanted) {
+            if (synchronized(ready) { proposals.any { it.request == r } }) continue
+            if (!go()) return
+            val made = make(null, null, null, r, r.mixer, 0, null, seconds, go) ?: return
+            synchronized(ready) { proposals += made; while (proposals.size > MOST_PROPOSALS) proposals.removeAt(0) }
+        }
+    }
+
+    /** Which proposals would start at once. */
+    fun proposed(): List<PieceRequest> = synchronized(ready) { proposals.map { it.request } }
+
     /** The place where an interrupted session would go on. */
     fun prepare(request: PieceRequest, live: MixerState, position: Long, state: MasterState?, seconds: Double = 3.0) {
         if (synchronized(ready) { ready.any { it.fits(request, live, position) } }) return
-        keep(make(null, null, null, request, live, position, state, seconds))
+        keep(make(null, null, null, request, live, position, state, seconds)!!)
     }
 
     fun has(source: SessionSource, now: Instant): Boolean = synchronized(ready) {
@@ -77,7 +97,9 @@ class Readiness(private val parts: EngineParts) {
         ready.any { it.wanted != null && same(it.wanted, source) }
     }
 
-    /** Frees the memory. While music plays nobody waits for a start, because the running music covers it. */
+    fun clearProposals() = synchronized(ready) { proposals.clear() }
+
+    /** Frees the memory, except for the proposals in view. While music plays nobody waits for a start, because the running music covers it. */
     fun clear() = synchronized(ready) { ready.clear(); hinted = null }
 
     /** [source] with the seed of the opening that is ready for it, if there is one. */
@@ -85,9 +107,9 @@ class Readiness(private val parts: EngineParts) {
         if (source !is SessionSource.Endless || source.item !is PlayItem.Generated) return source
         val seed = (ready.firstOrNull { it.wanted != null && same(it.wanted, source) }?.source as? SessionSource.Endless)?.item?.seed ?: return source
         when (val i = source.item) {
-            is PlayItem.Preset -> SessionSource.Endless(i.copy(seed = seed))
-            is PlayItem.Style -> SessionSource.Endless(i.copy(seed = seed))
-            else -> source
+            // The stream of a recipe was seen by its listener, so its seed is not ours to change.
+            is PlayItem.Recipe, is PlayItem.Fixed -> source
+            is PlayItem.Generated -> SessionSource.Endless(i.reseeded(seed))
         }
     }
 
@@ -98,6 +120,7 @@ class Readiness(private val parts: EngineParts) {
 
     internal fun take(request: PieceRequest, live: MixerState, position: Long): Ready? = synchronized(ready) {
         ready.firstOrNull { it.fits(request, live, position) }?.also { ready.remove(it) }
+            ?: proposals.firstOrNull { it.fits(request, live, position) }?.also { proposals.remove(it) }
     }
 
     private fun Ready.fits(r: PieceRequest, live: MixerState, position: Long) = request == r && this.live == live && this.position == position
@@ -117,14 +140,14 @@ class Readiness(private val parts: EngineParts) {
 
     private fun make(
         wanted: SessionSource?, source: SessionSource?, snapshot: SessionSnapshot?,
-        request: PieceRequest, live: MixerState, position: Long, state: MasterState?, seconds: Double,
-    ): Ready {
+        request: PieceRequest, live: MixerState, position: Long, state: MasterState?, seconds: Double, go: () -> Boolean = { true },
+    ): Ready? {
         val piece = parts.piece(request)
         val at = position.coerceIn(0, piece.totalFrames)
         val mastering = parts.master(piece, live, at, MasterConfig().ceilingDbtp, null, state)
         val head = FloatArray(2 * frames(seconds).toInt())
         var n = 0
-        while (n < head.size / 2) { val got = mastering.render(head, n, minOf(4410, head.size / 2 - n)); if (got == 0) break; n += got }
+        while (n < head.size / 2) { if (!go()) return null; val got = mastering.render(head, n, minOf(4410, head.size / 2 - n)); if (got == 0) break; n += got }
         warm(piece, mastering, head, n)
         return Ready(wanted, source, snapshot, request, live, position, piece, mastering, head, n)
     }
@@ -144,5 +167,6 @@ class Readiness(private val parts: EngineParts) {
     companion object {
         val FRESH: Duration = Duration.ofMinutes(9)
         private const val MOST = 24
+        const val MOST_PROPOSALS = 3
     }
 }

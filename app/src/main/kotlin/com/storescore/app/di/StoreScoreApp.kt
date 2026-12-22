@@ -6,6 +6,7 @@ import android.content.Context
 import android.os.Bundle
 import androidx.work.Configuration
 import com.storescore.app.core.AppGraph
+import com.storescore.app.core.RealStudio
 import com.storescore.app.data.FileLibrary
 import com.storescore.app.data.SessionStore
 import com.storescore.app.data.Storage
@@ -64,7 +65,8 @@ open class StoreScoreApp : Application(), HasGraph, Configuration.Provider {
     /** Made anew each time, because the language may have changed. */
     val notices get() = Notices(this)
     override val graph: AppGraph by lazy {
-        AppGraph(library, RealPlayer(hub, samples, scope), RealExporter(this, parts, SynthBank, library, { ExportService.carry(this) }), RealHealth(this, reliability)).also {
+        val player = RealPlayer(hub, samples, scope)
+        AppGraph(library, player, RealExporter(this, parts, SynthBank, library, { ExportService.carry(this) }), RealHealth(this, reliability), RealStudio(library, player, parts.recipes)).also {
             // The first look at the graph means that a person opened the app.
             hub.peek(safe = reliability.guard.verdict() != CrashGuard.Verdict.RESTART)
         }

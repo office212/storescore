@@ -68,8 +68,7 @@ sealed interface Restart {
         private fun simplified(s: StoredSession): StoredSession {
             val source = when (val old = s.snapshot.source) {
                 is SessionSource.Endless -> SessionSource.Endless(when (val i = old.item) {
-                    is PlayItem.Style -> i.copy(seed = Rng.derive(i.seed, "safe"), mixer = MixerState())
-                    is PlayItem.Preset -> i.copy(seed = Rng.derive(i.seed, "safe"), mixer = MixerState())
+                    is PlayItem.Generated -> i.reseeded(Rng.derive(i.seed, "safe")).remixed(MixerState())
                     is PlayItem.Fixed -> PlayItem.Style(i.id, i.request.styleId, Rng.derive(i.seed, "safe"))
                 })
                 else -> old
