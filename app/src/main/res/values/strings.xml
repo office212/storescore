@@ -396,6 +396,14 @@
     <string name="about_music">The music</string>
     <string name="about_music_text">Every piece is composed on this phone while it plays. Nothing is downloaded, and nothing is copied from existing songs.</string>
     <string name="about_sounds">The sounds</string>
+    <string name="sound_recorded">Recorded</string>
+    <string name="sound_relative">Close relative</string>
+    <string name="sound_computed">Computer-made</string>
+    <string name="sound_recorded_text">You hear recordings of this instrument.</string>
+    <string name="sound_relative_text">No free recording of this instrument was found. You hear recordings of a close relative, shaped to come near it.</string>
+    <string name="sound_computed_text">This sound is computed by a model in StoreScore, without recordings.</string>
+    <string name="sound_hold">Hold an instrument to read about its sound.</string>
+    <string name="sound_about">About this sound</string>
     <string name="about_sounds_text">Some instruments are played from recordings of real ones, all under licences that allow business use. The others are computed by StoreScore’s own models. We thank the people who recorded them:</string>
     <string name="about_privacy">Privacy</string>
     <string name="about_privacy_text">StoreScore has no account, no advertising and no permission to use the internet. What you make stays on the phone.</string>

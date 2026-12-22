@@ -395,6 +395,14 @@
     <string name="about_music">המוזיקה</string>
     <string name="about_music_text">כל קטע מולחן בטלפון הזה בזמן שהוא מתנגן. שום דבר לא יורד מהרשת, ושום דבר לא מועתק משירים קיימים.</string>
     <string name="about_sounds">הצלילים</string>
+    <string name="sound_recorded">מוקלט</string>
+    <string name="sound_relative">קרוב משפחה</string>
+    <string name="sound_computed">מחושב</string>
+    <string name="sound_recorded_text">הצליל מנוגן מהקלטות של הכלי הזה.</string>
+    <string name="sound_relative_text">לא נמצאה הקלטה חופשית של הכלי הזה. הצליל מנוגן מהקלטות של כלי קרוב, שעובדו כדי להתקרב אליו.</string>
+    <string name="sound_computed_text">את הצליל הזה מחשב מודל של StoreScore, בלי הקלטות.</string>
+    <string name="sound_hold">לחיצה ארוכה על כלי מספרת על הצליל שלו.</string>
+    <string name="sound_about">על הצליל הזה</string>
     <string name="about_sounds_text">חלק מהכלים מנגנים מהקלטות של כלים אמיתיים, כולן ברישיונות שמתירים שימוש עסקי. את השאר מחשבים המודלים של StoreScore. תודה למי שהקליטו:</string>
     <string name="about_privacy">פרטיות</string>
     <string name="about_privacy_text">ב־StoreScore אין חשבון, אין פרסומות ואין הרשאה להשתמש באינטרנט. מה שיוצרים נשאר בטלפון.</string>

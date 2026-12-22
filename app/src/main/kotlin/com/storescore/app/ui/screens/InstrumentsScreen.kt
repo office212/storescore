@@ -50,8 +50,8 @@ internal fun ColumnScope.InstrumentShelves(instruments: List<InstrumentInfo>, fi
             instruments.filter { it.matches(words) }.groupBy { it.category }.toSortedMap().map { (c, l) -> Shelf(c.name, c.title.get(he), true, l) }
     }
     val grid = rememberLazyGridState(); val scope = rememberCoroutineScope()
-    // Where each shelf begins in the grid: a heading, then its instruments.
-    val starts = remember(shelves, note) { var at = if (note != null) 1 else 0; shelves.map { s -> (s.id to at).also { at += s.instruments.size + 1 } } }
+    // Where each shelf begins in the grid, after the note and the legend: a heading, then its instruments.
+    val starts = remember(shelves, note) { var at = if (note != null) 2 else 1; shelves.map { s -> (s.id to at).also { at += s.instruments.size + 1 } } }
     LaunchedEffect(Unit) { if (first != null && grid.firstVisibleItemIndex == 0) starts.firstOrNull { it.first == first.name }?.let { grid.scrollToItem(it.second) } }
     val here by remember(starts) { derivedStateOf { val at = grid.firstVisibleItemIndex; (starts.lastOrNull { it.second <= at } ?: starts.firstOrNull())?.first } }
     val chips = rememberLazyListState()
@@ -66,6 +66,7 @@ internal fun ColumnScope.InstrumentShelves(instruments: List<InstrumentInfo>, fi
     val columns = if (windowDp().width < 380.dp && LocalDensity.current.fontScale > 1.3f) GridCells.Fixed(2) else GridCells.Adaptive(textual(80.dp))
     LazyVerticalGrid(columns, Modifier.weight(1f), grid, contentPadding = PaddingValues(start = Space.lg, end = Space.lg, bottom = bottom)) {
         if (note != null) item("note", { GridItemSpan(maxLineSpan) }) { Text(note, Modifier.padding(vertical = Space.xs), style = StoreTheme.type.bodySmall, color = StoreTheme.colors.inkMuted) }
+        item("legend", { GridItemSpan(maxLineSpan) }) { SoundLegend(Modifier.padding(vertical = Space.xs)) }
         for (s in shelves) {
             item(s.id, { GridItemSpan(maxLineSpan) }) {
                 Row(Modifier.padding(top = Space.sm), Arrangement.spacedBy(Space.md)) {
@@ -90,6 +91,8 @@ fun InstrumentsScreen(role: Role? = null) {
     val favorites by library { it.favoriteInstruments.toSet() }
     val current by player { s -> role?.let { r -> s.mixer.of(r).instrumentId ?: s.now?.parts?.firstOrNull { it.first == r }?.second } }
     val now = str(R.string.plays_now)
+    var about by remember { mutableStateOf<InstrumentInfo?>(null) }
+    about?.let { SoundDialog(it, it.name.text(), isHebrew()) { about = null } }
     Page(if (role == null) str(R.string.all_instruments) else str(R.string.choose_instrument, role.title.text())) {
         InstrumentShelves(all, if (role == Role.BASS) InstrumentCategory.BASS else null, if (role == null) plural(R.plurals.instruments, bank.all.size) + ". " + str(R.string.instruments_text) else null) { i ->
             val on = if (role == null) i.id in favorites else i.id == current
@@ -97,7 +100,7 @@ fun InstrumentsScreen(role: Role? = null) {
             InstrumentTile(i, i.name.text(), on || sounding, {
                 if (role == null) graph.player.auditionInstrument(i.id)
                 else { val m = graph.player.state.value.mixer; graph.player.setMixer(m.with(role, m.of(role).copy(instrumentId = i.id))); nav.back() }
-            }, selectable = role != null, state = if (role != null && on) now else null, sample = if (sounding) audition.progress else null) {
+            }, selectable = role != null, state = if (role != null && on) now else null, sample = if (sounding) audition.progress else null, onAbout = { about = i }) {
                 if (role == null) HeartButton(i.name.text(), on, { graph.toggleInstrument(i.id) }, Modifier.align(Alignment.TopEnd))
                 else AuditionButton(i.name.text(), audition.ofInstrument(i.id), audition.progress, { graph.player.auditionInstrument(i.id) }, Modifier.align(Alignment.TopEnd))
             }
