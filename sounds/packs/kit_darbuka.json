@@ -1,0 +1,22 @@
+{
+ "id": "kit_darbuka",
+ "sources": [
+  {
+   "title": "Versilian Community Sample Library",
+   "author": "Versilian Studios and contributors",
+   "url": "https://github.com/sgossner/VCSL",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "changes": "selected, trimmed, layered"
+  },
+  {
+   "title": "One Laptop per Child sound library: TamTam44",
+   "author": "OLPC TamTam project",
+   "url": "https://archive.org/details/tamtam44old",
+   "licence": "CC BY 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+   "changes": "selected, trimmed, layered"
+  }
+ ],
+ "samples": 75
+}

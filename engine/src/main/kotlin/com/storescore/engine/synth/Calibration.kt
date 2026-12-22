@@ -60,7 +60,19 @@ internal object Calibration {
         "zurna:-24.8 bagpipes:-24.6 mijwiz:-25.0 erhu:-25.8 sarangi:-26.4 didgeridoo:-23.4 " +
         "steel_pan:-21.2 handpan:-23.6 handpan_low:-23.2 tongue_drum:-24.2 kit_taiko:-22.1 kit_tabla:-20.7 " +
         "kit_djembe:-19.9"
-    private const val RECORDED = "grand_piano:-1.7 violin:-4.3 upright_bass:-0.1"
+    private const val RECORDED = "grand_piano:-1.7 soft_piano:-2.2 felt_piano:-3.4 violin:-4.2 violin_mute:3.9 violin_ponticello:-6.8 " +
+        "violin_romantic:-3.5 fiddle:-6.1 cello:-5.7 cello_soft:-0.1 viola_da_gamba:-2.1 string_ensemble:-3.3 " +
+        "strings_chamber:-3.5 strings_soft:2.5 strings_tremolo:-6.8 strings_low:-5.4 strings_high:-1.9 strings_vintage:-3.4 " +
+        "strings_marcato:-1.4 strings_pizz:-0.9 violin_pizz:0.3 cello_pizz:-3.3 oud:0.1 oud_soft:-0.6 " +
+        "oud_turkish:-1.3 oud_bass:-2.6 qanun:0.7 qanun_muted:0.3 flute:-4.3 flute_wood:-6.6 " +
+        "clarinet:-3.7 nylon_guitar:-1.1 nylon_bright:-2.2 nylon_soft:-1.6 lute:-2.4 upright_bass:-0.1 " +
+        "jazz_bass_soft:-0.3 guitarron:-0.4 kit_acoustic:0.1 kit_jazz:0.5 kit_brush:1.5 kit_rods:-0.3 " +
+        "kit_vintage:4.5 kit_studio_big:-0.5 kit_soft_perc:2.1 kit_cajon:1.3 kit_latin:1.5 kit_bossa:-3.7 " +
+        "kit_afro:-1.3 kit_lofi:4.1 kit_orchestral:1.2 kit_march:3.3 kit_folk:2.1 kit_kids:-0.6 " +
+        "kit_sleigh:0.1 kit_darbuka:0.9 kit_darbuka_metal:0.8 kit_doholla:-0.9 kit_riq:2.1 kit_riq_soft:6.0 " +
+        "kit_frame_drums:0.6 kit_bendir:1.1 kit_daf:1.4 kit_tar_frame:-0.3 kit_mazhar:0.2 kit_davul:1.4 " +
+        "kit_dohol:3.0 kit_tombak:3.7 kit_sagat:3.2 kit_khaliji:2.3 kit_takht:1.1 kit_mizrahi_stage:1.1 " +
+        "vibraphone:-2.8 vibraphone_dry:-3.7 kit_djembe:-1.0"
     private fun read(s: String): Map<String, Float> = s.split(' ').filter { it.isNotEmpty() }.associate { it.substringBefore(':') to it.substringAfter(':').toFloat() }
     private val map = read(DATA)
     private val takes = read(RECORDED)

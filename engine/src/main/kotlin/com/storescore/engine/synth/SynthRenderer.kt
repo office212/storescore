@@ -178,7 +178,7 @@ internal class SynthRenderer(private val piece: Piece, mixer: MixerState, startF
         } else if (!p.held) for (v in takes) if (v.active && !v.dying && v.part === n.part && v.pitch == n.pitch) v.kill()
         val v = free(takes, now) ?: return
         val end = v.start(n, p, k, tie, false)
-        if (tie != null) { val of = tie.note; for (o in takes) if (o.active && o !== v && o.part === n.part && o.note == of) o.handOver(n, k.legatoMs) }
+        if (tie != null) { val of = tie.note; for (o in takes) if (o.active && o !== v && o.part === n.part && o.note == of) o.handOver(n, k.legatoMs, p.glideMs != 0f) }
         if (p.double > 0) free(takes, now)?.start(n, p, k, tie, true)
         if (end >= 0) queue += Note(n.part, end, 0, n.pitch, n.velocity, n.art, Float.NaN, n.order, n.seed, n.turn, true)
     }

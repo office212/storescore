@@ -23,6 +23,8 @@ Read on 2026-12-22. Which instrument uses which source, and what was changed, is
 | https://github.com/freepats/ukulele1 | `86d345f6f7b7` | FreePats project and the people named in SOUNDS.md | CC0 1.0 | LICENSE file in the repository |
 | https://theremin.music.uiowa.edu/MIS.html | downloaded 2026-12-22 | Lawrence Fritts, University of Iowa Electronic Music Studios, who made the recordings | permission by the maker (not CC0) | on that page, read 2026-12-22: "these recordings have been freely available on this website and may be downloaded and used for any projects, without restrictions." |
 | https://archive.org/details/tamtam44old | read 2026-12-22 | One Laptop per Child, TamTam project | CC BY 3.0 | licence field of the page, uploaded by the project itself |
+| https://archive.org/details/OpenPathMusic44V1 | read 2026-12-22 | Open Path Music, One Laptop per Child sound library | CC BY 3.0 | licence field of the page |
+| https://commons.wikimedia.org/wiki/File:Bęben_obręczowy_uderzenia_pojedyncze.flac | read 2026-12-22 | Swietliste, own recording | CC0 1.0 | licence field of the page |
 
 Texts: `CC0-1.0.txt`, `CC-BY-3.0.txt`, `CC-BY-4.0.txt`.
 CC BY sources must be credited wherever the app shows its credits.

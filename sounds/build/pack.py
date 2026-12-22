@@ -31,10 +31,10 @@ def held(s, x, opt):
         x = x[:, c:]; o += c; on = max(0, on - c); off -= c
     full = on + int(0.03 * SR)
     if s.get('attack'): full = max(0, int(s['attack']) - o)
-    a = on + int(opt.get('settle', 0.35) * SR); b = min(off - int(0.05 * SR), on + int(opt.get('maxLoopEnd', 5.5) * SR))
+    a = on + int(opt.get('settle', 0.35) * SR); b = min(off - int(0.05 * SR), on + int(opt.get('maxLoopEnd', 4.6) * SR))
     if s.get('loop'): ls, le = s['loop'][0] - o, s['loop'][1] - o; r = 1.0
     else:
-        f = dsp.find_loop(x, a, b, opt.get('loop', (1.8, 4.0)), opt.get('xf', 0.25)) if b - a > 0.6 * SR else None
+        f = dsp.find_loop(x, a, b, opt.get('loop', (1.6, 3.4)), opt.get('xf', 0.25)) if b - a > 0.6 * SR else None
         if f is None: raise Skip('no loop in %.2f s' % ((b - a) / SR))
         ls, le, r = f
     y, r = dsp.bake_loop(x, ls, le, opt.get('xf', 0.25)); y = dsp.fade(y, int(opt.get('fadeIn', 0.004) * SR))
@@ -70,9 +70,12 @@ def key_from_name(name_pc, x, lo=26, hi=109):
     k = dsp.key_of(f) if f else 60; return name_pc + 12 * round((k - name_pc) / 12)
 
 
-def build(name, samples, sources, folder, player=None, stereo=False, opt=None, log=print, margin=-2.0):
+# Instruments that carry the tune, or stand alone, are coded finer. The others sit inside a band; there the noise may be
+# 3 dB nearer to the recording's own, still at least 40 dB below the sound of the moment, for a smaller app.
+LEADS = {'grand_steinway', 'grand_yamaha', 'grand_soft', 'nylon_guitar', 'violin', 'viola', 'cello', 'strings', 'clarinet', 'flute', 'oud_built', 'qanun', 'kit_darbuka', 'kit_brush', 'kit_jazz', 'upright_bass', 'vibraphone', 'tenor_sax', 'trumpet'}
+def build(name, samples, sources, folder, player=None, stereo=False, opt=None, log=print):
     """samples: dicts with x or load() -> array, key, art, vel, rr and optionally loop, attack, gainDb, pan, opt."""
-    opt = opt or {}; done = []; problems = []
+    margin = -2.0 if name in LEADS else -5.0; opt = opt or {}; done = []; problems = []
     for s in samples:
         o = dict(opt, **s.get('opt', {})); x = s['x'] if 'x' in s else s['load']()
         if x is None: problems.append(s['name'] + ': nothing recorded near enough'); continue
@@ -93,11 +96,16 @@ def build(name, samples, sources, folder, player=None, stereo=False, opt=None, l
         if k is not None and s['art'] in ARTS and s['art'] != 'release' and not s.get('trust'):
             m = dsp.pitch(parts[0]['x'], k, *( (0.1, 2.2) if s['art'] != 'staccato' else (0.03, 0.6)))
             if abs(m - k) > 0.75: problems.append('%s: measured %.2f, expected %.2f' % (s['name'], m, k)); m = k
-            for p in parts: p['key'] = m
+            for p in parts: p['name_key'] = k; p['key'] = m
         main = parts[0]; lv = dsp.loudness(main['x'], *main['win']) if main['art'] in HELD else dsp.struck_level(main['x'])
         for p in parts:
             p['gain'] = REF / lv * 10 ** (s.get('gainDb', 0) / 20); p.pop('load', None); done.append(p)
     if not done: raise SystemExit(name + ': nothing left')
+    # A damped note is too short and noisy to measure: it is as sharp or flat as the open note of the same key.
+    open_ = [d for d in done if d['art'] == 'pluck' and 'name_key' in d]
+    for d in done:
+        if d['art'] == 'mute' and 'name_key' in d and open_:
+            near = min(open_, key=lambda m: (abs(m['name_key'] - d['name_key']), abs(m['vel'] - d['vel']))); d['key'] = d['name_key'] + near['key'] - near['name_key']
     # Own release recordings follow the note they belong to: same gain as the note of that key and layer.
     main = [d for d in done if d['art'] not in ('release',) and d['art'] in ARTS]
     for d in done:

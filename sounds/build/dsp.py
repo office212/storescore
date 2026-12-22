@@ -60,7 +60,8 @@ def onset(x, down=28.0, look=None):
     """First frame of the sound: where the envelope comes within [down] dB of its early peak and stays connected to it."""
     e = env(x, 3.0, 32); n = len(e) if look is None else min(len(e), int(look * SR / 32))
     pk = np.argmax(e[:n]); th = e[pk] * 10 ** (-down / 20); floor = np.percentile(e, 5)
-    th = max(th, floor * 2.5)
+    # A file that holds nothing but the tone has no floor to find; without the limit the tone itself would count as noise.
+    th = max(th, min(floor * 2.5, e[pk] * 0.1))
     i = pk
     gap = 0
     j = pk
