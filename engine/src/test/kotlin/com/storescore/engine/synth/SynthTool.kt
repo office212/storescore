@@ -188,6 +188,13 @@ fun main(args: Array<String>) {
             var up = 0f; var down = 0f; for (n in i.low..i.high) { val w = n + p.bigger; val d = w - t.keys[t.zone(w)]; up = maxOf(up, d + (if (p.bigger < 0) -p.bigger else 0f)); down = minOf(down, d) }
             println("%-22s %-20s down %5.1f  up %5.1f%s".format(id, p.pack, down, up, if (down < -6 || up > 5) "   <<<" else ""))
         }
+        // uses: how many styles play each instrument that is not recorded.
+        "uses" -> {
+            val n = HashMap<String, Int>(); val lead = HashMap<String, Int>()
+            for (st in com.storescore.engine.catalog.Styles.all) { for (id in st.instruments.values.map { it.toString() }.toSet()) n.merge(id, 1, Int::plus); st.instruments[Role.LEAD]?.let { lead.merge(it.toString(), 1, Int::plus) } }
+            println("styles ${com.storescore.engine.catalog.Styles.all.size}")
+            for (i in SynthBank.all.sortedByDescending { n[it.id] ?: 0 }) if (i.id !in Recorded.ids) println("%5d %5d %s".format(n[i.id] ?: 0, lead[i.id] ?: 0, i.id))
+        }
         // heap: what opened packs keep on the heap; their audio stays in mapped files.
         "heap" -> {
             fun used(): Long { repeat(4) { System.gc(); Thread.sleep(50) }; val r = Runtime.getRuntime(); return (r.totalMemory() - r.freeMemory()) / 1024 }
