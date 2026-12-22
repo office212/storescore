@@ -7,17 +7,27 @@ import kotlin.math.min
 
 /**
  * Taqsim: one player, no beat, and the maqam laid open jins by jins. Phrases last a breath: a long note, a quick passage out of it, a rest on
- * the ghammaz or a slow qafla. Pauses are part of it. Over a rhythm the same phrases fall on the sixteenths and close with the bar.
+ * the ghammaz or a slow qafla. Pauses are part of it, and no two phrases are alike in length, pace and strength: a call of three notes, a long
+ * note that swells, a passage in small groups that gathers speed. Over a rhythm the same phrases fall on the sixteenths and close with the bar.
  */
 internal class Improviser(private val s: Sec, private val band: Band, private val p: Player, private val base: Double, private val r: Rng, private val metered: Boolean, private val orn: Double, private val dyn: Double, private val alone: Boolean, private val echo: Player? = null) {
-    private class Step(val degree: Int, var sec: Double, val st: Station)
+    /** [group] marks the first note of a small group, which the hand leans on. */
+    private class Step(val degree: Int, var sec: Double, val st: Station, val group: Boolean = false)
+
+    private enum class Kind { CALL, SWELL, TALK, RUN }
+
+    private var strength = 1.0
 
     fun play(out: MutableList<N>) {
         val sec = 1 / s.qSec
         val total = s.quarters * s.qSec - (if (s.last) 0.4 else 0.15)
         val short = s.part == Part.FLOURISH
         val n = if (short) 1 else if (metered) max(1, Math.round(s.quarters / (s.iqa.unitEighths * 0.5) / 2).toInt()) else max(1, Math.round(total / 7.0).toInt())
-        val w = DoubleArray(n) { if (metered) 1.0 else 0.75 + 0.5 * r.nextDouble() }; val sum = w.sum()
+        // It begins by naming the first notes and does not say two things in the same way running.
+        val kinds = ArrayList<Kind>()
+        for (k in 0 until n) kinds.add(if (metered || short) Kind.TALK else if (k == 0) (if (r.chance(0.5f)) Kind.CALL else Kind.SWELL) else if (k == n - 1) Kind.TALK
+            else r.pick(listOf(Kind.CALL, Kind.SWELL, Kind.TALK, Kind.RUN, Kind.RUN).filter { it != kinds.last() }))
+        val w = DoubleArray(n) { if (metered) 1.0 else (when (kinds[it]) { Kind.CALL -> 0.55; Kind.SWELL -> 0.8; Kind.TALK -> 1.1; Kind.RUN -> 1.35 }) * (0.85 + 0.3 * r.nextDouble()) }; val sum = w.sum()
         var at = if (metered || short) 0.0 else 0.25; var prev: Int? = null
         val room = total - at
         for (k in 0 until n) {
@@ -25,8 +35,11 @@ internal class Improviser(private val s: Sec, private val band: Band, private va
             val st = s.stations[(k * s.stations.size / n).coerceAtMost(s.stations.size - 1)]
             val closing = k == n - 1
             val home = if (closing) s.stations.last().let { if (Math.floorMod(it.root, it.maqam.steps) == 0) it else s.stations[0] } else st
-            val rest = if (short) 0.12 else if (metered) 0.0 else if (closing) 0.5 else min(1.0, len * 0.14) * (0.6 + 0.8 * r.nextDouble())
-            val phrase = phrase(st, home, closing || k % 2 == 1 && r.chance(0.7f), len - rest, prev, k == 0)
+            val rest = if (short) 0.12 else if (metered) 0.0 else if (closing) 0.4 else min(if (alone) 1.0 else 1.7, len * 0.22) * (0.45 + 0.75 * r.nextDouble())
+            val phrase = phrase(st, home, closing || k % 2 == 1 && r.chance(0.7f), len - rest, prev, k == 0, kinds[k])
+            // The whole grows towards its middle and ends quietly.
+            val x = if (n < 3) 0.5 else k / (n - 1.0)
+            strength = when (kinds[k]) { Kind.CALL -> 0.86; Kind.SWELL -> 0.92; Kind.TALK -> 1.0; Kind.RUN -> 1.12 } * (if (metered || short) 1.0 else 0.84 + 0.34 * kotlin.math.sin(Math.PI * min(1.0, x * 1.1)))
             perform(phrase, at, len - rest, out, sec, k)
             if (echo != null && phrase.size > 4 && (k == 0 || r.chance(if (metered) 0.35f else 0.6f))) translate(phrase, at, len - rest, out, sec)
             prev = phrase.last().degree
@@ -49,11 +62,11 @@ internal class Improviser(private val s: Sec, private val band: Band, private va
         }
     }
 
-    private fun phrase(st: Station, home: Station, close: Boolean, len: Double, prev: Int?, opening: Boolean): List<Step> {
+    private fun phrase(st: Station, home: Station, close: Boolean, len: Double, prev: Int?, opening: Boolean, kind: Kind): List<Step> {
         val quick = 0.15 + 0.07 * (1 - band.style.density) + (if (metered) 0.0 else 0.03 * r.nextDouble())
-        val want = (len / quick * (if (metered) 0.62 else 0.42)).toInt().coerceIn(3, 34)
+        val want = (len / quick * (if (metered) 0.62 else 0.42)).toInt().let { if (metered) it else when (kind) { Kind.CALL -> min(it, 6); Kind.SWELL -> min(it, 7); Kind.TALK -> it; Kind.RUN -> it * 14 / 10 } }.coerceIn(3, 38)
         val o = ArrayList<Step>()
-        fun add(f: IntArray, root: Int, station: Station) { for (x in f) { val d = root + x; if (o.isEmpty() || o.last().degree != d || r.chance(0.35f)) o.add(Step(d, quick, station)) } }
+        fun add(f: IntArray, root: Int, station: Station, group: Boolean = false) { for ((k, x) in f.withIndex()) { val d = root + x; if (o.isEmpty() || o.last().degree != d || r.chance(0.35f)) o.add(Step(d, quick * (if (!group || metered) 1.0 else if (k == 0) 1.7 else 0.62), station, group && k == 0)) } }
         val idiom = Phrases.of(st.jins)
         add(if (opening || r.chance(0.5f)) r.pick(idiom.open) else r.pick(idiom.turn), st.root, st)
         val endStation = if (close) home else st
@@ -66,17 +79,17 @@ internal class Improviser(private val s: Sec, private val band: Band, private va
             val target = endRoot + end[0]
             val times = r.range(2, 4)
             val dir = if (from > target + 1) -1 else if (from < target - 1) 1 else if (from > st.rest) -1 else 1
-            for (t in 0 until times) { if (o.size + end.size >= want + 3) break; val base = from - f[0] + dir * (t + (if (guard == 1) 0 else 1)); if (base + f.min() < -5 || base + f.max() > 12) break; add(f, base, st) }
-            if (r.chance(0.35f)) o.last().sec = quick * r.range(2.5f, 4.5f)
+            for (t in 0 until times) { if (o.size + end.size >= want + 3) break; val base = from - f[0] + dir * (t + (if (guard == 1) 0 else 1)); if (base + f.min() < -5 || base + f.max() > 12) break; add(f, base, st, true) }
+            if (r.chance(if (kind == Kind.RUN) 0.2f else 0.4f)) o.last().sec = quick * r.range(2.5f, 5.5f)
         }
         // Walk to the door of the cadence.
         while (abs(o.last().degree - (endRoot + end[0])) > 1) o.add(Step(o.last().degree + Integer.signum(endRoot + end[0] - o.last().degree), quick, st))
         add(end, endRoot, endStation)
         // Time: a long first note or a long second one, breath in the middle, gathering towards the cadence and letting go.
         val lead = if (r.chance(0.6f)) 0 else min(1, o.size - 2)
-        o[lead].sec = quick * r.range(3.5f, 7f)
+        o[lead].sec = quick * (if (kind == Kind.SWELL) r.range(9f, 14f) else if (kind == Kind.RUN) r.range(2.5f, 4.5f) else r.range(3.5f, 7f))
         for (k in 1 until o.size - 1) { val x = k / (o.size - 1.0); val rel = o[k].degree - o[k].st.root
-            o[k].sec *= 1.22 - 0.5 * x + (if (x > 0.85) 0.7 * (x - 0.85) / 0.15 else 0.0)
+            o[k].sec *= (if (kind == Kind.RUN) 1.45 - 0.85 * x else 1.22 - 0.5 * x) + (if (x > 0.85) 0.7 * (x - 0.85) / 0.15 else 0.0)
             if ((o[k].degree == o[k].st.rest || rel == 0) && o[k].sec < quick * 2 && r.chance(0.16f)) o[k].sec *= 2.6 }
         o.last().sec = quick * r.range(6f, 10f)
         if (prev != null && !opening && abs(prev - o[0].degree) > 4) o.add(0, Step((prev + o[0].degree) / 2, quick * 2, st))
@@ -87,7 +100,7 @@ internal class Improviser(private val s: Sec, private val band: Band, private va
         val sum = f.sumOf { it.sec }; val scale = len / sum
         val hand = p.hand
         var t = at
-        val vel = 0.6 * dyn
+        val vel = 0.62 * dyn * strength
         val times = DoubleArray(f.size + 1)
         for ((k, x) in f.withIndex()) { times[k] = t * sec; t += x.sec * scale }
         times[f.size] = t * sec
@@ -100,7 +113,7 @@ internal class Improviser(private val s: Sec, private val band: Band, private va
             val q = times[k]; val d = times[k + 1] - q; val long = d * s.qSec; val y = pitch(k)
             if (q >= s.quarters) break
             val arch = kotlin.math.sin(Math.PI * k / f.size.toDouble())
-            val v = vel * (0.86 + 0.2 * arch + (if (long > 0.4) 0.06 else 0.0))
+            val v = vel * (0.76 + 0.3 * arch + (if (long > 0.4) 0.08 else 0.0) + (if (f[k].group) 0.16 else 0.0) + 0.05 * r.gaussian())
             when (hand) {
                 Hand.BOW, Hand.WIND, Hand.REED, Hand.SECTION -> {
                     val art = if (k == 0) Articulation.NORMAL else Articulation.LEGATO
@@ -110,17 +123,35 @@ internal class Improviser(private val s: Sec, private val band: Band, private va
                         // A long note is alive: straight, then a trill or two slow bends, then straight again.
                         val a = d * 0.35; val b = min(d * 0.35, 0.55 * sec)
                         out.add(N(p.role, q, a, y, v, art, gl)); out.add(N(p.role, q + a, b, y, v * 0.95, Articulation.TRILL, pitch(k, 1).coerceIn(y + 0.45, y + 3))); out.add(N(p.role, q + a + b, hold - a - b, y, v * 0.92, Articulation.LEGATO))
+                    } else if (long > 0.34 && k > 0 && pitch(k, 1) - y in 0.4..3.6 && r.chance((0.45 * orn).toFloat())) {
+                        // A mordent: the note, its neighbour in passing, the note.
+                        val g = min(0.085 * sec, d * 0.2)
+                        out.add(N(p.role, q, g, y, v, art)); out.add(N(p.role, q + g, g, pitch(k, 1), v * 0.85, Articulation.LEGATO)); out.add(N(p.role, q + 2 * g, hold - 2 * g, y, v, Articulation.LEGATO))
                     } else out.add(N(p.role, q, hold, y, v, art, gl))
                 }
                 else -> when {
                     long > 0.7 && k < f.size - 1 || long > 0.7 && p.tremolo && r.chance(0.6f) -> {
-                        if (p.tremolo && r.chance(0.65f)) { out.add(N(p.role, q, min(0.22 * sec, d * 0.4), y, v)); out.add(N(p.role, q + min(0.22 * sec, d * 0.4), d * 0.9 - min(0.22 * sec, d * 0.4), y, v * 0.72, Articulation.TREMOLO)) }
+                        if (p.tremolo && r.chance(0.65f)) {
+                            // Risha: the note is struck and left alone for a moment, then the pick comes in softly, swells and dies away.
+                            val head = min(0.3 * sec, d * 0.3); val hz = 8.5 + 2 * r.nextDouble(); val c = max(3, ((d * 0.94 - head) * s.qSec * hz).toInt()); val g = (d * 0.94 - head) / c
+                            out.add(N(p.role, q, head * 1.4, y, v * 1.05))
+                            val top = r.range(0.4f, 0.7f)
+                            for (i in 0 until c) { val u = i / (c - 1.0); val m = if (u < top) u / top else (1 - u) / (1 - top); out.add(N(p.role, q + head + i * g, g * 1.2, y, v * (0.34 + 0.5 * m) * (if (i % 2 == 0) 1.0 else 0.84))) }
+                        }
                         else { // repeated plucks that gather speed
                             var x = q; var g = 0.34 * sec; var i = 0
                             while (x < q + d - 0.08 * sec) { out.add(N(p.role, x, g, y, v * (if (i == 0) 1.0 else 0.6 + 0.03 * (i % 4)))); x += g; g = max(0.12 * sec, g * 0.82); i++ }
                         }
                     }
-                    else -> { out.add(N(p.role, q, max(d, 0.3 * sec), y, v)); if (hand == Hand.QANUN && (long > 0.3 || k % 4 == 0) && y - 12 >= p.low - 2) out.add(N(p.role, q, max(d, 0.3 * sec), y - 12, v * 0.6, late = 0.006)) }
+                    long > 0.3 && k > 0 && pitch(k, 1) - y in 0.4..3.6 && r.chance((0.5 * orn).toFloat()) -> {
+                        val g = min(0.075 * sec, d * 0.2)
+                        out.add(N(p.role, q, g * 1.3, y, v)); out.add(N(p.role, q + g, g * 1.3, pitch(k, 1), v * 0.62)); out.add(N(p.role, q + 2 * g, d - 2 * g, y, v * 0.86))
+                    }
+                    else -> { val from = if (p.slides && long > 0.3 && r.chance((0.15 + 0.35 * orn).toFloat())) pitch(k, -1).let { if (y - it in 0.4..4.0) it else Double.NaN } else Double.NaN
+                        out.add(N(p.role, q, max(d, 0.3 * sec), y, v, Articulation.NORMAL, from))
+                        // The thumb touches an open string under the head of a group.
+                        if (hand == Hand.PLUCK && f[k].group && r.chance(0.3f)) { var low = base - 12 + f[0].st.cents(0, false) / 100.0; while (low < p.low - 4 || y - low > 12.05) low += 12; if (y - low > 4.5) out.add(N(p.role, q, 1.2 * sec, low, v * 0.5, late = 0.008)) }
+                        if (hand == Hand.QANUN && (long > 0.3 || k % 4 == 0) && y - 12 >= p.low - 2) out.add(N(p.role, q, max(d, 0.3 * sec), y - 12, v * 0.6, late = 0.006)) }
                 }
             }
         }

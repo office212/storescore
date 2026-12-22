@@ -25,13 +25,8 @@ def load(path, mono=False, start=0.0, seconds=None):
 
 
 def fold(x):
-    """Stereo to mono without losing what two spaced microphones hear in opposite phase: the louder side leads when a plain sum would cancel."""
-    if x.shape[0] == 1: return x
-    m = x.mean(0); e = np.sqrt((x ** 2).mean(1)); em = np.sqrt((m ** 2).mean())
-    # Uncorrelated channels keep about 0.71 of their level in a sum; much less means cancellation.
-    if em < 0.6 * np.sqrt((e ** 2).mean()):
-        m = x[int(np.argmax(e))]
-    return m[None]
+    """Stereo to mono by taking the louder microphone. A sum of two spaced microphones cancels a part of the treble and sounds hollow."""
+    return x if x.shape[0] == 1 else x[int(np.argmax((x ** 2).mean(1)))][None]
 
 
 _HP = ss.butter(2, 38 / (SR / 2), 'high', output='sos')
@@ -56,11 +51,13 @@ def env(x, ms=5.0, hop=64):
 def highpass(x, f, order=2): return ss.sosfiltfilt(ss.butter(order, f / (SR / 2), 'high', output='sos'), x, axis=-1, padlen=min(3000, x.shape[1] - 1))
 
 
-def onset(x, down=28.0, look=None):
-    """First frame of the sound: where the envelope comes within [down] dB of its early peak and stays connected to it."""
+def onset(x, down=28.0, look=None, gap_s=0.03):
+    """First frame of the sound: where the envelope comes within [down] dB of its early peak and stays connected to it.
+    [gap_s] is the longest dip inside a note; a deep vibrato needs more."""
     e = env(x, 3.0, 32); n = len(e) if look is None else min(len(e), int(look * SR / 32))
     pk = np.argmax(e[:n]); th = e[pk] * 10 ** (-down / 20); floor = np.percentile(e, 5)
-    th = max(th, floor * 2.5)
+    # A file that holds nothing but the tone has no floor to find; without the limit the tone itself would count as noise.
+    th = max(th, min(floor * 2.5, e[pk] * 0.1))
     i = pk
     gap = 0
     j = pk
@@ -69,7 +66,7 @@ def onset(x, down=28.0, look=None):
         if e[j] >= th: i = j; gap = 0
         else:
             gap += 1
-            if gap > int(0.03 * SR / 32): break
+            if gap > int(gap_s * SR / 32): break
     return i * 32
 
 

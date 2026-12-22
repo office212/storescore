@@ -77,7 +77,7 @@ internal class RecPatch(
     /** Articulations to look for first, instead of the usual choice. */
     val only: String? = null,
     /** -1 takes the value stored in the pack. */
-    val releaseMs: Float = -1f, val glideMs: Float = -1f, val vibCents: Float = -1f, val vibHz: Float = -1f, val attackMs: Float = -1f, val tremoloHz: Float = -1f,
+    val releaseMs: Float = -1f, /** 0: keys and bars, whose pitch cannot slide. */ var glideMs: Float = -1f, val vibCents: Float = -1f, val vibHz: Float = -1f, val attackMs: Float = -1f, val tremoloHz: Float = -1f, val scoopCents: Float = 0f,
     /** Beating of two strings or players: a second, slightly detuned copy of every note, in cents. */
     val double: Float = 0f,
     /** Loudness lost per second beyond the recording's own, dB. */
@@ -85,7 +85,7 @@ internal class RecPatch(
 ) : Patch()
 
 /** One drum sound taken from a pack. */
-internal class RecHit(val pack: String, val sound: String, val semis: Float = 0f, val gainDb: Float = 0f, /** Damping: ms to -60 dB, 0 rings freely. */ val ring: Float = 0f, val dark: Float = 0f)
+internal data class RecHit(val pack: String, val sound: String, val semis: Float = 0f, val gainDb: Float = 0f, /** Damping: ms to -60 dB, 0 rings freely. */ val ring: Float = 0f, val dark: Float = 0f)
 
 /** A drum kit put together from recorded hits; index is the ordinal of the DrumSound. */
 internal class RecKitPatch(val hits: Array<RecHit>) : Patch() {

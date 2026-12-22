@@ -1,0 +1,14 @@
+{
+ "id": "kit_jazz",
+ "sources": [
+  {
+   "title": "Virtuosity Drums",
+   "author": "Versilian Studios, Karoryfer Samples and others",
+   "url": "https://github.com/sfzinstruments/virtuosity_drums",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "changes": "selected, trimmed, tuned by measurement, levelled, looped where held, re-encoded"
+  }
+ ],
+ "samples": 205
+}
