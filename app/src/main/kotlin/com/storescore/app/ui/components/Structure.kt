@@ -93,7 +93,7 @@ data class NavItem(val id: String, val label: String, val icon: ImageVector)
 fun StoreNavBar(items: List<NavItem>, selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier, insets: WindowInsets = WindowInsets.navigationBars) {
     val c = StoreTheme.colors
     Row(
-        modifier.fillMaxWidth().background(Brush.verticalGradient(0f to c.background.copy(alpha = 0f), 0.30f to c.background.copy(alpha = 0.94f), 1f to c.background))
+        modifier.fillMaxWidth().background(Brush.verticalGradient(0f to c.background.copy(alpha = 0f), 0.13f to c.background, 1f to c.background))
             .windowInsetsPadding(insets).padding(top = Space.xs).selectableGroup(),
     ) { for (item in items) NavCell(item, item.id == selected, { onSelect(item.id) }, Modifier.weight(1f)) }
 }

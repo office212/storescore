@@ -82,7 +82,7 @@ class Artwork(private val catalog: () -> StyleCatalog) {
         val id = "$styleId/$width/$height/$rtl/$hebrew/$tall"
         bitmaps.get(id)?.let { return it }
         val key = if (styleId != null) key(styleId) else CoverKey(StyleCategory.CAFE, "storescore")
-        val w = width / 2; val h = height / 2
+        val w = width; val h = height
         val source = LightPainter().paint(key.wall(w, h, rtl, hebrew), w, h)
         val shade = key.category.world.night.shade.toArgb() and 0xFFFFFF
         val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888); val c = Canvas(out)
@@ -91,7 +91,7 @@ class Artwork(private val catalog: () -> StyleCatalog) {
         c.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), corner, corner, paint)
         val steps = intArrayOf(shade or (0xF0 shl 24), shade or (0xD8 shl 24), shade)
         paint.shader = if (tall) LinearGradient(0f, height.toFloat(), 0f, 0f, steps, floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
-        else LinearGradient(if (rtl) width.toFloat() else 0f, 0f, if (rtl) 0f else width.toFloat(), 0f, steps, floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
+        else LinearGradient(if (rtl) width.toFloat() else 0f, 0f, if (rtl) 0f else width.toFloat(), 0f, intArrayOf(steps[0], steps[0], steps[2]), floatArrayOf(0f, 0.62f, 1f), Shader.TileMode.CLAMP)
         c.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), corner, corner, paint)
         return out.also { bitmaps.put(id, it) }
     }

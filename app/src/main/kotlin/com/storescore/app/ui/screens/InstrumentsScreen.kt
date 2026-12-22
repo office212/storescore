@@ -68,7 +68,7 @@ internal fun ColumnScope.InstrumentShelves(instruments: List<InstrumentInfo>, fi
         if (note != null) item("note", { GridItemSpan(maxLineSpan) }) { Text(note, Modifier.padding(vertical = Space.xs), style = StoreTheme.type.bodySmall, color = StoreTheme.colors.inkMuted) }
         for (s in shelves) {
             item(s.id, { GridItemSpan(maxLineSpan) }) {
-                Row(Modifier.padding(top = Space.lg), Arrangement.spacedBy(Space.md)) {
+                Row(Modifier.padding(top = Space.sm), Arrangement.spacedBy(Space.md)) {
                     Text(s.title, Modifier.weight(1f).alignByBaseline().semantics { heading() }, style = StoreTheme.type.headline, color = StoreTheme.colors.ink)
                     if (s.count) Text(s.instruments.size.toString(), Modifier.alignByBaseline(), style = StoreTheme.type.label, color = StoreTheme.colors.inkMuted)
                 }

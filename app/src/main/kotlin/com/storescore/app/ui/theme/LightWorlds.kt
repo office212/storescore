@@ -42,7 +42,7 @@ private fun world(kind: Int, window: Int, vararg c: Long) = LightWorld(
 private val Worlds: List<LightWorld> = StyleCategory.entries.map { c ->
     when (c) {
         StyleCategory.CAFE -> world(0, R.drawable.light_cafe, 0xFF151B2A, 0xFFFFC98C, 0xFFF0813F, 0xFF543A3E,
-            0xFF9DB3DC, 0xFFFFFDF6, 0xFFFFC27A, 0xFFF5F1EA)
+            0xFF8FABE0, 0xFFFFFBEE, 0xFFFFAF55, 0xFFF5F1EA)
         StyleCategory.RETAIL -> world(1, R.drawable.light_retail, 0xFF1D1128, 0xFFFFC2CC, 0xFFF2587E, 0xFF57224A,
             0xFFEE8FA6, 0xFFFFFDFB, 0xFFFFD0B0, 0xFFFCF0EF)
         StyleCategory.SPA -> world(2, R.drawable.light_spa, 0xFF052A33, 0xFFD2FFF2, 0xFF3FC3B4, 0xFF0B4F56,
@@ -54,7 +54,7 @@ private val Worlds: List<LightWorld> = StyleCategory.entries.map { c ->
         StyleCategory.KIDS -> world(5, R.drawable.light_kids, 0xFF1A2150, 0xFFFFD84D, 0xFFFF6F61, 0xFF34408A,
             0xFF8FB0FF, 0xFFFFC814, 0xFFFF6A55, 0xFFEEF3FF)
         StyleCategory.MIDDLE_EASTERN -> world(6, R.drawable.light_middle_eastern, 0xFF0A1D38, 0xFFFFD59A, 0xFFE8743B, 0xFF1C4C66,
-            0xFF5DB3C0, 0xFFFFFCF1, 0xFFFFB568, 0xFFF6F2E6)
+            0xFF46AFC2, 0xFFFFFAE8, 0xFFFFA145, 0xFFF6F2E6)
         StyleCategory.HASIDIC -> world(7, R.drawable.light_hasidic, 0xFF22100E, 0xFFFFE3A8, 0xFFF08A2C, 0xFF642C18,
             0xFFE3A458, 0xFFFFFEF4, 0xFFFFD37E, 0xFFFBF3E3)
         StyleCategory.MEDITERRANEAN -> world(8, R.drawable.light_mediterranean, 0xFF082A56, 0xFFFFF4D2, 0xFFFFC24B, 0xFF155CA0,

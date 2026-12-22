@@ -129,10 +129,10 @@ internal fun WidgetBody(context: Context, m: WidgetModel, art: Artwork) {
 private fun Small(context: Context, m: WidgetModel) = Column(GlanceModifier.fillMaxSize().padding(10.dp)) {
     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Spacer(GlanceModifier.defaultWeight())
-        PlayButton(context, m, 48.dp)
+        PlayButton(context, m, 40.dp)
     }
     Spacer(GlanceModifier.defaultWeight())
-    Words(m.title, 14.sp, ink, bold = true)
+    Words(m.title, 13.sp, ink, bold = true, lines = 2)
     Words(m.line, 12.sp, muted)
 }
 
@@ -210,8 +210,8 @@ private fun Tap(icon: Int, label: String, size: Dp, cap: Boolean, tint: androidx
 ) { Image(ImageProvider(icon), null, GlanceModifier.size(26.dp), colorFilter = ColorFilter.tint(tint)) }
 
 @Composable
-private fun Words(text: String, size: TextUnit, color: androidx.glance.unit.ColorProvider, bold: Boolean = false, modifier: GlanceModifier = GlanceModifier) =
-    Text(text, modifier, TextStyle(color = color, fontSize = size, fontWeight = if (bold) FontWeight.Medium else FontWeight.Normal), maxLines = 1)
+private fun Words(text: String, size: TextUnit, color: androidx.glance.unit.ColorProvider, bold: Boolean = false, modifier: GlanceModifier = GlanceModifier, lines: Int = 1) =
+    Text(text, modifier, TextStyle(color = color, fontSize = size, fontWeight = if (bold) FontWeight.Medium else FontWeight.Normal), maxLines = lines)
 
 private fun service(context: Context, action: String) = actionStartService(PlaybackService.intent(context, action), isForegroundService = true)
 

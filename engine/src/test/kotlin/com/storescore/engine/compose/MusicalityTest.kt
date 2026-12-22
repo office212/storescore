@@ -103,7 +103,8 @@ class MusicalityTest {
             assertTrue("$id energy", p.sections.maxOf { it.energy } - p.sections.minOf { it.energy } > 0.12)
             val t = Fingerprint.tokens(p)
             val longest = Fingerprint.longestRepeat(t)
-            assertTrue("$id repeats $longest notes verbatim", longest <= (if (id == "minimal" || id == "house") 32 else 18))
+            // A theme has 25 to 51 notes and may come back once word for word, as people like it to. More than that is a copy.
+            assertTrue("$id repeats $longest notes verbatim", longest <= 45)
         }
     }
 

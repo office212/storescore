@@ -43,4 +43,4 @@ CC BY requires the credit to be shown in the app: name, title, link, licence, an
 
 ## Rebuilding
 
-Environment: `CC0LIBS` (folder holding `vcsl` and `vsco-2-ce`), `RAW` (output folder). Run in a work folder with downloads under `dl/` and an `out/` folder, for example `python3 -I <here>/qanun.py`. Needs numpy, scipy, soundfile and gcc. `dt.py` lists the zither notes first. `mine.py`, `oudsel.py` and `oudmeas.py` measure the ouds. `check.py <id>` prints how far every partial of every take is from its key. For a new recording by a player see `RECORDING.md`.
+Environment: `CC0LIBS` (folder holding `vcsl` and `vsco-2-ce`), `RAW` (output folder). Run in a work folder with downloads under `dl/` and an `out/` folder, for example `python3 -I <here>/qanun.py`. Needs numpy, scipy, soundfile and gcc. `dt.py` lists the zither notes first. `mine.py`, `oudsel.py` and `oudmeas.py` measure the ouds. `finish.py <id>` is the last step for the built plucked instruments (pick level, takes that miss their key). `check.py <id>` prints how far every partial of every take is from its key. For a new recording by a player see `RECORDING.md`.

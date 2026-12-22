@@ -188,7 +188,7 @@ internal class Takht(private val band: Band, private val s: Sec, private val the
         when {
             long > 0.62 && p.tremolo && (n.weight >= 3) && r.chance((0.4 + 0.1 * orn).toFloat()) -> hit(q, dur * 0.94, x, vel * 0.9, Articulation.TREMOLO)
             // A held note is kept alive with the pick: struck again in eighths or sixteenths, softer, some of them an octave down.
-            long > 0.62 && p.hand != Hand.KEYS && r.chance(0.72f) -> {
+            long > 0.62 && p.hand != Hand.KEYS && r.chance(0.85f) -> {
                 val g = if (0.25 * s.qSec > 0.12 && (p.hand == Hand.QANUN || r.chance(0.35f))) 0.25 else 0.5
                 val c = (dur / g + 1e-6).toInt().coerceAtLeast(1); val drop = r.chance(0.5f) && x - 12 >= p.low - 5
                 for (i in 0 until c) { val back = i % 2 == 1; if (i > 0 && r.chance(0.12f)) continue; hit(q + i * g, if (i == 0) g * 1.6 else g, if (drop && back) x - 12 else x, vel * (if (i == 0) 1.0 else if (back) 0.5 else 0.66)) }

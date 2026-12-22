@@ -70,7 +70,7 @@ internal object LightTextures {
     @Synchronized fun window(v: LightView): IntArray { val id = id(v); return fields.getOrPut(id) { pixels(windows.getOrPut(id) { load(id) }) } }
 
     @get:RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    val noiseShader: BitmapShader by lazy { LightProgram.buffer(load(R.drawable.light_noise), Shader.TileMode.REPEAT) }
+    val noiseShader: BitmapShader @Synchronized get() = shaders.getOrPut(R.drawable.light_noise) { LightProgram.buffer(load(R.drawable.light_noise), Shader.TileMode.REPEAT) }
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     @Synchronized fun windowShader(v: LightView): BitmapShader { val id = id(v); return shaders.getOrPut(id) { LightProgram.buffer(windows.getOrPut(id) { load(id) }, Shader.TileMode.CLAMP) } }
 }
