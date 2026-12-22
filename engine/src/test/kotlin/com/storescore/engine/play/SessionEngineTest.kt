@@ -47,6 +47,21 @@ class SessionEngineTest {
         assertTrue("$waited blocks of 100 ms", waited <= 9)
     }
 
+    @Test fun `a calm start gathers music first and then plays without a gap`() {
+        fun start(calm: Boolean): Pair<Int, Long> {
+            val s = Sim(nine).apply { speed = 20.0; engine.calmStart = calm }
+            s.engine.play(endless(), null)
+            var waited = 0; var sounded = false
+            s.listen = { _, n -> if (n > 0) sounded = true; if (!sounded) waited++ }
+            s.sec(8)
+            assertTrue(sounded)
+            return waited to s.engine.state().underruns.toLong()
+        }
+        val quick = start(false); val calm = start(true)
+        assertTrue("$quick $calm", calm.first > quick.first)
+        assertEquals(0L, calm.second)
+    }
+
     @Test fun `a mixer change is heard at once and moves nothing`() {
         val s = Sim(nine, latency = 4410)
         s.engine.play(endless(), null); s.sec(30)

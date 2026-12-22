@@ -93,6 +93,7 @@ root
 adb logcat -G 16M; adb logcat > $OUT/logcat_after_boot.txt & LOGCAT=$!
 t=$(date +%s)
 if wait_sound 120; then say "restart of the phone: music within $(( $(date +%s) - t )) s of the end of booting"; else fail "restart of the phone"; fi
+sleep 25; say "after the restart: output ran dry $(adb logcat -d -s StoreScore | grep -c "ran dry") times"
 say "after the restart: $(sh_ cmd appops get $PKG SCHEDULE_EXACT_ALARM)"
 sh_ dumpsys alarm | grep -A4 "$PKG" > $OUT/alarms.txt
 sh_ dumpsys media_session > $OUT/media_session.txt

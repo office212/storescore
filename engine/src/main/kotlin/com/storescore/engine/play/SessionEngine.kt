@@ -57,6 +57,12 @@ class SessionEngine(
 ) {
     private val planner = TrackPlanner(parts.presets)
 
+    /**
+     * Whether the next start out of silence first gathers some seconds of music. Not after a tap, because somebody waits for the sound;
+     * but where nobody does and the phone is busy, so that the music does not stutter.
+     */
+    var calmStart = false
+
     private class Session(val source: SessionSource, val title: L10n?, val anchor: Instant, val zone: ZoneId, val score: Score) {
         val clocked get() = score.clocked
         val fixedTitles: Map<String, String> = source.items().filterIsInstance<PlayItem.Fixed>().mapNotNull { i -> i.title?.let { i.id to it } }.toMap()
@@ -440,7 +446,7 @@ class SessionEngine(
             val line = make(0, null)
             lines = listOf(line)
             swapsDone = swapsAsked
-            ahead = RenderAhead(line, 0, bufferSec, threaded = threaded, onPace = onRenderPace, onError = { problem = it })
+            ahead = RenderAhead(line, 0, bufferSec, readyMs = if (calmStart) CALM_MS else QUICK_MS, threaded = threaded, onPace = onRenderPace, onError = { problem = it })
             update()
             return
         }
@@ -622,6 +628,8 @@ class SessionEngine(
     fun close() { ahead?.close(); ahead = null; isSounding = false }
 
     private companion object {
+        const val QUICK_MS = 400
+        const val CALM_MS = 6000
         /** Up to this much off the clock is corrected by the lengths of the coming tracks, without touching the current one. */
         val REBASE: Duration = Duration.ofSeconds(60)
         const val REFILL = SAMPLE_RATE * 3L / 2

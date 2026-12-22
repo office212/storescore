@@ -150,6 +150,8 @@ class PlaybackHub(
             // Alive and busy: with music somebody chose, or resting because of somebody. An alarm does not overrule that.
             done(engine.isSounding || states.value.status == EngineStatus.PAUSED)
         } else {
+            // A phone that has just started is busy with itself for a minute.
+            engine.calmStart = reason == RestartReason.BOOT
             restore(reason, safe)
             if (engine.isSounding && (reason == RestartReason.CRASH || reason == RestartReason.SYSTEM_KILL)) keeper.countRecovery()
             done(engine.isSounding)
@@ -161,7 +163,7 @@ class PlaybackHub(
     private fun act(starts: Boolean = false, name: String? = null, what: () -> Unit) {
         if (name != null) Log.i(TAG, "command $name")
         if (starts) askedMs = SystemClock.elapsedRealtime()
-        control.post { settings(); what(); if (engine.state().source != null) loaded = true; settle(true) }
+        control.post { settings(); engine.calmStart = false; what(); if (engine.state().source != null) loaded = true; settle(true) }
     }
 
     /** For sliders, which send many small changes: saved a little later. */
