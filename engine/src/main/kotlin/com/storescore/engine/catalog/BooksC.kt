@@ -50,7 +50,7 @@ internal fun CategoryBook.office() {
         listOf(q(T.SUNNY, s = S.MAJOR, a = A.FINGERPICK), q(T.SIX, r = R.SLOW_6_8, m = M.SPARSE), q(T.DREAMY, h = H.AMBIENT_FLOAT, a = A.SUSTAINED)))
     base("glass-morning", "Glass Morning", "בוקר שקוף", "Transparent bell tones over slow pads.", "צלילי פעמון שקופים מעל פדים איטיים.",
         S.MAJOR_PENTATONIC, H.AMBIENT_FLOAT, R.NONE, 72..82, M.ARPEGGIO_TUNE, A.ARP_WAVE, B.PEDAL, F.AMBIENT_ARC, C.WAVES, x(20, 34, 0, 22, 56), "focus dreamy",
-        v(I.CELESTA, ch = I.GLASS_PAD, bs = I.SUB_BASS), listOf(v(I.VIBRAPHONE), v(I.HARP), v(I.MUSIC_BOX, ch = I.AIR_PAD)),
+        v(I.CELESTA, ch = I.GLASS_PAD, bs = I.SUB_BASS), listOf(v(I.VIBRAPHONE), v(I.HARP), (v(I.GLOCKENSPIEL, ch = I.AIR_PAD) was "music box")),
         listOf(q(T.MINOR, s = S.MINOR_PENTATONIC, h = H.CINEMATIC), q(T.SLOW, a = A.SUSTAINED, m = M.AMBIENT_TONES), q(T.BUILD, r = R.DOWNTEMPO, f = F.GROOVE_LAYERS, dr = I.KIT_ELECTRONIC)))
 }
 
@@ -63,9 +63,9 @@ internal fun CategoryBook.kids() {
         S.MAJOR, H.CLASSICAL_FUNCTIONAL, R.MARCH, 108..120, M.PLAYFUL, A.OOM_PAH, B.OOM, F.RONDO, C.WAVES, x(60, 50, 14, 8, 18), "playful festive",
         v(I.WHISTLE, co = I.TRUMPET_MUTED, ch = I.ACCORDION, bs = I.TUBA, dr = I.KIT_ACOUSTIC), listOf(v(I.TRUMPET), v(I.BASSOON, ch = I.STRINGS_PIZZ), v(I.GLOCKENSPIEL, ch = I.STRINGS_PIZZ)),
         listOf(q(T.WALTZ, r = R.WALTZ, m = M.CLASSICAL_PERIOD), q(T.MINOR, s = S.HARMONIC_MINOR, a = A.BLOCK_RHYTHMIC), q(T.LIVELY, r = R.POLKA, f = F.VERSE_CHORUS)))
-    base("music-box-nap", "Music Box Nap", "תיבת נגינה", "A lullaby from a wind-up box.", "שיר ערש מתוך תיבה שמותחים במפתח.",
+    base("music-box-nap", "Little Bells Nap", "פעמונים לשינה", "A lullaby on small, bright bells.", "שיר ערש על פעמונים קטנים ובהירים.",
         S.MAJOR, H.CLASSICAL_FUNCTIONAL, R.NONE_3, 76..86, M.LYRICAL, A.MUSIC_BOX_FIGURE, B.NONE, F.TERNARY, C.DESCENDING, x(14, 34, 6, 12, 40), "calm dreamy",
-        v(I.MUSIC_BOX, ch = I.MUSIC_BOX), listOf(v(I.CELESTA), v(I.FLUTE), v(I.VOICE_LEAD)),
+        v(I.GLOCKENSPIEL, ch = I.CELESTA), listOf(v(I.CELESTA), v(I.FLUTE), (v(I.CHOIR_OO) was "voice")),
         listOf(q(T.SIX, r = R.SLOW_6_8, a = A.ARP_WAVE), q(T.DREAMY, s = S.LYDIAN, h = H.AMBIENT_FLOAT), q(T.MORNING, r = R.NONE, m = M.MINIMAL_CELLS)))
     base("xylophone-safari", "Xylophone Safari", "קסילופון בספארי", "Every animal gets its own funny little phrase.", "לכל חיה משפט קטן ומצחיק משלה.",
         S.MAJOR_PENTATONIC, H.POP_DIATONIC, R.KIDS_BOUNCE, 104..116, M.CALL_RESPONSE, A.OSTINATO, B.OOM, F.RONDO, C.WAVES, x(58, 54, 12, 10, 14), "playful bright",
@@ -73,7 +73,7 @@ internal fun CategoryBook.kids() {
         listOf(q(T.AFRO, r = R.AFROBEAT, b = B.SYNCOPATED), q(T.MINOR, s = S.MINOR, h = H.KLEZMER), q(T.SWING, r = R.SWING, b = B.WALKING, sw = .8f)))
     base("cradle-song", "Cradle Song", "שיר ערש", "Soft and slow, for the stroller corner.", "רך ואיטי, לפינה של העגלות.",
         S.MAJOR, H.FOLK_SIMPLE, R.SLOW_6_8, 84..96, M.LYRICAL, A.ARP_WAVE, B.ROOTS_LONG, F.STROPHIC_VARIATIONS, C.DESCENDING, x(14, 28, 6, 16, 42), "calm dreamy warm",
-        v(I.VOICE_LEAD, ch = I.NYLON_GUITAR, bs = I.ACOUSTIC_BASS), listOf(v(I.FLUTE, ch = I.HARP), v(I.CELLO, ch = I.FELT_PIANO), v(I.CELESTA)),
+        v(I.CHOIR_OO, ch = I.NYLON_GUITAR, bs = I.ACOUSTIC_BASS), listOf(v(I.FLUTE, ch = I.HARP), v(I.CELLO, ch = I.FELT_PIANO), v(I.CELESTA)),
         listOf(q(T.WALTZ, r = R.NONE_3, a = A.BROKEN_TENTHS), q(T.MINOR, s = S.DORIAN, h = H.CELTIC), q(T.MORNING, r = R.NONE, a = A.FINGERPICK)))
     base("tiny-circus", "Tiny Circus", "קרקס קטן", "A dizzy waltz under a striped tent.", "ואלס מסחרר מתחת לאוהל מפוספס.",
         S.MAJOR, H.CLASSICAL_FUNCTIONAL, R.WALTZ, 160..178, M.PLAYFUL, A.OOM_PAH, B.OOM, F.RONDO, C.WAVES, x(66, 58, 22, 20, 18), "playful festive nostalgic",
@@ -112,7 +112,7 @@ internal fun CategoryBook.mediterranean() {
         listOf(q(T.MINOR, s = S.HARMONIC_MINOR, m = M.LYRICAL), q(T.LIVELY, r = R.HASAPIKO, m = M.ORNAMENTED), q(T.QUIET, a = A.TREMOLO_BED, b = B.ROOTS_LONG)))
     base("lisbon-longing", "Lisbon Longing", "געגוע לליסבון", "Saudade by the river: a sighing lead and rippling guitars.", "געגוע על שפת הנהר, עם גיטרות שמתגלגלות כמו מים.",
         S.HARMONIC_MINOR, H.ROMANTIC, R.NONE, 72..84, M.ORNAMENTED, A.FINGERPICK, B.ROOT_FIFTH, F.STROPHIC_VARIATIONS, C.WAVES, x(30, 40, 48, 26, 32), "wistful romantic",
-        v(I.VOICE_LEAD, ch = I.STEEL_GUITAR, bs = I.ACOUSTIC_BASS), listOf(v(I.MANDOLIN, ch = I.NYLON_GUITAR), v(I.CELLO, ch = I.NYLON_GUITAR), v(I.ACCORDION)),
+        v(I.CHOIR_OO, ch = I.STEEL_GUITAR, bs = I.ACOUSTIC_BASS), listOf(v(I.MANDOLIN, ch = I.NYLON_GUITAR), v(I.CELLO, ch = I.NYLON_GUITAR), v(I.ACCORDION)),
         listOf(q(T.MAJOR, s = S.MAJOR, a = A.STRUM_FOLK), q(T.WALTZ, r = R.NONE_3, a = A.BROKEN_TENTHS), q(T.LATIN, r = R.RUMBA_BOLERO, b = B.TUMBAO, pc = I.KIT_CAJON)))
     base("tarantella", "Tarantella", "טרנטלה", "Breathless southern Italian whirl.", "סחרור דרום איטלקי עוצר נשימה.",
         S.HARMONIC_MINOR, H.ITALIAN, R.TARANTELLA, 176..198, M.FOLK_DANCE, A.STRUM_FOLK, B.ROOT_FIFTH, F.RONDO, C.SPARSE_TO_FULL, x(80, 70, 30, 10, 14), "festive energetic playful",
@@ -124,7 +124,7 @@ internal fun CategoryBook.mediterranean() {
         listOf(q(T.EVENING, a = A.FINGERPICK, b = B.ROOTS_LONG), q(T.MAJOR, s = S.MAJOR, h = H.POP_DIATONIC), q(T.DANCE, r = R.HOUSE, b = B.HOUSE_OFFBEAT, dr = I.KIT_HOUSE)))
     base("buleria-night", "Buleria Night", "לילה של בולריה", "Twelve-beat flamenco with turns you do not see coming.", "פלמנקו בשתים עשרה פעימות, עם פניות מפתיעות.",
         S.PHRYGIAN, H.ANDALUSIAN, R.BULERIA, 176..198, M.ORNAMENTED, A.RASGUEADO, B.PEDAL, F.THROUGH_COMPOSED, C.WAVES, x(66, 62, 60, 12, 20), "energetic mysterious",
-        v(I.NYLON_GUITAR, ch = I.NYLON_GUITAR, bs = I.FRETLESS_BASS, pc = I.KIT_CAJON), listOf(v(I.FLUTE), v(I.CELLO), v(I.VOICE_LEAD)),
+        v(I.NYLON_GUITAR, ch = I.NYLON_GUITAR, bs = I.FRETLESS_BASS, pc = I.KIT_CAJON), listOf(v(I.FLUTE), v(I.CELLO), (v(I.CHOIR_OO).named("choir", "מקהלה") was "voice")),
         listOf(q(T.mode("Spanish mode", "גוון ספרדי"), s = S.PHRYGIAN_DOMINANT, f = F.STROPHIC_VARIATIONS), q(T.FREE, r = R.RUBATO, a = A.ARP_WAVE), q(T.SLOW, m = M.TAQSIM, a = A.FINGERPICK)))
     base("andalusian-patio", "Andalusian Patio", "פטיו אנדלוסי", "Unhurried Spanish guitar among orange trees.", "גיטרה ספרדית בנחת בין עצי תפוז.",
         S.PHRYGIAN, H.ANDALUSIAN, R.NONE, 78..90, M.LYRICAL, A.ARP_UP, B.NONE, F.TERNARY, C.WAVES, x(32, 50, 44, 18, 34), "romantic warm calm",
@@ -132,7 +132,7 @@ internal fun CategoryBook.mediterranean() {
         listOf(q(T.NIGHT, a = A.TREMOLO_BED, m = M.TAQSIM), q(T.MAJOR, s = S.MAJOR, h = H.ROMANTIC), q(T.on("rumba", "רומבה", 1.18f), r = R.RUMBA_FLAMENCA, a = A.RASGUEADO, pc = I.KIT_CAJON)))
     base("napoli-window", "Napoli Window", "חלון בנאפולי", "An old-fashioned serenade under the balcony.", "סרנדה מיושנת מתחת למרפסת.",
         S.MELODIC_MINOR, H.ITALIAN, R.RUMBA_BOLERO, 82..94, M.LYRICAL, A.TREMOLO_BED, B.ROOT_FIFTH, F.VERSE_CHORUS, C.WAVES, x(36, 44, 42, 24, 26), "romantic nostalgic",
-        v(I.MANDOLIN, co = I.MANDOLIN, ch = I.NYLON_GUITAR, bs = I.UPRIGHT_BASS), listOf(v(I.ACCORDION, ch = I.MANDOLIN), v(I.VOICE_LEAD), v(I.CLARINET)),
+        v(I.MANDOLIN, co = I.MANDOLIN, ch = I.NYLON_GUITAR, bs = I.UPRIGHT_BASS), listOf(v(I.ACCORDION, ch = I.MANDOLIN), (v(I.CHOIR_OO) was "voice"), v(I.CLARINET)),
         listOf(q(T.MAJOR, s = S.MAJOR, a = A.STRUM_FOLK), q(T.WALTZ, r = R.WALTZ, a = A.OOM_PAH), q(T.SLOW, r = R.NONE, a = A.ARP_WAVE)))
     base("tel-aviv-shore", "Tel Aviv Shore", "חוף תל אביב", "Israeli seaside pop with a Mediterranean curl.", "פופ ישראלי של חוף, עם סלסול ים תיכוני.",
         S.MINOR, H.POP_MINOR, R.SOFT_BACKBEAT, 92..102, M.HOOK, A.STRUM_POP, B.SYNCOPATED, F.VERSE_CHORUS, C.WAVES, x(52, 44, 28, 26, 22), "warm bright",
@@ -242,11 +242,11 @@ internal fun CategoryBook.classical() {
         listOf(q(T.MINOR, s = S.HARMONIC_MINOR, a = A.SUSTAINED), q(T.QUIET, a = A.BLOCK_SOFT, b = B.ROOTS_LONG), q(T.VARIED, f = F.STROPHIC_VARIATIONS, m = M.BAROQUE_SPIN)))
     base("chapel-voices", "Chapel Voices", "קולות בקפלה", "Renaissance-like choir in a stone room.", "מקהלה ברוח הרנסנס, בתוך חלל אבן.",
         S.DORIAN, H.CLASSICAL_FUNCTIONAL, R.NONE, 60..70, M.CHANT, A.SUSTAINED, B.PEDAL, F.THROUGH_COMPOSED, C.WAVES, x(20, 24, 12, 20, 80), "spiritual calm",
-        v(I.CHOIR_AH, ch = I.CHOIR_OO, bs = I.CELLO), listOf(v(I.VOICE_LEAD), v(I.MENS_CHOIR), v(I.RECORDER)),
+        v(I.CHOIR_AH, ch = I.CHOIR_OO, bs = I.CELLO), listOf((v(I.CHOIR_OO, ch = I.CHOIR_AH) was "voice"), v(I.MENS_CHOIR), v(I.RECORDER)),
         listOf(q(T.MAJOR, s = S.MAJOR, m = M.CLASSICAL_PERIOD), q(T.MODAL, h = H.MODAL_DRONE, a = A.DRONE), q(T.FLOWING, m = M.BAROQUE_SPIN, h = H.BAROQUE_SEQUENCE)))
     base("guitar-study", "Guitar Study", "אטיוד לגיטרה", "A concert etude, all rippling right hand.", "אטיוד קונצרטי, כולו יד ימין מתגלגלת.",
         S.MINOR, H.ROMANTIC, R.NONE, 84..96, M.ARPEGGIO_TUNE, A.ARP_UP, B.NONE, F.TERNARY, C.WAVES, x(32, 58, 26, 30, 34), "romantic focus",
-        v(I.NYLON_GUITAR, ch = I.NYLON_GUITAR), listOf(v(I.FLUTE), v(I.VIOLIN), v(I.VOICE_LEAD)),
+        v(I.NYLON_GUITAR, ch = I.NYLON_GUITAR), listOf(v(I.FLUTE), v(I.VIOLIN), (v(I.CHOIR_OO) was "voice")),
         listOf(q(T.MAJOR, s = S.MAJOR, h = H.CLASSICAL_FUNCTIONAL), q(T.QUIET, a = A.TREMOLO_BED, m = M.LYRICAL), q(T.WALTZ, r = R.NONE_3, a = A.BROKEN_TENTHS)))
     base("wind-serenade", "Wind Serenade", "סרנדה לכלי נשיפה", "Garden music for reeds and horn.", "מוזיקת גן לכלי עץ וקרן יער.",
         S.MAJOR, H.CLASSICAL_FUNCTIONAL, R.NONE, 98..110, M.CLASSICAL_PERIOD, A.BLOCK_RHYTHMIC, B.OOM, F.STROPHIC_VARIATIONS, C.WAVES, x(44, 50, 24, 18, 30), "bright elegant playful",

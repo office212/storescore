@@ -68,8 +68,8 @@ class SynthBankTest {
     }
 
     /** Ranks of pipes beside each other, strings of a course, a bow drawn by hand: inside one note they lie up to 7 cents apart, and the ear hears that as life. */
-    private val LIVING = setOf("organ_church", "santur", "kemenche")
-    private val LOOSE = setOf("strings_pizz", "cello_pizz", "strings_tremolo", "muted_bass", "handpan_low", "bass_flute")
+    private val LIVING = setOf("organ_church", "santur", "kemenche", "yayli_tanbur")
+    private val LOOSE = setOf("strings_pizz", "cello_pizz", "strings_tremolo", "muted_bass", "handpan_low", "bass_flute", "voice_lead", "voice_cantor", "voice_tenor")
 
     @Test fun pitchedInstrumentsAreInTuneIncludingQuarterTones() {
         val bad = parallel { i ->
@@ -78,7 +78,8 @@ class SynthBankTest {
                 val errors = listOf(mid.toFloat(), quarter(i)).map { p -> p to centsOff(i, p) }
                 // The partials of a tubular bell are not whole multiples; the ear takes its note from the fourth to sixth. What can be asked here is that the step is right.
                 val bell = i.id == "tubular_bells" && abs(errors[0].second - errors[1].second) < 5
-                // Several players plucking at once, a damped string that is gone before the measuring window ends, and a steel drum: their own partials
+                // Several players plucking at once, a damped string that is gone before the measuring window ends, a steel drum, a singer's
+                // vibrato half a tone wide: their own partials
                 // lie further apart than 5 cents, so one number cannot be nearer.
                 val limit = if (i.id in LOOSE) 12 else if (i.id in LIVING) 8 else 5
                 if (!bell && errors.any { abs(it.second) > limit }) "${i.id}: " + errors.joinToString { "%.1f: %.1f cents".format(it.first, it.second) } else null

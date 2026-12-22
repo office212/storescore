@@ -1,0 +1,18 @@
+{
+ "id": "voice_man",
+ "sources": [
+  {
+   "title": "VocalSet: A Singing Voice Dataset",
+   "author": "Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo",
+   "url": "https://zenodo.org/record/1442513",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "changes": "sung notes cut out of scales and long tones, tuned, extended, singers put together, re-encoded"
+  }
+ ],
+ "samples": 54,
+ "about": {
+  "en": "One recorded singer on a plain vowel.",
+  "he": "זמר יחיד מוקלט על תנועה פשוטה."
+ }
+}
