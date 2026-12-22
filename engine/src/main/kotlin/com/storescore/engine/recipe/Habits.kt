@@ -29,6 +29,7 @@ internal class Habits(styles: List<StyleSpec>) {
     val rhythmsByHarmony = Share(styles, { it.harmony }, { it.rhythm })
     val harmony = Share(styles, { it.scale }, { it.harmony })
     val harmonyByCategory = Share(styles, { it.category }, { it.harmony })
+    val scalesByHarmony = Share(styles, { it.harmony }, { it.scale })
     val scales = Share(styles, { it.category }, { it.scale })
     val swing: Map<RhythmId, Float> = styles.groupBy { it.rhythm }.mapValues { (_, l) -> l.map { it.swing }.average().toFloat() }
     /** The tempi at which a rhythm is usually played, extremes left out. */
