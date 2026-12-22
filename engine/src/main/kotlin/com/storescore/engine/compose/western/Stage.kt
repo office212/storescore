@@ -242,9 +242,9 @@ internal object Singer {
         val shift = (-2..4).map { it * 12.0 }.minBy { o -> val a = c.s.tonic + o + low; val b = c.s.tonic + o + high; maxOf(0.0, v.lo - a) * 1.5 + maxOf(0.0, b - v.hi) * 1.5 + maxOf(0.0, b - 81) * 0.7 * (if (v.lo >= 65) 0.0 else 1.0) + abs(c.s.tonic + o + mean - centre) * 0.45 }
         // What does not fit goes an octave away phrase by phrase, never in the middle of one.
         val octave = DoubleArray(line.size); var g0 = 0
-        for (i in 1..line.size) if (i == line.size || line[i].at - line[i - 1].end > 0.4 || line[i - 1].close) {
+        for (i in 1..line.size) if (i == line.size || line[i - 1].close) {
             val hi = (g0 until i).maxOf { line[it].cents } / 100.0 + c.s.tonic + shift; val lo = (g0 until i).minOf { line[it].cents } / 100.0 + c.s.tonic + shift
-            val o = if (hi > v.hi + 0.6 && lo - 12 >= v.lo - 0.6) -12.0 else if (lo < v.lo - 0.6 && hi + 12 <= v.hi + 0.6) 12.0 else 0.0
+            val o = if (hi > v.hi + 1.6 && lo - 12 >= v.lo - 2.1) -12.0 else if (lo < v.lo - 2.1 && hi + 12 <= v.hi + 1.6) 12.0 else 0.0
             for (k in g0 until i) octave[k] = o
             g0 = i
         }
@@ -255,8 +255,8 @@ internal object Singer {
         val top = line.maxOf { it.cents }
         for ((i, t) in line.withIndex()) {
             var x = c.s.tonic + shift + octave[i] + t.cents / 100.0
-            while (x > v.hi + 0.6) x -= 12
-            while (x < v.lo - 0.6 && x + 12 <= v.hi + 0.6) x += 12
+            while (x > v.hi + 1.6) x -= 12
+            while (x < v.lo - 2.1 && x + 12 <= v.hi + 1.6) x += 12
             val n = line.getOrNull(i + 1); val prev = line.getOrNull(i - 1)
             val joined = prev != null && t.at - prev.end < 0.02
             val unit = Math.floor((t.at - c.introQ) / c.unitQ + 1e-6)

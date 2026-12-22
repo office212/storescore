@@ -29,12 +29,20 @@ internal object ScoreTool {
         }
         return sb.toString()
     }
+    private val recipes by lazy { com.storescore.engine.recipe.Recipes(Styles, com.storescore.engine.synth.SynthBank, ProceduralComposer) }
+
+    /** style@LEAD=flute+BASS=tuba puts other instruments into a style; style*flute+harp asks the recipe engine, and the seed counts its proposals. */
+    fun piece(id: String, seed: Long, sec: Int): WesternPiece {
+        val name = id.substringBefore('@').substringBefore('*')
+        val b = Styles.find(name) ?: TestStyles.all.find { it.id == name } ?: Styles.all.first { it.id.startsWith(name) }
+        if ('*' in id) { val r = recipes.feed(MusicRecipe(b.id, id.substringAfter('*').split("+")), 7, sec).at(seed.toInt()).request; return ProceduralComposer.compose(recipes.arrangement(r).spec, r) as WesternPiece }
+        val s = if ('@' !in id) b else b.copy(id = id, instruments = id.substringAfter('@').split("+").associate { Role.valueOf(it.substringBefore('=')) to it.substringAfter('=') })
+        return ProceduralComposer.compose(s, PieceRequest(s.id, seed, sec)) as WesternPiece
+    }
+
     @JvmStatic fun main(a: Array<String>) {
         for (id in a[0].split(",")) for (seed in a[1].split(",")) {
-// style@LEAD=flute+BASS=tuba puts other instruments into a style
-            val name = id.substringBefore('@')
-            val s = (Styles.find(name) ?: TestStyles.all.find { it.id == name } ?: Styles.all.first { it.id.startsWith(name) }).let { b -> if ('@' !in id) b else b.copy(id = id, instruments = id.substringAfter('@').split("+").associate { Role.valueOf(it.substringBefore('=')) to it.substringAfter('=') }) }
-            val p = ProceduralComposer.compose(s, PieceRequest(s.id, seed.toLong(), a[2].toInt())) as WesternPiece
+            val p = piece(id, seed.toLong(), a[2].toInt()); val s = p.plan.style
             println("=== ${s.id} seed $seed \"${p.title.en}\" ${s.scale} ${s.harmony} ${s.rhythm} ${s.melody} ${s.accomp} ${s.bass} ${s.form} ${s.instruments}")
             if (a.size > 3 && a[3] == "form") p.plan.sections.forEach { println(head(it)) }
             else (if (a.size > 3) a[3].split("-").let { it[0].toInt()..it.last().toInt() } else p.plan.sections.indices).forEach { if (it in p.plan.sections.indices) println(section(p, it)) }

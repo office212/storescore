@@ -1,13 +1,11 @@
 package com.storescore.engine.compose.western
 
-import com.storescore.engine.catalog.Styles
 import com.storescore.engine.compose.Chord
-import com.storescore.engine.compose.TestStyles
 import com.storescore.engine.model.*
 
 /**
  * Prints the themes of pieces as a musician reads them, bar by bar: chords, note names as if in C, lengths in grid steps, z for a rest.
- * For judging by eye, not a test. Arguments: styles (comma), seeds (comma), seconds [120]. ' is the octave above middle C's, , the one below.
+ * For judging by eye, not a test. Arguments: styles as in [ScoreTool] (comma), seeds (comma), seconds [120]. ' is the octave above middle C's, , the one below.
  */
 internal object ScoreSheet {
     private val names = arrayOf("C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
@@ -50,8 +48,7 @@ internal object ScoreSheet {
 
     @JvmStatic fun main(a: Array<String>) {
         for (id in a[0].split(",")) for (seed in a[1].split(",")) {
-            val s = Styles.find(id) ?: TestStyles.get(id)
-            println(piece(Contract.of(s, seed.toLong(), a.getOrNull(2)?.toInt() ?: 120)))
+            println(piece(ScoreTool.piece(id, seed.toLong(), a.getOrNull(2)?.toInt() ?: 120)))
         }
     }
 }

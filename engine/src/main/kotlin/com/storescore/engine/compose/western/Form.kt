@@ -46,13 +46,19 @@ internal class Plan(val style: StyleSpec, val seed: Long, val clock: Clock, val 
     val blues = WesternForm.blues(style, clock)
     val world = harmonicWorld(style.harmony, style.scale)
     private val themes = HashMap<Long, Theme>()
+    /** With the key given, the tune has to be written for the compass of whoever plays it; otherwise the key follows the tune. */
+    private val reach: ClosedFloatingPointRange<Double>? = band.leader?.takeIf { style.tonics.size == 1 }?.let { r ->
+        val v = band.of(r).voice; val sweet = band.sweet(r)
+        val t = (0..8).map { style.tonics[0] % 12 + 12.0 * it }.minBy { abs(it + 7 - sweet) + (if (maxOf(v.lo - 2, sweet - 12) - it > -1) 20 else 0) + (if (minOf(v.hi + 1.6, sweet + 9) - it < 7) 20 else 0) }
+        (maxOf(v.lo - 2, sweet - 12) - t)..(minOf(v.hi + 1.6, sweet + 9) - t)
+    }
 
     fun themeSeed(letter: Char, owner: Int) = Rng.derive(seed, 37, owner.toLong(), letter.code.toLong())
 
     /** Themes are written when first needed and belong to this piece alone. */
     fun theme(letter: Char, owner: Int): Theme = synchronized(themes) {
         themes.getOrPut(owner * 1000L + letter.code) {
-            val w = ThemeWriter(style, clock, speech)
+            val w = ThemeWriter(style, clock, speech, reach)
             // The refrain of a song is a tune of its own; a bridge is there to lead away and back.
             val contrast = letter == 'C' || letter == 'B' && style.form != FormId.VERSE_CHORUS && style.form != FormId.NIGUN_PARTS
             w.write(if (blues) WesternForm.bluesUnits(clock) else clock.phraseUnits * 2, contrast && !blues, blues, themeSeed(letter, owner), if (letter == 'A') null else theme('A', owner))
@@ -206,8 +212,8 @@ internal object WesternForm {
             else -> listOf(0, 5, 7, 2, 3, 10, 8)
         }.distinct()
         val draft = plan.theme('A', 0)
-        val sweet = band.sweet(lead)
-        return liked.map { pc -> val t = (if (pc > 8) 36 else 48) + pc; val mid = t + (draft.low + draft.high) / 200.0; t.toDouble() to (0..4).minOf { o -> abs(mid - 12 + o * 12 - sweet) } + 3.5 * rng.nextDouble() }.minBy { it.second }.first
+        val sweet = band.sweet(lead); val v = p.voice
+        return liked.map { pc -> val t = (if (pc > 8) 36 else 48) + pc; val mid = t + (draft.low + draft.high) / 200.0; t.toDouble() to (0..4).minOf { o -> (mid - 12 + o * 12 - sweet).let { if (it < 0) -1.7 * it else it } + 3 * maxOf(0.0, v.lo - 2 - (t - 12 + o * 12 + draft.low / 100.0)) + 3 * maxOf(0.0, t - 12 + o * 12 + draft.high / 100.0 - v.hi - 1.6) } + 2.4 * rng.nextDouble() }.minBy { it.second }.first
     }
 
     private fun level(style: StyleSpec, kind: Kind, theme: Char, x: Double, mx: Double, movements: Int, rng: Rng): Double {

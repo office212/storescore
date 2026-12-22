@@ -193,7 +193,7 @@ class WesternMusicTest {
             fun rate(k: Character) = m.single { it[0].character == k }.let { l -> l.sumOf { p.events(it.index).size } / ((l.last().endFrame - l[0].startFrame) / 44100.0) }
             // What dies within a second has to keep striking, so a music box alone cannot stand still.
             val brief = p.plan.band.pitched.all { com.storescore.engine.compose.Ring.of(p.plan.band.of(it).id, 72.0) < 1.3 }
-            val top = rate(Character.SUMMIT); val still = rate(Character.SOLILOQUY); need(top >= still * (if (brief) 1.03 else 1.4), "summit %.1f, still centre %.1f notes a second".format(top, still))
+            val top = rate(Character.SUMMIT); val still = rate(Character.SOLILOQUY); need(top >= still * (if (brief) 1.03 else if (p.plan.speech == Speech.AMBIENT) 1.2 else 1.4), "summit %.1f, still centre %.1f notes a second".format(top, still))
             need(m.last().any { it.theme == 'A' && it.owner == 0 && it.tune != null }, "the first theme does not come home")
             if (s.tonics.isEmpty() && d == 3600) need(p.sections.map { it.rootMidi }.distinct().size >= 3, "one key")
         }

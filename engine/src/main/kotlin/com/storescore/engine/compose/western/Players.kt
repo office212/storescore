@@ -128,6 +128,7 @@ internal class Band(val style: StyleSpec, /** Some pieces are told darker, some 
             Role.BASS -> when {
                 v.lo < 36 -> span(28.0, 46.0)
                 p.hands == Hands.KEYS || p.hands == Hands.ORGAN -> span(36.0, 52.0)
+                p.floor < 44 && v.lo > 44 -> span(p.floor.toDouble(), p.floor + 14.0)
                 v.lo > 50 -> span(v.lo, v.lo + 14)
                 else -> span(maxOf(36.0, v.lo), maxOf(36.0, v.lo) + 14)
             }
@@ -140,8 +141,11 @@ internal class Band(val style: StyleSpec, /** Some pieces are told darker, some 
         val v = of(r).voice
         val mid = v.lo + 0.5 * (v.hi - v.lo)
         // A low voice sings in its upper half, or the band has no room under it.
-        val low = if (of(r).hands == Hands.FRETS || of(r).hands == Hands.KEYS || of(r).hands == Hands.HARP) 69.0 else 64.0
-        return (if (v.lo >= 65) mid - 2 else minOf(maxOf(mid, minOf(low, v.hi - 9)), 70.0)) + (if (v.hi - v.lo > 20) lift else 0.0)
+        val h = of(r).hands
+        // Whoever plays his own chords needs both hands: the tune goes to the right one, above the middle of the keyboard.
+        val own = (h == Hands.KEYS || h == Hands.HARP || h == Hands.ORGAN) && (alone || listOf(Role.CHORDS, Role.ARP).any { it != r && it in players && of(it).id == of(r).id })
+        val low = if (own) 73.0 else if (h == Hands.KEYS) 71.0 else if (h == Hands.FRETS || h == Hands.HARP) 69.0 else if (h == Hands.ENSEMBLE || h == Hands.BOW) 70.0 else 65.0
+        return (if (v.lo >= 65) mid - 2 else minOf(maxOf(mid, minOf(low, v.hi - 9)), maxOf(70.0, low))) + (if (v.hi - v.lo > 20) lift else 0.0)
     }
     init { require(leadSpan == null || leadSpan.hi > leadSpan.lo) }
 }

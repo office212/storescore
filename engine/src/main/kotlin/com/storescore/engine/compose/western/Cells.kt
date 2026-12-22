@@ -187,11 +187,14 @@ internal object Cells {
             SAMBA, CHA_CHA, SON_CLAVE, TANGO, RUMBA_FLAMENCA -> Speech.LATIN
             SWING, SWING_BALLAD, JAZZ_WALTZ -> if (style.rhythm == SWING_BALLAD && style.melody == MelodyId.LYRICAL) Speech.LYRIC else Speech.SWING
             SHUFFLE -> Speech.SWING
+            // A falseta runs between its accents, it does not croon.
+            BULERIA -> Speech.LATIN
             LOFI_SWUNG, HIPHOP_CHILL, TRIPHOP, DOWNTEMPO -> Speech.LAID
             HOUSE, DEEP_HOUSE, DISCO, RhythmId.SYNTHWAVE, BREAKBEAT_SOFT -> Speech.DANCE
             FUNK, SOUL, AFROBEAT -> Speech.FUNK
             REGGAE_ONE_DROP, SKA -> Speech.ISLAND
             REEL -> Speech.REEL
+            JIG -> if (style.melody == MelodyId.LYRICAL) Speech.LYRIC else Speech.REEL
             MARCH, POLKA, FOLK_STOMP, TRAIN, HORA, HASAPIKO, SYRTOS, HASIDIC_DANCE, KLEZMER_SHER, NIGUN_WALK, INDIAN_KEHERWA -> Speech.FOLK
             KIDS_BOUNCE, SLEIGH -> Speech.PLAY
             else -> null

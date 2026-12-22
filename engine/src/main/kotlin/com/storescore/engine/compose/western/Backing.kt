@@ -24,13 +24,15 @@ internal class Backing(private val c: Stage, private val role: Role) {
     private val reg: Voice = c.band.register(role).let { r ->
         val t = c.tuneLow ?: return@let r
         if (c.over && !shared && p.voice.hi >= 74) { val lo = maxOf(r.lo, c.tuneHigh!! + 3); Voice(lo, minOf(p.voice.hi, lo + 14), r.breathes, r.decays, r.tremolo) }
-        else if (t - 3 < r.lo + 11) Voice(maxOf(minOf(p.floor.toDouble(), r.lo), 43.0, minOf(r.lo, t - 15)), maxOf(r.lo + 6, t - 3), r.breathes, r.decays, r.tremolo) else r
+        else if (t - 3 < r.lo + 11) Voice(maxOf(minOf(p.floor.toDouble(), r.lo), 43.0, minOf(r.lo, t - 15)), maxOf(r.lo + 6, t - 3, if (p.hands == Hands.KEYS && p.floor < 48) 59.0 else 0.0), r.breathes, r.decays, r.tremolo) else r
     }
     private val alone = role == c.s.tune
     /** Someone has to supply the roots when there is no bass player. */
     private val low = !c.has(Role.BASS) && role == (c.band.harmonist ?: role) && c.plan.world != HarmonicWorld.MONODIC && p.hands != Hands.BOW && p.hands != Hands.SINGLE && p.hands != Hands.MALLETS && (p.floor <= 48 || p.hands == Hands.FRETS)
+    /** A pianist never has less than an octave to spell a chord in; where that touches the tune, the note gives way when it happens. */
+    private val least = if (p.hands == Hands.KEYS && p.floor < 48 && !shared) 59.0 else reg.lo + 8
     /** Lid on the chords: a third under the lower notes of the tune. */
-    private val lid: Double = if (c.over || c.tuneLow == null) reg.hi else minOf(reg.hi, maxOf(c.tuneLow!! - 3, reg.lo + 5))
+    private val lid: Double = if (c.over || c.tuneLow == null) reg.hi else minOf(reg.hi, maxOf(c.tuneLow!! - 3, least))
     private val floorLow = maxOf(p.floor.toDouble(), if (p.hands == Hands.KEYS) 38.0 else p.floor.toDouble())
     private val out = ArrayList<Note>()
     private val start = c.from(role)
@@ -41,22 +43,23 @@ internal class Backing(private val c: Stage, private val role: Role) {
     private val frets = p.tuning?.let { Fretboard(it, c.s.tonic) }
 
     init {
-        val jazz = c.has(Role.BASS) && style.color > 0.4f && p.hands == Hands.KEYS
-        val v = Voicer(c.s.tonic, maxOf(reg.lo, if (p.hands == Hands.KEYS) 50.0 else reg.lo), lid, style.harmony == HarmonyId.CLASSICAL_FUNCTIONAL || style.harmony == HarmonyId.BAROQUE_SEQUENCE, p.hands == Hands.ENSEMBLE || p.hands == Hands.ORGAN || p.hands == Hands.MALLETS)
+        val jazz = c.has(Role.BASS) && style.color > 0.4f && p.voices >= 3
+        val v = Voicer(c.s.tonic, maxOf(reg.lo, if (p.hands == Hands.KEYS) (if (lid < 65) 48.0 else 50.0) else reg.lo), lid, style.harmony == HarmonyId.CLASSICAL_FUNCTIONAL || style.harmony == HarmonyId.BAROQUE_SEQUENCE, p.hands == Hands.ENSEMBLE || p.hands == Hands.ORGAN || p.hands == Hands.MALLETS)
         var last = (reg.lo + lid) / 2
         grips = c.chart.spans.map { s ->
             // While this chord sounds the tune may dip lower than elsewhere.
-            val top = if (c.over) lid else c.tuneIn(s.at, s.end)?.let { minOf(lid, maxOf(it - 3, reg.lo + 5)) } ?: lid
+            val top = if (c.over) lid else c.tuneIn(s.at, s.end)?.let { minOf(lid, maxOf(it - 3, least)) } ?: lid
             if (frets != null && !(p.hands == Hands.FRETS && c.plan.world == HarmonicWorld.STACKED)) frets.shape(s.chord, low || !c.has(Role.BASS), maxOf(top, p.tuning!!.min() + 14.0)).let { g ->
                 val up = if (small) g.filter { it >= 49 }.takeLast(4) else emptyList(); val h = if (up.size >= 3) up.toDoubleArray() else g
                 if (!shared || h.size < 4) h else if (low) doubleArrayOf(h[0], h[h.size - 2], h[h.size - 1]) else h.takeLast(3).toDoubleArray()
+            }.let { g -> if (!shared || !c.has(Role.BASS)) g else g.filter { it > 49 }.let { if (it.size >= 2) it.toDoubleArray() else g }
             }
             else if (p.voices == 1) {
                 // A single line leans on the third and seventh and moves as little as it can.
                 val good = s.chord.tones.filter { it in 270..430 || it in 880..1130 }.ifEmpty { s.chord.tones.toList() }
                 val x = good.map { t -> val pc = c.s.tonic + (s.chord.root + t) / 100.0; (-3..5).map { pc + 12 * it }.filter { it in reg.lo - 0.5..maxOf(lid, reg.lo + 12) }.minByOrNull { abs(it - last) } ?: fold(pc, reg.lo, reg.hi) }.minBy { abs(it - last) }
                 last = x; doubleArrayOf(x)
-            } else v.next(s.chord, voices, jazz, top)
+            } else v.next(s.chord, if (top - reg.lo < 13) minOf(3, voices) else voices, jazz, top)
         }
     }
 
@@ -90,7 +93,8 @@ internal class Backing(private val c: Stage, private val role: Role) {
 
     fun write(id: AccompId): List<Note> {
         val soft = (if (alone) 0.8 else 1.0) * (if (c.s.kind == Kind.INTRO) 1.05 else 1.0)
-        val f = figure(id)
+        // A figure needs notes to run through; two of them are a chord, not a stream.
+        val f = figure(id).let { if (it in moving && p.voices >= 3 && !low && grips.count { g -> g.size < 3 } * 3 > grips.size) (if (c.plan.speech == Speech.BOSSA) BOSSA_GUITAR else BLOCK_SOFT) else it }
         val sustained = p.hands == Hands.ENSEMBLE || p.hands == Hands.ORGAN || p.hands == Hands.BOW || p.hands == Hands.SINGLE
         when (f) {
             NONE, BLOCK_SOFT -> if (p.voices == 1) line(0.44 * soft) else if (sustained) held(0.44 * soft) else blocks(0.46 * soft)
@@ -433,16 +437,19 @@ internal class Backing(private val c: Stage, private val role: Role) {
         var b = if (c.introQ > 0) 0.0 else c.introQ
         while (b < c.bodyQ - 0.05) {
             val end = minOf(b + bar, c.bodyQ, if (b < c.introQ - 0.01) c.introQ else 1e9)
-            var k = 0; var span = -1
+            var k = 0; var span = -1; var last = -1.0
             while (b + k * g < end - 0.05) {
                 val q = b + k * g; val si = c.chart.index(q); val ch = c.chart.spans[si]
                 val fresh = si != span; span = si
                 var i = shape[k % shape.size]
                 if (fresh && i != 0 && ch.at >= q - 0.01) i = 0
                 val grip = grips[si]
-                if (i >= 0) {
+                if (i >= 0 && (grip.size > 1 || low || p.voices < 2 || fresh || k % 4 == 0)) {
                     val basst = low && (i == 0)
                     val x = if (basst) bassOf(ch.chord) else { val m = if (low) i - 1 else i; val base = if (p.hands == Hands.FRETS && grip.size > 3 && !low) grip.drop(1).toDoubleArray() else if (p.hands == Hands.FRETS && low) grip.drop(1).toDoubleArray().ifEmptyUse(grip) else grip; if (m < base.size) base[maxOf(0, m)] else (base[m % base.size] + 12).let { y -> if (y <= maxOf(lid, reg.lo + 12)) y else base[maxOf(0, base.size - 2 - (m - base.size) % maxOf(1, base.size - 1))] } }
+                    // The same string twice in a row is a gap in the pattern, not a note of it.
+                    if (x == last && !c.dance) { last = -1.0; k++; continue }
+                    last = x
                     // Let it ring until the harmony changes, as a pedal or an open string would.
                     val ring = if (p.decays) minOf(maxOf(g * 3, if (basst) bar else 1.2 / c.qSec), ch.end - q) else g
                     put(q, maxOf(g, ring), x, v * (if (i == 0) 1.06 else if (k % 2 == 0) 0.9 else 0.8) * (0.96 + 0.08 * rng.nextDouble()), if (p.decays) Articulation.NORMAL else Articulation.LEGATO)

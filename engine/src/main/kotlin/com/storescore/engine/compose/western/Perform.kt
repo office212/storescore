@@ -83,7 +83,9 @@ internal class Performer(private val c: Stage) {
         var end = 0.0; val more = ArrayList<Note>()
         fun hole(a: Double, b: Double) {
             // First let what is sounding sound longer, then break the chord softly.
-            val near = notes.filter { it.role == r && it.at < a + 1e-6 && it.at + it.dur > a - 0.6 * sec && it.art != Articulation.STACCATO }
+            val latest = notes.filter { it.role == r && it.at < a + 1e-6 }.maxOfOrNull { it.at } ?: -99.0
+            // A stab stays a stab; something else has to fill the air after it.
+            val near = notes.filter { it.role == r && it.at > latest - 0.06 && it.at < a + 1e-6 && it.at + it.dur > a - 0.8 * sec && it.art != Articulation.STACCATO }
             if (!dies(r)) {
 if (near.isNotEmpty() && b - a < 3 * sec) {
                     // Written time, not sounded time: a swung note is written before it is heard.
@@ -149,7 +151,16 @@ if (near.isNotEmpty() && b - a < 3 * sec) {
         // A plucked or struck last chord is gone long before a slow piece ends: touch it once more, higher and softer.
         val rest = ring * c.qSec
         val alive = here.any { r -> r != Role.DRUMS && r != Role.PERC && !c.band.of(r).decays }
-        if (!alive && rest > 5.2) { val r = c.band.harmonist ?: lead ?: return; val v = c.band.register(r); val at = q + 2.6 * sec; for ((i, pc) in home.pcs.take(3).withIndex()) notes.add(Note(r, at + i * 0.4 * sec, ring - (at - q) - i * 0.4 * sec, fold(s.tonic + pc / 100.0, v.lo + 4, v.hi), 0.3 * c.dynamic, free = true)) ; if (lead != null) notes.add(Note(lead, at + 1.4 * sec, ring - (at - q) - 1.4 * sec, notes.last { it.role == lead && it.at >= q - 1e-6 && Math.floorMod(Math.round((it.pitch - s.tonic) * 100), 1200L) == 0L }.pitch, 0.32 * c.dynamic, free = true)) }
+        if (!alive && rest > 3.6) {
+            val r = c.band.harmonist ?: lead ?: return; val v = c.band.register(r)
+            // While the first touch can still be heard, so that nobody takes the pause for the end.
+            val lasts = notes.filter { it.at >= q - 1e-6 && it.role != Role.DRUMS && it.role != Role.PERC }.maxOf { audible(it) + it.shift }
+            // All of it has to fit in front of the silence at the end.
+            val room = rest - 1.2; val after = minOf(2.6, lasts * 0.85, room - 1.0)
+            val at = q + after * sec; val step = minOf(0.4, (room - after) / 4, Ring.of(style.instruments.getValue(r), v.lo + 8) * 0.8) * sec
+            for ((i, pc) in home.pcs.take(3).let { if (lead == null) it.drop(1) + it.first() else it }.withIndex()) notes.add(Note(r, at + i * step, ring - (at - q) - i * step, fold(s.tonic + pc / 100.0, v.lo + 4, v.hi), 0.3 * c.dynamic, free = true))
+            if (lead != null) notes.add(Note(lead, at + 3 * step, ring - (at - q) - 3 * step, notes.last { it.role == lead && it.at >= q - 1e-6 && Math.floorMod(Math.round((it.pitch - s.tonic) * 100), 1200L) == 0L }.pitch, 0.32 * c.dynamic, free = true))
+        }
         for (r in listOf(Role.DRUMS, Role.PERC)) if (r in here && c.groove.id != RhythmId.NONE && c.groove.id != RhythmId.NONE_3) notes.add(Note(r, q, 2.0, (if (c.dance && style.energy > 0.5f) DrumSound.CRASH else DrumSound.TRIANGLE).ordinal.toDouble(), 0.3 * c.dynamic, free = true))
     }
 
@@ -200,7 +211,8 @@ if (near.isNotEmpty() && b - a < 3 * sec) {
                 val f = s.startFrame + ((t0 + drift + noise + h.late + n.shift) * SAMPLE_RATE).toLong().coerceIn(0, maxOf(0, span - 1))
                 var end = f + maxOf(0.05, t1 - t0) * SAMPLE_RATE
                 end = if (closing) minOf(end, quietEnd - rng.nextDouble() * 0.4 * SAMPLE_RATE) else minOf(end, (total - SAMPLE_RATE / 2).toDouble())
-                val frames = (end - f).toInt(); if (frames < 900) continue
+                // The last chord is struck once; it may die, but it is not renewed.
+                val frames = (end - f).toInt().let { if (closing) minOf(it, SAMPLE_RATE * 15) else it }; if (frames < 900) continue
                 val vel = (n.vel * (1 + rng.gaussian() * (if (tight) 0.02 else 0.04))).coerceIn(0.03, 1.0)
                 out.add(NoteEvent(r, f, frames, n.pitch.toFloat(), vel.toFloat(), n.art, n.glide.toFloat()))
             }
