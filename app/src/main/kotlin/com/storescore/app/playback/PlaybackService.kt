@@ -9,9 +9,11 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import android.view.KeyEvent
 import androidx.annotation.OptIn
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.IntentCompat
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
@@ -82,7 +84,15 @@ class PlaybackService : MediaSessionService() {
                 override fun onPlayerCommandRequest(session: MediaSession, controller: MediaSession.ControllerInfo, playerCommand: Int): Int {
                     if (playerCommand != Player.COMMAND_STOP) return SessionResult.RESULT_SUCCESS
                     Log.i(TAG, "stop from ${controller.packageName}")
-                    return if (mayStop(controller.packageName, hub.state.value.status.sounds)) SessionResult.RESULT_SUCCESS else SessionError.ERROR_NOT_SUPPORTED
+                    return if (mayStop(controller.packageName, packageName, hub.state.value.status == EngineStatus.PAUSED)) SessionResult.RESULT_SUCCESS else SessionError.ERROR_NOT_SUPPORTED
+                }
+
+                /** Handled here because Media3 passes a stop key on under the same name as the stops that [mayStop] keeps out. */
+                override fun onMediaButtonEvent(session: MediaSession, controllerInfo: MediaSession.ControllerInfo, intent: Intent): Boolean {
+                    val key = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_KEY_EVENT, KeyEvent::class.java) ?: return false
+                    if (key.keyCode != KeyEvent.KEYCODE_MEDIA_STOP) return false
+                    if (key.action == KeyEvent.ACTION_DOWN) hub.stop()
+                    return true
                 }
 
                 override fun onCustomCommand(session: MediaSession, controller: MediaSession.ControllerInfo, command: SessionCommand, args: android.os.Bundle): ListenableFuture<SessionResult> {
@@ -241,9 +251,10 @@ class PlaybackService : MediaSessionService() {
 
         /**
          * When Android tidies up its media card it sends a plain "stop" that nobody pressed, seen on Android 14 when music starts right after other music
-         * ended. That must not silence a shop. Our own stop button is a command of its own, and headsets and watches come under other names.
+         * ended. That must not silence a shop. Media3 usually passes it on under our [own] name. Our stop button is a command of its own, the stop key of a
+         * headset is handled apart, and other devices come under other names. Swiping away the card of paused music does mean "stop".
          */
-        internal fun mayStop(from: String, sounds: Boolean) = !(sounds && from == "com.android.systemui")
+        internal fun mayStop(from: String, own: String, paused: Boolean) = paused || from != "com.android.systemui" && from != own
 
         fun intent(context: Context, action: String): Intent = Intent(context, PlaybackService::class.java).setAction(action)
 

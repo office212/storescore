@@ -629,7 +629,7 @@ class SessionEngine(
 
     private companion object {
         const val QUICK_MS = 400
-        const val CALM_MS = 6000
+        const val CALM_MS = 15_000
         /** Up to this much off the clock is corrected by the lengths of the coming tracks, without touching the current one. */
         val REBASE: Duration = Duration.ofSeconds(60)
         const val REFILL = SAMPLE_RATE * 3L / 2

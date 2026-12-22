@@ -170,7 +170,8 @@ class AudioOutput(
                 t.setVolume(gain(SystemClock.elapsedRealtime()) * gateAt(SystemClock.elapsedRealtime()))
                 t.addOnRoutingChangedListener(AudioRouting.OnRoutingChangedListener { r -> r.routedDevice?.let { route = it } }, control)
             }
-            if (t.playState != AudioTrack.PLAYSTATE_PLAYING) t.play()
+            // Not while it is empty: Android takes a track that plays nothing for broken and switches it off.
+            if (written > 0 && t.playState != AudioTrack.PLAYSTATE_PLAYING) t.play()
             val u = t.underrunCount
             if (u > deviceUnderruns) Log.w(TAG, "output ran dry, $u times on this track")
             deviceUnderruns = u

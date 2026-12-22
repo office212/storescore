@@ -138,4 +138,8 @@ music can stutter once or twice in the first seconds after a restart of the phon
 Stutter after a restart: six seconds of buffered music cured Android 14 (0 of 3 rounds within the first 25 s), not Android 16 (3 of 3, run 51041853497). There Android's memory management had stopped all threads of the app for 232 ms
 while the output held 250 ms. The output now holds a second unless the app itself is on screen.
 
+**Second correction** (run 51048780832, 5 of 6): the unwanted "stop" was not fixed by the first attempt, which is in `main` since cbbffaf. Media3 replaces the name of System UI by our own, so the filter never matched. Now both names are kept out
+unless music is paused, and the stop key is handled apart. The single "ran dry" after a restart on Android 16 was mostly a false alarm: the output was started before there was music, and Android counted the silence. It now starts with the first music.
+One round on an overloaded emulator had real gaps (music was made slower than it was played); a start after boot now gathers 15 s instead of 6.
+
 Open: no person has listened yet; no real Samsung or Xiaomi phone; certificate wording needs a native reader and a lawyer.

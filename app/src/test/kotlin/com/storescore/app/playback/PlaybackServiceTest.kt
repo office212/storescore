@@ -173,9 +173,12 @@ class PlaybackServiceTest {
     }
 
     @Test fun `tidying up by the system does not stop music that plays`() {
-        assertFalse(PlaybackService.mayStop("com.android.systemui", sounds = true))
-        assertTrue(PlaybackService.mayStop("com.android.systemui", sounds = false))
-        assertTrue(PlaybackService.mayStop("com.android.bluetooth", sounds = true))
+        val own = "com.storescore.app"
+        for (system in listOf("com.android.systemui", own)) {
+            assertFalse(PlaybackService.mayStop(system, own, paused = false))
+            assertTrue(PlaybackService.mayStop(system, own, paused = true))
+        }
+        assertTrue(PlaybackService.mayStop("com.google.android.bluetooth", own, paused = false))
     }
 
     @Test fun `faders answer at once in the open app, and otherwise the output outlasts a pause of the whole process`() {

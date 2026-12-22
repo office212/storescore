@@ -115,4 +115,23 @@ class PlaybackOnDeviceTest {
         waitFor("end of the sample", 25) { app.graph.player.state.value.audition == null }
         waitFor("return", 5) { position() > rested + 1000 }
     }
+
+    @Test fun e_aStopThatNobodyPressedIsIgnoredAndTheStopKeyWorks() {
+        app.graph.player.play(SessionSource.Endless(PlayItem.Preset("p", Presets.beginner[0].id, 6)), Presets.beginner[0].name)
+        waitFor("sound", 20) { position() > 1000 }
+        val instrumentation = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+        lateinit var future: com.google.common.util.concurrent.ListenableFuture<androidx.media3.session.MediaController>
+        // A controller of our own package is what the stops of System UI look like once Media3 has passed them on.
+        instrumentation.runOnMainSync {
+            future = androidx.media3.session.MediaController.Builder(app, androidx.media3.session.SessionToken(app, android.content.ComponentName(app, com.storescore.app.playback.PlaybackService::class.java))).buildAsync()
+        }
+        val controller = future.get(10, java.util.concurrent.TimeUnit.SECONDS)
+        val before = position()
+        instrumentation.runOnMainSync { controller.stop() }
+        Thread.sleep(1500)
+        waitFor("music goes on", 5) { position() > before + 1500 }
+        instrumentation.runOnMainSync { controller.release() }
+        Device.shell("cmd media_session dispatch stop")
+        waitFor("the stop key", 5) { app.graph.player.state.value.status == com.storescore.app.core.PlayerStatus.IDLE }
+    }
 }
