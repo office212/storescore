@@ -125,6 +125,9 @@ class PlaybackHub(
     /** For an opened app: shows the last session. Music that was cut off a moment ago goes on; music somebody stopped does not. */
     fun peek(safe: Boolean) = control.post { if (!loaded) { settings(); restore(RestartReason.USER_OPENED_APP, safe); settle(false) }; prepare() }
 
+    /** Whether the app itself can be seen. */
+    fun inView(on: Boolean) { control.post { output.setInView(on) } }
+
     /** The app is on screen, or something changed that makes other music likely. */
     fun prepare() {
         control.post {

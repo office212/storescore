@@ -135,4 +135,7 @@ Changed: (1) the render thread has raised priority only below 8 s of buffered mu
 Result (run 51033913335): six of six emulator rounds, build and audio proof green; merged into `main`. Known limits, for the next wave: a style that was not prepared took up to 2.6 s on the emulator, over the two-second target;
 music can stutter once or twice in the first seconds after a restart of the phone. Next: these two, then what listening and real phones bring up.
 
+Stutter after a restart: six seconds of buffered music cured Android 14 (0 of 3 rounds within the first 25 s), not Android 16 (3 of 3, run 51041853497). There Android's memory management had stopped all threads of the app for 232 ms
+while the output held 250 ms. The output now holds a second unless the app itself is on screen.
+
 Open: no person has listened yet; no real Samsung or Xiaomi phone; certificate wording needs a native reader and a lawyer.

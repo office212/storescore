@@ -34,7 +34,9 @@ class AudioOutput(
 ) {
     @Volatile private var active = false
     @Volatile private var quit = false
-    @Volatile private var bufferMs = AWAKE_MS
+    private var screenOn = true
+    private var inView = false
+    @Volatile private var bufferMs = bufferFor(screenOn, inView)
     private var track: AudioTrack? = null
     private val lock = Any()
     private var written = 0L
@@ -69,10 +71,12 @@ class AudioOutput(
     }
 
     /** With the screen off nobody waits for a fader, so the processor may sleep longer between refills. */
-    fun setScreenOn(on: Boolean) {
-        bufferMs = if (on) AWAKE_MS else ASLEEP_MS
-        synchronized(lock) { track?.let(::sizeBuffer) }
-    }
+    fun setScreenOn(on: Boolean) = synchronized(lock) { screenOn = on; resize() }
+
+    /** Whether the app itself can be seen. Only then can somebody move a fader and expect to hear it at once. */
+    fun setInView(on: Boolean) = synchronized(lock) { inView = on; resize() }
+
+    private fun resize() { bufferMs = bufferFor(screenOn, inView); track?.let(::sizeBuffer) }
 
     /** Frames written but not heard yet. Any thread. */
     fun latencyFrames(): Long = synchronized(lock) {
@@ -196,10 +200,13 @@ class AudioOutput(
     companion object {
         private const val TAG = "StoreScore"
         private const val CHUNK = 2205 // 50 ms
-        private const val AWAKE_MS = 250
+        private const val IN_VIEW_MS = 250
+        /** Android's memory management can stop all threads of the app for a quarter of a second while the phone is busy, for instance after it started. */
+        private const val AWAKE_MS = 1000
         private const val ASLEEP_MS = 2500
         private const val GATE_MS = 110L
         private const val STUCK_MS = 3000L
+        internal fun bufferFor(screenOn: Boolean, inView: Boolean) = if (!screenOn) ASLEEP_MS else if (inView) IN_VIEW_MS else AWAKE_MS
         val MUSIC: AudioAttributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
     }
 }

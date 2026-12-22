@@ -78,11 +78,12 @@ open class StoreScoreApp : Application(), HasGraph, Configuration.Provider {
         Thread({ Styles.all; Presets.all; SynthBank.all }, "warm-up").apply { priority = Thread.NORM_PRIORITY - 1 }.start()
         scope.launch { library.data.map { listOf(it.week, it.programs, it.settings.autoStartProgram) }.distinctUntilChanged().drop(1).collect { reliability.scheduleOpening() } }
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
-            override fun onActivityStarted(a: Activity) = hub.prepare()
+            private var seen = 0
+            override fun onActivityStarted(a: Activity) { if (++seen == 1) hub.inView(true); hub.prepare() }
             override fun onActivityCreated(a: Activity, b: Bundle?) = Unit
             override fun onActivityResumed(a: Activity) = Unit
             override fun onActivityPaused(a: Activity) = Unit
-            override fun onActivityStopped(a: Activity) = Unit
+            override fun onActivityStopped(a: Activity) { if (--seen == 0) hub.inView(false) }
             override fun onActivitySaveInstanceState(a: Activity, b: Bundle) = Unit
             override fun onActivityDestroyed(a: Activity) = Unit
         })

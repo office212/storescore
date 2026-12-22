@@ -178,6 +178,12 @@ class PlaybackServiceTest {
         assertTrue(PlaybackService.mayStop("com.android.bluetooth", sounds = true))
     }
 
+    @Test fun `faders answer at once in the open app, and otherwise the output outlasts a pause of the whole process`() {
+        assertTrue(AudioOutput.bufferFor(screenOn = true, inView = true) <= 250)
+        assertTrue(AudioOutput.bufferFor(screenOn = true, inView = false) >= 1000)
+        assertTrue(AudioOutput.bufferFor(screenOn = false, inView = true) >= 2000)
+    }
+
     @Test fun `a strange intent from another app does no harm`() {
         controller.get().onStartCommand(PlaybackService.intent(app, PlaybackService.RECOVER), 0, 1)
         controller.get().onStartCommand(PlaybackService.intent(app, PlaybackService.PLAY_PRESET).putExtra(PlaybackService.PRESET, "nonsense"), 0, 2)
