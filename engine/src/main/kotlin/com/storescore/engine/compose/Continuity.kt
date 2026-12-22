@@ -69,11 +69,14 @@ internal object Continuity {
         val out = ArrayList<Gap>()
         var end = 0.0
         for (n in notes.filter { it.at < c.bodyQ - 1e-6 }.sortedBy { it.at + it.shift * sec }) {
+            val heard = audible(c, n)
+            // What cannot be heard does not interrupt a silence either.
+            if (heard <= 0) continue
             val at = n.at + n.shift * sec
             // A slowing last bar stretches whatever hole is in it.
             val limit = if (end == 0.0) JOIN else if (slowing(c, at)) gap(c) * 0.6 else gap(c)
             if (at - end > limit * sec) out.add(Gap(end, at))
-            end = maxOf(end, at + audible(c, n) * sec / (if (slowing(c, at)) 1.45 else 1.0))
+            end = maxOf(end, at + heard * sec / (if (slowing(c, at)) 1.45 else 1.0))
         }
         if (c.bodyQ - end > (if (c.plan.ritard > 0) JOIN * 0.6 else JOIN) * sec) out.add(Gap(end, c.bodyQ))
         return out

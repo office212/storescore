@@ -33,7 +33,9 @@ class DropoutHeavyTest {
     }
 
     @Test fun noHalfSecondOfSilenceAnywhere() {
-        val jobs = Styles.all.filterIndexed { i, _ -> i % 29 == 7 }.map { Triple(it.id, 7L, 180) } + listOf("cairo-cafe", "desk-guitar", "singing-bowls", "nocturne").map { Triple(it, 7L, 600) } + TestStyles.all.map { Triple(it.id, 7L, 180) }
+        val jobs = Styles.all.filterIndexed { i, _ -> i % 29 == 7 }.map { Triple(it.id, 7L, 180) } + listOf("cairo-cafe", "desk-guitar", "singing-bowls", "nocturne").map { Triple(it, 7L, 600) } +
+            // The smallest band of every category, in the form long pieces take.
+            com.storescore.engine.model.StyleCategory.entries.map { cat -> Triple(Styles.all.filter { it.category == cat }.minBy { it.instruments.size }.id, 5L, 900) } + TestStyles.all.map { Triple(it.id, 7L, 180) }
         val rows = jobs.parallelStream().map { (id, seed, sec) ->
             val s = if (Styles.all.any { it.id == id }) Styles.get(id) else TestStyles.get(id)
             val p = TestStyles.compose(s, seed, sec)
