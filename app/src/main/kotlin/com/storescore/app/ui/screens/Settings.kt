@@ -209,8 +209,10 @@ fun NotificationOffer(playing: Boolean, modifier: Modifier = Modifier) {
 /** Everybody whose recordings are in the instruments, with the terms. AboutTest compares this with docs/licenses/sounds/PROOF.md. */
 internal val RECORDINGS = listOf(
     "Salamander Grand Piano, Alexander Holm" to "CC BY 3.0", "TamTam, One Laptop per Child" to "CC BY 3.0",
+    "Open Path Music, One Laptop per Child" to "CC BY 3.0", "Richard Boulanger, One Laptop per Child" to "CC BY 3.0",
+    "TinySOL: Carmine Emanuele Cella, Daniele Ghisi, Vincent Lostanlen, Fabien Lévy, Joshua Fineberg, Yan Maresz, Ircam" to "CC BY 4.0",
     "University of Iowa Electronic Music Studios, Lawrence Fritts" to "Free use",
-    "VSCO 2 CE, VCSL, Versilian Studios (Sam Gossner)" to "CC0", "Ivy Audio (Simon Dalzell)" to "CC0", "Karoryfer Samples" to "CC0", "FreePats project" to "CC0", "Ganjo, itsclipping" to "CC0",
+    "VSCO 2 CE, VCSL, Versilian Studios (Sam Gossner)" to "CC0", "Ivy Audio (Simon Dalzell)" to "CC0", "Karoryfer Samples" to "CC0", "FreePats project" to "CC0", "Ganjo, itsclipping" to "CC0", "Swietliste (Wikimedia Commons)" to "CC0",
 )
 
 private val LIBRARIES = listOf(

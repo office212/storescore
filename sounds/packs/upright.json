@@ -1,0 +1,14 @@
+{
+ "id": "upright",
+ "sources": [
+  {
+   "title": "Versilian Community Sample Library",
+   "author": "Versilian Studios (Sam Gossner) and contributors",
+   "url": "https://github.com/sgossner/VCSL",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "changes": "selected, trimmed, tuned by measurement, levelled, looped where held, re-encoded"
+  }
+ ],
+ "samples": 142
+}
