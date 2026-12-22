@@ -242,14 +242,16 @@ class MusicalityTest {
     /** No style leaves the air empty: the notes with their measured decay never leave a hole of half a second, section joins included. */
     @Test fun nothingFallsSilent() {
         val bad = ArrayList<String>()
-        for ((i, s) in (com.storescore.engine.catalog.Styles.all + TestStyles.all).withIndex()) {
-            val p = TestStyles.compose(s, 300L + i, 120)
+        val all = com.storescore.engine.catalog.Styles.all + TestStyles.all
+        // Long pieces are put together differently, so a share of the catalog is checked at half an hour as well.
+        for ((i, s, d) in all.mapIndexed { i, s -> Triple(i, s, 120) } + all.withIndex().filter { it.index % 23 == 0 }.map { Triple(it.index, it.value, 1800) }) {
+            val p = TestStyles.compose(s, 300L + i, d)
             val sounds = p.sections.indices.flatMap { x -> val c = SectionContext(p.outline, p.outline.sections[x]); p.events(x).map { e ->
                 val n = Note(e.role, 0.0, e.frames.toDouble() / SAMPLE_RATE / c.qSec, e.pitch.toDouble(), e.velocity.toDouble(), e.articulation)
                 e.start to e.start + (Continuity.audible(c, n) * SAMPLE_RATE).toLong() } }.sortedBy { it.first }
             var end = 0L; var worst = 0L; var at = 0L
             for ((a, b) in sounds) { if (a - end > worst && a <= p.outline.sections.last().closeFrame) { worst = a - end; at = end }; end = maxOf(end, b) }
-            if (worst > SAMPLE_RATE * 0.55) bad += "${s.id} %.2f s at %.1f".format(worst.toDouble() / SAMPLE_RATE, at.toDouble() / SAMPLE_RATE)
+            if (worst > SAMPLE_RATE * 0.55) bad += "${s.id} $d %.2f s at %.1f".format(worst.toDouble() / SAMPLE_RATE, at.toDouble() / SAMPLE_RATE)
         }
         assertTrue("${bad.size}: ${bad.take(20).joinToString("\n")}", bad.isEmpty())
     }

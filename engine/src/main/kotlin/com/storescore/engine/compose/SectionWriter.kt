@@ -9,7 +9,7 @@ internal object SectionWriter {
         val notes = ArrayList<Note>()
         val tuneRole = plan.tune
         if (tuneRole != null) {
-            val v = c.voice(tuneRole)
+            val v = c.tuneVoice(tuneRole)
             c.tune = MelodyWriter.write(c, tuneRole, v)
             // An opening may only hint at the tune: the accompaniment is alone for a moment and the motif comes in on a slot line.
             if (c.plan.hint) { val at = c.introQ + c.hintQ; c.tune = c.tune.filter { it.at > at - 0.3 } }
@@ -27,10 +27,15 @@ internal object SectionWriter {
             Role.BASS -> if (tuneRole != r) notes += BassWriter(c).write()
             Role.DRUMS, Role.PERC -> notes += Percussionist.write(c, r)
         }
+        if (plan.texture == Texture.OCTAVES) Textures.octaves(c, notes)
+        if (plan.summit) Textures.ground(c, notes)
         if (plan.lastOfMovement) settle(c, notes)
         if (plan.final) EndingWriter.write(c, notes)
         if (c.simcha && !c.plan.final && c.plan.level > 0.35 && c.plan.kind != Kind.TAQSIM && c.plan.kind != Kind.INTRO) tutti(c, notes)
         Continuity.fill(c, notes)
+        // Notes brought closer ring shorter, so the second pass looks for what that has opened up.
+        if (plan.still) { Textures.close(c, notes); Continuity.fill(c, notes); Textures.close(c, notes) }
+        if (plan.summit) Textures.open(c, notes)
         for (n in notes) if (n.role != Role.DRUMS && n.role != Role.PERC) c.style.instruments[n.role]?.let { n.pitch = Ranges.playable(it, n.pitch) }
         return Humanizer.events(c, notes)
     }

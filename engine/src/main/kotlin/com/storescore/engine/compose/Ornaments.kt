@@ -38,7 +38,7 @@ internal object Ornaments {
 
     fun apply(c: SectionContext, notes: List<Note>, voice: Voice): List<Note> {
         val d = dialect(c.style)
-        val amount = c.style.ornament.toDouble()
+        val amount = c.style.ornament.toDouble() * (if (c.plan.still) 0.3 else 1.0)
         if (d == Dialect.NONE || notes.isEmpty()) return notes
         val rng = c.rng("ornaments")
         val out = ArrayList<Note>()
