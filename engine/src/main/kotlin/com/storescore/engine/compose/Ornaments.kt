@@ -70,6 +70,12 @@ internal object Ornaments {
             val roll = rng.nextDouble()
             val p = amount * (0.3 + 0.35 * minOf(1.0, long / 0.8))
             if (n.at >= c.bodyQ - 1e-6 || long < 0.16) { out.add(n); continue }
+            // A long nigun tone is never left bare: it breaks at its end, and the voice leans into the next one.
+            val sob = d == Dialect.JEWISH && c.groove.feel != Feel.DANCE && long > 0.9 && next != null && rng.chance((0.25 + 0.5 * amount).toFloat())
+            if (sob && roll >= p) {
+                val tail = 0.08 * sec
+                n.dur -= tail * 1.6; out.add(n); out.add(Note(n.role, n.at + n.dur + tail * 0.2, tail, neighbour(n, 1), n.vel * 0.58, Articulation.STACCATO, free = n.free)); continue
+            }
             if (roll < p) when (d) {
                 Dialect.EASTERN -> when (rng.nextInt(5)) {
                     0 -> front(n, 0.075, neighbour(n, 1))

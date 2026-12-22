@@ -51,6 +51,14 @@ internal class SectionContext(val outline: Outline, val plan: SectionPlan) {
     }
     fun slotEnd(p: Int, s: Int) = if (s == 3) phraseStart(p) + phraseQ else slotStart(p, s + 1)
 
+    /** Where a hinted tune comes in: the last slot line within six seconds. */
+    val hintQ get() = (3 downTo 0).map { slotStart(0, it) - introQ }.first { it * qSec <= 6.0 || it == 0.0 }
+
+    /** Wedding music: a Jewish tune over a dance beat asks for drive, stops and climbing parts. */
+    val simcha = isSimcha(style)
+
     /** Overall loudness of the section, about 0.8..1.1. */
     val dynamic = 0.78 + 0.2 * plan.level + 0.12 * style.energy
 }
+
+internal fun isSimcha(s: StyleSpec) = (s.melody == MelodyId.NIGUN || s.melody == MelodyId.KLEZMER) && s.category == StyleCategory.HASIDIC && Grooves.of(s.rhythm).feel == Feel.DANCE

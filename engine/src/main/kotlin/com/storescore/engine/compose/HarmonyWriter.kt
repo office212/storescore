@@ -186,10 +186,16 @@ internal object HarmonyWriter {
 
     private fun monodic(c: SectionContext): List<List<List<Chord>>> {
         val theme = c.themeRng("ground"); val fresh = c.rng("ground")
+        val nt = c.plan.nextTonic
         val moving = c.style.harmony != HarmonyId.MODAL_DRONE && c.plan.kind != Kind.TAQSIM && c.style.color > 0.08f
         return List(c.plan.phrases) { p ->
             val r = if (p == 0 && c.plan.occurrence % 2 == 0) theme else fresh
-            Maqam.ground(c.plan.scale, r, p == 0, p == c.plan.phrases - 1, moving).map { listOf(it) }
+            Maqam.ground(c.plan.scale, r, p == 0, p == c.plan.phrases - 1, moving).map { listOf(it) }.let { slots ->
+                // The coming drone is heard under the last cadence, so a new maqam opens like a door and not like another track.
+                val rel = if (nt == null) 0 else mod(Math.round((nt - c.plan.tonic) * 100).toInt(), 1200)
+                if (p != c.plan.phrases - 1 || rel == 0 || !c.mode.inScale(rel)) slots
+                else slots.dropLast(1) + listOf(listOf(slots.last().last(), Chord("pivot$rel", rel, Maqam.dyad(c.plan.nextScale ?: c.plan.scale, 0).tones)))
+            }
         }
     }
 

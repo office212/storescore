@@ -32,7 +32,7 @@ internal object Percussionist {
             val phraseEnd = inPhrase == c.plan.phraseBars - 1
             if (still && c.barQ * c.qSec < 3 && b % 2 == 1) continue
             val fillBar = main && g.id !in noFills && last && c.plan.fillAtEnd && !c.plan.final
-            val half = main && !fillBar && phraseEnd && full && rng.chance(0.4f)
+            val half = main && !fillBar && phraseEnd && (full && rng.chance(0.4f) || c.simcha && level > 0.4 && rng.chance(0.7f))
             val variation = when { sparse -> if (cycle[inPhrase % 4] == 2) 1 else 0; full && inPhrase % 4 == 1 && rng.chance(0.4f) -> 2; else -> cycle[inPhrase % 4] }
             val base = if (!main) g.perc else when (variation) { 0 -> g.a; 1 -> g.b; else -> g.c }
             val from = if (fillBar) (if (level > 0.6) 0.5 else 0.72) else if (half) 0.75 else 2.0

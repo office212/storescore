@@ -34,6 +34,8 @@ internal class SectionPlan(
     /** Start frame of the closing chord; only for the final section. */
     var closeFrame = -1L
     var ritard = 0.0
+    /** The opening of a shorter piece: nobody should wait for the tune, so its first motif enters part way through. */
+    var hint = false
     val bars get() = phrases * phraseBars + extraBars
 }
 
@@ -41,11 +43,13 @@ internal enum class CounterMode { NONE, ANSWERS, LONG_TONES, PARALLEL, HETEROPHO
 
 internal class Outline(
     val style: StyleSpec, val groove: Groove, val world: HarmonicWorld, val sections: List<SectionPlan>, val totalFrames: Long, val seed: Long, val tailSec: Double,
-)
+) {
+    val brief get() = totalFrames < Form.SHORT * SAMPLE_RATE.toLong()
+}
 
 internal object Form {
     private class Draft(val label: String, val kind: Kind, val theme: Char, val phrases: Int, val extra: Int = 0)
-    private class MovementPlan(val index: Int, val tonic: Double, val scale: ScaleId, val qpm: Double, val phrases: Int, val extra: Int, val omit: Role?)
+    private class MovementPlan(val index: Int, val tonic: Double, val scale: ScaleId, val qpm: Double, val phrases: Int, val extra: Int, val omit: Role?, /** Lifts or thins the whole movement: a long piece has a quiet centre and a summit. */ val weight: Double)
 
     fun plan(style: StyleSpec, seed: Long, durationSec: Int): Outline {
         val rng = Rng(Rng.derive(seed, "form"))
@@ -65,12 +69,14 @@ internal object Form {
         val movements = planMovements(style, rng, groove, world, durationSec - tailMin, base, lo, hi, phraseBars)
 
         val drafts = ArrayList<Pair<MovementPlan, Draft>>()
-        for (m in movements) for (d in draftMovement(style, m, m.index == movements.size - 1, phraseBars, barSec(m.qpm), Rng(Rng.derive(seed, 11, m.index.toLong())))) drafts.add(m to d)
+        for (m in movements) for (d in draftMovement(style, m, m.index == movements.size - 1, phraseBars, barSec(m.qpm), durationSec < SHORT, Rng(Rng.derive(seed, 11, m.index.toLong())))) drafts.add(m to d)
 
         // Exact length: whole bars first, then the ring-out absorbs what it can, then an inaudible tempo correction.
         val ritard = if (noRitard(style)) 0.0 else min(groove.barQ, 4.0) * 0.22
         val lastQpm = drafts.last().first.qpm
-        var music = drafts.sumOf { (m, d) -> (d.phrases * phraseBars + d.extra) * barSec(m.qpm) } + ritard * 60 / lastQpm
+        // Movements breathe out before the next one starts; dance floors do not.
+        val breath = ritard * 0.5
+        var music = drafts.sumOf { (m, d) -> (d.phrases * phraseBars + d.extra) * barSec(m.qpm) } + ritard * 60 / lastQpm + movements.dropLast(1).sumOf { breath * 60 / it.qpm }
         val tail = (durationSec - music).coerceIn(tailMin, tailMax)
         val stretch = (durationSec - tail) / music
         music *= stretch
@@ -81,6 +87,9 @@ internal object Form {
         val firstOfMovement = HashMap<Int, Int>()
         val movementSize = drafts.groupingBy { it.first.index }.eachCount()
         var previousRoles: Set<Role> = emptySet()
+        // A wedding band goes up a tone for the last round.
+        val liftAt = if (isSimcha(style) && !style.scale.hasQuarterTones) drafts.indices.firstOrNull { it >= drafts.size * 0.6 && it >= 3 && drafts[it].first.index == movements.size - 1 && drafts[it].second.kind == Kind.THEME && drafts[it].second.theme == 'A' && it <= drafts.size - 2 } ?: (if (drafts.size >= 5) drafts.size - 2 else Int.MAX_VALUE) else Int.MAX_VALUE
+        val lift = if (rng.chance(0.7f)) 2.0 else 1.0
         for ((i, pair) in drafts.withIndex()) {
             val (m, d) = pair
             firstOfMovement.getOrPut(m.index) { i }
@@ -95,7 +104,7 @@ internal object Form {
             val sr = Rng(Rng.derive(seed, 21, i.toLong()))
             val x = i / maxOf(1.0, drafts.size - 1.0)
             val mx = posInMovement / maxOf(1.0, size - 1.0)
-            val level = level(style, d.kind, x, mx, movements.size, sr)
+            val level = (level(style, d.kind, x, mx, movements.size, sr) + m.weight).coerceIn(0.05, 1.0)
             var (scale, tonic) = m.scale to m.tonic
             // Contrasting sections visit a related key or jins; everything else stays home.
             if ((d.theme == 'B' || d.theme == 'C') && d.kind == Kind.THEME && d.phrases >= 2) {
@@ -108,10 +117,13 @@ internal object Form {
                 }
                 if (tonic - m.tonic > 6.5) tonic -= 12
             }
+            if (i >= liftAt) tonic += lift
             val lastOfMovement = posInMovement == size - 1
             val final = i == drafts.size - 1
             var roles = Orchestration.roles(style, d.kind, level, m.omit, sr, previousRoles, final)
-            val tune = Orchestration.tune(style, d.kind, roles, occ, sr)
+            var tune = Orchestration.tune(style, d.kind, roles, occ, sr)
+            val hint = i == 0 && tune == null && durationSec < SHORT
+            if (hint) tune = Role.LEAD.takeIf { it in style.instruments } ?: Role.COUNTER.takeIf { it in style.instruments }
             if (tune != null) roles = roles + tune
             previousRoles = roles
             val stage = if (d.kind == Kind.TAQSIM || world == HarmonicWorld.MONODIC || style.melody == MelodyId.NIGUN) when {
@@ -123,19 +135,24 @@ internal object Form {
             val s = SectionPlan(
                 i, m.index, d.label, d.kind, d.theme, owner, occ, d.phrases, phraseBars, d.extra, scale, tonic, level, roles, tune,
                 Orchestration.counter(style, world, roles, tune, sr), stage, Rng.derive(seed, 31, i.toLong()), Rng.derive(seed, 37, owner.toLong(), d.theme.code.toLong()),
-                lastOfMovement && !final, final, sr.chance((0.35 + 0.6 * level).toFloat()) || lastOfMovement,
+                lastOfMovement && !final, final, sr.chance((0.35 + 0.6 * level).toFloat()) || lastOfMovement || isSimcha(style),
             )
+            s.hint = hint && tune != null
             s.qpm = m.qpm / stretch
             s.energy = (style.energy * 0.6f + 0.4f * level.toFloat()).coerceIn(0f, 1f)
             s.startFrame = (t * SAMPLE_RATE).toLong()
             t += s.bars * groove.barQ * 60 / s.qpm
             if (final) { s.ritard = ritard; t += ritard * 60 / s.qpm; s.closeFrame = min((t * SAMPLE_RATE).toLong(), total - SAMPLE_RATE * 2L) }
+            else if (lastOfMovement) { s.ritard = breath; t += breath * 60 / s.qpm }
             s.endFrame = if (final) total else (t * SAMPLE_RATE).toLong()
             out.add(s)
         }
         for (i in 0 until out.size - 1) if (abs(out[i + 1].tonic - out[i].tonic) > 0.01 || out[i + 1].scale != out[i].scale) { out[i].nextTonic = out[i + 1].tonic; out[i].nextScale = out[i + 1].scale }
         return Outline(style, groove, world, out, total, seed, tail)
     }
+
+    /** Pieces under ten minutes show their tune at once; longer ones may take their time. */
+    const val SHORT = 600
 
     private fun noRitard(s: StyleSpec) = s.rhythm in setOf(RhythmId.HOUSE, RhythmId.DEEP_HOUSE, RhythmId.DISCO, RhythmId.SYNTHWAVE, RhythmId.FUNK, RhythmId.LOFI_SWUNG, RhythmId.HIPHOP_CHILL, RhythmId.TRIPHOP, RhythmId.BREAKBEAT_SOFT, RhythmId.REGGAE_ONE_DROP, RhythmId.SKA)
 
@@ -173,7 +190,9 @@ internal object Form {
             var tonic = home + key + shift / 100.0
             while (tonic > 56.1) tonic -= 12
             while (tonic < 43.9) tonic += 12
-            val ratio = if (i == 0 || i == n - 1) 1.0 else doubleArrayOf(1.0, 0.94, 1.05, 0.9, 1.08, 0.97)[rng.nextInt(6)]
+            val summit = if (n >= 3) ((n - 1) * 0.72).roundToInt() else -1
+            val weight = if (i == summit) 0.25 else if (n >= 4 && i == summit - 1) -0.3 else 0.0
+            val ratio = if (weight < 0) 0.92 else if (weight > 0) 1.06 else if (i == 0 || i == n - 1) 1.0 else doubleArrayOf(1.0, 0.94, 1.05, 0.9, 1.08, 0.97)[rng.nextInt(6)]
             val qpm = (base * ratio).coerceIn(lo + (hi - lo) * 0.05, hi - (hi - lo) * 0.05)
             val barSec = groove.barQ * 60 / qpm
             val share = if (i == n - 1) music - used else music * weights[i] / sum
@@ -182,13 +201,13 @@ internal object Form {
             used += bars * barSec
             val omit = if (n == 1 || i == 0) null else (omitPool.filter { it != lastOmit }).let { if (it.isEmpty() || rng.chance(0.15f)) null else rng.pick(it) }
             lastOmit = omit
-            out.add(MovementPlan(i, tonic, scale, qpm, bars / phraseBars, bars % phraseBars, omit))
+            out.add(MovementPlan(i, tonic, scale, qpm, bars / phraseBars, bars % phraseBars, if (weight > 0) null else omit, weight))
         }
         return out
     }
 
     /** Lays a movement's phrases out in the style's own form. The phrases always add up exactly. */
-    private fun draftMovement(style: StyleSpec, m: MovementPlan, lastMovement: Boolean, phraseBars: Int, barSec: Double, rng: Rng): List<Draft> {
+    private fun draftMovement(style: StyleSpec, m: MovementPlan, lastMovement: Boolean, phraseBars: Int, barSec: Double, short: Boolean, rng: Rng): List<Draft> {
         val n = m.phrases
         val blues = style.harmony == HarmonyId.BLUES_12
         val out = ArrayList<Draft>()
@@ -198,7 +217,7 @@ internal object Form {
         val ending = if (lastMovement) (if (n >= 3) 1 else 0) else 0
         var body = n - intro - ending
         // The odd bars that make the length exact may stretch the opening a little; more than that and nobody hears a tune for too long.
-        val opening = min(m.extra, (3.5 / barSec).toInt())
+        val opening = if (short) 0 else min(m.extra, (3.5 / barSec).toInt())
         val spare = m.extra - opening
         if (intro > 0) out.add(Draft("Intro", Kind.INTRO, 'A', intro, opening))
         var extra = if (intro > 0) 0 else opening
@@ -371,11 +390,11 @@ internal object Orchestration {
         val accompaniment = order.filter { it != Role.LEAD }
         val fullness = when (kind) {
             Kind.INTRO -> 0.45
-            Kind.INTERLUDE -> 0.6
+            Kind.INTERLUDE -> 0.4
             Kind.BREAK -> 0.5
             Kind.TAQSIM -> 0.2
             Kind.ENDING -> 0.9
-            else -> 0.45 + 0.7 * level
+            else -> 0.32 + 0.86 * level
         }
         var n = ceil(accompaniment.size * fullness).toInt().coerceIn(1, accompaniment.size.coerceAtLeast(1))
         var set = accompaniment.take(n).toMutableSet()

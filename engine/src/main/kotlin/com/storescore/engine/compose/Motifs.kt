@@ -35,13 +35,13 @@ internal object Profiles {
         HOOK -> Profile(1.0, 2.4, tags(1.3, 0.5, 0.1, 0.4, 0.5, 0.9), 1.1, 0.8, 0.15, 0.9, 0.8, 0.5, 0.85, "ptlr", listOf("a _ a c", "a a+ _ c", "a b a c", "a a b _"))
         BEBOP -> Profile(1.6, 3.8, tags(0.9, 0.2, 1.0, 0.15, 2.2, 1.6), 0.25, 0.7, 1.4, 0.75, 1.3, 0.55, 0.92, "zfal", listOf("a b _ c", "_ a b c", "a b c _", "b a+ _ c", "a _ b c"))
         BLUES_LICKS -> Profile(1.0, 2.8, tags(1.3, 0.3, 1.8, 0.1, 0.6, 1.3), 0.9, 0.7, 0.3, 0.6, 0.9, 0.6, 0.88, "fptz", listOf("a b c _", "a a c _", "a _ a c", "_ a b c"))
-        ARPEGGIO_TUNE -> Profile(1.4, 3.4, tags(0.1, 0.3, 0.3, 0.2, 2.5, 0.2), 0.5, 1.0, 0.8, 1.1, 0.9, 0.0, 1.0, "aftr", listOf("a a+ b c", "a b a- c", "a b b- c"))
+        ARPEGGIO_TUNE -> Profile(1.4, 3.4, tags(0.1, 0.3, 0.3, 0.2, 2.5, 0.2), 0.6, 1.0, 1.2, 1.1, 0.9, 0.0, 1.0, "aftrl", listOf("a a+ b c", "a b a- c", "a b b- c", "b a b+ c", "a a- b c", "a b a+ c", "b b+ a c"))
         CLASSICAL_PERIOD -> Profile(1.0, 2.8, tags(0.05, 0.9, 0.2, 0.7, 0.9, 0.35), 0.9, 0.9, 0.5, 1.2, 1.0, 0.4, 0.92, "altrf", listOf("a a+ b c", "a b a c", "a a- b c", "a b ai c"))
         BAROQUE_SPIN -> Profile(1.8, 4.2, tags(0.02, 0.4, 0.05, 1.2, 3.0, 0.8), 1.5, 0.8, 1.2, 0.9, 1.2, 0.3, 0.88, "zaft", listOf("a b b- b--", "a b b- c", "a ai b c", "a b b+ c"))
         MINIMAL_CELLS -> Profile(1.4, 4.0, tags(0.5, 0.1, 0.0, 0.5, 2.0, 0.6), 2.0, 0.8, 0.5, 0.9, 0.6, 0.0, 0.9, "tz", listOf("a a a a"))
         ORNAMENTED -> Profile(0.9, 2.4, tags(0.5, 1.0, 0.4, 0.7, 0.6, 0.6), 0.5, 1.4, 0.5, 0.8, 0.95, 0.35, 0.97, "tafr", listOf("a a- b c", "a b a+ c", "a _ b c", "a b b- c"))
         TAQSIM -> Profile(1.2, 3.2, tags(0.3, 0.4, 0.3, 0.8, 0.6, 1.0), 0.4, 1.5, 0.3, 0.6, 1.0, 0.0, 0.97, "tfa", listOf("a _ b c", "a a+ b c", "a b _ c", "a b b- c"))
-        NIGUN -> Profile(1.0, 2.7, tags(0.25, 1.1, 0.1, 0.25, 0.8, 0.5), 1.4, 0.8, 0.1, 1.0, 1.0, 0.5, 0.92, "pral", listOf("a a+ a++ c", "a a b c", "a a+ b c", "a b a c"))
+        NIGUN -> Profile(1.0, 2.7, tags(0.5, 1.9, 0.1, 0.4, 0.55, 0.6), 1.3, 0.8, 0.1, 1.0, 1.0, 0.65, 0.93, "pralt", listOf("a a+ a++ c", "a a b c", "a a+ b c", "a b a c", "a b b- c", "a b b+ c", "ax = b c", "a ai b c"))
         KLEZMER -> Profile(1.5, 3.6, tags(0.6, 1.2, 0.7, 1.2, 1.1, 0.4), 0.9, 0.9, 0.35, 0.9, 1.0, 0.5, 0.82, "tzfp", listOf("a a b c", "a b a c", "a a+ b c", "a a- b c"))
         FOLK_DANCE -> Profile(2.2, 5.2, tags(0.15, 0.5, 0.1, 0.5, 1.9, 0.1), 0.9, 0.75, 0.4, 1.1, 1.0, 0.4, 0.86, "azlf", listOf("a b a c", "a a b c", "a b b- c", "a a+ b c"))
         CHANT -> Profile(0.5, 1.5, tags(0.05, 0.15, 0.0, 0.05, 1.0, 0.6), 0.8, 2.6, -0.1, 0.7, 0.55, 0.2, 1.0, "ppt", listOf("a b _ c", "a a b c", "a _ b c"))
@@ -49,6 +49,11 @@ internal object Profiles {
         CALL_RESPONSE -> Profile(1.1, 2.7, tags(1.1, 0.5, 0.3, 0.5, 0.7, 0.9), 0.9, 0.9, 0.3, 0.9, 0.9, 0.3, 0.88, "fatr", listOf("a _ a+ _", "a _ b c", "a ae b _", "a _ b _"))
         AMBIENT_TONES -> Profile(0.15, 0.6, tags(0.2, 0.1, 0.0, 0.0, 0.1, 1.0), 0.1, 0.3, 0.6, 1.4, 1.0, 0.0, 1.0, "f", listOf("a _ a _"))
     }
+
+    /** A tune for dancing: short sequenced motifs, sixteenths thrown in, a run-up into nearly every phrase. */
+    val simcha = Profile(1.7, 3.7, tags(0.9, 1.2, 0.1, 1.3, 0.8, 0.5), 1.6, 0.8, 0.0, 1.0, 1.0, 0.85, 0.8, "przal", listOf("a a b c", "a a+ b c", "a b a c", "a a+ a++ c", "a b a+ c"))
+    /** Second and third parts climb: the same motif again and again, one step higher each time. */
+    val climbing = listOf("a a+ a++ c", "a a+ a++ b", "a a+ b b+", "a b a+ c", "a a++ a+ c")
 
     private class Cell(val len: Double, val hits: List<Hit>, val tag: String)
     private val table: Map<Double, List<Cell>> by lazy {
@@ -70,11 +75,11 @@ internal object Profiles {
             2.0 to cells(
                 2.0, "2", "1 1", "1.5 .5", "1 .5 .5", ".5 .5 1", ".5 .5 .5 .5|u", "r.5 .5 1", "r.5 .5 .5 .5|u", "r1 1", "r1 .5 .5", ".5 1.5|s", ".5 1 .5|s", "r.5 1.5|s", "r.5 1 .5|s", ".75 .25 1|d", "1 .75 .25|d",
                 ".75 .25 .75 .25|d", "1.5 .25 .25|x", ".25 .25 .5 1|x", "1 .25 .25 .5|x", ".5 .25 .25 .5 .5|x", ".25 .25 .25 .25 1|x", ".5 .5 .25 .25 .5|x", ".25 .25 .25 .25 .25 .25 .25 .25|xu", ".75 .75 .5|s", "r.5 .75 .75|s", ".75 .5 .75|s",
-                "T T T 1|t", "1 T T T|t", "U T U T|t", "r1 T T T|t", "U T 1|t",
+                "1.75 .25|d", "1.25 .25 .5|d", ".5 .5 .75 .25|d", "r.75 .25 1|d", "r.5 .5 .75 .25|d", "1 .5 .25 .25|x", "T T T 1|t", "1 T T T|t", "U T U T|t", "r1 T T T|t", "U T 1|t",
             ),
             3.0 to cells(
                 3.0, "3", "2 1", "1 1 1", "1 2", "1.5 .5 1", "2 .5 .5", "1 .5 .5 1", "r1 1 1", ".5 .5 1 1", "1 1 .5 .5", ".5 .5 .5 .5 1|u", ".5 .5 .5 .5 .5 .5|u", "1 .5 .5 .5 .5|u", "1.5 1.5|s", "r.5 .5 1 1", "r1 .5 .5 .5 .5|u",
-                "1.5 .25 .25 1|x", "1 .75 .25 1|d", ".75 .25 1 1|d", ".5 1 .5 1|s", "1.5 .5 .5 .5", ".25 .25 .25 .25 1 1|x", "1 1 T T T|t", "2.5 .5", "r2 1",
+                "1.5 .25 .25 1|x", "1 .75 .25 1|d", "2.5 .25 .25|x", "1.75 .25 1|d", "2 .75 .25|d", "1 1.5 .5|d", ".75 .25 1 1|d", ".5 1 .5 1|s", "1.5 .5 .5 .5", ".25 .25 .25 .25 1 1|x", "1 1 T T T|t", "2.5 .5", "r2 1",
             ),
         )
     }
