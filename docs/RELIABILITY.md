@@ -12,21 +12,21 @@ What StoreScore does so that a shop's music plays from opening to closing withou
 | Real process death by `kill -9` and `am crash`, real restart of the phone, 45 s with the screen off, exact alarm at opening time, two-second start | `PlaybackOnDeviceTest`, `.github/emulator-test.sh` | CI job `emulator`, Android 14 and 16; figures below |
 | Any real phone | nothing yet | |
 
-Measured on the CI emulators (two processors, software graphics), three rounds each, all passed (run 51033913335, 2026-12-22). Lowest and highest value:
+Measured on the CI emulators (two processors, software graphics), three rounds each, all passed (run 51056174630, 2026-12-22). Lowest and highest value:
 
 | | Android 14 | Android 16 |
 |---|---|---|
-| Release build, cold app, tap one second after the first screen: sound after | 0.13 to 0.38 s | 0.17 to 0.21 s |
-| First tap in the instrumented test | 0.26 to 0.86 s | 0.15 to 0.32 s |
-| Another style that was not prepared: sound after | 0.7 to 2.5 s | 0.8 to 2.6 s |
-| Back after `kill -9` / after a crash, same track and place | 2 to 3 s / 5 to 6 s | 2 to 3 s / 5 to 6 s |
-| Release build, back after `kill -9` | 4 s | 4 to 12 s |
-| Program running again after a restart of the phone, counted from the end of booting | 48 to 60 s | 48 to 64 s |
-| Opening alarm: music within | 2 s | 2 s |
+| Release build, cold app, tap one second after the first screen: sound after | 0.02 to 0.10 s | 0.04 to 0.06 s |
+| First tap in the instrumented test | 0.10 to 0.11 s | 0.13 to 0.21 s |
+| Another style that was not prepared: sound after | 0.2 to 0.3 s | 0.2 to 0.4 s |
+| Back after `kill -9` / after a crash, same track and place | 2 s / 5 to 6 s | 2 to 3 s / 5 s |
+| Release build, back after `kill -9` | 2 to 3 s | 2 to 3 s |
+| Program running again after a restart of the phone, counted from the end of booting | 24 to 36 s | 21 to 34 s |
+| Gaps in the first 25 s after that | none | none |
 
-So the two seconds hold for the first tap, but not always for a style chosen later on so slow a machine.
+How fast the computer under the emulator is matters a lot. On slower ones earlier the same day, a style that was not prepared took up to 2.6 s and the return after a restart up to 83 s. A weak phone may be closer to those values.
 The start is measured to the first audio handed to Android; the speaker follows a fraction of a second later. The first tap is fast because the likely openings are prepared while the first screen is shown.
-In a cold process right after a restart of the phone the music may stutter once or twice in its first ten seconds or so.
+After a restart of the phone the music gathers 15 seconds before it begins, so that the busy phone does not make it stutter.
 
 An emulator is Android without a maker's battery manager, without Bluetooth and with a fast processor. It proves our code against Android's rules. It proves nothing about Samsung, Xiaomi or the others.
 

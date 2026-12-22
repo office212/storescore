@@ -147,4 +147,14 @@ Waiting on `claude/optimistic-euler-hen3e8`, not in `main`: the working fix for 
 To go on once CI works: re-run the failed jobs of run 51056174630 (same code, 3 rounds per Android version); if green and without gaps after the restart, fast-forward `main`.
 From now on the audio proof and the emulators run only on `main` and when started by hand.
 
+Resumed the same day: the repository is public now, so CI runs again. Run 51056174630: six of six emulator rounds, build and audio proof green, no gaps after a restart, the unwanted "stop" kept out in the test that sends it. Merged into `main`.
+
+### Batch 4, 2026-12-22: waves 4 and 5
+
+- Dialogs photographed for the first time (`DialogShots`, Hebrew and English, light and dark, small phone and landscape). Found and fixed: the sleep timer's button was cut off in landscape, dialogs touched the edges of the screen, the date had no room above it. Verdict now: pass.
+- Day in phone landscape scrolls as one page. Accepted.
+- The widget speaks the language of the app, but its direction follows the phone. Android draws it; accepted and listed under known limits.
+- Opening the page of a style makes its music ready before the tap; a start-up profile lets Android compile the engine ahead of time. The effect of both is not measured yet.
+- The release workflow would have failed on its first run (it ran the screen tests in the release variant). Fixed and rehearsed with a throwaway key; it refuses a build that is debug-signed, debuggable or allowed to use the internet.
+
 Open: no person has listened yet; no real Samsung or Xiaomi phone; certificate wording needs a native reader and a lawyer.
