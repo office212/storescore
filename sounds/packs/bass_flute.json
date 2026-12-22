@@ -1,0 +1,14 @@
+{
+ "id": "bass_flute",
+ "sources": [
+  {
+   "title": "Musical Instrument Samples",
+   "author": "Lawrence Fritts, University of Iowa Electronic Music Studios",
+   "url": "https://theremin.music.uiowa.edu/MIS.html",
+   "licence": "Permission by the maker",
+   "licenceUrl": "https://theremin.music.uiowa.edu/MIS.html",
+   "changes": "chromatic runs cut into notes, tuned by measurement, levelled, looped where held, re-encoded"
+  }
+ ],
+ "samples": 94
+}

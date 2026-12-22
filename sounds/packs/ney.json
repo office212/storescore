@@ -1,0 +1,19 @@
+{
+ "id": "ney",
+ "sources": [
+  {
+   "title": "TinySOL",
+   "author": "Carmine Emanuele Cella, Daniele Ghisi, Vincent Lostanlen, Fabien Levy, Joshua Fineberg, Yan Maresz (Ircam)",
+   "url": "https://zenodo.org/record/3685367",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "changes": "selected, trimmed, loops found"
+  }
+ ],
+ "samples": 232,
+ "raw": "0eba2b54f31aa89757533f172034d2bbe8658127",
+ "about": {
+  "en": "Built from real flute tone and breath; not a recording of a ney.",
+  "he": "בנוי מצליל ונשיפה אמיתיים של חליל; לא הקלטה של ניי."
+ }
+}

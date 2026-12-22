@@ -1,0 +1,23 @@
+{
+ "id": "eastern_violin",
+ "sources": [
+  {
+   "title": "TinySOL",
+   "author": "Carmine Emanuele Cella, Daniele Ghisi, Vincent Lostanlen, Fabien Levy, Joshua Fineberg, Yan Maresz (Ircam)",
+   "url": "https://zenodo.org/record/3685367",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "changes": "selected, trimmed, loops found"
+  },
+  {
+   "title": "VSCO 2 Community Edition",
+   "author": "Versilian Studios",
+   "url": "https://github.com/sgossner/VSCO-2-CE",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "changes": "selected, trimmed, layered"
+  }
+ ],
+ "samples": 295,
+ "raw": "2176c3baa7163c6fecbbb7c9c5ec97aabf6f1f42"
+}

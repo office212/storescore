@@ -1,6 +1,7 @@
 package com.storescore.engine.recipe
 
 import com.storescore.engine.model.*
+import kotlin.math.roundToInt
 
 /**
  * Composes from exactly what the listener chose. A request with a recipe goes in, a finished piece comes out; the same request always gives the same piece.
@@ -28,6 +29,7 @@ class Recipes(private val catalog: StyleCatalog, private val bank: InstrumentBan
 
     /** Those who will play: the chosen instruments, or the style's own when none is chosen. */
     fun instruments(recipe: MusicRecipe): List<String> = arranger.instruments(recipe, style(recipe))
+    /** The chosen one, or the style's own: as long as none is chosen, about half of the proposals stay in it and the others visit its relatives. */
     fun scale(recipe: MusicRecipe): ScaleId = recipe.scale ?: style(recipe).scale
     /** What will be heard: a drum in a style without a beat brings one. */
     fun rhythm(recipe: MusicRecipe): RhythmId = recipe.rhythm ?: style(recipe).rhythm
@@ -35,8 +37,8 @@ class Recipes(private val catalog: StyleCatalog, private val bank: InstrumentBan
     /** Quarter notes per minute from the slowest to the fastest proposal. */
     fun bpm(recipe: MusicRecipe): IntRange {
         recipe.bpm?.let { return it..it }
-        val s = style(recipe); val usual = habits.tempo[rhythm(recipe)]
-        return if (recipe.rhythm == null || recipe.rhythm == s.rhythm || usual == null) s.bpmLow..s.bpmHigh else usual
+        val s = style(recipe)
+        return arranger.range(s, rhythm(recipe), (recipe.energy ?: s.energy) - s.energy).let { it.start.roundToInt()..it.endInclusive.roundToInt() }
     }
 
     /** All scales, those that go best with the style first. */
@@ -62,7 +64,7 @@ class Recipes(private val catalog: StyleCatalog, private val bank: InstrumentBan
         val lead = spec.instruments[Role.LEAD]
         return Proposal(
             index, request, composer.compose(spec, request).title,
-            Words.character(spec, spec.bpmLow, spec.tonics.first(), lead?.let(bank::info), alone = a.instruments.none { it != lead && !bank.info(it).kit }),
+            Words.character(spec, spec.bpmLow, spec.tonics.first(), lead?.let(bank::info), a.partner?.let(bank::info), a.cast, alone = a.instruments.none { it != lead && !bank.info(it).kit }),
             spec.bpmLow, spec.instruments.entries.sortedBy { it.key }.associate { it.key to it.value },
         )
     }

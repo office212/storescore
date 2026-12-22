@@ -8,12 +8,19 @@ import com.storescore.engine.model.*
  * lengths and the strokes of the iqa' over it, then every part note by note.
  *
  * Arguments: style seed seconds [parts], as often as wanted; or `habits [seeds]` for what the whole catalog's tunes have in common.
+ * Or `recipe style instrument,instrument,... seed count [parts]`: what the proposals of a recipe play.
  * Lengths: = sixteenth, none eighth, _ quarter, . dotted eighth or as given in quarters after __
  */
 internal object MaqamScoreSheet {
     @JvmStatic fun main(args: Array<String>) {
         if (args.firstOrNull() == "habits") return println(habits(args.getOrNull(1)?.toInt() ?: 3))
         val parts = "parts" in args; val a = args.filter { it != "parts" }
+        if (a.firstOrNull() == "recipe") {
+            val recipes = com.storescore.engine.recipe.Recipes(Styles, com.storescore.engine.synth.SynthBank, com.storescore.engine.compose.ProceduralComposer)
+            val feed = recipes.feed(MusicRecipe(a[1], a[2].split(",")), a[3].toLong())
+            for (k in 0 until a[4].toInt()) { val x = feed.at(k); println("proposal $k: ${x.character.en}, ${x.instruments}\n" + text(MaqamPiece(recipes.arrangement(x.request).spec, x.request), parts) + "\n") }
+            return
+        }
         for (w in a.chunked(3)) println(text(MaqamPiece(Styles.get(w[0]), PieceRequest(w[0], w[1].toLong(), w[2].toInt())), parts) + "\n")
     }
 

@@ -17,7 +17,7 @@ internal object Ranges {
         Row("santur", 57, 81, "dt"), Row("kemenche", 57, 79), Row("rebab", 55, 74), Row("tanbur", 50, 74, "dt"),
         Row("pan_flute", 62, 84, "b"), Row("flute", 62, 86, "b"), Row("piccolo", 74, 96, "b"), Row("recorder", 67, 86, "b"), Row("whistle", 69, 88, "b"),
         Row("bass_clarinet", 41, 62, "b"), Row("clarinet", 55, 79, "b"), Row("oboe", 60, 81, "b"), Row("english_horn", 53, 74, "b"), Row("bassoon", 41, 62, "b"),
-        Row("ney", 57, 76, "b"), Row("soprano_sax", 60, 80, "b"), Row("tenor_sax", 48, 69, "b"), Row("alto_sax", 53, 74, "b"), Row("bari", 41, 60, "b"), Row("sax", 53, 74, "b"),
+        Row("ney", 57, 76, "b"), Row("soprano_sax", 60, 82, "b"), Row("tenor_sax", 50, 72, "b"), Row("alto_sax", 55, 78, "b"), Row("bari", 41, 60, "b"), Row("sax", 55, 77, "b"),
         Row("duduk", 55, 72, "b"), Row("shakuhachi", 60, 79, "b"), Row("trumpet", 57, 77, "b"), Row("flugel", 55, 74, "b"), Row("horn", 46, 67, "b"),
         Row("trombone", 43, 64, "b"), Row("tuba", 29, 50, "b"), Row("brass", 48, 72, "b"), Row("harmonica", 60, 82, "b"), Row("melodica", 57, 79, "b"),
         Row("mandolin", 57, 81, "dt", 55), Row("banjo", 52, 76, "d", 48), Row("ukulele", 60, 79, "d", 60), Row("guitar", 52, 76, "d"), Row("clean_electric", 52, 76, "d"),

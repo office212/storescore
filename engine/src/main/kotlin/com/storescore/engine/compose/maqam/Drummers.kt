@@ -36,7 +36,7 @@ internal class Drummers(private val band: Band, private val s: Sec, private val 
             val p = if (ending) r.pick(i.fills) else if (dress) (if (solo) r.pick(i.dressed) else fancy) else own
             for (x in 0 until i.steps) {
                 val q = c * i.quarters + x * 0.25; val g = 0.93 + 0.14 * r.nextDouble()
-                val first = x == 0
+                val first = x * 0.25 == i.dums.firstOrNull()
                 when (p[x]) {
                     'D' -> hit(role, q, dum(k), (if (first) 0.86 else 0.74) * g)
                     'T' -> hit(role, q, tak(k), (if (x * 0.25 == i.taks.lastOrNull()) 0.68 else 0.6) * g)

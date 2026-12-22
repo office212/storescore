@@ -1,0 +1,31 @@
+{
+ "id": "kit_frame_drums",
+ "sources": [
+  {
+   "title": "Versilian Community Sample Library",
+   "author": "Versilian Studios and contributors",
+   "url": "https://github.com/sgossner/VCSL",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "changes": "selected, trimmed, layered"
+  },
+  {
+   "title": "Beben obreczowy, uderzenia pojedyncze (frame drum with jingles, single hits), 2024",
+   "author": "Swietliste",
+   "url": "https://commons.wikimedia.org/wiki/File:B%C4%99ben_obr%C4%99czowy_uderzenia_pojedyncze.flac",
+   "licence": "CC0 1.0",
+   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "changes": "single hits cut out, layered"
+  },
+  {
+   "title": "One Laptop per Child sound library: Open Path Music 44 V1",
+   "author": "Open Path Music",
+   "url": "https://archive.org/details/OpenPathMusic44V1",
+   "licence": "CC BY 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+   "changes": "selected, trimmed, layered"
+  }
+ ],
+ "samples": 99,
+ "raw": "0a328a92437123a6709f18b3a50d46a049f6e8e2"
+}

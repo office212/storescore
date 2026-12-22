@@ -1,0 +1,15 @@
+{
+ "id": "accordion",
+ "sources": [
+  {
+   "title": "TinySOL",
+   "author": "Carmine Emanuele Cella, Daniele Ghisi, Vincent Lostanlen, Fabien Levy, Joshua Fineberg, Yan Maresz (Ircam)",
+   "url": "https://zenodo.org/record/3685367",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "changes": "selected, trimmed, loops found"
+  }
+ ],
+ "samples": 106,
+ "raw": "d238c32f00f28bbfaefda3e16b43c50d22ad3dea"
+}

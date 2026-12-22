@@ -30,23 +30,24 @@ internal object Iqaat {
         "D.D. kkT. D.kk T.k.|D.Dk .kT. D.kk T.tk|D.Dk tkT. D.k. T.kk", "D.D. ..T. DkTk TkS.|D.D. k.T. D.tk RkS.|D.Dk tkTk D.kk SkS.", "..k. k... ..k. ..k.")
     val saidi = Iqa("saidi", 4.0, "D.T. ..D. D... T...|D.T. ..D. D.k. T.k.|D.T. k.D. D... T.kk",
         "D.Tk ..D. D.kk T.k.|D.T. kkD. D.k. T.kk|D.Tk .kD. D.kk T.tk", "D.T. ..D. D.Tk TkS.|D.T. ..D. D.D. SkS.|D.Tk tkD. DkTk RkS.", "..k. k... ..k. ..k.")
-    val nawari = Iqa("dabke", 4.0, "D.T. ..T. D... T.T.|D... T.T. D... T.k.|D.T. k.T. D.k. T.T.",
-        "D.Tk .kT. D.kk T.Tk|D.kk T.T. D.kk T.k.|D.Tk tkT. D.k. T.Tk", "D.T. ..T. D.D. SkSk|D.T. DDT. DkTk TkS.|D.D. D.D. DkTk RkS.", "..k. ..k. ..k. ..k.")
+    /** Tak first, and the dum just after it: that is what makes dancers stamp. */
+    val nawari = Iqa("nawari", 4.0, "T.D. ..T. D... T...|T.D. ..T. D.k. T...|T.D. k.T. D... T.k.",
+        "T.Dk .kT. D.kk T.k.|T.D. kkT. D.k. T.kk|T.Dk tkT. D.kk T.tk", "T.D. ..T. D.D. SkSk|T.D. DDT. DkTk TkS.|T.D. D.D. DkTk RkS.", "..k. ..k. ..k. ..k.")
     val wahda = Iqa("wahda", 4.0, "D... ..T. ..k. T...|D... ..T. ..k. T.k.|D... k.T. ..k. T...",
         "D..k k.T. k.k. T.k.|D.kk ..T. ..kk T.k.|D..k kkT. k.kk T.kk", "D... k.T. k.k. TkTk|D... ..T. D.kk RkS.|D..k k.T. tktk TkS.", "..k. ..k. ..k. ..k.", slow = true)
     val malfuf = Iqa("malfuf", 2.0, "D..T ..T.|D..T k.T.|D..T ..Tk", "D.kT k.Tk|D.kT kkT.|DkkT k.Tk", "D..T RkS.|D..T TkS.|DkkT tkS.", "..k. ..k.")
     val ayyub = Iqa("ayyub", 2.0, "D..k D.T.|D..k D.Tk", "D.kk D.Tk|Dkkk D.T.|D.kk DkTk", "D..k TkS.|D..k RkS.", "..k. ..k.")
     val khaliji = Iqa("khaliji", 2.0, "D..D ..T.|D..D k.T.|D..D ..Tk", "D.kD k.Tk|D.kD kkT.|DkkD ..Tk", "D..D TkS.|D..D RkS.", "..k. k.k.")
-    val masmudi = Iqa("masmudi", 8.0, "D... D... .... T... D... .... T... ....|D... D... ..k. T... D... ..k. T... T.k.|D... D... ..kk T.k. D... ..k. T... k.k.",
-        "D..k D.k. ..kk T.k. D.k. ..k. T.k. T.kk|D.kk D.k. k.k. T.kk D..k k.k. T.k. k.k.", "D... D... ..k. T... D... T.T. TkTk S...|D..k D.k. ..kk T... D.k. T.kk RkTk S...", "..k. ..k. ..k. ..k. ..k. ..k. ..k. ..k.", slow = true)
-    val ciftetelli = Iqa("ciftetelli", 8.0, "D... ..T. ..T. T... D... D... T... ....|D..k k.T. ..T. T.k. D... D... T... k.k.|D... k.T. k.T. T... D.k. D... T... ..k.",
-        "D..k k.T. k.T. T.kk D.k. D.k. T..k k.k.|D.kk k.Tk ..T. T.k. D.kk D.k. T.kk k.k.", "D... ..T. ..T. T... D... D.T. TkTk S...|D..k k.T. k.T. T.k. D.D. D.T. RkTk S...", "..k. ..k. ..k. ..k. ..k. ..k. ..k. ..k.", slow = true)
+    val masmudi = Iqa("masmudi", 8.0, "D... D... .... T... D... .... T... T...|D... D... ..k. T... D... ..k. T... T.k.|D... D... ..kk T.k. D... ..k. T... T...",
+        "D..k D.k. ..kk T.k. D.k. ..k. T.k. T.kk|D.kk D.k. k.k. T.kk D..k k.k. T.k. T.k.", "D... D... ..k. T... D... T.T. TkTk S...|D..k D.k. ..kk T... D.k. T.kk RkTk S...", "..k. ..k. ..k. ..k. ..k. ..k. ..k. ..k.", slow = true)
+    val ciftetelli = Iqa("ciftetelli", 8.0, "D... T.T. ..T. T... D... D... T... ....|D..k T.T. ..T. T.k. D... D... T... k.k.|D... T.T. k.T. T... D.k. D... T... ..k.",
+        "D..k T.T. k.T. T.kk D.k. D.k. T..k k.k.|D.kk T.Tk ..T. T.k. D.kk D.k. T.kk k.k.", "D... T.T. ..T. T... D... D.T. TkTk S...|D..k T.T. k.T. T.k. D.D. D.T. RkTk S...", "..k. ..k. ..k. ..k. ..k. ..k. ..k. ..k.", slow = true)
     /** 10/8, D - - T - D D T - - */
     val samai = Iqa("samai thaqil", 5.0, "D..... T... D.D. T.....|D...k. T... D.D. T...k.|D...k. T.k. D.D. T.k...",
         "D...kk T.k. D.D. T.k.k.|D.k.k. T.kk D.D. T.k.kk|D..kk. T.k. D.D. Tkk.k.", "D..... T... D.D. TkTkS.|D...k. T.k. D.D. R...S.|D...kk T.k. DkDk TkTkS.", "..k.k. ..k. .... ..k.k.", slow = true)
     /** The quick 10 of Iraq, Kurdistan and Turkey: 3 + 2 + 2 + 3. */
-    val jurjina = Iqa("jurjina", 5.0, "D..... T... D... T.....|D...k. T... D... T...k.|D...k. T.k. D... T...k.",
-        "D.k.k. T.k. D.k. T.k.k.|D...kk T.k. D.k. T...kk", "D..... T... D.T. T.T.S.|D...k. T.k. D.D. T.kkS.", "..k.k. ..k. ..k. ..k.k.")
+    val jurjina = Iqa("jurjina", 5.0, "D...T. T... D... T.....|D...T. T... D... T...k.|D.k.T. T.k. D... T...k.",
+        "D.k.T. T.k. D.k. T.k.k.|D..kT. T.k. D.k. T...kk", "D...T. T... D.T. T.T.S.|D...T. T.k. D.D. T.kkS.", "..k.k. ..k. ..k. ..k.k.")
     /** 9/8 as 2 + 2 + 2 + 3 */
     val karsilama = Iqa("karsilama", 4.5, "D... T... D... T.T.T.|D... T... D.k. T.T.T.|D.k. T... D.k. T.T.T.",
         "D.kk T.k. D.kk T.T.Tk|D.k. T.kk D.k. TkT.T.", "D... T... D.T. TkTkS.|D.k. T.k. D.D. T.S.S.", "..k. ..k. ..k. ..k.k.")
@@ -61,7 +62,7 @@ internal object Iqaat {
     /** The dragging Yemenite step. */
     val yemenite = Iqa("daasa", 4.0, "D... ..D. T... T...|D... k.D. T.k. T...|D... ..D. T... T.k.", "D.k. k.D. T.kk T.k.|D.kk ..D. T.k. T.kk", "D... ..D. TkTk S...|D.k. D.D. T.kk S...", "..k. ..k. ..k. ..k.")
     val frame = Iqa("slow frame drum", 4.0, "D... .... ..k. T...|D... ..k. .... T...|D... .... D.k. T...", "D..k ..k. D.k. T.k.|D... k.k. ..k. T.k.", "D... k.k. D.k. T.T.|D... ..k. D.D. T...", "..k. .... ..k. ....", slow = true)
-    val rumba = Iqa("rumba", 4.0, "D..T ..T. ..D. T...|D..T ..T. k.D. T.k.", "D.kT k.T. k.D. T.k.|D.kT ..Tk ..D. T.kk", "D..T ..T. D.D. TkS.|D..T k.T. DkTk S...", "..k. ..k. ..k. ..k.")
+    val rumba = Iqa("rumba", 4.0, "D... ..T. .... D...|D... ..T. k.k. D...|D..k ..T. .... D.k.", "D.kk k.T. k.k. D.k.|D.k. ..Tk k.k. D.kk", "D..T ..T. D.D. TkS.|D..T k.T. DkTk S...", "..k. ..k. ..k. ..k.")
     val march = Iqa("march", 4.0, "D... T... D... T...|D... T.k. D... T...", "D.k. T.k. D.k. T.kk|D..k T.k. D.kk T.k.", "D... T... D.T. TkS.|D... T.k. RkTk S...", "..k. ..k. ..k. ..k.")
     val zeibek = Iqa("aptalikos", 9.0, "D... T.T. T... D... T... T... D... T... T...|D.k. T.T. T... D... T.k. T... D... T... T.k.", "D.kk T.T. T.k. D.k. T.k. T.k. D.kk T.k. T.kk", "D... T.T. T... D... T... T... D.D. TkTk S...", "..k. ..k. ..k. ..k. ..k. ..k. ..k. ..k. ..k.", slow = true)
 
