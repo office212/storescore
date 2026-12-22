@@ -69,12 +69,12 @@ internal object BalanceTool {
 
     /** The quietest half seconds of a finished, mastered piece, as DropoutHeavyTest hears it: `quiet id seed seconds [id seed seconds ...]`. */
     private fun quiet(l: List<List<String>>) = parallel(l) { (id, seed, sec) ->
-        val p = Contract.of(Styles.get(id), seed.toLong(), sec.toInt()); val src = com.storescore.engine.tools.mastered(p); val hop = SAMPLE_RATE / 20; val b = FloatArray(2 * hop)
+        val p = com.storescore.engine.compose.ProceduralComposer.compose(Styles.get(id), PieceRequest(id, seed.toLong(), sec.toInt())); val src = com.storescore.engine.tools.mastered(p); val hop = SAMPLE_RATE / 20; val b = FloatArray(2 * hop)
         val e = DoubleArray((p.totalFrames / hop).toInt()) { var n = 0; while (n < hop) { val g = src.render(b, n, hop - n); if (g <= 0) break; n += g }; var s = 0.0; for (x in b) s += x * x; s / b.size }
         val close = (p.events(p.sections.lastIndex).maxOf { it.start } / hop).toInt() - 10
         val w = (20 until close).map { i -> i to 10 * log10((0 until 10).sumOf { e[i + it] } / 10 + 1e-12) }.sortedBy { it.second }
         val picks = ArrayList<Pair<Int, Double>>(); for (x in w) { if (picks.none { kotlin.math.abs(it.first - x.first) < 40 }) picks += x; if (picks.size == 4) break }
-        "$id $seed $sec: " + picks.joinToString("; ") { (i, db) -> "%.1f dB at %.1f s (%s)".format(db, i / 20.0, p.sections.last { it.startFrame <= i.toLong() * hop }.let { it.label + " " + p.plan.sections[it.index].texture + " " + p.plan.sections[it.index].roles }) } +
+        "$id $seed $sec: " + picks.joinToString("; ") { (i, db) -> "%.1f dB at %.1f s (%s)".format(db, i / 20.0, p.sections.last { it.startFrame <= i.toLong() * hop }.label) } +
             "\n   around the first: " + p.sections.flatMap { p.events(it.index) }.filter { it.start / hop in picks[0].first - 80..picks[0].first + 20 }.joinToString(" ") { "${it.role}@%.2f:%.0f/%.1fs v%.2f".format(it.start / 44100.0, it.pitch, it.frames / 44100.0, it.velocity) }
     }
 
