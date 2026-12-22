@@ -160,7 +160,6 @@
     <string name="ends_at">מתנגן עד %1$s</string>
     <string name="ends_never">מתנגן עד שעוצרים</string>
     <string name="ends_sleep">טיימר שינה: נעצר בשעה %1$s</string>
-    <string name="up_next">הבא בתור</string>
     <string name="composed_so_far">עד עכשיו הולחנו %1$d%% מהיצירה</string>
     <string name="save_track">שמירת הקטע הזה</string>
     <string name="track_saved">נשמר במוזיקה שלי</string>

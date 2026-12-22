@@ -161,7 +161,6 @@
     <string name="ends_at">Plays until %1$s</string>
     <string name="ends_never">Plays until you stop it</string>
     <string name="ends_sleep">Sleep timer: stops at %1$s</string>
-    <string name="up_next">Up next</string>
     <string name="composed_so_far">%1$d%% of this piece is composed so far</string>
     <string name="save_track">Keep this track</string>
     <string name="track_saved">Kept in My music</string>
