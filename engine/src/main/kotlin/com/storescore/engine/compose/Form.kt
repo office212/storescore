@@ -65,7 +65,7 @@ internal object Form {
         val movements = planMovements(style, rng, groove, world, durationSec - tailMin, base, lo, hi, phraseBars)
 
         val drafts = ArrayList<Pair<MovementPlan, Draft>>()
-        for (m in movements) for (d in draftMovement(style, m, m.index == movements.size - 1, phraseBars, Rng(Rng.derive(seed, 11, m.index.toLong())))) drafts.add(m to d)
+        for (m in movements) for (d in draftMovement(style, m, m.index == movements.size - 1, phraseBars, barSec(m.qpm), Rng(Rng.derive(seed, 11, m.index.toLong())))) drafts.add(m to d)
 
         // Exact length: whole bars first, then the ring-out absorbs what it can, then an inaudible tempo correction.
         val ritard = if (noRitard(style)) 0.0 else min(groove.barQ, 4.0) * 0.22
@@ -188,17 +188,21 @@ internal object Form {
     }
 
     /** Lays a movement's phrases out in the style's own form. The phrases always add up exactly. */
-    private fun draftMovement(style: StyleSpec, m: MovementPlan, lastMovement: Boolean, phraseBars: Int, rng: Rng): List<Draft> {
+    private fun draftMovement(style: StyleSpec, m: MovementPlan, lastMovement: Boolean, phraseBars: Int, barSec: Double, rng: Rng): List<Draft> {
         val n = m.phrases
         val blues = style.harmony == HarmonyId.BLUES_12
         val out = ArrayList<Draft>()
         val hasHarmony = style.instruments.keys.any { it == Role.CHORDS || it == Role.ARP || it == Role.PAD || it == Role.BASS || it == Role.DRUMS || it == Role.PERC }
-        val intro = if (n >= 5 && hasHarmony) (if (n >= 26 && rng.chance(0.3f)) 2 else 1) else 0
+        // A layered groove already begins with its own bare layer.
+        val intro = if (n >= 5 && hasHarmony && style.form != FormId.GROOVE_LAYERS) (if (n >= 26 && rng.chance(0.3f)) 2 else 1) else 0
         val ending = if (lastMovement) (if (n >= 3) 1 else 0) else 0
         var body = n - intro - ending
-        if (intro > 0) out.add(Draft("Intro", Kind.INTRO, 'A', intro, m.extra))
-        var extra = if (intro > 0) 0 else m.extra
-        if (body <= 0) { out.add(Draft("Ending", Kind.ENDING, 'A', n - intro, extra)); return out }
+        // The odd bars that make the length exact may stretch the opening a little; more than that and nobody hears a tune for too long.
+        val opening = min(m.extra, (3.5 / barSec).toInt())
+        val spare = m.extra - opening
+        if (intro > 0) out.add(Draft("Intro", Kind.INTRO, 'A', intro, opening))
+        var extra = if (intro > 0) 0 else opening
+        if (body <= 0) { out.add(Draft("Ending", Kind.ENDING, 'A', n - intro, extra + spare)); return out }
 
         val unit = if (blues) 3 else 2
         fun add(label: String, kind: Kind, theme: Char, size: Int) { out.add(Draft(label, kind, theme, size, extra)); extra = 0; body -= size }
@@ -303,7 +307,7 @@ internal object Form {
                 var i = 0
                 while (body > 0) {
                     when (i % 6) {
-                        0 -> add("Groove", Kind.INTERLUDE, 'A', size())
+                        0 -> add("Groove", Kind.INTERLUDE, 'A', if (i == 0) 1 else size())
                         1, 2 -> add("A", Kind.THEME, 'A', size())
                         3 -> add("B", Kind.THEME, 'B', size())
                         4 -> add("Break", Kind.BREAK, 'B', size())
@@ -323,6 +327,11 @@ internal object Form {
         }
         if (ending > 0) out.add(Draft("Ending", Kind.ENDING, 'A', ending, extra))
         else if (lastMovement) { val last = out.removeAt(out.size - 1); out.add(Draft("Ending", Kind.ENDING, last.theme, last.phrases, last.extra)) }
+        if (spare > 0) {
+            // The rest becomes a breathing space before a later section: an interlude if there is one, else the last.
+            val at = out.indices.lastOrNull { it > 0 && (out[it].kind == Kind.INTERLUDE || out[it].kind == Kind.BREAK) } ?: (out.size - 1)
+            val d = out[at]; out[at] = Draft(d.label, d.kind, d.theme, d.phrases, d.extra + spare)
+        }
         return out
     }
 

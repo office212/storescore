@@ -47,7 +47,7 @@ internal class BassWriter(private val c: SectionContext) {
         val id = c.style.bass
         when (id) {
             BassId.NONE -> for (p in 0 until c.plan.phrases) { val q = c.phraseStart(p); put(q, minOf(c.phraseQ, 3.5 / c.qSec), root(q), 0.8) }
-            BassId.ROOTS_LONG -> for (s in c.harmony.spans) { var q = s.start; while (q < s.end - 0.3) { val e = minOf(s.end, (Math.floor(q / c.barQ + 1e-6) + 1) * c.barQ); put(q, (e - q) * 0.96, root(q), if (q == s.start) 1.0 else 0.88); q = e } }
+            BassId.ROOTS_LONG -> for (s in c.harmony.spans) { var q = s.start; while (q < s.end - 0.3) { val e = minOf(s.end, (Math.floor(q / c.barQ + 1e-6) + 1) * c.barQ); put(q, (e - q) * 0.96, if (q > s.start && !thin && rng.chance(0.4f)) fifth(q) else root(q), if (q == s.start) 1.0 else 0.88); q = e } }
             BassId.ROOT_FIFTH -> for (b in 0 until bars) {
                 val q = st(b); val m = q + g.split
                 put(q, (g.split) * 0.92, root(q))
@@ -74,13 +74,17 @@ internal class BassWriter(private val c: SectionContext) {
                 var k = 0; var q = st(b)
                 while (q < st(b) + c.barQ - 1e-6) {
                     val lastTwo = b % 2 == 1 && b + 1 < bars && st(b) + c.barQ - q <= 0.5 + 1e-6
-                    put(q, 0.42, if (lastTwo) lead(nextRoot(st(b + 1)), q) else root(q), if (g.strength(q - st(b)) > 0.7) 1.0 else if (k % 2 == 0) 0.86 else 0.76)
+                    val tail = b % 4 == 3 && !lastTwo && !thin && st(b) + c.barQ - q <= 1.5 + 1e-6
+                    put(q, 0.42, if (lastTwo) lead(nextRoot(st(b + 1)), q) else if (tail) fifth(q) else root(q), if (g.strength(q - st(b)) > 0.7) 1.0 else if (k % 2 == 0) 0.86 else 0.76)
                     q += if (thin) 1.0 else 0.5; k++
                 }
             }
             BassId.SYNCOPATED -> {
                 val pats = listOf(doubleArrayOf(0.0, 1.5, 2.5, 3.5), doubleArrayOf(0.0, 0.75, 2.5), doubleArrayOf(0.0, 1.75, 2.0, 3.5), doubleArrayOf(0.0, 1.5, 3.0))
-                val pa = theme.pick(pats); val pb = theme.pick(pats)
+                val own = g.barQ == 4.0 && Profiles.segments(g, 0.0, 4.0).map { it.second - it.first } == listOf(1.5, 1.5, 1.0)
+                // A 3+3+2 dance owns the bass: its groups are the pattern.
+                val use = if (own) listOf(doubleArrayOf(0.0, 1.5, 3.0), doubleArrayOf(0.0, 1.0, 1.5, 3.0), doubleArrayOf(0.0, 1.5, 3.0, 3.5), doubleArrayOf(0.0, 1.5, 2.5, 3.0)) else pats
+                val pa = theme.pick(use); val pb = theme.pick(use)
                 for (b in 0 until bars) {
                     val pat = (if (b % 4 == 3) pb else pa).map { if (c.barQ == 4.0) it else Math.round(it * c.barQ / 4 * 2) / 2.0 }.distinct().filter { it < c.barQ - 1e-6 }
                     for ((i, x) in pat.withIndex()) {
@@ -166,7 +170,7 @@ internal class BassWriter(private val c: SectionContext) {
                 for (i in 1 until n) {
                     val at = q + i * u
                     val left = n - i
-                    val p = if (left == 1) (if (diatonic) scaleBefore(target, cur, at) else lead(target, at)) else {
+                    val p = if (left == 1) (if (diatonic) scaleBefore(target, cur, at) else lead(target, at).let { if (abs(it - cur) < 0.1) (if (it < target) target + 1 else maxOf(v.lo, target - 1)) else it }) else {
                         val ideal = if (i < turnAt) cur + (turn - cur) / (turnAt - i + 1) * 1.2 else cur + (target - cur) / left
                         val ch = s.chord
                         val lo = c.mode.nearestStep(cur) - 4
@@ -204,7 +208,9 @@ internal class BassWriter(private val c: SectionContext) {
             val e = b * c.barQ + (hits.getOrNull(i + 1)?.first ?: g.steps) * 0.25
             val r = place(c.harmony.at(q).root, v.lo + 6)
             val below = c.mode.pitch(c.mode.nearestStep(r) - 1, null, true)
-            val p = if (h.second == 0) r else when (if (b % 4 == 3) (answer + 1) % 3 else answer) { 0 -> fifth(q); 1 -> if (below >= v.lo) below else fifth(q); else -> if (r + 12 <= v.hi) r + 12 else fifth(q) }
+            // The last dum of each half phrase lifts to the octave or the ghammaz, so the pattern breathes in fours.
+            val lift = b % 4 == 3 && h.second == 0 && h.first > 0 && c.plan.level > 0.3 && i >= hits.size - 2
+            val p = if (lift) (if (r + 12 <= v.hi && rng.chance(0.5f)) r + 12 else fifth(q)) else if (h.second == 0) r else when (if (b % 4 == 3) (answer + 1) % 3 else answer) { 0 -> fifth(q); 1 -> if (below >= v.lo) below else fifth(q); else -> if (r + 12 <= v.hi) r + 12 else fifth(q) }
             put(q, minOf(e - q, 1.6) * 0.88, p, if (h.first == 0) 1.0 else if (h.second == 0) 0.93 else 0.78)
         }
     }

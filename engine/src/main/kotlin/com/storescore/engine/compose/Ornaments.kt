@@ -48,6 +48,11 @@ internal object Ornaments {
             val chord = c.harmony.at(minOf(n.at, c.bodyQ - 0.01))
             return c.mode.pitch(s + by, chord, by > 0 && n.free)
         }
+        /** The instrument needs to know the upper note, or it would shake a tempered whole tone across a quarter-tone mode. */
+        fun trill(n: Note) {
+            val up = neighbour(n, 1)
+            if (up - n.pitch in 0.4..3.0) { n.art = Articulation.TRILL; n.glide = up }
+        }
         /** Small notes taken out of the front of the main note, so the beat itself is never late. */
         fun front(n: Note, lenSec: Double, vararg pitches: Double) {
             val each = lenSec * sec
@@ -70,7 +75,7 @@ internal object Ornaments {
                     0 -> front(n, 0.075, neighbour(n, 1))
                     1 -> front(n, 0.07, n.pitch, neighbour(n, 1))
                     2 -> if (long > 0.55) front(n, 0.075, neighbour(n, 1), n.pitch, neighbour(n, -1)) else front(n, 0.07, neighbour(n, -1))
-                    3 -> if (long > 0.7 && !voice.decays) n.art = Articulation.TRILL else if (voice.tremolo && long > 0.5) n.art = Articulation.TREMOLO
+                    3 -> if (long > 0.7 && !voice.decays) trill(n) else if (voice.tremolo && long > 0.5) n.art = Articulation.TREMOLO
                     else -> if (!voice.decays && prev != null) n.glide = neighbour(n, if (fromAbove) 1 else -1)
                 }
                 // Krekhts: the note breaks upward for an instant, a sob rather than a trill.
@@ -80,7 +85,7 @@ internal object Ornaments {
                         if (n.dur > tail * 4) { n.dur -= tail * 1.5; out.add(n); out.add(Note(n.role, n.at + n.dur + tail * 0.2, tail, neighbour(n, 1), n.vel * 0.6, Articulation.STACCATO, free = n.free)); continue }
                     }
                     2 -> front(n, 0.07, neighbour(n, 1))
-                    3 -> if (long > 0.6 && !voice.decays) n.art = Articulation.TRILL else front(n, 0.07, neighbour(n, -1))
+                    3 -> if (long > 0.6 && !voice.decays) trill(n) else front(n, 0.07, neighbour(n, -1))
                     else -> if (!voice.decays) n.glide = n.pitch - 1 else front(n, 0.065, n.pitch, neighbour(n, 1))
                 }
                 Dialect.CELTIC -> when {

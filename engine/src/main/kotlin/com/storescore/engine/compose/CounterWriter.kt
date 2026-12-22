@@ -106,7 +106,7 @@ internal object CounterWriter {
                 out.lastOrNull()?.let { k += abs(it.pitch - p) * 0.06 }
                 if (k < cost) { cost = k; best = p }
             }
-            best?.let { out.add(Note(Role.COUNTER, n.at, n.dur, it, n.vel * 0.72, n.art, shift = n.shift)) }
+            best?.let { out.add(Note(Role.COUNTER, n.at, n.dur, it, n.vel * 0.72, if (n.art == Articulation.TRILL) Articulation.LEGATO else n.art, shift = n.shift)) }
         }
         return out
     }

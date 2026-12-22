@@ -55,6 +55,7 @@ internal object Humanizer {
         val span = plan.endFrame - start
         val electronic = c.groove.feel == Feel.TIGHT
         val out = ArrayList<NoteEvent>(notes.size)
+        restrike(c, notes)
         notes.sortWith(compareBy({ it.at }, { it.role.ordinal }, { it.pitch }))
         val ringEnd = total - (SAMPLE_RATE * 0.9).toLong()
         for (r in Role.entries) {
@@ -84,4 +85,24 @@ internal object Humanizer {
         out.sortWith(compareBy({ it.start }, { it.role.ordinal }, { it.pitch }))
         return out
     }
+
+    /** Held notes are renewed on a bar line every so often: players breathe, and a listener who jumps into the middle still hears them. */
+    private fun restrike(c: SectionContext, notes: MutableList<Note>) {
+        val hold = maxOf(1.0, Math.floor(HOLD_SEC / c.qSec / c.barQ)) * c.barQ
+        val more = ArrayList<Note>()
+        for (n in notes) {
+            if (n.dur <= hold * 1.15 || n.at >= c.bodyQ - 1e-6) continue
+            val end = n.at + n.dur
+            var q = (Math.floor((n.at + hold) / c.barQ + 1e-6)) * c.barQ
+            if (q - n.at < 0.5) q = n.at + hold
+            n.dur = q - n.at
+            while (q < end - 0.1) {
+                val d = if (end - q <= hold * 1.15) end - q else hold
+                more.add(Note(n.role, q, d, n.pitch, n.vel * 0.94, n.art, shift = n.shift, free = n.free)); q += d
+            }
+        }
+        notes += more
+    }
+
+    private const val HOLD_SEC = 14.0
 }

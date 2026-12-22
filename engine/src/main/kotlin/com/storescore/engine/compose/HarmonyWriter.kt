@@ -120,6 +120,8 @@ internal object HarmonyWriter {
             // First statement stays plain; colour and later occurrences licence substitutions.
             val licence = 0.12 + 0.4 * style.color + 0.07 * minOf(c.plan.occurrence, 5)
             if (style.harmony != HarmonyId.BLUES_12 || style.color > 0.4f) for (s in 0..3) slots[s] = substitute(slots, s, p, c, f, mood, minor, licence, fresh)
+            // A turnaround that wanders on (say V7/ii) is no way to end a piece: the last bar must lean on home.
+            if (c.plan.final && p == texts.size - 1 && slots[3].last().contains('/')) slots[3] = listOf(if (minor) "iih7" else "ii7", "V7")
             slots.map { sl -> sl.map { enrich(it, f, c, fresh) } }
         }.toMutableList()
         pivot(c, out)

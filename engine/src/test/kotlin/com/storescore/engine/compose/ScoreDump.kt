@@ -4,7 +4,7 @@ import com.storescore.engine.model.*
 import org.junit.Test
 import java.io.File
 
-/** Prints music as text so it can be read. Run with -Dscore.dump=<dir> (or env SCORE_DUMP) to write scores for all test styles. */
+/** Prints music as text so it can be read. With env SCORE_DUMP=<dir> scores are written for the test styles and for a sample of the catalog. */
 internal object ScoreDump {
     private val names = listOf("C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
     fun name(p: Double): String {
@@ -45,5 +45,9 @@ class ScoreDumpTest {
         val dir = System.getenv("SCORE_DUMP") ?: return
         File(dir).mkdirs()
         for (s in TestStyles.all) File(dir, s.id + ".txt").writeText(ScoreDump.dump(s, 7, 150))
+        for (g in com.storescore.engine.catalog.Styles.all.groupBy { it.category }) for (k in 0..1) {
+            val s = g.value[g.value.size * (2 * k + 1) / 4]
+            File(dir, "cat_${g.key}_$k.txt").writeText("$s\n" + ScoreDump.dump(s, 11, 150))
+        }
     }
 }

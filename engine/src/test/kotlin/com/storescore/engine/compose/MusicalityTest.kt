@@ -196,4 +196,34 @@ class MusicalityTest {
             for (x in t) { assertTrue(x.en, x.en.split(" ").size in 2..6 && x.en.none { it in 'א'..'ת' }); assertTrue(x.he, x.he.any { it in 'א'..'ת' } && x.he.none { it in 'a'..'z' }) }
         }
     }
+
+    /** The last chord before the closing tonic pulls home, and the tonic then sounds. */
+    @Test fun piecesEndWithARealCadence() {
+        for (s in names.filter { c(it) == HarmonicWorld.TRIADIC }) for (seed in 1L..8L) {
+            val p = TestStyles.compose(s, seed, 120)
+            val x = p.outline.sections.last(); val c = SectionContext(p.outline, x)
+            val ch = c.harmony.at(c.bodyQ - 0.1)
+            assertTrue("${s.id} $seed ${ch.sym}", ch.root != 0 && !ch.sym.contains('/'))
+            val landing = x.closeFrame - SAMPLE_RATE * 0.3
+            assertTrue("${s.id} $seed", p.events(x.index).any { it.start > landing && TestStyles.pitched(it) && mod(Math.round((it.pitch - x.tonic) * 100).toInt(), 1200) == 0 })
+        }
+    }
+
+    /** What a 15-second audition and a shop at opening time hear first. */
+    @Test fun theTuneArrivesSoon() {
+        for (s in names.filter { Role.LEAD in it.instruments && it.melody != MelodyId.AMBIENT_TONES }) for (d in listOf(60, 200, 3600)) {
+            val p = TestStyles.compose(s, 4, d)
+            val first = p.sections.indices.firstNotNullOf { i -> p.outline.sections[i].tune?.let { r -> p.events(i).firstOrNull { it.role == r }?.start } }
+            assertTrue("${s.id} $d tune after ${first / SAMPLE_RATE}s", first < SAMPLE_RATE * 26L)
+        }
+    }
+
+    @Test fun trillsNameTheirUpperNoteAndNothingIsHeldForever() {
+        var trills = 0
+        for (s in names) for (seed in 1L..3L) { val p = TestStyles.compose(s, seed, 300); for (i in p.sections.indices) for (e in p.events(i)) {
+            assertTrue("${s.id} ${e.role} held ${e.frames / SAMPLE_RATE}s", e.frames < SAMPLE_RATE * 20)
+            if (e.articulation == Articulation.TRILL) { trills++; assertTrue("${s.id} ${e.glideFrom - e.pitch}", e.glideFrom - e.pitch in 0.39f..3.01f) }
+        } }
+        assertTrue(trills > 0)
+    }
 }
