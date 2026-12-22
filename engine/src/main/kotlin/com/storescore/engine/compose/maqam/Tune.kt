@@ -113,7 +113,9 @@ internal object Tune {
                     }
                     'k' -> {
                         // Often in the rhythm of the motif, so that the new thought belongs to the old one.
-                        val (c, d) = say(rng, Phrases.of(st.jins).turn, st.root, st, if (fresh) st.rest else prev, st.rest, rate, if (rng.chance(0.55f)) cell else null)
+                        // Up at the octave there is no room above the fifth: there the tune dwells on the high tonic itself.
+                        val on = if (st.rest + 1 > cap) st.root else st.rest
+                        val (c, d) = say(rng, Phrases.of(st.jins).turn, st.root, st, if (fresh) on else prev, on, rate, if (rng.chance(0.55f)) cell else null)
                         place = d; cell = c; motif = d; motifStation = st
                         put(u, c, d, st)
                     }
@@ -224,7 +226,7 @@ internal object Tune {
                 if (from == null) { if (root !in d.toList()) x -= if (i.aloft) 0.4 else 2.0; if (i.aloft) { if (abs(d[0] - st.rest) <= 1) x += 2.2 } else if (abs(d[0] - root) <= 1) x += 1.6 }
                 if (x > top) { top = x; best = c to d }
             }
-            val b = best ?: body(rng, want).let { c -> c to IntArray(c.size) { k -> root + (if (k % 2 == 1) 1 else 0) } }
+            val b = best ?: (if (rhythm != null) say(rng, bank, root, st, from, around, want) else null) ?: body(rng, want).let { c -> c to IntArray(c.size) { k -> root + (if (k % 2 == 1) 1 else 0) } }
             used.add(b.second.toList())
             return b
         }

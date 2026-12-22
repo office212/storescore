@@ -264,7 +264,9 @@ internal class Planner(val style: StyleSpec, val seconds: Double, seed: Long, pr
             val metre = Cells.of(i.iqa.unitEighths, i.iqa.ternary)
             // Once the refrain is known, another player may bring it back while the first answers him.
             val handed = i.sign == 'R' && occ % 2 == 1 && melody > 1
-            val leader = when (i.sign) { 'R' -> if (handed) 1 else 0; 'Z', 'D' -> 0; 'Q', 'P', 'V', 'F' -> offset; else -> (offset + (if (i.sign == 'T') m + occ else occ + leg)) % max(1, melody) }
+            // The first voice a listener hears is the one he will follow.
+            val opens = m == 0 && items.take(k).none { it.sign !in "VPF" }
+            val leader = if (opens && i.sign !in "VPF") 0 else when (i.sign) { 'R' -> if (handed) 1 else 0; 'Z', 'D' -> 0; 'Q', 'P', 'V', 'F' -> offset; else -> (offset + (if (i.sign == 'T') m + occ else occ + leg)) % max(1, melody) }
             // After two rounds a verse has said its say: the third brings new words to the same melody road.
             val fresh = if (i.sign !in "ABC") 0 else if (form == Form.DABKE || form == Form.CIRCLE) occ / 4 else occ / 2
             val (lo, hi) = spans.getOrPut(themeKey * 100 + fresh * 2 + (if (stations[0].root == high.root) 1 else 0)) { band.degrees(tonic, stations, leader) }
