@@ -139,6 +139,11 @@ internal class Planner(val style: StyleSpec, val seconds: Double, seed: Long, pr
         return o
     }
 
+    private companion object {
+        /** Turns that may be added while there is time, for forms with a refrain and without. */
+        val ROUNDS = listOf("RA RB RC RG RAB RGB AB BA CA GA GB A B".split(" "), "AB BA CA GA GBA AAB BB".split(" "))
+    }
+
     private class Item(val sign: Char, var quarters: Double, val speed: Double, val iqa: Iqa)
 
     private fun movement(m: Int, count: Int, form: Form, iqa: Iqa, maqam: Maqamat, tonic: Double, road: List<Station>, themes: LongArray, qpm0: Double, at: Double, length: Double, r: Rng) {
@@ -191,16 +196,30 @@ internal class Planner(val style: StyleSpec, val seconds: Double, seed: Long, pr
             left -= items.sumOf { sec(it) }
             // Verses are sung twice, or another round is added, for as long as there is time.
             val refrains = 'R' in layout.last()
-            val rounds = (if (refrains) "RA RB RC RG RAB RGB AB BA CA GA GB A B" else "AB BA CA GA GBA AAB BB").split(" ").filter { x -> x.all { it == 'G' || it in layout.last() } }
-            var guard = 0; var lastRound = ""
+            // Four hours take dozens of movements, and the first bar waits for all of them: what a round costs is worked out once, and the search allocates little.
+            val rounds = ROUNDS[if (refrains) 0 else 1].filter { x -> x.all { it == 'G' || it in layout.last() } }
+            val cost = DoubleArray(rounds.size) { k -> rounds[k].sumOf { sec(item(it)) } }
+            val counts = IntArray(128); for (x in items) counts[x.sign.code]++
+            val doubles = IntArray(256); val fitting = IntArray(rounds.size)
+            var guard = 0; var lastRound = -1
             while (guard++ < 60) {
-                val doubles = items.indices.filter { items[it].sign in form.twice && sec(items[it]) <= left && items.count { x -> x.sign == items[it].sign } < 2 + guard / 6 }
-                val fitting = rounds.map { x -> x to x.map { item(it) } }.filter { (name, row) -> row.sumOf { sec(it) } <= left && items.size > 3 && (guard > 24 || 'R' !in name || refrains() < most) && (guard > 24 || !refrains || name[0] != items[items.size - 2].sign && ('R' in name || items[items.size - 2].sign == 'R')) }
+                var nd = 0
+                for (k in items.indices) { val x = items[k]; if (nd < 256 && x.sign in form.twice && sec(x) <= left && counts[x.sign.code] < 2 + guard / 6) doubles[nd++] = k }
+                var nf = 0
+                if (items.size > 3) for (k in rounds.indices) {
+                    if (cost[k] > left) continue
+                    val name = rounds[k]; val before = items[items.size - 2].sign
+                    if (guard <= 24 && 'R' in name && counts['R'.code] + counts['Z'.code] >= most) continue
+                    if (guard <= 24 && refrains && (name[0] == before || 'R' !in name && before != 'R')) continue
+                    fitting[nf++] = k
+                }
                 // Not the same turn twice in a row while there is another.
-                val fresh = fitting.filter { it.first != lastRound }.ifEmpty { fitting }
-                if (doubles.isNotEmpty() && (guard < 4 || fresh.isEmpty())) { val k = r.pick(doubles); left -= sec(items[k]); items.add(k + 1, item(items[k].sign)) }
-                else if (fresh.isNotEmpty()) { val (name, add) = r.pick(fresh); lastRound = name; left -= add.sumOf { sec(it) }; items.addAll(items.size - 1, add) }
-                else if (left < unitSec * units || guard > 30) break else continue
+                if (nf > 1) { var x = 0; for (k in 0 until nf) if (fitting[k] != lastRound) fitting[x++] = fitting[k]; nf = x }
+                if (nd > 0 && (guard < 4 || nf == 0)) { val k = doubles[r.nextInt(nd)]; val c = items[k].sign; left -= sec(items[k]); items.add(k + 1, item(c)); counts[c.code]++ }
+                else if (nf > 0) { val k = fitting[r.nextInt(nf)]; lastRound = k; left -= cost[k]; for (c in rounds[k]) { items.add(items.size - 1, item(c)); counts[c.code]++ } }
+                else if (left < unitSec * units || guard > 30) break
+                // Nothing fits: only a later turn, when the rules loosen, can change that.
+                else while (guard < 60 && (guard + 1) % 6 != 0 && guard != 24 && guard != 30) guard++
             }
             // What remains is less than a verse: the drummers have a word, then the rhythm enters before the tune.
             val cycle = iqa.quarters; val cycleSec = cycle * 60 / qpm0
@@ -238,16 +257,23 @@ internal class Planner(val style: StyleSpec, val seconds: Double, seed: Long, pr
         val high0 = Rng(Rng.derive(themes[0], "aloft")).chance(0.55f)
         val levels = DoubleArray(items.size) { k -> level(items[k].sign, (at + mean[k] * total) / seconds, mean[k], Rng(Rng.derive(seed, 41L + m, k.toLong()))) }
         // Nobody in a shop should look up because the next part is suddenly loud.
-        repeat(items.size) { for (k in 1 until items.size) { val d = levels[k] - levels[k - 1]; if (abs(d) > 0.18) { val e = (abs(d) - 0.18) / 2 * Integer.signum(d.compareTo(0.0)); levels[k] -= e; levels[k - 1] += e } } }
+        for (pass in items.indices) {
+            var moved = false
+            for (k in 1 until items.size) { val d = levels[k] - levels[k - 1]; if (abs(d) > 0.18) { val e = (abs(d) - 0.18) / 2 * Integer.signum(d.compareTo(0.0)); levels[k] -= e; levels[k - 1] += e; moved = true } }
+            if (!moved) break
+        }
         val melody = band.voices.size
         val offset = if (melody > 1 && r.chance(0.35f)) 1 else 0
+        val high = road.maxBy { it.root }; val step = road.filter { it.root < high.root }.maxByOrNull { it.root } ?: road[1]
+        val end = road[0].let { h -> if (h.root == 0) h else Station(h.maqam, h.jins, 0) }
+        fun accents(i: Iqa): String { val p = i.plain[0]; return String(CharArray(i.unitEighths) { k -> if (p[(k * 2) % p.length] in "DT") 'x' else '.' }) }
+        val beaten = accents(iqa); val beatenQuick = if (quick === iqa) beaten else accents(quick)
+        var opening = m == 0
         for ((k, i) in items.withIndex()) {
-            val sr = Rng(Rng.derive(seed, 40L + m, k.toLong()))
             val occ = seen.getOrDefault(i.sign, 0); seen[i.sign] = occ + 1
             val q = qpm0 * i.speed * easier
             val leg = when (i.sign) { 'B' -> 1; 'C' -> 2; 'K' -> 3; else -> 0 }
             val u = Math.round(i.quarters / (i.iqa.unitEighths * 0.5)).toInt()
-            val high = road.maxBy { it.root }; val step = road.filter { it.root < high.root }.maxByOrNull { it.root } ?: road[1]
             val stations: List<Station> = when {
                 i.sign == climb && (occ > 0 || climb != 'A' || items.none { it.sign == 'A' && it !== i }) ->
                     if (u >= 8) listOf(high, high, step, road[0]) else if (u >= 4) listOf(high, high, step, road[0]) else listOf(high, road[0])
@@ -268,7 +294,7 @@ internal class Planner(val style: StyleSpec, val seconds: Double, seed: Long, pr
             // Once the refrain is known, another player may bring it back while the first answers him.
             val handed = i.sign == 'R' && occ % 2 == 1 && melody > 1
             // The first voice a listener hears is the one he will follow.
-            val opens = m == 0 && items.take(k).none { it.sign !in "VPF" }
+            val opens = opening; if (i.sign !in "VPF") opening = false
             val leader = if (opens && i.sign !in "VP") 0 else when (i.sign) { 'R' -> if (handed) 1 else 0; 'Z', 'D' -> 0; 'Q', 'P', 'V', 'F' -> offset; else -> (offset + (if (i.sign == 'T') m + occ else occ + leg)) % max(1, melody) }
             // After two rounds a verse has said its say: the third brings new words to the same melody road.
             val fresh = if (i.sign !in "ABC") 0 else if (form == Form.DABKE || form == Form.CIRCLE) occ / 4 else occ / 2
@@ -277,7 +303,7 @@ internal class Planner(val style: StyleSpec, val seconds: Double, seed: Long, pr
             val pace = if (i.sign == 'A' || i.sign == 'C' || i.sign == 'R' || i.sign == 'Z') (if ((i.sign in "RZ") == brisk) 1.16 else 0.84) else 1.0
             val rate = (pace * dens * i.iqa.unitEighths * 0.5 * 60 / qpm0).coerceIn(3.0, metre.eighths * 1.05)
             val manner = when (style.melody) { MelodyId.CHANT, MelodyId.SPARSE -> Manner.CHANT; MelodyId.HOOK, MelodyId.RIFF -> if (i.sign in "RZ") Manner.HOOK else form.manner; else -> form.manner }
-            val idea = if (!tune) null else Idea(Rng.derive(themes[themeKey], leg.toLong(), fresh.toLong()), if (i.sign == 'R' || i.sign == 'Z') 0 else occ % 2, metre, stations, road[0].let { h -> if (h.root == 0) h else Station(h.maqam, h.jins, 0) }, max(1, u), rate, manner, lo, hi, String(CharArray(i.iqa.unitEighths) { k -> val p = i.iqa.plain[0]; if (p[(k * 2) % p.length] in "DT") 'x' else '.' }),
+            val idea = if (!tune) null else Idea(Rng.derive(themes[themeKey], leg.toLong(), fresh.toLong()), if (i.sign == 'R' || i.sign == 'Z') 0 else occ % 2, metre, stations, end, max(1, u), rate, manner, lo, hi, if (i.iqa === iqa) beaten else beatenQuick,
                 if (i.sign in "RZ") high0 else i.sign in "AD" && !high0)
             val level = levels[k]
             val final = m == count - 1 && k == items.size - 1
