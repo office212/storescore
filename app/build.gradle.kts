@@ -34,6 +34,8 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
+                // For trying out the shrunk build on an emulator; never what is published.
+                ?: signingConfigs.getByName("debug").takeIf { providers.gradleProperty("trialRelease").isPresent }
         }
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }

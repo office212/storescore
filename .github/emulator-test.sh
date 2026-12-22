@@ -95,6 +95,16 @@ sh_ dumpsys alarm | grep -A4 "$PKG" > $OUT/alarms.txt
 sh_ dumpsys media_session > $OUT/media_session.txt
 sh_ input keyevent KEYCODE_WAKEUP; sh_ wm dismiss-keyguard; sh_ cmd statusbar expand-notifications; sleep 3; adb exec-out screencap -p > $OUT/after_boot.png
 
+# --- the shrunk release build: does it play, and can it still read what it saved? ---
+adb uninstall $PKG > /dev/null; adb logcat -c
+if adb install app/build/outputs/apk/release/app-release.apk; then
+  allow; settle
+  sh_ am start -n $PKG/.MainActivity > /dev/null; sleep 8
+  adb exec-out screencap -p > $OUT/release_first_screen.png
+  sh_ am start-foreground-service -a $PKG.PLAY_PRESET --es preset morning-cafe $SERVICE
+  if wait_sound 30; then sleep 20; adb exec-out screencap -p > $OUT/release_player.png; after_death "release build, kill -9" 'sh_ kill -9 $p'; else fail "release build: no music"; fi
+else fail "release build: not installed"; fi
+
 kill $LOGCAT
 cat $OUT/results.txt
 exit $FAILED

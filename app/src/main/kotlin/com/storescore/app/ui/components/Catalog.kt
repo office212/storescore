@@ -147,7 +147,7 @@ fun StyleRow(
 fun CategoryTile(title: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier, count: String? = null, cover: CoverKey? = null) {
     val c = StoreTheme.colors
     Row(
-        modifier.heightIn(min = 84.dp).height(IntrinsicSize.Min).clip(Shape.medium).background(c.surface)
+        modifier.heightIn(min = 112.dp).height(IntrinsicSize.Min).clip(Shape.medium).background(c.surface)
             .then(if (c.isCounter) Modifier.border(1.dp, c.seam, Shape.medium) else Modifier).clickable(role = Role.Button, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
