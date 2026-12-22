@@ -238,3 +238,7 @@ Causes found: composed velocities almost never reached the loud recorded layers,
 | Spa, lo-fi, retail, electronic | sound not covered by the models; melody scores unchanged, electronic slightly better | open |
 
 Found on the owner's own case (oud, qanun, darbuka): ten seconds of near silence. In a dialogue the partner rested all its parts, also the one that held the tune. 11 such holes in 594 made-to-order pieces before the fix, none after; `RecipeTest` checks it on what the app really plays.
+
+### README: audio proof (asked by the owner, 22 December 2026)
+
+The README gets a listening table: one MP3 per kind of music, v0.9.0 against the new version, plus the owner's cases (oud, qanun and darbuka; cafe with piano and strings). Files live in `docs/audio/`, rendered from the released code, each with style, seed and instruments, so that anybody can make them again. GitHub shows no player inside a README, so they are links. Built and computer-made instruments are named as such beside the track.
