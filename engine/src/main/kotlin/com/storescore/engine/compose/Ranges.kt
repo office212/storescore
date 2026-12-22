@@ -26,7 +26,7 @@ internal object Ranges {
         Row("duduk", 55, 72, "b"), Row("shakuhachi", 60, 79, "b"), Row("trumpet", 57, 77, "b"), Row("flugel", 55, 74, "b"), Row("horn", 46, 67, "b"),
         Row("trombone", 43, 64, "b"), Row("tuba", 29, 50, "b"), Row("brass", 48, 72, "b"), Row("harmonica", 60, 82, "b"), Row("melodica", 57, 79, "b"),
         Row("mandolin", 57, 81, "dt", 55), Row("banjo", 52, 76, "d", 48), Row("ukulele", 60, 79, "d", 60), Row("guitar", 52, 76, "d"), Row("clean_electric", 52, 76, "d"),
-        Row("bass", 28, 50), Row("music_box", 69, 91, "d", 60), Row("celesta", 65, 87, "d", 60), Row("glock", 72, 95, "d", 72), Row("xylo", 67, 91, "d"),
+        Row("bass", 28, 50), Row("music_box", 69, 91, "d", 60), Row("celesta", 65, 87, "d", 60), Row("glock", 74, 89, "d", 72), Row("xylo", 67, 91, "d"),
         Row("vibra", 57, 83, "d"), Row("marimba", 52, 79, "d"), Row("kalimba", 60, 84, "d", 53), Row("tubular", 60, 77, "d"), Row("bowl", 50, 74, "d"), Row("handpan", 50, 72, "d", 45),
         Row("steel_pan", 60, 81, "d"), Row("bell", 65, 88, "d"),
         Row("rhodes", 57, 81, "d"), Row("wurli", 57, 79, "d"), Row("clavinet", 52, 76, "d"), Row("organ", 55, 79), Row("accordion", 57, 81), Row("piano", 60, 84, "d"),

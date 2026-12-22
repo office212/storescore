@@ -272,7 +272,8 @@ internal object Singer {
         val head = line.filter { it.at < a - 1e-6 }.map { if (it.end > a) it.with(dur = a - it.at) else it }
         val tail = line.filter { it.at >= a - 1e-6 }
         val from = head.lastOrNull()?.cents ?: tail.firstOrNull()?.cents ?: 0
-        val key = Math.round(from / 1200.0).toInt() * 1200
+        // From the fifth a tune falls home; only from above it does it climb.
+        val key = Math.round((from - 160) / 1200.0).toInt() * 1200
         val on = tail.map { it.at }.ifEmpty { listOf(a, a + c.unitQ / 2) }.let { if (it.size > 4) listOf(it[0]) + it.takeLast(3) else it }
         val out = ArrayList<Tone>(head)
         var step = c.step(from, c.chart.at(a - 0.01))
@@ -294,15 +295,20 @@ internal object Singer {
         if (line.isEmpty()) return emptyList()
         val p = c.band.of(role); val v = p.voice
         val r = c.rng("play-$role")
-        val low = line.minOf { it.cents } / 100.0; val high = line.maxOf { it.cents } / 100.0
-        val mean = line.sumOf { it.cents * it.dur } / line.sumOf { it.dur } / 100.0
+        // One or two notes above the comfortable frets are no reason to move a tune, or to break it.
+        val roof = v.hi + (if (p.hands == Hands.FRETS) 3.1 else 1.6)
+        // Every statement of a theme is weighed as the whole theme, or a refrain would come back an octave from where it was.
+        val told = c.s.manner != Manner.SOLO && c.theme.tones.isNotEmpty()
+        val low = if (told) c.theme.low / 100.0 else line.minOf { it.cents } / 100.0; val high = if (told) c.theme.high / 100.0 else line.maxOf { it.cents } / 100.0
+        // The last phrase alone is still that tune, and stays in the register where the listener met it.
+        val mean = if (c.s.manner == Manner.SOLO) line.sumOf { it.cents * it.dur } / line.sumOf { it.dur } / 100.0 else c.theme.centre / 100.0
         // Another statement may lie an octave away, where the instrument has the room. Better the whole tune there than a line broken over two registers.
-        val shift = (-2..4).map { it * 12.0 }.minBy { o -> val a = c.s.tonic + o + low; val b = c.s.tonic + o + high; maxOf(0.0, v.lo - a) * 1.5 + maxOf(0.0, b - v.hi) * 1.5 + (if (b > v.hi + 1.6 || a < v.lo - 2.1) 5.0 else 0.0) + maxOf(0.0, b - 81) * 0.7 * (if (v.lo >= 65) 0.0 else 1.0) + abs(c.s.tonic + o + mean - centre) * 0.45 }
+        val shift = (-2..4).map { it * 12.0 }.minBy { o -> val a = c.s.tonic + o + low; val b = c.s.tonic + o + high; maxOf(0.0, v.lo - a) * 1.5 + maxOf(0.0, b - v.hi) * 1.5 + (if (b > roof || a < v.lo - 2.1) 5.0 else 0.0) + maxOf(0.0, b - 81) * 0.7 * (if (v.lo >= 65) 0.0 else 1.0) + abs(c.s.tonic + o + mean - centre) * 0.45 }
         // What does not fit goes an octave away phrase by phrase, never in the middle of one.
         val octave = DoubleArray(line.size); var g0 = 0
         for (i in 1..line.size) if (i == line.size || line[i - 1].close) {
             val hi = (g0 until i).maxOf { line[it].cents } / 100.0 + c.s.tonic + shift; val lo = (g0 until i).minOf { line[it].cents } / 100.0 + c.s.tonic + shift
-            val o = if (hi > v.hi + 1.6 && lo - 12 >= v.lo - 2.1) -12.0 else if (lo < v.lo - 2.1 && hi + 12 <= v.hi + 1.6) 12.0 else 0.0
+            val o = if (hi > roof && lo - 12 >= v.lo - 2.1) -12.0 else if (lo < v.lo - 2.1 && hi + 12 <= roof) 12.0 else 0.0
             for (k in g0 until i) octave[k] = o
             g0 = i
         }
@@ -313,8 +319,8 @@ internal object Singer {
         val top = line.maxOf { it.cents }
         for ((i, t) in line.withIndex()) {
             var x = c.s.tonic + shift + octave[i] + t.cents / 100.0
-            while (x > v.hi + 1.6) x -= 12
-            while (x < v.lo - 2.1 && x + 12 <= v.hi + 1.6) x += 12
+            while (x > roof + 2) x -= 12
+            while (x < v.lo - 2.1 && x + 12 <= roof) x += 12
             val n = line.getOrNull(i + 1); val prev = line.getOrNull(i - 1)
             val joined = prev != null && t.at - prev.end < 0.02
             val unit = Math.floor((t.at - c.introQ) / c.unitQ + 1e-6)

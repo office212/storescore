@@ -142,9 +142,11 @@ internal object Changes {
         val rare = h !in rooted && rng.chance(0.15f)
         fun opens(s: List<List<String>>) = s[0][0].let { atHome(it) || rare && s[0][0].contains('.') && atHome(s[0][1]) }
         fun closes(s: List<List<String>>) = h in circles || atHome(s.last()[3].substringAfterLast('.')) && !s.last()[3].contains("7/")
+        // Borrowed chords are a light on the tune, not its path: two at most, and never the key a semitone up.
+        fun calm(s: List<List<String>>) = h != IMPRESSIONIST || s.flatten().let { l -> l.none { it.startsWith("bII") && !it.startsWith("bIII") } && l.count { Roman.parse(it.substringBefore('.')).pcs.any { p -> !Mode(style.scale, 0.0).inScale(p) } } <= 2 }
         var s = draw()
         var k = 0
-        while (k++ < 12 && !(opens(s) && closes(s))) s = draw()
+        while (k++ < (if (h == IMPRESSIONIST) 30 else 12) && !(opens(s) && closes(s) && calm(s))) s = draw()
         val seventh = Progressions.family(h).colourBase >= 1.0
         val one = if (minor) (if (seventh) "i7" else "i") else if (seventh && moodOf(style.scale) == Mood.MAJOR) "IM7" else "I"
         val out = s.map { it.toMutableList() }
@@ -171,18 +173,25 @@ internal object Changes {
                     val sym = List(3) { t -> Progressions.blues(minor, t, rng, false).split(" ") }.flatten()
                     lay(sym.map { sl -> sl.split(".").map { colour(it, style) } })
                 } else {
-                    val phrases = units / clock.phraseUnits
+                    val phrases = maxOf(1, units / clock.phraseUnits)
                     val h = style.harmony
                     val still = h in setOf(AMBIENT_FLOAT, MINIMALIST, JAZZ_MODAL, IMPRESSIONIST, HOUSE_VAMP, FUNK_VAMP, MODAL_DRONE)
                     val quick = clock.phraseUnits == 4 && clock.unitSec > (if (h == CLASSICAL_FUNCTIONAL || h == BAROQUE_SEQUENCE || h == POP_DIATONIC || h == POP_MINOR || h == SYNTHWAVE || h == REGGAE || h == LATIN_MONTUNO) 3.1 else 4.3) && !still && !clock.swung && rng.chance(0.55f)
-                    val draw = { symbols(style, contrast, if (quick) phrases * 2 else phrases, rng) }
+                    // A theme of one phrase sets out like the first half and comes home like the second.
+                    val draw = {
+                        if (quick || phrases > 1) symbols(style, contrast, if (quick) phrases * 2 else phrases, rng)
+                        else symbols(style, contrast, 2, rng).let { val q = it[0][3]; listOf(listOf(it[0][0], if (q == it[1][2] || q == it[0][0]) it[0][1] else q) + it[1].takeLast(2)) }
+                    }
                     var slots = if (contrast) draw() else settled(style, draw, rng)
                     if (quick && !contrast && !looping(h)) slots = slots.mapIndexed { i, x -> if (i == 1) openEnd(x, minorTonic(h, style.scale)) else x }
                     if (clock.phraseUnits == 2) slots = slots.map { x -> listOf(x[0].substringBefore('.') + "." + x[1].substringBefore('.'), x[2].substringBefore('.') + "." + x[3].substringAfter('.')) }
+                    // So short a theme needs its whole last unit to arrive in.
+                    if (!contrast && slots.size == 1 && clock.phraseUnits == 4) slots = slots.map { x -> if ('.' in x[3]) listOf(x[0], x[1], x[2].substringBefore('.') + "." + x[3].substringBefore('.'), x[3].substringAfter('.')) else x }
+                    if (clock.phraseUnits == 4 && units < 4) slots = slots.map { x -> if (units == 3) listOf(x[0], x[1], x[3]) else listOf(x[0], x[2].substringAfterLast('.') + "." + x[3].substringBefore('.')) }
                     lay(slots.flatten().map { sl -> sl.split(".").map { colour(it, style) } })
                 }
             }
-            HarmonicWorld.STACKED -> lay(stacked(style, units / 2, contrast, rng).map { listOf(it) })
+            HarmonicWorld.STACKED -> lay(stacked(style, maxOf(1, units / 2), contrast, rng).map { listOf(it) })
             HarmonicWorld.MONODIC -> lay(drones(style, maxOf(1, units / 2), contrast, rng).map { listOf(it) })
         }
         return Chart(merge(spans))
