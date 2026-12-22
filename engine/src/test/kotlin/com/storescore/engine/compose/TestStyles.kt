@@ -43,6 +43,6 @@ internal object TestStyles {
     )
 
     fun get(id: String) = all.first { it.id == id }
-    fun compose(s: StyleSpec, seed: Long = 1, sec: Int = 180): ComposedPiece = ProceduralComposer.compose(s, PieceRequest(s.id, seed, sec)) as ComposedPiece
+    fun compose(s: StyleSpec, seed: Long = 1, sec: Int = 180): Piece = ProceduralComposer.compose(s, PieceRequest(s.id, seed, sec))
     fun pitched(e: NoteEvent) = e.role != Role.DRUMS && e.role != Role.PERC
 }
