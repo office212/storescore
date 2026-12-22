@@ -60,4 +60,14 @@ UI style count == proven count.
 - Android 15+ forbids starting media playback services from BOOT_COMPLETED directly; autostart goes through an alarm. See wave 3.
 - Work lands on `main` without pull requests, as the owner asked, after CI is green on the branch.
 
+## Platform rules that shape wave 3 (checked against developer.android.com, 2026-12-22)
+
+- targetSdk 35+: a BOOT_COMPLETED receiver may not start a `mediaPlayback` foreground service. The boot receiver therefore only
+  schedules an exact alarm; the alarm starts the service. The docs do not state outright that this is exempt, so an emulator test must prove it.
+- Background starts are allowed from exact alarms for user-requested actions and when the user has exempted the app from battery optimisation. We ask for the exemption, with a plain explanation.
+- Android 17: background audio is silent without a visible activity or a running foreground service (all apps). With targetSdk 37 the service also
+  needs while-in-use capability, which alarm starts usually lack. So we target 36, and moving to 37 needs a redesign of autostart.
+- If the system refuses a start anyway, the app posts a "Tap to start the music" notification. It never fails silently.
+- No documented time limit for `mediaPlayback` services.
+
 ## Log
