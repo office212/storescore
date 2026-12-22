@@ -1,4 +1,4 @@
-<!-- Copies of ui/theme/Color.kt for what Android draws without Compose. PlaybackResourcesTest checks that they agree. -->
+<!-- Copies of ui/theme/Color.kt for what Android draws without Compose. MergedManifestTest checks that they agree. -->
 <resources>
     <color name="pb_brand">#14574A</color>
     <color name="pb_widget_surface">#F7F9F6</color>

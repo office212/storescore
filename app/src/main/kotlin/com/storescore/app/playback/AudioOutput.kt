@@ -128,15 +128,23 @@ class AudioOutput(
             val n = feed.read(buf, 0, CHUNK)
             if (n == 0) { LockSupport.parkNanos(4_000_000); continue }
             var done = 0
+            var stuckSince = 0L
             while (done < n && !quit) {
                 val w = t.write(buf, 2 * done, 2 * (n - done), AudioTrack.WRITE_BLOCKING)
                 if (w < 0) { Log.w(TAG, "audio output died: $w"); drop(); restarts++; break }
                 if (w == 0) {
                     // Paused in the middle of a block: the rest waits here until the music goes on, unless that is other music by then.
                     LockSupport.parkNanos(if (active) 2_000_000 else 20_000_000)
+                    if (active) {
+                        // A playing track that takes nothing for seconds is dead without saying so. Better a new one than a silent shop.
+                        val now = SystemClock.elapsedRealtime()
+                        if (stuckSince == 0L) stuckSince = now
+                        if (now - stuckSince > STUCK_MS) { Log.w(TAG, "audio output takes nothing, replaced"); drop(); restarts++; break }
+                    } else stuckSince = 0L
                     if (active) { val g = generation; try { ready() } catch (_: Exception) { drop(); break }; if (g != generation) break }
                     continue
                 }
+                stuckSince = 0L
                 done += w / 2
                 synchronized(lock) { written += w / 2 }
                 failures = 0
@@ -191,6 +199,7 @@ class AudioOutput(
         private const val AWAKE_MS = 250
         private const val ASLEEP_MS = 2500
         private const val GATE_MS = 110L
+        private const val STUCK_MS = 3000L
         val MUSIC: AudioAttributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
     }
 }
