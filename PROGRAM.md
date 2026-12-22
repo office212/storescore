@@ -90,3 +90,10 @@ from 1.0 to 1.5, and the one pair below it (Wedding Joy and its major version) w
 of the same tune. Two tracks of one style with different seeds differ about as much (median 4.9) as neighbouring styles do (median 4.4).
 
 Design screenshots (component gallery, Hebrew/English, light/dark): distinctive, correct RTL. Pass for components; screens follow in batch 2.
+
+### Batch 2a, 2026-12-22: screens
+
+Every screen of the brief, built against the player contract. Screenshot set: 240+ images. The integrator inspected 16 at full size (welcome, home, styles, now playing, mixer, day,
+counter, new piece, style detail; Hebrew and English, light and dark). Verdict: pass. One visual language, correct RTL, clear hierarchy, true-black counter mode.
+Open points: uneven English category tiles; Day is cramped in phone landscape; dialogs have no screenshots; nothing has run on a device yet; the phone makers'
+battery-setting steps were written from memory and need checking on real phones.
