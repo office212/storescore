@@ -39,10 +39,16 @@ internal class Takht(private val band: Band, private val s: Sec, private val the
 
     /** Where nothing would ring for the better part of a second, a hand falls on the low open string, as every solo player's does. */
     private fun fillGaps() {
+        if (band.all.isEmpty()) {
+            // Drums alone: a soft stroke of the kind just played keeps a long rest from sounding like a stop.
+            val hits = out.sortedBy { it.q }
+            for ((a, b) in hits.zipWithNext()) { val gap = b.q - a.q; if (gap > 1.1 * sec) out.add(N(a.role, a.q + if (gap >= 1.99) 1.0 else gap / 2, 0.25, a.pitch, a.vel * 0.45)) }
+            return
+        }
         val p = band.all.firstOrNull { it.hand == Hand.PLUCK || it.hand == Hand.KEYS || it.hand == Hand.QANUN } ?: band.all.firstOrNull() ?: return
         val y = low(p, 0); val step = min(1.5 * sec, rings(N(p.role, 0.0, 1.5 * sec, y, 0.4)) + 0.1 * sec)
         val most = 0.4 * sec; var sound = 0.0; val add = ArrayList<N>()
-        fun close(to: Double) { if (to - sound > most) { var q = if (sound == 0.0) 0.0 else Math.ceil(sound * 2 - 1e-6) / 2; if (q - sound > 0.3 * sec) q = sound + 0.05 * sec; while (q < to - 0.15 * sec) { val d = min(to - q, step); add.add(N(p.role, q, d, y, 0.34 * dyn)); q += d } } }
+        fun close(to: Double) { if (to - sound > (if (sound == 0.0) most / 2 else most)) { var q = if (sound == 0.0) 0.0 else Math.ceil(sound * 2 - 1e-6) / 2; if (q - sound > 0.3 * sec) q = sound + 0.05 * sec; while (q < to - 0.15 * sec) { val d = min(to - q, step); add.add(N(p.role, q, d, y, 0.34 * dyn)); q += d } } }
         for (n in out.filter { it.role != Role.DRUMS && it.role != Role.PERC }.sortedBy { it.q }) { close(n.q); sound = max(sound, n.q + rings(n)) }
         close(s.quarters)
         out.addAll(add)

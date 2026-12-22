@@ -205,6 +205,8 @@ internal class Planner(val style: StyleSpec, val seconds: Double, seed: Long, pr
             // Or the rhythm section turns its figure round before the last refrain.
             if (spare >= 2 && !solos && items.size > 4) { val k = take(if (cycleSec > 4) 1 else if (cycleSec > 2) 2 else 4); if (k > 0) items.add(items.size - 1, Item('V', k * cycle, 1.0, iqa)) }
             left = length - items.sumOf { sec(it) }
+            // Nobody waits ten seconds for the rhythm: a longer rest is a dulab.
+            if (left > 6 && items.none { it.sign == 'T' || it.sign == 'D' } && 4 * unitSec <= left && band.voices.isNotEmpty()) { items.add(if (items[0].sign == 'V') 1 else 0, item('D')); left = length - items.sumOf { sec(it) } }
             val lead = items.firstOrNull { it.sign == 'T' }
             if (lead != null) lead.quarters += left * qpm0 / 60
             // A short free flourish takes up the rest, unless a slightly easier tempo does.
@@ -224,6 +226,8 @@ internal class Planner(val style: StyleSpec, val seconds: Double, seed: Long, pr
         val spans = HashMap<Int, Pair<Int, Int>>()
         // Refrain and verse differ in pace: one speaks quickly where the other sings.
         val brisk = Rng(Rng.derive(themes[0], "pace")).chance(0.5f)
+        // And in register: if the refrain begins up on the ghammaz, the verse begins at home.
+        val high0 = Rng(Rng.derive(themes[0], "aloft")).chance(0.55f)
         val levels = DoubleArray(items.size) { k -> level(items[k].sign, (at + mean[k] * total) / seconds, mean[k], Rng(Rng.derive(seed, 41L + m, k.toLong()))) }
         // Nobody in a shop should look up because the next part is suddenly loud.
         repeat(items.size) { for (k in 1 until items.size) { val d = levels[k] - levels[k - 1]; if (abs(d) > 0.18) { val e = (abs(d) - 0.18) / 2 * Integer.signum(d.compareTo(0.0)); levels[k] -= e; levels[k - 1] += e } } }
@@ -261,7 +265,8 @@ internal class Planner(val style: StyleSpec, val seconds: Double, seed: Long, pr
             val pace = if (i.sign == 'A' || i.sign == 'C' || i.sign == 'R' || i.sign == 'Z') (if ((i.sign in "RZ") == brisk) 1.16 else 0.84) else 1.0
             val rate = (pace * dens * i.iqa.unitEighths * 0.5 * 60 / qpm0).coerceIn(3.0, metre.eighths * 1.05)
             val manner = when (style.melody) { MelodyId.CHANT, MelodyId.SPARSE -> Manner.CHANT; MelodyId.HOOK, MelodyId.RIFF -> if (i.sign in "RZ") Manner.HOOK else form.manner; else -> form.manner }
-            val idea = if (!tune) null else Idea(Rng.derive(themes[themeKey], leg.toLong(), fresh.toLong()), if (i.sign == 'R' || i.sign == 'Z') 0 else occ % 2, metre, stations, road[0].let { h -> if (h.root == 0) h else Station(h.maqam, h.jins, 0) }, max(1, u), rate, manner, lo, hi, String(CharArray(i.iqa.unitEighths) { k -> val p = i.iqa.plain[0]; if (p[(k * 2) % p.length] in "DT") 'x' else '.' }))
+            val idea = if (!tune) null else Idea(Rng.derive(themes[themeKey], leg.toLong(), fresh.toLong()), if (i.sign == 'R' || i.sign == 'Z') 0 else occ % 2, metre, stations, road[0].let { h -> if (h.root == 0) h else Station(h.maqam, h.jins, 0) }, max(1, u), rate, manner, lo, hi, String(CharArray(i.iqa.unitEighths) { k -> val p = i.iqa.plain[0]; if (p[(k * 2) % p.length] in "DT") 'x' else '.' }),
+                if (i.sign in "RZ") high0 else i.sign in "AD" && !high0)
             val level = levels[k]
             val final = m == count - 1 && k == items.size - 1
             val part = when (i.sign) { 'F' -> Part.FLOURISH; 'V' -> Part.VAMP; 'T' -> Part.TAQSIM; 'G' -> Part.GROOVE_TAQSIM; 'P' -> Part.SOLO_DRUMS; 'Q' -> Part.EXCHANGE; else -> Part.TUNE }
