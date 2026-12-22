@@ -41,7 +41,7 @@ internal object Continuity {
     /** Longest silence between sounds, and the shorter ones allowed at the joins, where two sections each contribute a part. */
     private const val GAP = 0.33
     /** A dance may stop on a beat; calmer music never quite lets go. */
-    private fun gap(c: SectionContext) = if (c.groove.feel == Feel.DANCE || c.groove.feel == Feel.TIGHT) GAP else 0.26
+    private fun gap(c: SectionContext) = if (c.style.energy > 0.5f || c.groove.feel == Feel.DANCE) GAP else 0.2
     private const val JOIN = 0.15
 
     fun audible(c: SectionContext, n: Note): Double {

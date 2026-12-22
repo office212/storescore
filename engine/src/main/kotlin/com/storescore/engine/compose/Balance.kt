@@ -15,10 +15,12 @@ internal object Balance {
         // Single plucked tones with air between them lose against anything held, so tune and carpet meet halfway.
         val fragile = style.melody == MelodyId.AMBIENT_TONES || style.melody == MelodyId.SPARSE
         val plucked = hasLead && Ranges.voice(style.instruments.getValue(Role.LEAD)).decays
+        // How long the harmony hangs in the air next to the tune's own short tones.
+        val carpet = listOf(Role.CHORDS, Role.PAD).mapNotNull { style.instruments[it] }.maxOfOrNull { Ring.of(it, 62.0) } ?: 0.0
         val held = if (!hasLead || !fragile) 0.0 else when {
             style.melody == MelodyId.AMBIENT_TONES -> if (plucked) 6.5 else 4.5
             // Too much of it and the piece pumps: loud when the tune speaks, faint when it rests.
-            plucked -> if (Ring.of(style.instruments.getValue(Role.LEAD), 66.0) < 1.2) 4.5 else 3.0
+            plucked -> if (carpet > Ring.of(style.instruments.getValue(Role.LEAD), 66.0) * 1.3) 4.5 else 1.0
             else -> 0.5
         }
         fun sustained(r: Role) = !Ranges.voice(style.instruments.getValue(r)).decays
