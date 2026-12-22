@@ -150,7 +150,7 @@ internal class Improviser(private val s: Sec, private val band: Band, private va
                     else -> { val from = if (p.slides && long > 0.3 && r.chance((0.15 + 0.35 * orn).toFloat())) pitch(k, -1).let { if (y - it in 0.4..4.0) it else Double.NaN } else Double.NaN
                         out.add(N(p.role, q, max(d, 0.3 * sec), y, v, Articulation.NORMAL, from))
                         // The thumb touches an open string under the head of a group.
-                        if (hand == Hand.PLUCK && f[k].group && r.chance(0.3f)) { var low = base - 12 + f[0].st.cents(0, false) / 100.0; while (low < p.low - 4) low += 12; if (y - low > 4.5) out.add(N(p.role, q, 1.2 * sec, low, v * 0.5, late = 0.008)) }
+                        if (hand == Hand.PLUCK && f[k].group && r.chance(0.3f)) { var low = base - 12 + f[0].st.cents(0, false) / 100.0; while (low < p.low - 4 || y - low > 12.05) low += 12; if (y - low > 4.5) out.add(N(p.role, q, 1.2 * sec, low, v * 0.5, late = 0.008)) }
                         if (hand == Hand.QANUN && (long > 0.3 || k % 4 == 0) && y - 12 >= p.low - 2) out.add(N(p.role, q, max(d, 0.3 * sec), y - 12, v * 0.6, late = 0.006)) }
                 }
             }
