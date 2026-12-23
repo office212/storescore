@@ -1,9 +1,9 @@
 <a href="https://office212.github.io/storescore/"><picture><source media="(max-width: 640px)" srcset="docs/readme/img/hero-m.webp"><img src="docs/readme/img/hero.webp" width="100%" alt="StoreScore. Music for your shop, composed on the spot. Pick a style and who plays; your phone composes, and new pieces keep coming."></picture></a>
 
 <p align="center">
-<a href="https://office212.github.io/storescore/"><img src="docs/readme/img/btn-listen.webp" height="56" alt="Listen now"></a>
-<a href="https://github.com/office212/storescore/releases/latest"><img src="docs/readme/img/btn-get.webp" height="56" alt="Free for Android"></a>
-<a href="#user-content-hebrew"><img src="docs/readme/img/btn-he.webp" height="56" alt="עברית"></a>
+<a href="https://office212.github.io/storescore/"><img src="docs/readme/img/btn-listen.webp" height="44" alt="Listen now"></a>
+<a href="https://github.com/office212/storescore/releases/latest"><img src="docs/readme/img/btn-get.webp" height="44" alt="Free for Android"></a>
+<a href="#user-content-hebrew"><img src="docs/readme/img/btn-he.webp" height="44" alt="עברית"></a>
 </p>
 
 <p align="center"><b>3,584 styles. 343 instruments. No subscription, no internet, no royalties.</b><br>Free and open source, made by a community and not for sale.</p>
@@ -23,7 +23,7 @@
 
 <picture><source media="(max-width: 640px)" srcset="docs/readme/img/band-m.webp"><img src="docs/readme/img/band.webp" width="100%" alt="You choose who plays. Oud, qanun and darbuka, or piano, violin and cello. Change one player and the proposals change with it."></picture>
 
-<p align="center">Middle Eastern pieces follow real maqamat with quarter tones. Hasidic and Jewish music has its own modes and dances.<br>A mark beside every instrument says if it is recorded, played from a close relative, or made by the computer.</p>
+<p align="center">Real maqamat with quarter tones. Hasidic and Jewish music with its own modes and dances.<br>A mark beside every instrument says if it is recorded, played from a close relative, or made by the computer.</p>
 
 <picture><source media="(max-width: 640px)" srcset="docs/readme/img/styles-m.webp"><img src="docs/readme/img/styles.webp" width="100%" alt="Sixteen kinds of music, each with its own light: cafe, retail, spa, hotel, office, kids, Middle Eastern, Hasidic and Jewish, Mediterranean, jazz, classical, lo-fi, electronic, acoustic, world, seasonal."></picture>
 
@@ -39,7 +39,7 @@
 
 <picture><source media="(max-width: 640px)" srcset="docs/readme/img/yours-m.webp"><img src="docs/readme/img/yours.webp" width="100%" alt="Yours to play in the shop, in ads and in videos. No royalties to StoreScore, and a certificate with every file."></picture>
 
-<p align="center">Save one minute or four hours, as MP3 or WAV. The certificate says where the music came from. It is not legal advice, and it does not cover the radio.</p>
+<p align="center">Save one minute or four hours, as MP3 or WAV.<br>The certificate says where the music came from. It is not legal advice, and it does not cover the radio.</p>
 
 <h2 align="center">Get it</h2>
 
@@ -61,15 +61,15 @@
 <a href="CONTRIBUTING.md#with-programming"><img src="docs/readme/img/help-code.webp" width="414" alt="Write Kotlin? The composers, the instruments and the app are all here. Start here"></a>
 </p>
 
-<p align="center">Oud, qanun and ney still play from recordings of close relatives, and no real phone has reported a whole working day yet.<br><a href="docs/RELIABILITY.md">Try it for a day</a> and <a href="https://github.com/office212/storescore/issues/new?template=1-bug.yml">tell us how it went</a>.</p>
+<p align="center">Oud, qanun and ney still play from recordings of close relatives.<br>Nobody has reported a whole working day on a real phone yet. <a href="docs/RELIABILITY.md">Try it for a day</a> and <a href="https://github.com/office212/storescore/issues/new?template=1-bug.yml">tell us how it went</a>.</p>
 
 <a id="hebrew"></a>
 
 <a href="https://office212.github.io/storescore/?lang=he"><picture><source media="(max-width: 640px)" srcset="docs/readme/img/hero-he-m.webp"><img src="docs/readme/img/hero-he.webp" width="100%" alt="StoreScore. מוזיקה לעסק, שמולחנת במקום. בוחרים סגנון ומי מנגן, הטלפון מלחין, וקטעים חדשים ממשיכים להגיע."></picture></a>
 
 <p align="center">
-<a href="https://github.com/office212/storescore/releases/latest"><img src="docs/readme/img/btn-get-he.webp" height="56" alt="להורדה חינם"></a>
-<a href="https://office212.github.io/storescore/?lang=he"><img src="docs/readme/img/btn-listen-he.webp" height="56" alt="להאזנה"></a>
+<a href="https://github.com/office212/storescore/releases/latest"><img src="docs/readme/img/btn-get-he.webp" height="44" alt="להורדה חינם"></a>
+<a href="https://office212.github.io/storescore/?lang=he"><img src="docs/readme/img/btn-listen-he.webp" height="44" alt="להאזנה"></a>
 </p>
 
 <div dir="rtl" align="center">
@@ -81,7 +81,8 @@
 
 **הפרטיות:** לאפליקציה אין הרשאת אינטרנט, אין חשבון, אין פרסומות ואין מעקב. מה שמתנגן אצלך נשאר בטלפון.
 
-**ההתקנה:** מורידים את קובץ ה־APK בטלפון, פותחים ומאשרים. אנדרואיד 8 ומעלה, 626MB. בדפדפן אפשר להאזין, בלי להתקין.
+**ההתקנה:** מורידים את קובץ ה־APK בטלפון, פותחים ומאשרים. אנדרואיד 8 ומעלה, 626MB.<br>
+בדפדפן אפשר להאזין, בלי להתקין.
 
 **אפשר לעזור גם בלי לתכנת:** [להקליט עוד, קאנון או ניי](https://github.com/office212/storescore/issues/new?template=3-recording.yml) · [לספר מה לא נשמע נכון](https://github.com/office212/storescore/issues/new?template=2-music.yml) · [לתרגם](CONTRIBUTING.md#translate)
 

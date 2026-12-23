@@ -286,6 +286,10 @@ The owner installed 0.10.0 on their phone, listened in the app and said yes: "Th
 - **New:** the remaining screens, a guide for helpers, forms for problems, music and recordings, wording as a community project.
 - **Open, and said in the release notes:** recordings of oud, qanun and ney; a whole day on a real phone; musicians of each tradition; a lawyer's look at the certificate.
 
+### README as a landing page (asked by the owner, 23 December 2026)
+
+The owner asked for a stunning README, judged by eye. Pictures are painted by `docs/readme/make.js` from the app's light and screens, wide and for a phone; the technical part moved to `docs/HOW_IT_WORKS.md`. There is no web version of the app, so "web" means the listening page and the README says so.
+
 ### README: audio proof (asked by the owner, 22 December 2026)
 
 The README gets a listening table: one MP3 per kind of music, v0.9.0 against the new version, plus the owner's cases (oud, qanun and darbuka; cafe with piano and strings). Files live in `site/audio/` and play from the landing page, rendered from the released code, each with style, seed and instruments, so that anybody can make them again. GitHub shows no player inside a README, so they are links. Built and computer-made instruments are named as such beside the track.
