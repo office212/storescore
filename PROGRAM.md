@@ -316,3 +316,9 @@ Yes. The engine was compiled to WebAssembly with TeaVM as an experiment, unchang
 
 What a browser cannot promise, and a shop needs: it starts nothing by itself in the morning, wants a click before the first sound, may slow down or drop a page in the background, and may throw stored recordings away. So the program is for the shop's day, and a web version would be for trying StoreScore without installing and for making files.
 Still to do for it: the screens (Compose for the web, on the seams made for `:desktop`), storage, sound output, downloads of recordings, and a look at the traffic limits of GitHub Pages.
+
+### 1.1.0 (23 December 2026)
+
+The owner asked to merge the program for computers and to publish it as 1.1.0 with installers for Windows, Mac and Linux, unsigned, with the warning and the steps clear on the release page and on the landing page. Engine, sounds and the Android app are those of 1.0.0.
+- **Order:** the release first, then the landing page and the README, so that no link leads to a file that is not there. `RELEASE` in `site/build.py` names the version that the page offers.
+- **Next, as the owner decided:** the web version, after 1.1.0 is out.

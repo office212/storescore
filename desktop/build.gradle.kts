@@ -193,10 +193,10 @@ compose.desktop.application {
     }
 }
 
-/** Writes the true version into the finished Mac program, and signs it again, because a Mac with an M chip starts nothing whose signature does not fit. */
+/** Writes the true version into the finished Mac program and signs it, without a certificate: a Mac with an M chip starts nothing whose signature does not fit. */
 tasks.matching { it.name == "createDistributable" }.configureEach {
     val app = layout.buildDirectory.dir("compose/binaries/main/app/StoreScore.app"); val version = numbers
-    if (System.getProperty("os.name").startsWith("Mac") && version.startsWith("0.")) doLast {
+    if (System.getProperty("os.name").startsWith("Mac")) doLast {
         fun run(vararg c: String) = check(ProcessBuilder(*c).inheritIO().start().waitFor() == 0) { c.joinToString(" ") }
         val a = app.get().asFile.path
         for (key in listOf("CFBundleShortVersionString", "CFBundleVersion")) run("/usr/libexec/PlistBuddy", "-c", "Set :$key $version", "$a/Contents/Info.plist")

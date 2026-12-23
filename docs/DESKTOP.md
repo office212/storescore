@@ -30,7 +30,7 @@ Needs JDK 21 and, because the project also holds the Android app, the Android SD
 
 An installer can only be built on its own system, so `.github/workflows/desktop.yml` builds all four: Windows, Mac with Apple silicon, Mac with Intel, Linux (`.deb`). It then installs each one and starts it with `--selftest=<folder>`: the program opens its window, plays, exports, photographs itself, writes `report.txt` and ends. The build fails if any step does.
 
-**The installers are not signed.** A certificate for Windows costs money every year, and so does Apple's membership. Windows therefore shows "Windows protected your PC" (More info, Run anyway), and a Mac refuses the first start until it is allowed under System Settings, Privacy & Security. The installers are large, about as much as the recorded instruments: 600 MB.
+**The installers are not signed.** A certificate for Windows costs money every year, and so does Apple's membership. Windows therefore says "Windows protected your PC" (More info, Run anyway), and a Mac refuses the first start until it is allowed under System Settings, Privacy & Security, Open Anyway. Smart App Control in Windows 11, where it is on, blocks unsigned programs without an exception. The release notes explain every step to users; keep it that way as long as nothing is signed.
 
 ## How the code is shared
 
