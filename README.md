@@ -2,7 +2,9 @@
 
 **Choose a style and who plays. New pieces keep coming, composed on your phone.** Background music for shops, cafes and hotels, without a subscription, without internet and without royalties. For Android, in English and Hebrew.
 
-### [▶ Listen now](https://office212.github.io/storescore/) &nbsp;·&nbsp; [⬇ Download the APK](https://github.com/office212/storescore/releases/latest) &nbsp;·&nbsp; [עברית](#בעברית)
+**Free and open source, made for everybody.** A community project, not a product: no price, no paid version, no ads.
+
+### [▶ Listen now](https://office212.github.io/storescore/) &nbsp;·&nbsp; [⬇ Download for free](https://github.com/office212/storescore/releases/latest) &nbsp;·&nbsp; [עברית](#בעברית)
 
 ![Home, proposals for oud, qanun and darbuka, choosing who plays, the styles](docs/screenshots/main.png)
 
@@ -20,7 +22,7 @@
 
 ## Listen
 
-The [landing page](https://office212.github.io/storescore/) plays pieces straight from the app, and lets you switch between version 0.9.0 and this one. The same pieces as files:
+The [landing page](https://office212.github.io/storescore/) plays pieces straight from the app, and lets you switch between version 0.9.0 and the music of today. The same pieces as files:
 
 **Pick the band, get proposals.** Two choices, the first four proposals of each, nothing left out:
 
@@ -37,7 +39,7 @@ The [landing page](https://office212.github.io/storescore/) plays pieces straigh
 
 **The same style and seed, before and now.** Six examples, picked by hand:
 
-| Style | Players now | 0.10 | 0.9.0 |
+| Style | Players | Now | 0.9.0 |
 |---|---|---|---|
 | Wedding Joy | brass section, clean electric guitar, string orchestra, fingered electric bass, acoustic drum kit | [▶ now](https://office212.github.io/storescore/audio/wedding.mp3) | [▶ before](https://office212.github.io/storescore/audio/wedding.old.mp3) |
 | Dveykus Nigun | viola, string orchestra, cello | [▶ now](https://office212.github.io/storescore/audio/nigun.mp3) | [▶ before](https://office212.github.io/storescore/audio/nigun.old.mp3) |
@@ -58,7 +60,7 @@ The certificate says so in plain words, in Hebrew and English, and lists every p
 
 ## בעברית
 
-**מוזיקת רקע מקורית לעסק, שמולחנת בתוך הטלפון.** בוחרים סגנון ומי מנגן, וקטעים חדשים ממשיכים להגיע. בלי מנוי, בלי אינטרנט ובלי תמלוגים.
+**מוזיקת רקע מקורית לעסק, שמולחנת בתוך הטלפון.** בוחרים סגנון ומי מנגן, וקטעים חדשים ממשיכים להגיע. בלי מנוי, בלי אינטרנט ובלי תמלוגים. פרויקט קהילתי בקוד פתוח, חינם לכולם.
 
 - **3,584 סגנונות ו־343 כלים**: 151 מוקלטים, 80 מנגנים מהקלטה של כלי קרוב, והשאר מחושבים. ליד כל כלי מסומן מאיפה הצליל שלו.
 - **מוזיקה מזרחית במקאמים אמיתיים** עם רבעי טונים, ומוזיקה חסידית ויהודית עם מודוסים, צורות וריקודים משלה.
@@ -66,6 +68,8 @@ The certificate says so in plain words, in Hebrew and English, and lists every p
 - **קבצים באורך מדויק**, מדקה עד ארבע שעות, עם תעודה בעברית ובאנגלית.
 
 **[להאזנה](https://office212.github.io/storescore/?lang=he)** · **[להורדה](https://github.com/office212/storescore/releases/latest)**: מורידים את קובץ ה־APK, פותחים אותו בטלפון ומאשרים את ההתקנה. אנדרואיד 8 ומעלה.
+
+**אפשר לעזור גם בלי לתכנת:** הקלטות חופשיות של עוד, קאנון וניי, יום עבודה שלם על טלפון אמיתי, או אוזן שמכירה את המסורת. [פותחים פנייה](https://github.com/office212/storescore/issues/new/choose), גם בעברית.
 
 ![מסך הבית, הצעות, כלים, יום עבודה](docs/screenshots/hebrew.png)
 
@@ -88,12 +92,12 @@ Download the APK from the [latest release](https://github.com/office212/storesco
 | -14 LUFS ±0.5, true peak at or below -1 dBTP, exact length to the sample | `RealMusicHeavyTest`, `MasteringTest` |
 | Four hours of store mode with no shared tunes between tracks | `RealMusicHeavyTest` |
 | Crossfades of 4 to 8 seconds without a level jump | `CrossfadingSequenceTest` |
-| Same seed, same piece | composer and synth tests |
+| Same seed, same piece; the notes stay those of 1.0 | composer and synth tests, `MusicStaysTest` |
 | No near-silence inside a piece, and chosen players keep the tune | `DropoutHeavyTest`, `RecipeTest` |
 | No internet permission | `MergedManifestTest` |
 | Start time, kill, crash and reboot recovery | CI job `emulator`, on Android 14 and 16 |
 
-What tests cannot prove: that the music is beautiful, and that every phone maker leaves the app alone. See [RELIABILITY.md](docs/RELIABILITY.md) for what has and has not been tried on real phones.
+What tests cannot prove: that the music is beautiful, and that every phone maker leaves the app alone. The music was listened to and approved by the project's owner, on a phone; musicians of each tradition are welcome to judge it. See [RELIABILITY.md](docs/RELIABILITY.md) for what has and has not been tried on real phones.
 
 "Audibly different" is measured by a model of colour, movement, pitch and pulse, with all styles rendered from one seed. Styles from the same recipe are variations and sound related.
 
@@ -114,6 +118,16 @@ Needs JDK 17 or newer and the Android SDK (platform 36).
 ```
 
 **Releases:** pushing a tag such as `v1.0.0` builds a signed APK and bundle. The workflow needs the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. No signing files are kept in the repository.
+
+## Help
+
+Everybody is welcome, also without programming. What the project needs most:
+
+- **Recordings of oud, qanun and ney.** They are played from close relatives today, because no good free recordings were found.
+- **A working day on a real phone**, Samsung and Xiaomi above all.
+- **Ears that know the tradition.** Tell us what sounds wrong.
+
+[How to help](CONTRIBUTING.md) · [Open an issue](https://github.com/office212/storescore/issues/new/choose), in English or Hebrew.
 
 ## Sources and licences
 

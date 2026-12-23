@@ -12,6 +12,7 @@ dependencies {
 tasks.test {
     maxHeapSize = "2g"
     filter { excludeTestsMatching("*Heavy*"); isFailOnNoMatchingTests = false }
+    systemProperty("writeScores", providers.gradleProperty("writeScores").getOrElse("false"))
 }
 tasks.register<Test>("heavyTest") {
     description = "Whole-catalog render proof, 4-hour repeat test and other long audio tests."

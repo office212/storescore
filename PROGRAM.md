@@ -279,6 +279,13 @@ Still weak: mandolin, cura, setar and tar alone sound synthetic to the models; o
 
 The first human verdict of round two, on the landing page's pieces before and after: the new melodies sound excellent; Middle Eastern music sounds like correct, connected music; the instruments sound real. "This is the level." 1.0 is judged after installing and listening on the owner's phone. This covers the 14 published pieces, not every style; the weak spots listed above stay open.
 
+### 1.0 (23 December 2026)
+
+The owner installed 0.10.0 on their phone, listened in the app and said yes: "This is the level I asked for", keep the quality exactly here, prepare 1.0. StoreScore is a community open-source project for free use, not a product.
+- **The music is frozen.** Engine and sounds are those of 0.10.0; `MusicStaysTest` holds the notes of 203 styles.
+- **New:** the remaining screens, a guide for helpers, forms for problems, music and recordings, wording as a community project.
+- **Open, and said in the release notes:** recordings of oud, qanun and ney; a whole day on a real phone; musicians of each tradition; a lawyer's look at the certificate.
+
 ### README: audio proof (asked by the owner, 22 December 2026)
 
 The README gets a listening table: one MP3 per kind of music, v0.9.0 against the new version, plus the owner's cases (oud, qanun and darbuka; cafe with piano and strings). Files live in `site/audio/` and play from the landing page, rendered from the released code, each with style, seed and instruments, so that anybody can make them again. GitHub shows no player inside a README, so they are links. Built and computer-made instruments are named as such beside the track.
