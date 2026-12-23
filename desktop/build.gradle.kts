@@ -173,7 +173,8 @@ compose.desktop.application {
         packageVersion = numbers
         description = "Background music for shops, composed on your own computer"
         vendor = "StoreScore"
-        licenseFile = rootProject.file("LICENSE")
+        // On a Mac the image would not open before somebody agrees, which this licence does not ask for.
+        if (!System.getProperty("os.name").startsWith("Mac")) licenseFile = rootProject.file("LICENSE")
         // jdk.localedata: Hebrew dates. jdk.accessibility: screen readers on Windows.
         modules("java.desktop", "java.logging", "java.naming", "java.xml", "jdk.unsupported", "jdk.localedata", "jdk.accessibility")
         windows {
