@@ -298,3 +298,21 @@ The README gets a listening table: one MP3 per kind of music, v0.9.0 against the
 ### Landing page (asked by the owner, 22 December 2026)
 
 `site/`: hero with the app's own light program running in the browser and moved by the music, proposals for the owner's two bands, v0.9.0 against new, sixteen rooms, screens, instruments, rights. Hebrew and English. Published by `.github/workflows/pages.yml` from `main`; the owner has to switch Pages on once (Settings, Pages, Source: GitHub Actions). Looked at on 1440x900 in both languages and 390x844 in Hebrew: no sideways scroll, no script errors, playing, next proposal and seeking work. The audio is rendered again from the released code and only then committed.
+
+### StoreScore on a computer (asked by the owner, 23 December 2026)
+
+`:desktop`, a program for Windows, macOS and Linux with the same engine, sounds and screens; how, what differs and how to build it stand in `docs/DESKTOP.md`.
+- **The phone app did not change.** What only Android has moved into `Android*.kt`; all 469 screenshots are the same to the pixel as before, and its tests pass.
+- **Inspected:** every page in both languages, the main ones also in a narrow, a low and a large window; certificates beside those of the phone, which they match; the real window on Linux with mouse, wheel and keys. Ten minutes recorded from the sound output while the computer was busy: no gap. The sound server was killed and came back, and so did the music.
+- **Cost on a computer without a graphics chip:** up to about 70 % of one core while the window shows moving light, 3 % with the window closed, about 400 MB of memory.
+- **Open:** a real shop's computer over a day, real sound cards on Windows and Mac, Bluetooth, sleep. The installers are not signed, so Windows and macOS warn at the first start.
+
+### Could it run in a browser? Measured, not built (asked by the owner, 23 December 2026)
+
+Yes. The engine was compiled to WebAssembly with TeaVM as an experiment, unchanged except for how it opens the recordings, and run in Chromium on the build machine:
+- 36 to 70 times faster than real time, as fast as on the Java machine; first sound 0.3 to 2 s after asking, with the recordings on the same computer.
+- The same music: the largest difference to the program's own output is the rounding to 16 bits.
+- The engine is a 1.7 MB download. The recordings of one style were 6 to 61 MB in the six tried; a browser can keep them.
+
+What a browser cannot promise, and a shop needs: it starts nothing by itself in the morning, wants a click before the first sound, may slow down or drop a page in the background, and may throw stored recordings away. So the program is for the shop's day, and a web version would be for trying StoreScore without installing and for making files.
+Still to do for it: the screens (Compose for the web, on the seams made for `:desktop`), storage, sound output, downloads of recordings, and a look at the traffic limits of GitHub Pages.
