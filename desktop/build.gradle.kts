@@ -116,7 +116,15 @@ tasks.processResources {
     from("icons/icon.png") { into("storescore") }
 }
 
+/** The drawing library for tests, unpacked once. Left to itself every test process unpacks it, and on Windows they get in each other's way. */
+val skiko by tasks.registering(Sync::class) {
+    from(configurations.runtimeClasspath.map { c -> c.filter { it.name.startsWith("skiko-awt-runtime") }.map { zipTree(it) } }) { exclude("META-INF/**") }
+    into(layout.buildDirectory.dir("skiko"))
+}
+
 tasks.test {
+    dependsOn(skiko)
+    systemProperty("skiko.library.path", layout.buildDirectory.dir("skiko").get().asFile.path)
     maxParallelForks = 3
     maxHeapSize = "2g"
     systemProperty("java.awt.headless", "true")
@@ -192,5 +200,25 @@ tasks.matching { it.name == "createDistributable" }.configureEach {
         val a = app.get().asFile.path
         for (key in listOf("CFBundleShortVersionString", "CFBundleVersion")) run("/usr/libexec/PlistBuddy", "-c", "Set :$key $version", "$a/Contents/Info.plist")
         run("codesign", "--force", "--sign", "-", a)
+    }
+}
+
+/** Java's packager writes a .deb for exactly the Linux it runs on. This opens it to older ones, whose libraries have other names, and to desktops without a menu. */
+tasks.matching { it.name == "packageDeb" }.configureEach {
+    val folder = layout.buildDirectory.dir("compose/binaries/main/deb"); val work = layout.buildDirectory.dir("tmp/deb")
+    doLast {
+        val deb = folder.get().asFile.listFiles()!!.single { it.extension == "deb" }; val dir = work.get().asFile.apply { deleteRecursively(); mkdirs() }
+        fun run(vararg c: String) = ProcessBuilder(*c).directory(dir).redirectErrorStream(true).start().let { p -> val said = p.inputStream.bufferedReader().readText(); check(p.waitFor() == 0) { "${c.joinToString(" ")}: $said" }; said.trim() }
+        run("dpkg-deb", "-e", deb.path, "control")
+        val control = File(dir, "control/control")
+        control.writeText(control.readText().replace(Regex("(?m)^Depends: .*$")) { line -> line.value.replace(Regex("([a-z0-9.+-]+)t64\\b"), "$1t64 | $1") })
+        // Where there is no menu yet, xdg-desktop-menu refuses, and the whole installation with it.
+        val entry = "/usr/share/applications/storescore-StoreScore.desktop"
+        for ((name, instead) in listOf("postinst" to "install -Dm644 /opt/storescore/lib/storescore-StoreScore.desktop $entry", "prerm" to "rm -f $entry"))
+            File(dir, "control/$name").run { val t = readText(); val new = t.replace(Regex("(?m)^(xdg-desktop-menu .*)$"), "$1 || $instead"); check(new != t) { "$name has changed" }; writeText(new) }
+        val old = run("ar", "t", deb.path).lines().single { it.startsWith("control.tar") }; val data = run("ar", "t", deb.path).lines().single { it.startsWith("data.tar") }
+        run("tar", "--owner=0", "--group=0", "-czf", "control.tar.gz", "-C", "control", ".")
+        run("ar", "d", deb.path, old); run("ar", "rb", data, deb.path, "control.tar.gz")
+        println(run("dpkg-deb", "-f", deb.path, "Depends"))
     }
 }

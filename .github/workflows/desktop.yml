@@ -65,7 +65,9 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
+          dpkg-deb -f out/*.deb Depends
           sudo apt-get install -y ./out/*.deb xvfb
+          ls /usr/share/applications/storescore*
           echo "PROGRAM=/opt/storescore/bin/StoreScore" >> "$GITHUB_ENV"
       - name: The installed program opens, plays, exports and photographs itself
         timeout-minutes: 10
