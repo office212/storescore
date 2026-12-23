@@ -70,7 +70,7 @@ internal object Calibration {
         "strings_pizz:-1.0 violin_pizz:-0.7 cello_pizz:-3.3 harp:-1.7 harp_near_board:2.9 oud:-0.4 " +
         "oud_soft:-0.7 oud_turkish:-2.0 oud_bass:-2.7 qanun:-0.5 qanun_muted:-0.6 eastern_violin:-4.9 " +
         "kemenche:-3.9 kemenche_black_sea:-5.9 kamancheh:-5.1 rebab:-4.9 joza:-6.7 yayli_tanbur:-8.1 " +
-        "eastern_strings:-1.7 buzuq:0.2 saz:0.0 saz_electric:-2.3 cura:-1.4 tar_lute:-1.6 " +
+        "eastern_strings:-1.7 buzuq:-2.4 saz:-2.9 saz_electric:-2.3 cura:-1.4 tar_lute:-1.6 " +
         "setar:-2.4 tanbur:-0.2 santur:-1.7 santur_soft:-1.2 yemeni_oud:-1.2 flute:-4.4 " +
         "alto_flute:-5.1 bass_flute:-3.5 piccolo:-4.0 flute_wood:-6.7 clarinet:-4.0 bass_clarinet:-3.9 " +
         "klezmer_clarinet:-2.7 turkish_clarinet:-4.0 oboe:-4.9 english_horn:-3.3 bassoon:-3.7 ney:-4.6 " +
