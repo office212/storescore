@@ -1,0 +1,23 @@
+name: "Offer to record an instrument"
+description: "Oud, qanun and ney are the most wanted"
+labels:
+  - "help wanted"
+body:
+  - type: "input"
+    id: "instrument"
+    attributes:
+      label: "Instrument"
+    validations:
+      required: true
+  - type: "textarea"
+    id: "how"
+    attributes:
+      label: "Where and with what would you record?"
+      description: "A quiet room and a decent microphone are enough. See [how to record](https://github.com/office212/storescore/blob/main/sounds/build/eastern/RECORDING.md)."
+  - type: "checkboxes"
+    id: "rights"
+    attributes:
+      label: "Rights"
+      options:
+        - label: "The recording will be my own, and I will give it under CC0 or CC BY 4.0"
+          required: true

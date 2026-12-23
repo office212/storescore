@@ -1,0 +1,22 @@
+name: "Music that does not sound right"
+description: "A style, a tune or an instrument"
+body:
+  - type: "input"
+    id: "style"
+    attributes:
+      label: "Style and players"
+      placeholder: "Cairo Cafe; oud, qanun, darbuka"
+    validations:
+      required: true
+  - type: "input"
+    id: "code"
+    attributes:
+      label: "Music code (seed)"
+      description: "On the Create page tap the number of the proposal, or save the certificate of the piece. With the code we hear exactly what you heard."
+  - type: "textarea"
+    id: "what"
+    attributes:
+      label: "What sounds wrong, and when?"
+      description: "English or Hebrew. If you play this music, please say so."
+    validations:
+      required: true
