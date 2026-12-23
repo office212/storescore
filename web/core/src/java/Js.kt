@@ -22,3 +22,7 @@ fun offsetOf(zone: String, ms: Double): Int = js("""{
 fun dateText(language: String, options: String, ms: Double): String = js("new Intl.DateTimeFormat(language, Object.assign({ timeZone: 'UTC' }, JSON.parse(options))).format(ms)")
 /** 1 Monday to 7 Sunday. */
 fun firstDay(language: String): Int = js("""{ try { const l = new Intl.Locale(language); const w = l.getWeekInfo ? l.getWeekInfo() : l.weekInfo; if (w) return w.firstDay; } catch (e) {} return language.includes('IL') || language.includes('US') || language === 'he' ? 7 : 1; }""")
+fun warn(text: String): Unit = js("console.warn(text)")
+fun steady(): Double = js("performance.now()")
+/** The memory in which bytes change hands between Kotlin and the browser. */
+fun memory(): JsAny = js("wasmExports.memory")

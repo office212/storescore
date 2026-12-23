@@ -64,7 +64,7 @@ private fun NavDestination?.tab(): Route = when {
 /** Pages whose light fills the whole window. They keep clear of the bars themselves. */
 private fun NavDestination?.full(): Boolean = this == null || hasRoute<Route.Welcome>() || hasRoute<Route.Home>() || hasRoute<Route.Create>() || hasRoute<Route.NowPlaying>() || hasRoute<Route.Counter>()
 
-private val TABS = listOf(Route.Home, Route.Create, Route.Styles, Route.Day, Route.Library)
+private val TABS: List<Route> = listOf(Route.Home, Route.Create, Route.Styles, Route.Day, Route.Library)
 
 /** [start] is gone to again whenever [openings] changes. */
 @Composable

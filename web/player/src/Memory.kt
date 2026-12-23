@@ -5,11 +5,8 @@ import kotlin.wasm.unsafe.withScopedMemoryAllocator
 
 // Kotlin's arrays are out of reach for the browser, so bytes change hands in the module's plain memory.
 
-fun memory(): JsAny = js("wasmExports.memory")
-fun steady(): Double = js("performance.now()")
 fun yes(x: Boolean): JsAny = js("x")
 fun num(x: Float): JsAny = js("x")
-fun warn(text: String): Unit = js("console.warn(text)")
 
 fun readInto(name: String, at: Int, into: ByteArray, offset: Int, n: Int): Boolean = withScopedMemoryAllocator { m ->
     val p = m.allocate(n + 8); val ok = read(name, at, p.address.toInt(), n)
@@ -30,7 +27,7 @@ fun play(line: String, samples: ShortArray, frames: Int) = withScopedMemoryAlloc
     pcm(line, p.address.toInt(), frames)
 }
 
-fun writeFile(at: Long, bytes: ByteArray, offset: Int, n: Int) = withScopedMemoryAllocator { m ->
+fun writeFile(id: Int, at: Long, bytes: ByteArray, offset: Int, n: Int): Boolean = withScopedMemoryAllocator { m ->
     val p = m.allocate(n); for (i in 0 until n) (p + i).storeByte(bytes[offset + i])
-    fileWrite(at.toDouble(), p.address.toInt(), n)
+    fileWrite(id, at.toDouble(), p.address.toInt(), n)
 }

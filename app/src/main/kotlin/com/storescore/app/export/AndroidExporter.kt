@@ -27,9 +27,9 @@ class RealExporter(
     /** Android draws PDFs only on a device; tests on a computer put something else here. */
     writePdf: (CertificatePages, OutputStream) -> Unit = CertificatePages::writePdf,
     today: () -> LocalDate = LocalDate::now,
-) : FileExporter(AndroidExportHelp(context, library), parts, bank, library, carry, folder, writePdf, today)
+) : FileExporter(AndroidExportHelp(context, library, writePdf), parts, bank, library, carry, folder, today)
 
-private class AndroidExportHelp(private val context: Context, private val library: Library) : ExportHelp {
+private class AndroidExportHelp(private val context: Context, private val library: Library, private val writePdf: (CertificatePages, OutputStream) -> Unit) : ExportHelp {
     private val lock by lazy { context.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "StoreScore:export").apply { setReferenceCounted(false) } }
     private val words get() = AppLanguage.wrap(context, library.data.value.settings.language)
 
@@ -37,11 +37,12 @@ private class AndroidExportHelp(private val context: Context, private val librar
     override fun firstHour(name: String) = words.getString(R.string.pb_export_first_hour, name)
     override fun part(name: String, part: Int, of: Int) = words.getString(R.string.pb_export_part, name, part, of)
     /** Not so low that Android parks the thread on a slow core. */
-    override fun yieldToMusic() = Process.setThreadPriority(5)
+    private val thread = ExportThread { Process.setThreadPriority(5) }
+    override fun inTurn(job: suspend () -> Unit) = thread.run(job)
     override fun stayAwake() = lock.acquire(WAKE_MS)
     override fun mayRest() { if (lock.isHeld) lock.release() }
     override fun isFullDisk(e: Throwable) = (e is ErrnoException && e.errno == OsConstants.ENOSPC) || e.message?.contains("ENOSPC") == true
-    override fun pages(content: CertificateContent, hebrew: Boolean, cover: CoverKey?) = CertificateDesign.pages(context, content, hebrew, cover)
+    override fun certificate(content: CertificateContent, hebrew: Boolean, cover: CoverKey?, out: OutputStream) = writePdf(CertificateDesign.pages(context, content, hebrew, cover), out)
 
     private companion object { const val WAKE_MS = 120_000L }
 }

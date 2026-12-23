@@ -15,12 +15,16 @@ class ByteBuffer(private val of: Bytes) {
         override fun read(at: Int, into: ByteArray, offset: Int, length: Int) { a.copyInto(into, offset, at, at + length) }
     }
     private var at = 0
+    private var limit = of.size
     private var little = false
     private val one = ByteArray(8)
     fun capacity() = of.size
     fun position() = at
     fun position(to: Int): ByteBuffer { at = to; return this }
-    fun remaining() = of.size - at
+    fun remaining() = limit - at
+    fun hasRemaining() = at < limit
+    fun flip(): ByteBuffer { limit = at; at = 0; return this }
+    fun clear(): ByteBuffer { at = 0; limit = of.size; return this }
     fun order(o: ByteOrder): ByteBuffer { little = o === ByteOrder.LITTLE_ENDIAN; return this }
     fun duplicate() = ByteBuffer(of)
     fun array(): ByteArray = (of as Here).a
@@ -36,8 +40,16 @@ class ByteBuffer(private val of: Bytes) {
     private fun number(x: Int, n: Int): ByteBuffer { val a = array(); for (i in 0 until n) a[at + i] = (x shr (8 * (if (little) i else n - 1 - i))).toByte(); at += n; return this }
     fun putShort(x: Short) = number(x.toInt(), 2)
     fun putInt(x: Int) = number(x, 4)
+    fun asIntBuffer() = IntBuffer(this)
     companion object {
+        fun allocateDirect(n: Int) = allocate(n)
         fun allocate(n: Int) = ByteBuffer(Here(ByteArray(n)))
         fun wrap(a: ByteArray) = ByteBuffer(Here(a))
     }
+}
+
+/** Numbers of four bytes in a buffer of bytes. */
+class IntBuffer(private val of: ByteBuffer) {
+    fun put(from: IntArray, offset: Int, n: Int): IntBuffer { for (i in offset until offset + n) of.putInt(from[i]); return this }
+    fun get(into: IntArray): IntBuffer { for (i in into.indices) into[i] = of.int; return this }
 }

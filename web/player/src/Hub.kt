@@ -2,6 +2,7 @@ package com.storescore.web.player
 
 import com.storescore.app.core.LibraryData
 import com.storescore.app.data.StoredSession
+import com.storescore.app.data.parseLibrary
 import com.storescore.app.di.CatalogPresets
 import com.storescore.app.playback.likely
 import com.storescore.app.reliability.Restart
@@ -27,6 +28,8 @@ import com.storescore.web.Tell
 import com.storescore.web.Wire
 import com.storescore.web.WireState
 import com.storescore.web.first
+import com.storescore.web.js.steady
+import com.storescore.web.js.warn
 import com.storescore.web.pump
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -93,13 +96,13 @@ class Hub(private val scope: CoroutineScope) {
                 is Ask.SampleInstrument -> sample(null, a.id) { auditions.instrument(a.id) }
                 Ask.SampleStop -> endSample()
                 is Ask.Seen -> visible = a.visible
-                is Ask.ToFile, is Ask.Notes -> Unit
+                is Ask.Export, is Ask.Notes, is Ask.Tune -> Unit
             }
         } catch (t: Throwable) { problem("asked for ${a::class.simpleName}", t) }
     }
 
-    fun open(a: Ask.Start) {
-        library = read(a.library!!); settings()
+    fun open(a: Ask.Start, data: LibraryData) {
+        library = data; settings()
         stored = a.session?.let { SessionCodec.decode(StoredSession.serializer(), it) }
         // A page may not make a sound before somebody touches it, so what was cut off waits for "Continue".
         load(a.safe); if (engine.isSounding) engine.pause()
@@ -109,7 +112,7 @@ class Hub(private val scope: CoroutineScope) {
         ready { likely(library, Instant.now(), ZoneId.systemDefault()).firstOrNull()?.let { hint(it) } }
     }
 
-    private fun read(json: String) = try { Wire.decodeFromString(LibraryData.serializer(), json) } catch (t: Throwable) { problem("library", t); library }
+    private fun read(json: String) = parseLibrary(json) ?: library
     private fun settings() { engine.crossfadeSec = library.settings.crossfadeSec; engine.autoStart = library.settings.autoStartProgram }
 
     private fun load(safe: Boolean = false) {

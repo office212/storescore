@@ -19,6 +19,6 @@ external fun read(name: String, at: Int, into: Int, n: Int): Boolean
 external fun want(id: Int, list: String): Boolean
 external fun saveDisk()
 external fun hasDisk(): Boolean
-external fun fileOpen(name: String, done: () -> Unit)
-external fun fileWrite(at: Double, from: Int, n: Int)
-external fun fileClose(name: String, mime: String)
+external fun fileOpen(id: Int, name: String)
+external fun fileWrite(id: Int, at: Double, from: Int, n: Int): Boolean
+external fun fileClose(id: Int, mime: String): String

@@ -16,7 +16,7 @@ import kotlin.time.TimeSource
 @Target(AnnotationTarget.FUNCTION, AnnotationTarget.CONSTRUCTOR) annotation class JvmOverloads
 /** One thread per page or worker, so there is nothing to order. */
 @Target(AnnotationTarget.FIELD, AnnotationTarget.PROPERTY) annotation class Volatile
-@Target(AnnotationTarget.FUNCTION) annotation class Synchronized
+@Target(AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY_GETTER) annotation class Synchronized
 
 inline fun <R> synchronized(@Suppress("UNUSED_PARAMETER") lock: Any, block: () -> R): R = block()
 
@@ -123,6 +123,7 @@ fun String.format(vararg args: Any?): String {
     }
     return out.toString()
 }
+fun String.Companion.format(@Suppress("UNUSED_PARAMETER") locale: java.util.Locale?, format: String, vararg args: Any?): String = format.format(*args)
 fun String.format(@Suppress("UNUSED_PARAMETER") locale: java.util.Locale?, vararg args: Any?): String = format(*args)
 
 private fun grouped(t: String): String {

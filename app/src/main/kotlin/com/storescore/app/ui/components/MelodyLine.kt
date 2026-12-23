@@ -25,13 +25,11 @@ import com.storescore.app.ui.theme.Motion
 import com.storescore.app.ui.theme.StoreTheme
 import com.storescore.app.ui.visual.CoverCache
 import com.storescore.engine.model.PieceRequest
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /** The tune of [request], or null until it has been read from the composed notes. */
 @Composable
 fun rememberTune(tunes: Tunes, request: PieceRequest?): Tune? = produceState(request?.let { if (CoverCache.atOnce) tunes.of(it) else tunes.peek(it) }, request) {
-    value = request?.let { tunes.peek(it) ?: withContext(Dispatchers.Default) { runCatching { tunes.of(it) }.getOrNull() } }
+    value = request?.let { tunes.peek(it) ?: runCatching { tunes.find(it) }.getOrNull() }
 }.value
 
 /**

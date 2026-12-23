@@ -5,8 +5,11 @@ open class IOException(message: String? = null, cause: Throwable? = null) : Exce
 
 class InputStream(private val bytes: ByteArray) : AutoCloseable {
     fun readBytes(): ByteArray = bytes
+    fun bufferedReader() = Reader(bytes.decodeToString())
     override fun close() {}
 }
+
+class Reader(private val text: String) : AutoCloseable { fun readText() = text; override fun close() {} }
 
 abstract class OutputStream : AutoCloseable {
     abstract fun write(data: ByteArray, offset: Int, length: Int)
@@ -59,7 +62,7 @@ class RandomAccessFile(private val of: File, mode: String) : AutoCloseable {
     private val data = File.kept.getOrPut(of.path) { File.Kept() }
     private var at = 0
     val filePointer: Long get() = at.toLong()
-    val channel = java.nio.channels.FileChannel(data)
+    val channel = java.nio.channels.FileChannel.InMemory(data)
     val fd = Fd
     fun length(): Long = data.size().toLong()
     fun setLength(n: Long) { require(n == 0L); data.reset(); at = 0 }

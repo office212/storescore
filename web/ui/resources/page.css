@@ -1,0 +1,6 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #10201d; overscroll-behavior: none; }
+#app { position: fixed; inset: 0; }
+#hello { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 20px; padding: 24px; background: #10201d; color: #e9efe9; font: 400 18px/1.5 system-ui, sans-serif; text-align: center; }
+#hello p { margin: 0; max-width: 34em; }
+#hello a, #hello button { color: #10201d; background: #e9efe9; border: 0; border-radius: 999px; padding: 12px 22px; font: inherit; text-decoration: none; cursor: pointer; }
+#hello progress { width: 220px; height: 4px; accent-color: #d9b26a; }

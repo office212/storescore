@@ -26,12 +26,15 @@ interface MusicNames {
     fun instruments(request: PieceRequest): List<L10n> = emptyList()
 }
 
+@Serializable
 data class CertificateRow(val number: Int, val title: String, val style: String, val seed: String, val duration: String, val instruments: String?)
 
 /** A label and its value, ready to print in one language. */
+@Serializable
 data class CertificateField(val label: String, val value: String)
 
 /** The whole text of the certificate in one language, in reading order. */
+@Serializable
 data class CertificateText(
     val hebrew: Boolean,
     val heading: String,

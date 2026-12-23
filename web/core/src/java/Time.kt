@@ -104,6 +104,7 @@ class LocalDate private constructor(val year: Int, val monthValue: Int, val dayO
     fun withDayOfMonth(d: Int) = of(year, monthValue, d)
     fun lengthOfMonth() = length(year, monthValue)
     fun atTime(t: LocalTime) = LocalDateTime(this, t)
+    fun atStartOfDay() = LocalDateTime(this, LocalTime.MIN)
     fun atStartOfDay(z: ZoneId) = LocalDateTime(this, LocalTime.MIDNIGHT).atZone(z)
     fun with(a: java.time.temporal.TemporalAdjuster): LocalDate = a.adjust(this)
     fun isBefore(o: LocalDate) = this < o
@@ -201,6 +202,7 @@ class ZonedDateTime internal constructor(private val local: LocalDateTime, val z
     fun withEarlierOffsetAtOverlap(): ZonedDateTime = zone.rules.getValidOffsets(local).let { if (it.size > 1) ZonedDateTime(local, zone, it[0].totalSeconds) else this }
     fun plusDays(d: Long) = LocalDateTime(local.date.plusDays(d), local.time).atZone(zone)
     override fun toString() = "$local$offset[$zone]"
+    companion object { fun now(c: Clock) = c.instant().atZone(c.zone) }
 }
 
 open class ZoneId internal constructor(val id: String) {

@@ -127,6 +127,9 @@ fun BackKey(@Suppress("unused") back: () -> Unit) = Unit
 /** Android tells an app that another one speaks, so the music can make room for it. */
 val HEARS_OTHERS = true
 
+/** Whether the app can come back by itself when the device is switched on. */
+val STARTS_ALONE = true
+
 /** A finger already moves rows and pages; only a computer's mouse needs help. */
 fun Modifier.mouseDrag(@Suppress("unused") state: ScrollableState): Modifier = this
 @Composable fun Modifier.wheelTurnsPages(@Suppress("unused") state: PagerState): Modifier = this

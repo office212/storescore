@@ -161,19 +161,33 @@ const openDisk = async () => {
 export const saveDisk = () => disk?.save();
 export const hasDisk = () => !!disk;
 
-// ---- a file that is being made ----
+// ---- files that are being made ----
 
-let file = null, parts = null;
-export const fileOpen = async (name, done) => {
-  try { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle('exports', { create: true }); file = await (await d.getFileHandle(name, { create: true })).createSyncAccessHandle(); file.truncate(0); parts = null; }
-  catch (e) { file = null; parts = []; }
-  done();
+const made = new Map();
+/** Goes to the browser's own disk. That takes a moment to open, and some browsers have none: until then, or for good, the file is kept in memory. */
+export const fileOpen = (id, name) => {
+  const f = { name, disk: null, parts: [], failed: null, done: false }; made.set(id, f);
+  (async () => {
+    const d = await (await navigator.storage.getDirectory()).getDirectoryHandle('exports', { create: true });
+    const h = await (await d.getFileHandle(name, { create: true })).createSyncAccessHandle();
+    if (f.done) return h.close();
+    h.truncate(0);
+    try { for (const [at, b] of f.parts) if (h.write(b, { at }) !== b.length) throw new Error('no space'); } catch (e) { f.failed = e; }
+    f.parts = null; f.disk = h;
+  })().catch(() => { });
 };
-let end = 0;
-export const fileWrite = (at, from, n) => {
-  const b = new Uint8Array(memory.buffer, from, n);
-  if (file) { if (file.write(b, { at }) !== n) throw new Error('no space'); }
-  else if (at === end) parts.push(b.slice()); else { let o = 0; for (const p of parts) { if (at >= o && at + n <= o + p.length) { p.set(b, at - o); break; } o += p.length; } }
-  end = Math.max(end, at + n);
+export const fileWrite = (id, at, from, n) => {
+  const f = made.get(id), b = new Uint8Array(memory.buffer, from, n);
+  try {
+    if (f.failed) return false;
+    if (f.disk) return f.disk.write(b, { at }) === n;
+    const old = f.parts.find(([o, p]) => at >= o && at + n <= o + p.length); if (old) old[1].set(b, at - old[0]); else f.parts.push([at, b.slice()]);
+    return true;
+  } catch (e) { return false; }
 };
-export const fileClose = (name, mime) => { end = 0; if (file) { file.flush(); file.close(); file = null; postMessage({ file: name, stored: true, mime }); } else { postMessage({ file: name, blob: new Blob(parts, { type: mime }), mime }); parts = null; } };
+/** Where the page finds it: on the disk under exports/, or in memory. */
+export const fileClose = (id, mime) => {
+  const f = made.get(id); made.delete(id); f.done = true;
+  if (f.disk) { f.disk.flush(); f.disk.close(); return 'exports/' + f.name; }
+  return URL.createObjectURL(new Blob(f.parts.map(p => p[1]), { type: mime }));
+};

@@ -4,6 +4,8 @@ import com.storescore.engine.model.MixerState
 import com.storescore.engine.model.Piece
 import com.storescore.engine.model.PieceRequest
 import com.storescore.engine.model.Role
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * How the melody of a piece really moves from its first second to its last: the notes of the leading voice, averaged over short steps.
@@ -12,7 +14,7 @@ import com.storescore.engine.model.Role
 class Tune(val steps: FloatArray)
 
 /** Reads tunes from composed pieces. Not for the main thread: the notes have to be composed first. */
-class Tunes(private val piece: (PieceRequest) -> Piece) {
+class Tunes(private val piece: (PieceRequest) -> Piece, /** Where the page may not wait for the notes, somebody else reads them. */ private val elsewhere: (suspend (PieceRequest) -> Tune)? = null) {
     private val known = object : LinkedHashMap<PieceRequest, Tune>(64, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<PieceRequest, Tune>) = size > 60
     }
@@ -20,6 +22,9 @@ class Tunes(private val piece: (PieceRequest) -> Piece) {
     private fun key(r: PieceRequest) = r.copy(mixer = MixerState())
     fun peek(request: PieceRequest): Tune? = synchronized(known) { known[key(request)] }
     fun of(request: PieceRequest): Tune = peek(request) ?: read(piece(key(request))).also { synchronized(known) { known[key(request)] = it } }
+
+    /** Away from the screen. */
+    suspend fun find(request: PieceRequest): Tune = peek(request) ?: elsewhere?.invoke(key(request))?.also { synchronized(known) { known[key(request)] = it } } ?: withContext(Dispatchers.Default) { of(request) }
 
     companion object {
         const val STEPS = 132

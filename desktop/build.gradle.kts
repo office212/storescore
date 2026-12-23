@@ -19,8 +19,8 @@ val versionText = System.getenv("STORESCORE_VERSION_NAME") ?: "0.1.0-dev"
 /** Turns Android's res folder into what the desktop needs: the R class, the words of both languages, and a list of files. */
 abstract class AndroidResources : DefaultTask() {
     @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val app: DirectoryProperty
-    /** Words that differ on a computer, and those only a computer needs. */
-    @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val own: DirectoryProperty
+    /** Words that differ on a computer, and those only a computer needs. Later folders win over earlier ones. */
+    @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE) abstract val own: ConfigurableFileCollection
     @get:Input abstract val versionName: Property<String>
     @get:OutputDirectory abstract val code: DirectoryProperty
     @get:OutputDirectory abstract val files: DirectoryProperty
@@ -62,8 +62,8 @@ abstract class AndroidResources : DefaultTask() {
     }
 
     @TaskAction fun make() {
-        val res = app.get().asFile; val mine = own.get().asFile
-        fun words(folder: String) = LinkedHashMap<String, Entry>().apply { for (e in entries(File(res, folder)) + entries(File(mine, folder))) put("${e.type}/${e.name}", e) }
+        val res = app.get().asFile; val mine = own.files
+        fun words(folder: String) = LinkedHashMap<String, Entry>().apply { for (e in entries(File(res, folder)) + mine.flatMap { entries(File(it, folder)) }) put("${e.type}/${e.name}", e) }
         val en = words("values"); val iw = words("values-iw")
         val loose = iw.keys - en.keys
         check(loose.isEmpty()) { "Hebrew without English: $loose" }
@@ -93,8 +93,14 @@ abstract class AndroidResources : DefaultTask() {
 }
 
 val androidResources by tasks.registering(AndroidResources::class) {
-    app = appMain.resolve("res"); own = layout.projectDirectory.dir("src/main/words"); versionName = versionText
+    app = appMain.resolve("res"); own.from(layout.projectDirectory.dir("src/main/words")); versionName = versionText
     code = layout.buildDirectory.dir("generated/android/kotlin"); files = layout.buildDirectory.dir("generated/android/resources")
+}
+
+/** The same for the web version, which has words of its own over those of the computer. Used by web/ui/build.gradle.kts. */
+val webResources by tasks.registering(AndroidResources::class) {
+    app = appMain.resolve("res"); own.from(layout.projectDirectory.dir("src/main/words"), rootProject.file("web/ui/words")); versionName = versionText
+    code = layout.buildDirectory.dir("generated/web/kotlin"); files = layout.buildDirectory.dir("generated/web/resources")
 }
 
 kotlin {

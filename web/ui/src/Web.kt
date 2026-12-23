@@ -1,0 +1,128 @@
+@file:OptIn(kotlin.js.ExperimentalWasmJsInterop::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
+package com.storescore.app
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.ComposeViewport
+import com.storescore.app.core.AppGraph
+import com.storescore.app.core.DeviceHealth
+import com.storescore.app.core.Health
+import com.storescore.app.core.PlayerStatus
+import com.storescore.app.core.RealStudio
+import com.storescore.app.core.Tunes
+import com.storescore.app.data.WebLibrary
+import com.storescore.app.di.CatalogPresets
+import com.storescore.app.export.Helper
+import com.storescore.app.export.locale
+import com.storescore.app.platform.Back
+import com.storescore.app.platform.Counter
+import com.storescore.app.platform.LocalUiLocale
+import com.storescore.app.platform.isHebrew
+import com.storescore.app.playback.WebPlayer
+import com.storescore.app.ui.components.Banner
+import com.storescore.app.ui.components.BannerKind
+import com.storescore.app.ui.components.StoreIcons
+import com.storescore.app.ui.nav.AppRoot
+import com.storescore.app.ui.nav.Instruments
+import com.storescore.app.ui.screens.setting
+import com.storescore.app.ui.screens.togglePlay
+import com.storescore.app.ui.theme.Space
+import com.storescore.app.ui.theme.StoreScoreTheme
+import com.storescore.app.ui.visual.Graphics
+import com.storescore.engine.catalog.Styles
+import com.storescore.engine.compose.ProceduralComposer
+import com.storescore.engine.play.EngineParts
+import com.storescore.engine.synth.SynthBank
+import com.storescore.engine.synth.SynthRendererFactory
+import com.storescore.web.js.memory
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import java.util.Locale
+
+/** Builds and owns everything that lives as long as the page. */
+private class WebGraph {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val player = WebPlayer()
+    val library: WebLibrary = WebLibrary(scope, player::library)
+    private val helper = Helper(scope, library)
+    // For names and proposals only: the page itself never makes a sound.
+    private val parts = EngineParts(Styles, ProceduralComposer, SynthRendererFactory, CatalogPresets)
+    val graph = AppGraph(library, player, helper, PageHealth, RealStudio(library, player, parts.recipes), Tunes(parts::piece, helper::tune))
+    /** The browser has not let any sound out yet. */
+    val shut = MutableStateFlow(false)
+}
+
+/** Android's questions, which nobody asks a page. */
+private object PageHealth : Health {
+    override val state: StateFlow<DeviceHealth> = MutableStateFlow(DeviceHealth(batteryExempt = true, exactAlarms = true, notifications = true, aggressiveMaker = null, recentKills = 0))
+    override fun refresh() = Unit
+    override fun requestBatteryExemption() = Unit
+    override fun requestExactAlarms() = Unit
+    override fun openMakerSettings() = Unit
+}
+
+fun main() {
+    com.storescore.app.system.start(memory())
+    Locale.setDefault(Locale.forLanguageTag(com.storescore.app.system.language()))
+    // Skia draws through the graphics chip on every page.
+    Graphics.shaded = true
+    Instruments.bank = SynthBank
+    val web = WebGraph()
+    com.storescore.app.system.music(web.library.text, com.storescore.app.system.kept(WebPlayer.SESSION), false, web.player::hear)
+    com.storescore.app.system.leaving(web.library::save)
+    com.storescore.app.system.shut { web.shut.value = it }
+    com.storescore.app.system.seen(web.player::seen)
+    com.storescore.app.system.keys { key ->
+        when (key) { "Escape" -> Back.press(); " ", "MediaPlayPause" -> { web.graph.togglePlay(); true }; "MediaTrackNext" -> { web.player.next(); true }; else -> false }
+    }
+    ComposeViewport("app") { Shell(web) }
+}
+
+@Composable
+private fun Shell(web: WebGraph) {
+    val settings by web.library.data.collectAsState()
+    val locale = settings.settings.language.locale(); val he = locale.isHebrew
+    CompositionLocalProvider(LocalUiLocale provides locale, LocalLayoutDirection provides if (he) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+        val state by web.player.state.collectAsState()
+        val shut by web.shut.collectAsState(); val loading by web.player.loading.collectAsState(); val cutOff by web.player.cutOff.collectAsState()
+        val name = state.now?.title?.get(he)?.takeIf { state.status == PlayerStatus.PLAYING }
+        LaunchedEffect(name) { com.storescore.app.system.title(name?.let { "$it · StoreScore" } ?: "StoreScore") }
+        LaunchedEffect(he) { com.storescore.app.system.setLanguage(if (he) "he" else "en", he) }
+        LaunchedEffect(Unit) { com.storescore.app.system.ready() }
+        Box(Modifier.fillMaxSize().drawWithContent { drawContent(); if (Counter.light < 1f) drawRect(Color.Black, alpha = 1f - Counter.light) }) {
+            // A new language is a new app: dates, numbers and the reading direction all change with it.
+            key(locale) { AppRoot(web.graph, { choice -> web.graph.setting { it.copy(language = choice) } }, null, 0) }
+            // Only a wait that somebody notices is worth a word.
+            val slow by produceState(false, loading != null) { value = false; if (loading != null) { delay(1200); value = true } }
+            val at = Modifier.align(Alignment.TopCenter).padding(Space.lg).widthIn(max = 520.dp)
+            StoreScoreTheme {
+                when {
+                    cutOff -> Banner(stringResource(R.string.web_offline), at, BannerKind.Warning, stringResource(R.string.web_offline_text), StoreIcons.Warning)
+                    shut && (state.status == PlayerStatus.PLAYING || state.audition != null) -> Banner(stringResource(R.string.web_touch), at, BannerKind.Warning, stringResource(R.string.web_touch_text), StoreIcons.VolumeUp)
+                    slow -> Banner(stringResource(R.string.web_loading) + loading?.let { " " + stringResource(R.string.cmp_percent, (it * 100).toInt()) }.orEmpty(), at, icon = StoreIcons.Repeat)
+                }
+            }
+        }
+    }
+}

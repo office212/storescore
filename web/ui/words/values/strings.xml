@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Words of the web version, over those of the phone and of the computer. -->
+<resources>
+    <string name="export_no_space">The browser has no more room for files. Free some space on this device and try again.</string>
+    <string name="share">Save to this device</string>
+    <string name="language_system">Same as the browser</string>
+    <string name="theme_system">Same as the browser</string>
+    <string name="set_autostart_text">The day program begins without a click, as long as this page is open</string>
+    <string name="rel_offer_text">The music plays as long as this page is open. A few things help it play all day.</string>
+    <string name="about_music_text">Every piece is composed on this device while it plays. Nothing is copied from existing songs.</string>
+    <string name="about_privacy_text">StoreScore has no account and no advertising. The page fetches the recorded instruments as they are needed. What you make stays in this browser.</string>
+    <string name="rel_intro">The music plays as long as this page is open and the device is awake. This is what helps it play all day.</string>
+
+    <string name="web_open">Leave the page open</string>
+    <string name="web_open_text">The music goes on behind other pages and other programs. It ends when this page is closed. When you open it again, one click continues where it stopped.</string>
+    <string name="web_net">Internet</string>
+    <string name="web_net_text">The music is composed on this device. The recorded instruments come from the internet, the first time each of them plays.</string>
+    <string name="web_kept">Kept in this browser</string>
+    <string name="web_kept_text">Your playlists, your day program and the recordings you have heard stay in this browser, on this device. Clearing the data of the browser removes them.</string>
+    <string name="web_sleep_text">Most computers stay awake while music plays. On a phone or tablet, leave the screen on: the counter screen does that.</string>
+    <string name="web_app">All day, every day</string>
+    <string name="web_app_text">For a shop, the free app for Android, Windows, Mac or Linux is the safer choice: it needs no internet and can start by itself.</string>
+    <string name="web_touch">Touch the page to hear the music</string>
+    <string name="web_touch_text">Browsers stay silent until somebody clicks.</string>
+    <string name="web_loading">The instruments are on their way</string>
+    <string name="web_offline">The recorded instruments cannot be reached</string>
+    <string name="web_offline_text">Check the internet connection. The music goes on as soon as they are here.</string>
+</resources>

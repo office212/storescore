@@ -9,6 +9,7 @@ import com.storescore.app.core.Exporter
 import com.storescore.app.core.Library
 import com.storescore.app.platform.logError
 import com.storescore.app.ui.visual.CoverKey
+import com.storescore.engine.export.AudioEncoder
 import com.storescore.engine.export.Id3Tag
 import com.storescore.engine.export.Mp3Encoder
 import com.storescore.engine.export.WavWriter
@@ -34,9 +35,9 @@ import com.storescore.engine.session.TimedSessions
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.io.IOException
+import java.io.OutputStream
 import java.time.LocalDate
 import java.time.ZoneId
-import java.util.concurrent.Executors
 
 /** Names of styles, tunes and instruments for certificates and tags. */
 class CatalogNames(private val parts: EngineParts, private val bank: InstrumentBank) : MusicNames {
@@ -53,13 +54,16 @@ interface ExportHelp {
     val hebrew: Boolean
     fun firstHour(name: String): String
     fun part(name: String, part: Int, of: Int): String
-    /** Puts the calling thread below the music that may be playing at the same time. */
-    fun yieldToMusic()
+    /** Does one job after the other, where it is not in the way of the music that may be playing at the same time. */
+    fun inTurn(job: suspend () -> Unit)
+    /** Writes the next [frames] of the music. A browser waits in between for recordings that are still on their way. */
+    suspend fun write(music: OfflineSession, encoder: AudioEncoder, frames: Long, goOn: (Long) -> Boolean) { music.writeTo(encoder, frames, goOn) }
     /** Called when a job starts and again every half minute: the computer or phone must not fall asleep for the next two. */
     fun stayAwake()
     fun mayRest()
     fun isFullDisk(e: Throwable): Boolean
-    fun pages(content: CertificateContent, hebrew: Boolean, cover: CoverKey?): CertificatePages
+    /** Writes the certificate in one language as a PDF. */
+    fun certificate(content: CertificateContent, hebrew: Boolean, cover: CoverKey?, out: OutputStream)
 }
 
 /**
@@ -74,7 +78,6 @@ open class FileExporter(
     /** Called before each job, so that the platform can keep the process alive for it. */
     private val carry: () -> Unit,
     private val folder: OutputFolder,
-    private val writePdf: (CertificatePages, java.io.OutputStream) -> Unit,
     private val today: () -> LocalDate = LocalDate::now,
 ) : Exporter {
     private val states = MutableStateFlow<ExportState>(ExportState.Idle)
@@ -82,9 +85,6 @@ open class FileExporter(
     private val offline = OfflineRender(parts)
     private val names = CatalogNames(parts, bank)
     private val certificates = Certificates(names, BuildConfig.VERSION_NAME)
-    private val worker = Executors.newSingleThreadExecutor { r ->
-        Thread({ help.yieldToMusic(); r.run() }, "export").apply { isDaemon = true }
-    }
     @Volatile private var cancelled = false
 
     private class Cancelled : Exception()
@@ -95,14 +95,14 @@ open class FileExporter(
     override fun cancel() { cancelled = true }
     override fun dismiss() { if (states.value !is ExportState.Running) states.value = ExportState.Idle }
 
-    private fun run(target: ExportTarget, work: (MutableList<NewFile>) -> Unit) {
+    private fun run(target: ExportTarget, work: suspend (MutableList<NewFile>) -> Unit) {
         synchronized(this) {
             if (states.value is ExportState.Running) return
             cancelled = false
             states.value = ExportState.Running(target, 0f)
         }
         carry()
-        worker.execute {
+        help.inTurn {
             val files = ArrayList<NewFile>()
             states.value = try {
                 help.stayAwake()
@@ -124,7 +124,7 @@ open class FileExporter(
 
     // ---- music ----
 
-    private fun music(target: ExportTarget, format: ExportFormat, withCertificate: Boolean, files: MutableList<NewFile>) {
+    private suspend fun music(target: ExportTarget, format: ExportFormat, withCertificate: Boolean, files: MutableList<NewFile>) {
         val mp3 = format == ExportFormat.MP3
         // Lossy coding adds peaks; the extra headroom keeps the decoded file below full scale.
         val ceiling = if (mp3) MP3_CEILING else WAV_CEILING
@@ -156,7 +156,7 @@ open class FileExporter(
             val file = folder.create(fileName, mime).also(files::add)
             val sink = ChannelSink(file.channel)
             val encoder = if (mp3) Mp3Encoder(sink, KBPS, tag = tag(target, title)) else WavWriter(sink)
-            job.writeTo(encoder, if (p == pieces) Long.MAX_VALUE else WAV_PART, goOn)
+            help.write(job, encoder, if (p == pieces) Long.MAX_VALUE else WAV_PART, goOn)
             encoder.finish(); sink.flush()
         }
 
@@ -221,7 +221,7 @@ open class FileExporter(
         for (he in listOf(true, false)) {
             if (cancelled) throw Cancelled()
             val file = folder.create("$stem - ${if (he) "אישור" else "certificate"}.pdf", "application/pdf").also(files::add)
-            val bytes = java.io.ByteArrayOutputStream().also { writePdf(help.pages(content, he, cover), it) }.toByteArray()
+            val bytes = java.io.ByteArrayOutputStream().also { help.certificate(content, he, cover, it) }.toByteArray()
             ChannelSink(file.channel).apply { write(bytes, 0, bytes.size); flush() }
         }
     }

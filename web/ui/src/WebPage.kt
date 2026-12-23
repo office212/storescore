@@ -1,0 +1,41 @@
+@file:JsModule("./page.mjs")
+@file:OptIn(kotlin.js.ExperimentalWasmJsInterop::class)
+package com.storescore.app.system
+
+// What the screens ask of the browser. Written in resources/page.mjs.
+
+external fun start(memory: JsAny)
+external fun size(name: String): Int
+external fun read(name: String, into: Int)
+external fun language(): String
+external fun clock24(): Boolean
+external fun still(): Boolean
+/** Null when nothing was kept under this name. */
+external fun kept(name: String): String?
+external fun keep(name: String, text: String): Boolean
+external fun leaving(then: () -> Unit)
+
+/** Starts the worker that makes the music, and the speaker it plays to. */
+external fun music(library: String, session: String?, safe: Boolean, hear: (String) -> Unit)
+external fun ask(text: String)
+/** The second worker: files, and whatever takes long. It is started when it is first needed. */
+external fun help(text: String, hear: (String) -> Unit)
+external fun helpAway()
+/** The browser keeps the speaker shut until somebody touches the page. */
+external fun shut(then: (Boolean) -> Unit)
+external fun seen(then: (Boolean) -> Unit)
+
+external fun screenOn(on: Boolean)
+external fun whole(on: Boolean)
+external fun title(text: String)
+external fun setLanguage(language: String, rtl: Boolean)
+external fun keys(then: (String) -> Boolean)
+
+external fun room(then: (Double) -> Unit)
+external fun pdf(name: String, from: Int, n: Int): String
+/** Hands files over: names, places and kinds, one after the other. */
+external fun give(list: String)
+external fun forgetFiles()
+external fun deflate(from: Int, n: Int, then: (Int) -> Unit)
+external fun deflated(into: Int)
+external fun ready()

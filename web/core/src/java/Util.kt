@@ -19,6 +19,7 @@ class Locale(val language: String, val country: String = "") {
 
 class UUID private constructor(private val text: String) {
     override fun toString() = text
+    val mostSignificantBits: Long get() = text.replace("-", "").substring(0, 16).toULong(16).toLong()
     companion object { fun randomUUID() = UUID(com.storescore.web.js.uuid()) }
 }
 

@@ -4,11 +4,13 @@ import com.storescore.engine.model.L10n
 import com.storescore.engine.model.MixerState
 import com.storescore.engine.model.PieceRequest
 import com.storescore.engine.model.Role
+import com.storescore.engine.model.StyleCategory
 import com.storescore.engine.play.EngineState
 import com.storescore.engine.play.EngineStatus
 import com.storescore.engine.play.PauseCause
 import com.storescore.engine.play.PlayingTrack
 import com.storescore.engine.play.UpcomingTrack
+import com.storescore.engine.session.CertificateText
 import com.storescore.engine.session.InstantText
 import com.storescore.engine.session.SessionCodec
 import com.storescore.engine.session.SessionSource
@@ -20,8 +22,8 @@ import java.time.Instant
 
 @Serializable
 sealed interface Ask {
-    /** The first message: the library as it is, the last session, and where the recordings lie. Without a library the worker only makes files. */
-    @Serializable @SerialName("start") data class Start(val library: String?, val session: String?, val packs: String, val sizes: Map<String, Int>, val safe: Boolean) : Ask
+    /** The first message: the library as it is, the last session, and where the recordings lie. Without [play] the worker only makes files. */
+    @Serializable @SerialName("start") data class Start(val library: String, val session: String?, val packs: String, val sizes: Map<String, Int>, val safe: Boolean, val play: Boolean) : Ask
     @Serializable @SerialName("library") data class Library(val library: String) : Ask
     @Serializable @SerialName("play") data class Play(val source: SessionSource, val title: L10n?) : Ask
     @Serializable @SerialName("resume") data object Resume : Ask
@@ -40,8 +42,10 @@ sealed interface Ask {
     @Serializable @SerialName("seen") data class Seen(val visible: Boolean) : Ask
     /** For tests: every note of a piece as text. */
     @Serializable @SerialName("notes") data class Notes(val piece: PieceRequest) : Ask
-    /** Only in a worker of its own: a file. [name] comes back with everything about it. */
-    @Serializable @SerialName("file") data class ToFile(val piece: PieceRequest?, val source: SessionSource?, val date: String?, val name: String, val mp3: Boolean, val title: String) : Ask
+    /** The melody of a piece from afar, for its picture. */
+    @Serializable @SerialName("tune") data class Tune(val id: Int, val piece: PieceRequest) : Ask
+    /** Only in a worker of its own: files, as the exporter of the app makes them. [words] are its texts in the language of the page, [free] the bytes there is room for. */
+    @Serializable @SerialName("export") data class Export(val target: WireTarget, val mp3: Boolean, val certificate: Boolean, val music: Boolean, val hebrew: Boolean, val firstHour: String, val part: String, val free: Double) : Ask
 }
 
 @Serializable
@@ -53,11 +57,20 @@ sealed interface Tell {
     /** Recordings on their way: how much of what the start needs is here. */
     @Serializable @SerialName("loading") data class Loading(val part: Float?) : Tell
     @Serializable @SerialName("notes") data class Notes(val text: String) : Tell
+    @Serializable @SerialName("tune") data class Tune(val id: Int, val steps: List<Float?>) : Tell
+    @Serializable @SerialName("files") data class Files(val files: List<WireFile>) : Tell
+    @Serializable @SerialName("failed") data class Failed(val noSpace: Boolean) : Tell
     @Serializable @SerialName("progress") data class Progress(val part: Float) : Tell
     @Serializable @SerialName("problem") data class Problem(val text: String, val fatal: Boolean) : Tell
 }
 
 val Wire = SessionCodec.json
+
+/** What is to be saved: a piece, or a session and its date. */
+@Serializable data class WireTarget(val piece: PieceRequest?, val source: SessionSource?, val name: String, val date: String?)
+/** A finished file. A certificate comes as its text, because only the page can draw. */
+@Serializable data class WireFile(val name: String, val mime: String, val at: String, val paper: WirePaper? = null)
+@Serializable data class WirePaper(val text: CertificateText, val category: StyleCategory?, val seed: Long)
 
 @Serializable
 data class WireTrack(val request: PieceRequest, val title: L10n, val blockName: String?, val durationMs: Long, val positionMs: Long, val parts: List<WirePart>, val composed: Float)

@@ -68,8 +68,8 @@ fun SettingsScreen(onLanguage: (LanguageChoice) -> Unit) {
             SectionHeader(str(R.string.set_day))
             RowGroup {
                 SwitchRow(str(R.string.set_autostart), s.autoStartProgram, { v -> graph.setting { it.copy(autoStartProgram = v) } }, subtitle = str(R.string.set_autostart_text), icon = StoreIcons.Calendar)
-                Seam()
-                SwitchRow(str(R.string.set_boot), s.startOnBoot, { v -> graph.setting { it.copy(startOnBoot = v) } }, subtitle = str(R.string.set_boot_text), icon = StoreIcons.Repeat)
+                if (com.storescore.app.platform.STARTS_ALONE) Seam()
+                if (com.storescore.app.platform.STARTS_ALONE) SwitchRow(str(R.string.set_boot), s.startOnBoot, { v -> graph.setting { it.copy(startOnBoot = v) } }, subtitle = str(R.string.set_boot_text), icon = StoreIcons.Repeat)
                 Seam()
                 SettingsRow(str(R.string.reliability), subtitle = str(if (health.batteryExempt && health.exactAlarms && health.notifications) R.string.rel_ok else R.string.rel_open), icon = StoreIcons.Battery, onClick = { nav.go(Route.Reliability) })
             }

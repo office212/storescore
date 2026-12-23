@@ -5,7 +5,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,18 +27,10 @@ import com.storescore.app.ui.theme.Motion
 import com.storescore.app.ui.theme.StoreTheme
 import com.storescore.app.ui.theme.world
 import com.storescore.engine.model.Rng
-import com.storescore.engine.model.StyleCategory
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-
-/** Identity of a cover. The category decides the window, the seed how its light falls. Same key, same picture, always. */
-@Immutable
-data class CoverKey(val category: StyleCategory, val seed: Long) {
-    /** For things known by a stable id, such as a style or a preset. */
-    constructor(category: StyleCategory, id: String) : this(category, Rng.derive(0x53746F7265L, id))
-}
 
 /** A photograph of the light: painted once in the background, then only copied, so long lists stay cheap. */
 @Composable
