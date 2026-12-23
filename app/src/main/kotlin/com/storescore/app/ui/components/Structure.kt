@@ -267,11 +267,13 @@ fun Snack(message: String, modifier: Modifier = Modifier, action: String? = null
 @Composable
 fun EmptyState(title: String, text: String, cover: CoverKey, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) {
     val c = StoreTheme.colors
-    Column(modifier.fillMaxWidth().padding(horizontal = Space.lg, vertical = Space.md).widthIn(max = 560.dp), Arrangement.spacedBy(Space.sm)) {
-        CoverArt(cover, Modifier.fillMaxWidth().height(200.dp), Shape.large)
-        Spacer(Modifier.size(Space.sm))
-        Text(title, Modifier.semantics { heading() }, style = StoreTheme.type.headline, color = c.ink)
-        Text(text, style = StoreTheme.type.body, color = c.inkMuted)
-        if (action != null) StoreButton(action, onAction, Modifier.padding(top = Space.md))
+    val window = com.storescore.app.ui.screens.windowDp().height
+    Column(modifier.fillMaxWidth().padding(bottom = Space.md)) {
+        com.storescore.app.ui.visual.LightHeader(cover, (window * 0.4f).coerceIn(140.dp, 440.dp))
+        Column(Modifier.padding(horizontal = Space.lg).widthIn(max = 560.dp), Arrangement.spacedBy(Space.sm)) {
+            Text(title, Modifier.semantics { heading() }, style = StoreTheme.type.headline, color = c.ink)
+            Text(text, style = StoreTheme.type.body, color = c.inkMuted)
+            if (action != null) StoreButton(action, onAction, Modifier.padding(top = Space.md))
+        }
     }
 }

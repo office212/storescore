@@ -73,8 +73,15 @@ The same applies to phones: this environment has no Samsung or Xiaomi hardware. 
 Hebrew and English, light and dark each: home, create, choosing players, styles, category, style, player (day, one piece, closed, error), instruments, counter mode, day, ready days, day parts, playlists, add music, new piece, favourites, export in three states, settings, business kind, reliability, about, onboarding, dialogs, certificate, notification covers. Also 360 dp phones, landscape, tablets and text at 200 %.
 - Consistent and strong: everything that stands in the light of its window. Nothing cut or overlapping at 200 %.
 - Redone after inspection: the instruments page on tablets was more than half empty; it now stands under the light of the music that plays.
-- Plain on purpose: export, settings, dialogs.
+- Plain on purpose: dialogs.
 - Not inspected: how the light moves on a real screen, and real launchers' versions of widget and notification.
+
+### The remaining screens, inspected after 0.10.0 (23 December 2026)
+
+Mixer, fine tuning, filters, closing music, about a sound, certificates, empty pages, first day, widget in four states; again settings and export. Hebrew and English, light and dark.
+- Looked ordinary and redone: the mixer on phones was half empty, empty pages held a small picture over a dark page, settings and saving a file were bare lists. The mixer, empty pages and settings now stand under the window's light (`LightHeader`), settings carry the shop's own name, and saving a file shows the piece's picture and title.
+- Checked at 200 % text, landscape and on tablets: the light gives way where the controls need the room.
+- Good as they were: the rest. Tuning, filters and closing music stay plain sheets of controls.
 
 ## Numbers enforced by tests
 
@@ -267,6 +274,10 @@ Found on the owner's own case (oud, qanun, darbuka): ten seconds of near silence
 Found on the way: the upright bass had been filed, and so sounded, an octave too low; 243 of 13,410 struck and plucked notes died early. Both fixed and held by `OctaveHeavyTest` and `RingHeavyTest`.
 
 Still weak: mandolin, cura, setar and tar alone sound synthetic to the models; oud, qanun and ney are played by relatives, not by recordings of themselves; one Hanukkah variant on glockenspiel has its tune under the band.
+
+### The owner listened (23 December 2026)
+
+The first human verdict of round two, on the landing page's pieces before and after: the new melodies sound excellent; Middle Eastern music sounds like correct, connected music; the instruments sound real. "This is the level." 1.0 is judged after installing and listening on the owner's phone. This covers the 14 published pieces, not every style; the weak spots listed above stay open.
 
 ### README: audio proof (asked by the owner, 22 December 2026)
 

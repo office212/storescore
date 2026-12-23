@@ -37,6 +37,8 @@ import com.storescore.app.ui.nav.Route
 import com.storescore.app.ui.theme.Shape
 import com.storescore.app.ui.theme.Space
 import com.storescore.app.ui.theme.StoreTheme
+import com.storescore.app.ui.visual.LightHeader
+import com.storescore.engine.catalog.BusinessType
 import kotlin.math.roundToInt
 
 @Composable
@@ -54,7 +56,14 @@ fun SettingsScreen(onLanguage: (LanguageChoice) -> Unit) {
     val languages = listOf(LanguageChoice.SYSTEM to str(R.string.language_system), LanguageChoice.ENGLISH to "English", LanguageChoice.HEBREW to "עברית")
     val looks = themes().map { it.first to str(it.second) }
     Page(str(R.string.settings)) {
-        Scrolling {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            // The shop's own window, and its name on the wall.
+            val window = windowDp().height
+            if (window >= 600.dp) {
+                LightHeader((s.type ?: BusinessType.CAFE).picture, window * 0.24f)
+                if (s.businessName.isNotBlank()) Text(s.businessName, Modifier.padding(start = Space.lg, end = Space.lg, bottom = Space.lg).column(), style = StoreTheme.type.display, color = StoreTheme.colors.ink)
+            }
+            Column(Modifier.padding(start = Space.lg, end = Space.lg, bottom = Space.xl).column(), Arrangement.spacedBy(Space.sm)) {
             SectionHeader(str(R.string.set_business))
             RowGroup {
                 SettingsRow(str(R.string.set_business_type), icon = StoreIcons.Shop, value = s.type?.title?.text(), onClick = { nav.go(Route.Business) })
@@ -99,6 +108,7 @@ fun SettingsScreen(onLanguage: (LanguageChoice) -> Unit) {
                 SettingsRow(str(R.string.certificates), subtitle = str(R.string.yours_to_use), icon = StoreIcons.Certificate, onClick = { nav.go(Route.Certificates) })
                 Seam()
                 SettingsRow(str(R.string.about), icon = StoreIcons.Info, onClick = { nav.go(Route.About) })
+            }
             }
         }
     }

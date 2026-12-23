@@ -34,8 +34,12 @@ import com.storescore.app.ui.nav.LocalClock
 import com.storescore.app.ui.nav.LocalGraph
 import com.storescore.app.ui.nav.LocalInstruments
 import com.storescore.app.ui.nav.LocalNav
+import com.storescore.app.ui.theme.LocalLight
+import com.storescore.app.ui.theme.Shape
 import com.storescore.app.ui.theme.Space
 import com.storescore.app.ui.theme.StoreTheme
+import com.storescore.app.ui.visual.CoverArt
+import com.storescore.app.ui.visual.CoverKey
 import com.storescore.engine.catalog.Presets
 import com.storescore.engine.catalog.Styles
 import com.storescore.engine.model.InstrumentBank
@@ -46,6 +50,20 @@ import com.storescore.engine.session.MusicNames
 import java.time.LocalDate
 
 val ExportTarget.title: String get() = when (this) { is ExportTarget.Piece -> title; is ExportTarget.Session -> name }
+
+/** A piece has its own picture; a playlist or a day is shown in the light of the page it was opened from. */
+@Composable
+private fun ExportTarget.cover(): CoverKey {
+    val here = LocalLight.current
+    return if (this is ExportTarget.Piece && catalogReady()) CoverKey(styleCover(request.styleId).category, request.seed) else CoverKey(here, title)
+}
+
+/** What is being saved, as a record in its sleeve. */
+@Composable
+private fun Sleeve(target: ExportTarget) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Space.lg), Alignment.CenterVertically) {
+    CoverArt(target.cover(), Modifier.size(112.dp), Shape.medium)
+    Text(target.title, Modifier.weight(1f), style = StoreTheme.type.headline, color = StoreTheme.colors.ink)
+}
 
 /** Hands finished files to another app: mail, messages, a drive. */
 fun share(context: Context, files: List<ExportedFile>) {
@@ -69,7 +87,7 @@ internal fun ColumnScope.ExportPanel(target: ExportTarget, onDismiss: () -> Unit
     Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState()).padding(horizontal = Space.lg), Arrangement.spacedBy(Space.md)) {
         when (val s = state) {
             ExportState.Idle -> {
-                Text(target.title, style = StoreTheme.type.titleSmall, color = c.ink)
+                Sleeve(target)
                 RowGroup(Modifier.selectableGroup(), c.background) {
                     ChoiceRow(str(R.string.format_mp3), !wav, { wav = false }, subtitle = str(R.string.format_mp3_text))
                     Seam()
@@ -82,13 +100,14 @@ internal fun ColumnScope.ExportPanel(target: ExportTarget, onDismiss: () -> Unit
                 StoreButton(str(R.string.only_certificate), { exporter.certificate(target) }, Modifier.fillMaxWidth(), ButtonStyle.Quiet, StoreIcons.Certificate)
             }
             is ExportState.Running -> {
-                Text(s.target.title, style = StoreTheme.type.titleSmall, color = c.ink)
+                Sleeve(s.target)
                 Meter(s.progress)
                 Text(str(R.string.export_running, (s.progress * 100).toInt()), style = StoreTheme.type.body, color = c.inkMuted)
                 StoreButton(str(R.string.export_background), onDismiss, Modifier.fillMaxWidth(), ButtonStyle.Secondary)
                 StoreButton(str(R.string.export_cancel), exporter::cancel, Modifier.fillMaxWidth(), ButtonStyle.Quiet)
             }
             is ExportState.Done -> {
+                Sleeve(s.target)
                 Fact(StoreIcons.Check, str(R.string.export_done), tint = c.success)
                 RowGroup(fill = c.background) {
                     s.files.forEachIndexed { i, f ->
