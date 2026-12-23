@@ -67,6 +67,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import org.jetbrains.skia.Image
 import org.jetbrains.skiko.GraphicsApi
+import org.jetbrains.skiko.SkiaLayer
 import java.awt.Dimension
 import java.util.Locale
 
@@ -135,8 +136,10 @@ private fun ApplicationScope.Shell(p: Program, exit: () -> Unit) {
         ) {
             LaunchedEffect(Unit) {
                 window.minimumSize = Dimension(WindowPlace.MIN_WIDTH, WindowPlace.MIN_HEIGHT)
-                Graphics.shaded = window.renderApi !in setOf(GraphicsApi.SOFTWARE_COMPAT, GraphicsApi.SOFTWARE_FAST)
-                Log.info("graphics: ${window.renderApi}, light program: ${Graphics.shaded}")
+                val card = videoCard(window)
+                // Without a driver, or over a remote connection, Windows offers a "chip" that is really the processor.
+                Graphics.shaded = window.renderApi !in setOf(GraphicsApi.SOFTWARE_COMPAT, GraphicsApi.SOFTWARE_FAST) && "Microsoft Basic" !in card
+                Log.info("graphics: ${window.renderApi} $card, light program: ${Graphics.shaded}")
             }
             LaunchedEffect(p.calls) { if (p.calls > 0) { size.isMinimized = false; window.toFront(); window.requestFocus() } }
             Content(p.desk, locale)
@@ -166,4 +169,11 @@ private fun shortcut(e: KeyEvent, p: Program): Boolean {
         Key.MediaNext -> { p.desk.graph.player.next(); true }
         else -> false
     }
+}
+
+/** Only Windows is asked: elsewhere the drawing library itself refuses chips that are none. */
+private fun videoCard(window: java.awt.Container): String {
+    if (Computer.kind != Computer.Kind.WINDOWS) return ""
+    fun find(c: java.awt.Component): SkiaLayer? = c as? SkiaLayer ?: (c as? java.awt.Container)?.components?.firstNotNullOfOrNull(::find)
+    return Computer.quietly("video card") { find(window)?.renderInfo?.lines()?.firstOrNull { it.startsWith("Video card") } }.orEmpty()
 }
