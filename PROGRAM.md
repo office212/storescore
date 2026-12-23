@@ -304,8 +304,8 @@ The README gets a listening table: one MP3 per kind of music, v0.9.0 against the
 `:desktop`, a program for Windows, macOS and Linux with the same engine, sounds and screens; how, what differs and how to build it stand in `docs/DESKTOP.md`.
 - **The phone app did not change.** What only Android has moved into `Android*.kt`; all 469 screenshots are the same to the pixel as before, and its tests pass.
 - **Inspected:** every page in both languages, the main ones also in a narrow, a low and a large window; certificates beside those of the phone, which they match; the real window on Linux with mouse, wheel and keys. Ten minutes recorded from the sound output while the computer was busy: no gap. The sound server was killed and came back, and so did the music.
-- **Cost on a computer without a graphics chip:** up to about 70 % of one core while the window shows moving light, 3 % with the window closed, about 400 MB of memory.
-- **Open:** a real shop's computer over a day, real sound cards on Windows and Mac, Bluetooth, sleep. The installers are not signed, so Windows and macOS warn at the first start.
+- **Cost while the window shows moving light:** without a graphics chip up to about 70 % of one core on Linux and 16 % on Windows; with one 8 % on a Mac. With the window closed 1 to 4 %. About 400 MB of memory.
+- **Open:** a real shop's computer over a day, real loudspeakers on Windows and Mac, Bluetooth, sleep. The installers are not signed, so Windows and macOS warn at the first start.
 
 ### Could it run in a browser? Measured, not built (asked by the owner, 23 December 2026)
 

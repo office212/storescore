@@ -8,6 +8,7 @@ import com.storescore.app.core.PlayerStatus
 import com.storescore.app.core.Settings
 import com.storescore.app.di.DesktopGraph
 import com.storescore.app.playback.SilentSpeakers
+import com.storescore.app.playback.Speaker
 import com.storescore.app.playback.Speakers
 import com.storescore.app.playback.SystemSpeakers
 import com.storescore.app.system.Autostart
@@ -22,7 +23,6 @@ import java.awt.Robot
 import java.awt.Window
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
-import java.util.concurrent.atomic.AtomicLong
 import javax.imageio.ImageIO
 import javax.swing.SwingUtilities
 import kotlin.math.abs
@@ -34,11 +34,19 @@ import kotlin.system.exitProcess
  */
 class SelfTest(private val out: File) {
     private val report = StringBuilder(); private var failed = 0
-    private val peak = AtomicInteger(); private val frames = AtomicLong()
+    private val peak = AtomicInteger()
     private val hasSpeaker = try { SystemSpeakers.open(100).close(); true } catch (_: Exception) { false }
 
-    /** Build machines have no sound card; there the music is measured instead of heard. */
-    val speakers: Speakers = if (hasSpeaker) SystemSpeakers else SilentSpeakers { a, o, n -> frames.addAndGet(n.toLong()); for (i in 2 * o until 2 * (o + n)) if (abs(a[i].toInt()) > peak.get()) peak.set(abs(a[i].toInt())) }
+    /** What goes to the loudspeakers is measured on its way. A build machine without a sound card gets one that only keeps the time. */
+    val speakers = Speakers { ms ->
+        val real = (if (hasSpeaker) SystemSpeakers else SilentSpeakers()).open(ms)
+        object : Speaker by real {
+            override fun write(pcm: ShortArray, offset: Int, frames: Int): Int {
+                for (i in 2 * offset until 2 * (offset + frames)) if (abs(pcm[i].toInt()) > peak.get()) peak.set(abs(pcm[i].toInt()))
+                return real.write(pcm, offset, frames)
+            }
+        }
+    }
 
     private fun say(line: String) { report.append(line).append('\n'); Log.info("selftest: $line") }
     private fun step(name: String, work: () -> String) = try { say("ok      $name: ${work()}") } catch (e: Throwable) { failed++; say("FAILED  $name: $e"); Log.error(name, e) }
@@ -64,7 +72,7 @@ class SelfTest(private val out: File) {
             val t = System.nanoTime(); desk.graph.togglePlay()
             until(60, "playing") { player.state.value.status == PlayerStatus.PLAYING }; val ms = (System.nanoTime() - t) / 1_000_000
             until(30, "position") { (player.state.value.now?.positionMs ?: 0) > 8000 }
-            check(hasSpeaker || peak.get() > 1000) { "silent, peak ${peak.get()}" }
+            check(peak.get() > 1000) { "silent, peak ${peak.get()}" }
             "${player.state.value.now!!.title.en}, after $ms ms, peak ${peak.get()}"
         }
         step("picture while playing") { photograph("playing") }

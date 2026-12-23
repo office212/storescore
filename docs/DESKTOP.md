@@ -42,4 +42,4 @@ An installer can only be built on its own system, so `.github/workflows/desktop.
 
 Checked by tests and by the self-test on GitHub's machines: every page in both languages, the main ones also in a narrow, a low and a large window, music without gaps, pause and start without clicks, a speaker that disappears, exports and certificates, installing and starting.
 
-Not checked: a real shop's computer over a whole day, a real sound card on Windows or a Mac (GitHub's machines have none, so there the music is measured, not heard), Bluetooth speakers, sleep and waking up on a real laptop.
+Not checked: a real shop's computer over a whole day, real loudspeakers on Windows or a Mac (on GitHub's machines the music is measured on its way out, not heard), Bluetooth speakers, sleep and waking up on a real laptop.
