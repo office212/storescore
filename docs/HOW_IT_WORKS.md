@@ -80,7 +80,7 @@ Needs JDK 17 or newer and the Android SDK (platform 36).
 
 The program for Windows, macOS and Linux is built from the same sources: [StoreScore on a computer](DESKTOP.md).
 
-**Releases:** pushing a tag such as `v1.0.0` builds a signed APK and bundle, and the installers for computers. The workflow needs the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. No signing files are kept in the repository.
+**Releases:** pushing a tag such as `v1.0.0`, or publishing a pre-release with such a tag on GitHub's release page, builds a signed APK and bundle, and the installers for computers. The workflow needs the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. No signing files are kept in the repository.
 
 ## Sources and licences
 

@@ -62,10 +62,12 @@ jobs:
         run: |
           notes="docs/releases/$GITHUB_REF_NAME.md"
           if [ -f "$notes" ]; then set -- --notes-file "$notes"; else set -- --generate-notes; fi
-          # A tag made on GitHub's release page comes with a release already; that one is completed.
+          # A tag made on GitHub's release page comes with a release already; that one is completed. Made as a pre-release, it becomes the latest
+          # one only now, when its files are there.
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" out/* --clobber
             if [ -f "$notes" ]; then gh release edit "$GITHUB_REF_NAME" --title "StoreScore ${GITHUB_REF_NAME#v}" --notes-file "$notes"; fi
+            gh release edit "$GITHUB_REF_NAME" --prerelease=false --latest
           else
             gh release create "$GITHUB_REF_NAME" --verify-tag --title "StoreScore ${GITHUB_REF_NAME#v}" "$@" out/*
           fi
