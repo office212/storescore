@@ -247,9 +247,30 @@ Causes found: composed velocities almost never reached the loud recorded layers,
 
 Found on the owner's own case (oud, qanun, darbuka): ten seconds of near silence. In a dialogue the partner rested all its parts, also the one that held the tune. 11 such holes in 594 made-to-order pieces before the fix, none after; `RecipeTest` checks it on what the app really plays.
 
+### Round two, last A/B before 0.10.0 (23 December 2026)
+
+72 pieces, two seeds per style, against v0.9.0, on the final sound and composers. Outside models and score measurements; nobody has listened. Only differences beyond the seed noise are named. "Aimless" is how surprising the notes are to an outside model: lower is not proof of a better tune.
+
+| Category | Against v0.9.0 | Verdict |
+|---|---|---|
+| Cafe, hotel, office, classical, world | closer to recordings, more human, more pleasant | better |
+| Middle Eastern | closer to recordings, more human, more pleasant (6.3 to 7.0) | better; the models know this music poorly, the owner's ear decides |
+| Hasidic | more human, less synthetic, more pleasant, tunes less aimless | better |
+| Jazz | closer to recordings, far less synthetic, more pleasant | better; the ballad had fallen to 5.3 because brush sweeps hissed on every beat, now 6.6 against 6.9 before |
+| Kids | more human, less synthetic, tunes less aimless | better; the music box itself still sounds synthetic |
+| Seasonal | more human | better in part |
+| Mediterranean | more human; tunes more aimless | sound accepted, tunes open. The bouzouki had no recording behind it and was a bug; it plays a real strumstick now |
+| Acoustic | more human; lead more aimless | accepted in part; the steel guitar is an archtop recording and scores low by itself, a flat-top recording is wanted |
+| Spa | no sound score; lead scores within noise of v0.9.0 | open: floating-harp and still-piano are the weakest pieces of the set |
+| Retail, lo-fi, electronic | no sound score; electronic tunes less aimless | open |
+
+Found on the way: the upright bass had been filed, and so sounded, an octave too low; 243 of 13,410 struck and plucked notes died early. Both fixed and held by `OctaveHeavyTest` and `RingHeavyTest`.
+
+Still weak: mandolin, cura, setar and tar alone sound synthetic to the models; oud, qanun and ney are played by relatives, not by recordings of themselves; one Hanukkah variant on glockenspiel has its tune under the band.
+
 ### README: audio proof (asked by the owner, 22 December 2026)
 
-The README gets a listening table: one MP3 per kind of music, v0.9.0 against the new version, plus the owner's cases (oud, qanun and darbuka; cafe with piano and strings). Files live in `docs/audio/`, rendered from the released code, each with style, seed and instruments, so that anybody can make them again. GitHub shows no player inside a README, so they are links. Built and computer-made instruments are named as such beside the track.
+The README gets a listening table: one MP3 per kind of music, v0.9.0 against the new version, plus the owner's cases (oud, qanun and darbuka; cafe with piano and strings). Files live in `site/audio/` and play from the landing page, rendered from the released code, each with style, seed and instruments, so that anybody can make them again. GitHub shows no player inside a README, so they are links. Built and computer-made instruments are named as such beside the track.
 
 ### Landing page (asked by the owner, 22 December 2026)
 
