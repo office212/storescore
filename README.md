@@ -1,41 +1,84 @@
-# StoreScore
+<a href="https://office212.github.io/storescore/"><img src="docs/screenshots/hero.jpg" alt="StoreScore: music for your shop, composed on the spot" width="100%"></a>
 
-Background music for shops and businesses, composed on the phone itself. Pick your kind of business, and original music starts. It works offline, all day, with no subscription and no royalties to pay for it.
+**Choose a style and who plays. New pieces keep coming, composed on your phone.** Background music for shops, cafes and hotels, without a subscription, without internet and without royalties. For Android, in English and Hebrew.
 
-*מוזיקת רקע לעסקים, שמולחנת בתוך הטלפון. בלי מנוי, בלי אינטרנט ובלי תמלוגים.*
+### [▶ Listen now](https://office212.github.io/storescore/) &nbsp;·&nbsp; [⬇ Download the APK](https://github.com/office212/storescore/releases/latest) &nbsp;·&nbsp; [עברית](#בעברית)
 
-![Choosing a business, now playing, a day program, the style catalog](docs/screenshots/main.png)
-![Hebrew: home, instruments, day program, counter mode](docs/screenshots/hebrew.png)
-
-## Install
-
-Download the APK from the [latest release](https://github.com/office212/storescore/releases/latest), open it on the phone and allow the installation. Android 8 or newer. Updates are installed the same way.
+![Home, proposals for oud, qanun and darbuka, choosing who plays, the styles](docs/screenshots/main.png)
 
 ## What it does
 
-- **Two taps to music.** Open, choose your business type, and it plays. No account, no tutorial.
-- **Runs the day for you.** Calm in the morning, livelier at noon, softer in the evening, a gentle fade at closing. Different days, short Fridays, closed Saturdays and holidays are all supported.
-- **3,584 styles in 16 categories**, each with a 15-second sample. Middle Eastern styles use real maqamat with quarter tones; Hasidic and Jewish music is a category of its own.
-- **343 instruments** you can swap, mute, solo or balance while the music plays.
-- **Pieces of exactly the length you want**, from 1 minute to 4 hours, composed as one work with a real ending.
-- **MP3 or WAV export with a licence certificate** in Hebrew and English.
-- **Counter mode** (true black, dimmed), home screen widget, sleep timer, and lowering the music for calls.
+- **Composes for the band you choose.** Oud, qanun and darbuka in a Cairo cafe, or piano, violin and cello by the window: pick the players and a style, and proposals keep coming. Each one can be played within moments, kept, exported or used for *more like this*. Swap one player and the proposals change at once.
+- **3,584 styles in 16 kinds of music**, each with a 15-second sample. A test renders all of them and compares them by a model of hearing.
+- **343 instruments: 151 recorded, 80 played from a recorded relative,** the rest computed. A small mark beside every instrument says whether it is recorded, taken from a close relative, or computer-made.
+- **Takes its traditions seriously.** Middle Eastern pieces follow real maqamat with quarter tones, their own rhythms and a small ensemble instead of western chords. Hasidic and Jewish music has its own modes, forms and dances.
+- **Runs your day.** Calm in the morning, livelier at noon, softer in the evening, a gentle close. Short Fridays, closed Saturdays and holidays included.
+- **From 1 minute to 4 hours**, composed as one work with a real ending. MP3 or WAV, with a licence certificate as a PDF.
+- **Made for the counter.** Black, dimmed counter mode, home screen widget, sleep timer, and quieter music during calls.
+
+![A day program, the player and counter mode](docs/screenshots/day.png)
+
+## Listen
+
+The [landing page](https://office212.github.io/storescore/) plays pieces straight from the app, and lets you switch between version 0.9.0 and this one. The same pieces as files:
+
+**Pick the band, get proposals.** Two choices, the first four proposals of each, nothing left out:
+
+| | Style | Players | Plays | |
+|---|---|---|---|---|
+| Evening in the Spice Market | Cairo Cafe | oud, qanun, darbuka | 0:50 | [▶ MP3](https://office212.github.io/storescore/audio/east-0.mp3) |
+| An Hour in the Courtyard | Cairo Cafe | oud, qanun, darbuka | 0:50 | [▶ MP3](https://office212.github.io/storescore/audio/east-1.mp3) |
+| Ripe Pomegranates in Autumn | Cairo Cafe | oud, qanun, darbuka | 0:50 | [▶ MP3](https://office212.github.io/storescore/audio/east-2.mp3) |
+| Song for a Desert Night | Cairo Cafe | oud, qanun, darbuka | 0:50 | [▶ MP3](https://office212.github.io/storescore/audio/east-3.mp3) |
+| Quiet Hours at the Window Table | Corner Piano | grand piano, violin, cello | 0:50 | [▶ MP3](https://office212.github.io/storescore/audio/cafe-0.mp3) |
+| Morning by the Bakery | Corner Piano | grand piano, violin, cello | 0:50 | [▶ MP3](https://office212.github.io/storescore/audio/cafe-1.mp3) |
+| Conversation at the Corner Café | Corner Piano | grand piano, violin, cello | 0:50 | [▶ MP3](https://office212.github.io/storescore/audio/cafe-2.mp3) |
+| Easy Silence under the Awning | Corner Piano | grand piano, violin, cello | 0:50 | [▶ MP3](https://office212.github.io/storescore/audio/cafe-3.mp3) |
+
+**The same style and seed, before and now.** Six examples, picked by hand:
+
+| Style | Players now | 0.10 | 0.9.0 |
+|---|---|---|---|
+| Wedding Joy | brass section, clean electric guitar, string orchestra, fingered electric bass, acoustic drum kit | [▶ now](https://office212.github.io/storescore/audio/wedding.mp3) | [▶ before](https://office212.github.io/storescore/audio/wedding.old.mp3) |
+| Dveykus Nigun | viola, string orchestra, cello | [▶ now](https://office212.github.io/storescore/audio/nigun.mp3) | [▶ before](https://office212.github.io/storescore/audio/nigun.old.mp3) |
+| Taqsim at Dusk | arabic ney, cello, fretless bass | [▶ now](https://office212.github.io/storescore/audio/dusk.mp3) | [▶ before](https://office212.github.io/storescore/audio/dusk.old.mp3) |
+| String Quartet | violin, viola, cello | [▶ now](https://office212.github.io/storescore/audio/quartet.mp3) | [▶ before](https://office212.github.io/storescore/audio/quartet.old.mp3) |
+| Cocktail Lounge | vibraphone, tine electric piano, upright bass, brush kit | [▶ now](https://office212.github.io/storescore/audio/lounge.mp3) | [▶ before](https://office212.github.io/storescore/audio/lounge.old.mp3) |
+| Blue Ballad | tenor saxophone, grand piano, upright bass, brush kit | [▶ now](https://office212.github.io/storescore/audio/ballad.mp3) | [▶ before](https://office212.github.io/storescore/audio/ballad.old.mp3) |
+
+Everything there can be made again from this repository: same style, same players, same seed, same piece.
 
 ## Is the music really mine to use?
 
-Yes, in your business: in the shop, in advertisements and in videos. StoreScore composes it on your device from a number (the *seed*) and the settings you chose. The maker of StoreScore claims no copyright in it and no royalties for it. The certificate says so in plain language and lists every track, seed and duration.
+Yes, in your business: in the shop, in advertisements and in videos. The app composes it on your device from a number (the *seed*) and your choices. The maker of StoreScore claims no copyright in it and asks no royalties for it. The recordings of single notes that it plays with are under licences that allow business use.
 
-The certificate states where the music came from. It is not legal advice, and it does not cover other music you play, such as radio or streaming.
+The certificate says so in plain words, in Hebrew and English, and lists every piece. It states where the music came from. It is not legal advice, and it does not cover other music you play, such as radio or streaming.
 
 ![Certificates in English and Hebrew](docs/screenshots/certificate.png)
 
+## בעברית
+
+**מוזיקת רקע מקורית לעסק, שמולחנת בתוך הטלפון.** בוחרים סגנון ומי מנגן, וקטעים חדשים ממשיכים להגיע. בלי מנוי, בלי אינטרנט ובלי תמלוגים.
+
+- **3,584 סגנונות ו־343 כלים**: 151 מוקלטים, 80 מנגנים מהקלטה של כלי קרוב, והשאר מחושבים. ליד כל כלי מסומן מאיפה הצליל שלו.
+- **מוזיקה מזרחית במקאמים אמיתיים** עם רבעי טונים, ומוזיקה חסידית ויהודית עם מודוסים, צורות וריקודים משלה.
+- **תוכנית ליום ולשבוע:** בוקר רגוע, צהריים תוססים, סגירה עדינה, שישי קצר, שבת וחג סגורים.
+- **קבצים באורך מדויק**, מדקה עד ארבע שעות, עם תעודה בעברית ובאנגלית.
+
+**[להאזנה](https://office212.github.io/storescore/?lang=he)** · **[להורדה](https://github.com/office212/storescore/releases/latest)**: מורידים את קובץ ה־APK, פותחים אותו בטלפון ומאשרים את ההתקנה. אנדרואיד 8 ומעלה.
+
+![מסך הבית, הצעות, כלים, יום עבודה](docs/screenshots/hebrew.png)
+
+## Install
+
+Download the APK from the [latest release](https://github.com/office212/storescore/releases/latest), open it on the phone and allow the installation. Android 8 or newer. It is about 626 MB, because the recordings are inside: the app never needs the internet. Updates are installed the same way and keep your playlists and programs.
+
 ## How the music is made
 
-1. A **style** is a recipe: scale or maqam, harmony, rhythm, tempo range, melody type, form, energy and instruments.
-2. The **composer** turns a recipe, a seed and a length into a score: motifs that develop, phrases with cadences, voice leading, sections and movements. The same seed gives the same piece.
-3. The **synthesizer** plays the score. Every sound is calculated by code in this repository; there are no recordings.
-4. **Mastering** holds the loudness steady and the peaks under control.
-5. Audio is rendered ahead of time, up to 90 seconds, so a slow moment on the phone is not heard.
+1. A **style** is a recipe: scale or maqam, harmony, rhythm, tempo, kind of melody, form, energy and players.
+2. One of three **composers** (maqam, Jewish, western) turns recipe, seed and length into a score: motifs that return and develop, phrases that answer each other, cadences, sections and movements.
+3. The **sampler** plays recorded instruments, with several takes and strengths where the recordings have them; the **synthesizer** plays the rest.
+4. **Mastering** holds the loudness steady and the peaks under control. Audio is rendered up to 90 seconds ahead, so a slow moment on the phone is not heard.
 
 ### What the tests prove
 
@@ -46,6 +89,7 @@ The certificate states where the music came from. It is not legal advice, and it
 | Four hours of store mode with no shared tunes between tracks | `RealMusicHeavyTest` |
 | Crossfades of 4 to 8 seconds without a level jump | `CrossfadingSequenceTest` |
 | Same seed, same piece | composer and synth tests |
+| No near-silence inside a piece, and chosen players keep the tune | `DropoutHeavyTest`, `RecipeTest` |
 | No internet permission | `MergedManifestTest` |
 | Start time, kill, crash and reboot recovery | CI job `emulator`, on Android 14 and 16 |
 
@@ -74,7 +118,8 @@ Needs JDK 17 or newer and the Android SDK (platform 36).
 ## Sources and licences
 
 - Code: [MIT](LICENSE). It covers the program; the music you make with it is yours to use as described above.
-- Sounds: all synthesised here, listed one by one in [SOUNDS.md](docs/SOUNDS.md).
+- Sounds: recordings under CC0, public domain, CC BY 4.0 or equally free terms, and synthesis from this repository. Every source, author and licence is in [SOUNDS.md](docs/SOUNDS.md).
+- Drawings, light and icons: made for StoreScore, MIT.
 - MP3 encoder: our own, with tables from the CC0 project minimp3. See [MP3.md](docs/MP3.md).
 - Font: IBM Plex Sans Hebrew, SIL Open Font License 1.1 ([text](docs/licenses/IBMPlexSansHebrew-OFL.txt)).
 - Libraries: AndroidX, Jetpack Compose, Media3, Glance, WorkManager, Kotlin and kotlinx, all Apache License 2.0.
