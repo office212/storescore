@@ -61,7 +61,9 @@ for w in ('light', 'regular', 'medium', 'semibold'):
 for f in (HERE / 'img').iterdir(): shutil.copy(f, OUT / 'img')
 for f in ('style.css', 'page.js'): shutil.copy(HERE / f, OUT)
 page = (HERE / 'index.html').read_text()
-for k, v in {'STYLES': f'{styles:,}', 'SOUNDS': str(total), 'RECORDED': str(total - by_code), 'COMPUTED': str(by_code), 'PERCENT': str(round(100 * (total - by_code) / total))}.items(): page = page.replace('{{' + k + '}}', v)
+# The newest release whose files can be downloaded. Change it only after they are published.
+RELEASE = '1.1.0'
+for k, v in {'RELEASE': RELEASE, 'STYLES': f'{styles:,}', 'SOUNDS': str(total), 'RECORDED': str(total - by_code), 'COMPUTED': str(by_code), 'PERCENT': str(round(100 * (total - by_code) / total))}.items(): page = page.replace('{{' + k + '}}', v)
 assert '{{' not in page
 (OUT / 'index.html').write_text(page)
 print(f'{OUT}: {styles} styles, {total} instruments ({by_code} computed), {len(tracks)} pieces, {sum(f.stat().st_size for f in OUT.rglob("*") if f.is_file()) / 1e6:.1f} MB')

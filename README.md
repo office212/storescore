@@ -2,7 +2,7 @@
 
 <p align="center">
 <a href="https://office212.github.io/storescore/"><img src="docs/readme/img/btn-listen.webp" height="44" alt="Listen now"></a>
-<a href="https://github.com/office212/storescore/releases/latest"><img src="docs/readme/img/btn-get.webp" height="44" alt="Free for Android"></a>
+<a href="https://github.com/office212/storescore/releases/latest"><img src="docs/readme/img/btn-get.webp" height="44" alt="Get it free, for Windows, Mac, Linux and Android"></a>
 <a href="#user-content-hebrew"><img src="docs/readme/img/btn-he.webp" height="44" alt="עברית"></a>
 </p>
 
@@ -44,13 +44,20 @@
 <h2 align="center">Get it</h2>
 
 <p align="center">
-<a href="https://office212.github.io/storescore/"><img src="docs/readme/img/get-web.webp" width="414" alt="In the browser: hear what it composes, nothing to install. Listen now"></a>
+<a href="https://office212.github.io/storescore/#get"><img src="docs/readme/img/get-computer.webp" width="414" alt="On your computer: Windows, Mac and Linux, the whole app in a window, free. Choose your file"></a>
 <a href="https://github.com/office212/storescore/releases/latest"><img src="docs/readme/img/get-apk.webp" width="414" alt="On your Android: the whole app, free. One APK file, Android 8 or newer. Download the APK"></a>
 </p>
 
-<p align="center">The browser is for listening. Choosing the band, the day program and saving files are in the Android app.</p>
+<p align="center">Every file is 610 to 650 MB, because the recorded instruments are inside. Updates keep everything you saved.<br>Only want to hear it? <a href="https://office212.github.io/storescore/">Listen in the browser</a>, nothing to install.</p>
 
-<p align="center"><b>To install:</b> download the APK on the phone, open it, and allow the installation.<br>It is 626 MB, because the recorded instruments are inside. Updates keep everything you saved.</p>
+> [!WARNING]
+> **The Windows and Mac programs are not signed**, because a signature costs money and this project has none. Both systems will say that they do not know the maker.
+> - **Windows:** at "Windows protected your PC" choose **More info**, then **Run anyway**. Smart App Control, where it is on, blocks unsigned programs without an exception.
+> - **Mac:** open StoreScore once and choose **Done**. Then System Settings, **Privacy & Security**, **Open Anyway**.
+>
+> Download only from [the release page](https://github.com/office212/storescore/releases/latest). Every step is explained there.
+
+<p align="center"><b>Linux:</b> <code>sudo apt install ./StoreScore-*-linux.deb</code> &nbsp; <b>Android:</b> open the APK on the phone and allow the installation.</p>
 
 <h2 align="center">Make it better with us</h2>
 
@@ -79,10 +86,15 @@
 מוזיקה מזרחית במקאמים אמיתיים עם רבעי טונים, מוזיקה חסידית ויהודית, בית קפה, ג'אז ועוד: 3,584 סגנונות ו־343 כלים.<br>
 תוכנית ליום ולשבוע, עם שישי קצר וסגור בשבת ובחג. קבצים מדקה עד ארבע שעות, עם אישור מקור בעברית ובאנגלית.
 
-**הפרטיות:** לאפליקציה אין הרשאת אינטרנט, אין חשבון, אין פרסומות ואין מעקב. מה שמתנגן אצלך נשאר בטלפון.
+**הפרטיות:** אין חשבון, אין פרסומות ואין מעקב. לאפליקציה בטלפון אין הרשאת אינטרנט, והתוכנה במחשב לא מתחברת לרשת. מה שמתנגן אצלך נשאר אצלך.
 
-**ההתקנה:** מורידים את קובץ ה־APK בטלפון, פותחים ומאשרים. אנדרואיד 8 ומעלה, 626MB.<br>
+**ההתקנה:** יש קובץ ל־Windows, למק, ללינוקס ולאנדרואיד, כל אחד 610 עד 650MB. [בוחרים כאן](https://office212.github.io/storescore/?lang=he#get).<br>
 בדפדפן אפשר להאזין, בלי להתקין.
+
+**⚠️ התוכנות ל־Windows ולמק אינן חתומות**, כי חתימה עולה כסף, ולכן המחשב יציג אזהרה.<br>
+**Windows:** לוחצים על "מידע נוסף" (More info) ואז על "הפעלה בכל זאת" (Run anyway).<br>
+**מק:** פותחים פעם אחת ולוחצים Done, ואז בהגדרות המערכת, "פרטיות ואבטחה", לוחצים Open Anyway.<br>
+מורידים רק [מדף הגרסה](https://github.com/office212/storescore/releases/latest), ושם מוסבר כל שלב.
 
 **אפשר לעזור גם בלי לתכנת:** [להקליט עוד, קאנון או ניי](https://github.com/office212/storescore/issues/new?template=3-recording.yml) · [לספר מה לא נשמע נכון](https://github.com/office212/storescore/issues/new?template=2-music.yml) · [לתרגם](CONTRIBUTING.md#translate)
 
