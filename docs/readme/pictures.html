@@ -1,0 +1,77 @@
+<!doctype html><meta charset="utf-8"><title>README pictures</title>
+<style>
+@font-face{font-family:Plex;font-weight:300;src:url(font/plex_light.woff2)}@font-face{font-family:Plex;font-weight:400;src:url(font/plex_regular.woff2)}
+@font-face{font-family:Plex;font-weight:500;src:url(font/plex_medium.woff2)}@font-face{font-family:Plex;font-weight:600;src:url(font/plex_semibold.woff2)}
+*{box-sizing:border-box;margin:0}html,body{background:transparent}body{font:400 19px/1.45 Plex;color:#fff8ee;padding:20px;display:grid;gap:20px;justify-items:start}
+.w{position:relative;overflow:hidden;width:880px;height:560px;border-radius:26px;background:#07111f;isolation:isolate}.m{width:440px;height:640px;border-radius:22px}
+.w>canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-2}.w::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--veil,none)}
+h2{font-weight:300;font-size:62px;line-height:1.04;letter-spacing:-.02em;text-wrap:balance}.m h2{font-size:50px}
+.t{position:absolute;inset-inline-start:52px;top:54px;width:420px}.m .t{inset-inline-start:30px;top:32px;width:380px}
+.t p{margin-top:18px;font-size:21px;color:#f3e7d8;text-wrap:pretty}.m .t p{font-size:22px;margin-top:14px;line-height:1.35}
+.mark{display:flex;align-items:center;gap:11px;font-weight:500;font-size:23px;color:var(--light);margin-bottom:26px}.mark svg{width:27px;height:30px;fill:currentColor}.m .mark{margin-bottom:18px}
+.ph{position:absolute;width:236px;border-radius:30px;overflow:hidden;box-shadow:0 0 0 7px #0a0d14,0 0 0 8.5px #ffffff30,0 34px 70px #000b}.ph img{display:block;width:100%}
+.shelf{position:absolute;display:flex;align-items:end}.shelf svg{display:block;width:100%}
+.win{display:grid;grid-template:repeat(4,minmax(0,1fr))/repeat(4,1fr);position:absolute;inset:0}.win div{position:relative;overflow:hidden}.win canvas{width:100%;height:100%;display:block}
+.win span{position:absolute;inset-inline-start:16px;bottom:11px;font-weight:500;font-size:17px;text-shadow:0 1px 10px #000}.m .win{grid-template:repeat(8,minmax(0,1fr))/repeat(2,1fr)}.m .win span{font-size:19px;inset-inline-start:13px;bottom:7px}
+.tile{width:432px;height:232px;border-radius:22px}.tile .d{position:absolute;inset-inline-start:22px;bottom:22px;width:60px;height:60px;border-radius:50%;background:#fff8ee;display:grid;place-items:center}.tile .d svg{width:26px;fill:#0b1322;margin-left:3px}
+.tile b{position:absolute;inset-inline-start:98px;bottom:46px;font-weight:300;font-size:33px;line-height:1.05;letter-spacing:-.01em;white-space:nowrap}.tile small{position:absolute;inset-inline-start:99px;bottom:20px;font-size:17px;color:#f1e4d4;white-space:nowrap}
+.tile .shelf{top:22px;inset-inline-end:20px;gap:4px}.tile .shelf svg{width:56px}
+.card{width:432px;height:262px;border-radius:22px;padding:28px 30px}.card h3{text-wrap:balance;font-weight:300;font-size:38px;line-height:1.08;letter-spacing:-.015em}.card p{text-wrap:balance;margin-top:10px;font-size:20px;line-height:1.38;max-width:330px;color:#f3e7d8}
+.card em{position:absolute;bottom:26px;inset-inline-start:30px;font-style:normal;font-weight:600;font-size:20px;color:var(--light)}
+.btn{height:64px;padding:0 30px;border-radius:32px;font-weight:600;font-size:22px;display:flex;align-items:center;gap:12px;background:#ffc98c;color:#0b1322}.btn svg{width:23px;height:23px;fill:currentColor}.btn.n{background:#14203a;color:#fff8ee}
+</style><body></body>
+<script src="data.js"></script><script src="kit.js"></script>
+<script>{
+const MARK = '<svg viewBox="28 26 52 56"><path fill-rule="evenodd" d="M31.92,31.66Q31.50,29.50 33.70,29.50L65.30,29.50Q67.50,29.50 67.92,31.66L76.58,76.34Q77.00,78.50 74.80,78.50L43.20,78.50Q41.00,78.50 40.58,76.34zM56.72,64.17L56.61,65.06L56.30,65.95L55.78,66.82L55.08,67.63L54.22,68.35L53.23,68.96L52.14,69.44L51.01,69.77L49.86,69.94L48.73,69.94L47.67,69.77L46.72,69.44L45.90,68.96L45.25,68.34L44.79,67.62L44.53,66.81L44.49,65.94L44.67,65.04L45.05,64.16L45.64,63.30L46.39,62.52L47.30,61.83L48.33,61.26L49.43,60.83L50.58,60.55L51.72,60.44L52.83,60.50L53.86,60.72L54.56,61.00L54.62,38.95L56.72,38.95C57.14,44.41 66.38,46.09 63.02,55.75C63.02,51.13 59.24,48.61 56.72,48.19z"/></svg>';
+const PLAY = '<svg viewBox="0 0 24 24"><path d="M7 4.2v15.6a.8.8 0 0 0 1.2.7l12.4-7.8a.8.8 0 0 0 0-1.4L8.2 3.5a.8.8 0 0 0-1.2.7z"/></svg>', DOWN = '<svg viewBox="0 0 24 24"><path d="M10.6 3h2.8v9.2l3.6-3.6 2 2L12 17.600l-7-7 2-2 3.600 3.600zM4 19h16v2.600H4z"/></svg>';
+const phone = (shot, style, he, theme = 'dark') => `<div class="ph" style="${style}"><img src="${shot}_${he ? 'iw' : 'en'}_${theme}_normal.png"></div>`;
+const text = (h, p, mark = '') => `<div class="t">${mark && `<div class="mark">${MARK}StoreScore</div>`}<h2>${h}</h2>${p ? `<p>${p}</p>` : ''}</div>`;
+const left = 'linear-gradient(90deg,#07111ff0 8%,#07111fa8 42%,#07111f00 68%)', right = left.replace('90deg', '270deg'), top_ = 'linear-gradient(180deg,#07111fe6 20%,#07111f66 60%,#07111f20)';
+const LIST = [], add = (id, cls, world, html, o = {}) => LIST.push({ id, cls, world, html, ...o });
+const wide = { zoom: 1.16, centre: .46, spread: 1.25, across: 1.02 }, tall = { zoom: 1, centre: .8, spread: 1.1, across: .55 };
+
+add('hero', 'w', 'MIDDLE_EASTERN', text('Music for your shop, composed on the spot', 'Pick a style and who plays. Your phone composes, and new pieces keep coming.', 1) + phone('create', 'right:66px;top:52px;width:272px'), { view: wide, veil: left, css: 'height:600px' });
+add('hero-m', 'w m', 'MIDDLE_EASTERN', text('Music for your shop, composed on the spot', '', 1) + phone('create', 'left:92px;top:318px;width:256px'), { view: tall, veil: top_ });
+add('hero-he', 'w', 'HASIDIC', text('מוזיקה לעסק, שמולחנת במקום', 'בוחרים סגנון ומי מנגן. הטלפון מלחין, וקטעים חדשים ממשיכים להגיע.', 1) + phone('create', 'left:66px;top:52px;width:272px', 1), { view: { ...wide, flip: 1 }, veil: right, he: 1, css: 'height:600px' });
+add('hero-he-m', 'w m', 'HASIDIC', text('מוזיקה לעסק, שמולחנת במקום', '', 1) + phone('create', 'left:92px;top:268px;width:256px', 1), { view: { ...tall, flip: 1 }, veil: top_, he: 1 });
+
+add('band', 'w', 'CAFE', phone('band', 'left:66px;top:56px;width:260px') + `<div class="t" style="left:398px;width:440px"><h2>You choose who plays</h2><p>Oud, qanun and darbuka. Piano, violin and cello. Change one player and the proposals change with it.</p></div><div class="shelf" style="left:398px;bottom:40px;width:440px;gap:12px">${['grand', 'violin', 'trumpet', 'harp'].map(art).join('')}</div>`, { view: { ...wide, across: .5, flip: 1 }, veil: 'linear-gradient(270deg,#120d14f2 20%,#120d14b0 55%,#120d1430)' });
+add('band-m', 'w m', 'CAFE', text('You choose who plays') + `<div class="shelf" style="left:30px;top:158px;width:380px;gap:10px">${['grand', 'violin', 'trumpet', 'harp'].map(art).join('')}</div>` + phone('band', 'left:92px;top:300px;width:256px'), { view: tall, veil: top_ });
+
+const windows = `<div class="win">${Object.entries(DATA.worlds).map(([k, w]) => `<div><canvas data-w="${k}"></canvas><span>${w.name.en}</span></div>`).join('')}</div>`;
+add('styles', 'w', 0, windows, { css: 'height:600px' }); add('styles-m', 'w m', 0, windows, { css: 'height:880px' });
+
+add('day', 'w', 'HOTEL', text('It runs your whole day', 'Calm mornings, lively noons, a gentle close. Short Fridays, closed on holidays.') .replace('class="t"', 'class="t" style="width:310px"') + phone('day', 'right:250px;top:54px', 0, 'light') + phone('counter', 'right:-34px;top:112px;width:236px'), { view: wide, veil: left });
+add('day-m', 'w m', 'HOTEL', text('It runs your whole day') + phone('day', 'left:30px;top:188px;width:222px', 0, 'light') + phone('counter', 'left:270px;top:236px;width:222px'), { view: tall, veil: top_ });
+
+add('privacy', 'w', 'LOFI', `<div class="t" style="width:560px"><h2 style="font-size:78px">It cannot go online</h2><p style="font-size:24px;width:470px">StoreScore has no internet permission. No account, no ads, no tracking. What you play and when stays on your phone.</p></div>`, { view: wide, veil: left, css: 'height:440px' });
+add('privacy-m', 'w m', 'LOFI', text('It cannot go online', 'No internet permission. No account, no ads, no tracking. What you play stays on your phone.'), { view: { ...tall, centre: .74 }, veil: top_, css: 'height:560px' });
+
+const paper = (l, s) => `<div style="position:absolute;width:300px;border-radius:5px;overflow:hidden;box-shadow:0 26px 60px #000a;${s}"><img style="display:block;width:100%" src="certificate_track_${l}_1.png"></div>`;
+add('yours', 'w', 'CLASSICAL', text('Yours to play', 'In the shop, in ads, in videos. No royalties to StoreScore, and a certificate with every file.').replace('class="t"', 'class="t" style="width:360px"') + paper('iw', 'right:-84px;top:96px;transform:rotate(5deg)') + paper('en', 'right:136px;top:62px;transform:rotate(-4deg)'), { view: wide, veil: left, css: 'height:480px' });
+add('yours-m', 'w m', 'CLASSICAL', text('Yours to play') + paper('iw', 'left:190px;top:172px;width:270px;transform:rotate(6deg)') + paper('en', 'left:34px;top:130px;width:270px;transform:rotate(-4deg)'), { view: tall, veil: top_, css: 'height:470px' });
+
+const small = { zoom: 1.2, centre: .5, spread: 1.3, across: 1.1 }, shade = 'linear-gradient(0deg,#07111fe0 6%,#07111f70 46%,#07111f00 80%)';
+for (const [id, name] of [['east-0', 'Cairo Cafe'], ['cafe-0', 'Corner Piano'], ['wedding', 'Wedding Joy'], ['lounge', 'Cocktail Lounge'], ['quartet', 'String Quartet'], ['ballad', 'Blue Ballad']]) { const t = by(id);
+  const short = { 'east-0': 'oud, qanun, darbuka', 'cafe-0': 'piano, violin, cello', wedding: 'brass, strings, drums', lounge: 'vibraphone, piano, bass', quartet: 'violin, viola, cello', ballad: 'saxophone, piano, brushes' }[id];
+  add('play-' + id, 'w tile', t.light, `<div class="d">${PLAY}</div><b>${name}</b><small>${short}</small>`, { view: small, veil: shade }); }
+const over = 'linear-gradient(90deg,#07111fe8 10%,#07111fa0 60%,#07111f30)', card = (id, world, h, p, go) => add(id, 'w card', world, `<h3>${h}</h3><p>${p}</p><em>${go}</em>`, { view: small, veil: over });
+card('get-web', 'ELECTRONIC', 'In the browser', 'Hear what it composes. Nothing to install, on any computer or phone.', 'Listen now');
+card('get-apk', 'ACOUSTIC', 'On your Android', 'The whole app, free. One APK file, Android 8 or newer.', 'Download the APK');
+card('help-record', 'MIDDLE_EASTERN', 'Play the oud, qanun or ney?', 'Record it for everybody. We found no good free recordings.', 'Offer a recording');
+card('help-listen', 'JAZZ', 'Know the tradition?', 'Tell us which style sounds wrong to you, and when.', 'Send what you heard');
+card('help-translate', 'WORLD', 'Speak another language?', 'Bring StoreScore to shops where you live.', 'How to translate');
+card('help-code', 'OFFICE', 'Write Kotlin?', 'The composers, the instruments and the app are all here.', 'Start here');
+
+for (const [id, cls, html] of [['btn-listen', 'btn', PLAY + 'Listen now'], ['btn-get', 'btn n', DOWN + 'Free for Android'], ['btn-he', 'btn n', 'עברית'], ['btn-listen-he', 'btn', PLAY + 'להאזנה'], ['btn-get-he', 'btn n', DOWN + 'להורדה חינם']]) add(id, cls, 0, html, { he: / he|-he/.test(id) });
+
+for (const x of LIST) { const e = document.createElement('div'); e.id = x.id; e.className = x.cls; e.innerHTML = x.html; e.style.cssText = x.css || ''; if (x.he) e.dir = 'rtl'; if (x.veil) e.style.setProperty('--veil', x.veil);
+  if (x.world) { const w = DATA.worlds[x.world]; for (const c of ['shade', 'light', 'glow', 'bounce']) e.style.setProperty('--' + c, w[c]); const c = document.createElement('canvas'); c.dataset.w = x.world; c.view = x.view; e.prepend(c); } document.body.append(e); }
+const wall = new Wall(document.createElement('canvas')), level = [.62, .62, .46, .46, .6, .6];
+(async () => {
+  await document.fonts.ready; await Promise.all([...document.images].map(i => i.decode().catch(() => { throw new Error('missing ' + i.src); })));
+  for (const c of document.querySelectorAll('canvas[data-w]')) { const r = c.getBoundingClientRect(), k = c.view ? 1.5 : 2, W = c.width = wall.canvas.width = Math.round(r.width * k), H = c.height = wall.canvas.height = Math.round(r.height * k);
+    await wall.enter(c.dataset.w); wall.draw({ time: 41, flow: 41, level }, { seed: 23, dust: .8, tilt: .34, flip: false, calm: 9, ...(c.view || { zoom: 1.12, centre: .5, spread: 1.25, across: .62 }) }); c.getContext('2d').drawImage(wall.canvas, 0, 0); }
+  await Promise.all([300, 400, 500, 600].map(w => document.fonts.load(w + ' 20px Plex', 'aא'))); window.ready = true;
+})();
+}</script>
