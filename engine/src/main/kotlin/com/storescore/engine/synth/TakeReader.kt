@@ -5,7 +5,7 @@ package com.storescore.engine.synth
  * Nothing is decoded ahead or kept, so the first note of any instrument is ready at once and long notes cost no memory.
  * The format is described in sounds/build/codec.c, whose decoder this one mirrors.
  */
-internal class TakeReader {
+internal class TakeReader(private val watch: Watch? = null) {
     private var pack: Pack? = null
     private var take: Take? = null
     private var stereo = false
@@ -28,10 +28,27 @@ internal class TakeReader {
     /** True once a sound without a loop has been played to its end. */
     val done: Boolean get() = take!!.let { it.loop < 0 && frame >= it.frames - 4 }
 
-    fun open(p: Pack, t: Take, at: Int) { pack = p; take = t; stereo = t.stereo; pos = at.toLong() shl 32; synced = false }
+    fun open(p: Pack, t: Take, at: Int) { pack = p; take = t; stereo = t.stereo; pos = at.toLong() shl 32; synced = false; told = -1 }
     fun close() { pack = null; take = null }
 
-    fun skip(inc: Long, n: Int) { pos += inc * n; synced = false; wrap() }
+    fun skip(inc: Long, n: Int) { val from = frame; pos += inc * n; synced = false; if (watch != null) tell(watch, from, frame + TAPS); wrap() }
+
+    /** The last key block [watch] took note of. */
+    private var told = -1
+
+    /** Names the bytes that playing from frame [from] to [to] would have read. */
+    private fun tell(watch: Watch, from: Int, to: Int) {
+        val t = take!!; val p = pack!!
+        val inB = t.loop in 0..from; val segment = if (inB) t.loop else 0; val end = if (inB || t.loop < 0) t.frames else t.loop
+        val index = if (inB) t.indexB else t.indexA; val data = if (inB) t.dataB else t.dataA
+        for (key in (maxOf(0, from - KEEP - segment)) / KEY_FRAMES..(minOf(to, end - 1) - segment) / KEY_FRAMES) {
+            val start = segment + key * KEY_FRAMES; if (start <= told) continue
+            val at = p.key(index, key)
+            // How long the last key block is, the file does not say; so it counts as long as it can be.
+            val bytes = if (start + KEY_FRAMES < end) p.key(index, key + 1) - at else ((end - start + N - 1) / N) * MAX_BLOCK * (if (stereo) 2 else 1)
+            if (watch.reads(p, data + at, bytes + CHUNK)) told = start
+        }
+    }
 
     private fun wrap() {
         val t = take!!

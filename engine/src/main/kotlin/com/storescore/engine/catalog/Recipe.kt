@@ -141,7 +141,7 @@ internal class CategoryBook(private val category: StyleCategory, private val out
         if (rest.isEmpty()) {
             en.append("Solo ").append(lead.en); he.append(lead.he).append(" סולו")
         } else {
-            en.append(lead.en); en.setCharAt(0, en[0].uppercaseChar()); en.append(" with ")
+            en.append(lead.en); en[0] = en[0].uppercaseChar(); en.append(" with ")
             he.append(lead.he).append(" עם ")
             rest.forEachIndexed { i, w ->
                 val last = i == rest.size - 1 && i > 0

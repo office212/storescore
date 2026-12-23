@@ -1,0 +1,98 @@
+package com.storescore.web.player
+
+import com.storescore.engine.model.AudioSource
+import com.storescore.engine.model.MixerState
+import com.storescore.engine.model.Piece
+import com.storescore.engine.model.SAMPLE_RATE
+import com.storescore.engine.model.ScoreRendererFactory
+import com.storescore.engine.synth.PackSource
+import com.storescore.engine.synth.Scouts
+import com.storescore.engine.synth.SynthRendererFactory
+import kotlinx.coroutines.CompletableDeferred
+import java.nio.ByteBuffer
+import java.nio.Bytes
+
+/** Packs on the server, of which only the pieces that are played get here. */
+object ServerPacks : PackSource {
+    override fun open(name: String): ByteBuffer? {
+        val size = size(name); if (size < 0) return null
+        return ByteBuffer(object : Bytes {
+            override val size get() = size
+            override fun read(at: Int, into: ByteArray, offset: Int, length: Int) { readInto(name, at, into, offset, length) }
+        })
+    }
+}
+
+/** Something asked of the server. */
+class Delivery(private val id: Int) {
+    val done = CompletableDeferred<Boolean>()
+    val here get() = done.isCompleted
+    companion object {
+        private var next = 0
+        private val open = HashMap<Int, Delivery>()
+        fun of(need: List<String>): Delivery? {
+            if (need.isEmpty()) return null
+            val d = Delivery(next++)
+            open[d.id] = d
+            if (want(d.id, need.joinToString("|"))) { open.remove(d.id); return null }
+            return d
+        }
+        fun arrived(id: Int, ok: Boolean) { open.remove(id)?.done?.complete(ok) }
+    }
+}
+
+/**
+ * Renders like the engine's own renderers, while a silent twin walks [AHEAD] seconds in front and has the recordings sent. Whoever drives the engine asks
+ * [ready] before each step and waits if something is still on its way.
+ */
+object Fetching : ScoreRendererFactory {
+    private const val STEP = 2 * SAMPLE_RATE
+    private const val AHEAD = 24L * SAMPLE_RATE
+    /** How far the next step of work may reach. */
+    private const val REACH = 8192L
+
+    private val scratch = FloatArray(2 * STEP)
+    private val need = ArrayList<String>()
+    private val scouts = Scouts { pack, at, n -> need += pack; need += at.toString(); need += n.toString() }
+
+    class Source(piece: Piece, mixer: MixerState, start: Long) : AudioSource {
+        private val sound by lazy { SynthRendererFactory.create(piece, mixer, start) }
+        private val scout = scouts.create(piece, mixer, start)
+        private val total = piece.totalFrames
+        private var walked = start
+        private var frame = start
+        /** Up to which frame each delivery reaches, in order. */
+        private val coming = ArrayDeque<Pair<Long, Delivery>>()
+
+        private fun walk(to: Long) {
+            while (walked < minOf(to, total)) {
+                need.clear(); val n = scout.render(scratch, 0, STEP); if (n == 0) { walked = total; break }
+                val from = walked; walked += n
+                Delivery.of(need)?.let { coming.addLast(from to it) }
+            }
+        }
+        /** What is missing for the music up to [seconds] from here. */
+        fun missing(seconds: Double): List<Delivery> { val to = frame + (seconds * SAMPLE_RATE).toLong(); walk(to); return coming.filter { it.first < to && !it.second.here }.map { it.second } }
+        internal fun missing(): Delivery? {
+            while (coming.isNotEmpty() && coming.first().second.here) coming.removeFirst()
+            return coming.firstOrNull()?.takeIf { it.first < frame + REACH }?.second
+        }
+
+        override fun render(out: FloatArray, offset: Int, frames: Int): Int {
+            active += this
+            walk(frame + AHEAD)
+            val n = sound.render(out, offset, frames); frame += n; return n
+        }
+    }
+
+    /** Those that made the last step of music. One that nobody plays any more must not hold up the rest. */
+    private val active = LinkedHashSet<Source>()
+    fun missing(): Delivery? { for (s in active) s.missing()?.let { return it }; return null }
+    fun step() = active.clear()
+
+    override fun create(piece: Piece, mixer: MixerState, startFrame: Long): AudioSource = Source(piece, mixer, startFrame).also { made += it }
+
+    private var made = ArrayList<Source>()
+    /** The renderers that [make] creates, before they have made a sound. */
+    fun <T> watching(make: () -> T): Pair<T, List<Source>> { val before = made; val mine = ArrayList<Source>(); made = mine; try { return make() to mine } finally { made = before; before.clear() } }
+}

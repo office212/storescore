@@ -1,14 +1,8 @@
 package com.storescore.app.data
 
 import com.storescore.app.platform.logError
-import com.storescore.engine.model.L10n
 import com.storescore.engine.session.SessionCodec
-import com.storescore.engine.session.SessionSnapshot
-import kotlinx.serialization.Serializable
 import java.io.File
-
-@Serializable
-data class StoredSession(val snapshot: SessionSnapshot, val title: L10n? = null)
 
 /** What is needed to go on after the process is gone. Written every few seconds while music plays. */
 class SessionStore(file: File) {

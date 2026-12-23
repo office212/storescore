@@ -2,8 +2,11 @@ package com.storescore.engine.tools
 
 import com.storescore.engine.catalog.Styles
 import com.storescore.engine.compose.ProceduralComposer
+import com.storescore.engine.compose.notes
 import com.storescore.engine.export.ExportFormat
+import com.storescore.engine.export.FileSink
 import com.storescore.engine.export.PieceExporter
+import com.storescore.engine.export.WavWriter
 import com.storescore.engine.master.LoudnessMeter
 import com.storescore.engine.master.MasterConfig
 import com.storescore.engine.master.Mastering
@@ -13,11 +16,16 @@ import com.storescore.engine.model.MusicRecipe
 import com.storescore.engine.model.Piece
 import com.storescore.engine.model.PieceRequest
 import com.storescore.engine.model.SAMPLE_RATE
+import com.storescore.engine.play.EngineParts
+import com.storescore.engine.play.OfflineRender
 import com.storescore.engine.recipe.EnsembleRenderers
 import com.storescore.engine.recipe.Recipes
+import com.storescore.engine.session.PresetSource
+import com.storescore.engine.session.WeightedStyle
 import com.storescore.engine.synth.SynthBank
 import com.storescore.engine.synth.SynthRendererFactory
 import java.io.File
+import java.io.RandomAccessFile
 import kotlin.system.exitProcess
 
 /** The finished sound of a piece, exactly as the app plays it from the start. */
@@ -32,6 +40,16 @@ fun main(args: Array<String>) {
             if (args.size < 5) usage()
             val style = Styles.get(args[1])
             render(ProceduralComposer.compose(style, PieceRequest(style.id, args[2].toLong(), args[3].toInt())), style.name.en, File(args[4]))
+        }
+        // Every note as text, to compare two builds of the composer.
+        "notes" -> { if (args.size < 4) usage(); println(notes(ProceduralComposer.compose(Styles.get(args[1]), PieceRequest(args[1], args[2].toLong(), args[3].toInt())))) }
+        // The very file that an export writes; web/test compares the browser's with it.
+        "file" -> {
+            if (args.size < 5) usage()
+            val parts = EngineParts(Styles, ProceduralComposer, SynthRendererFactory, object : PresetSource { override fun styles(presetId: String) = emptyList<WeightedStyle>(); override val fallbackStyleId = Styles.all.first().id })
+            RandomAccessFile(File(args[4]).absoluteFile.apply { parentFile.mkdirs(); delete() }, "rw").use { f ->
+                val wav = WavWriter(FileSink(f)); OfflineRender(parts).piece(PieceRequest(args[1], args[2].toLong(), args[3].toInt()), "x", -1.0).writeTo(wav) { true }; wav.finish()
+            }
         }
         // What the app shows for a recipe, and one of those proposals as sound.
         "propose" -> {
@@ -72,6 +90,6 @@ private fun render(piece: Piece, from: String, file: File) {
 }
 
 private fun usage(): Nothing {
-    println("list <words> | render <styleId> <seed> <seconds> <file.wav|mp3> | propose <styleId> <instruments|-> <feedSeed> <count> | proposal <styleId> <instruments|-> <feedSeed> <index> <seconds> <file>")
+    println("list <words> | render <styleId> <seed> <seconds> <file.wav|mp3> | notes <styleId> <seed> <seconds> | file <styleId> <seed> <seconds> <file.wav> | propose <styleId> <instruments|-> <feedSeed> <count> | proposal <styleId> <instruments|-> <feedSeed> <index> <seconds> <file>")
     exitProcess(2)
 }

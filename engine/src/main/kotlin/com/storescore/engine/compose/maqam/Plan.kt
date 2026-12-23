@@ -266,7 +266,7 @@ internal class Planner(val style: StyleSpec, val seconds: Double, seed: Long, pr
         val offset = if (melody > 1 && r.chance(0.35f)) 1 else 0
         val high = road.maxBy { it.root }; val step = road.filter { it.root < high.root }.maxByOrNull { it.root } ?: road[1]
         val end = road[0].let { h -> if (h.root == 0) h else Station(h.maqam, h.jins, 0) }
-        fun accents(i: Iqa): String { val p = i.plain[0]; return String(CharArray(i.unitEighths) { k -> if (p[(k * 2) % p.length] in "DT") 'x' else '.' }) }
+        fun accents(i: Iqa): String { val p = i.plain[0]; return CharArray(i.unitEighths) { k -> if (p[(k * 2) % p.length] in "DT") 'x' else '.' }.concatToString() }
         val beaten = accents(iqa); val beatenQuick = if (quick === iqa) beaten else accents(quick)
         var opening = m == 0
         for ((k, i) in items.withIndex()) {

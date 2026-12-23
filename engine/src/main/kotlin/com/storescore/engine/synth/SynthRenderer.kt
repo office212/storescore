@@ -9,12 +9,15 @@ object SynthRendererFactory : ScoreRendererFactory {
     override fun create(piece: Piece, mixer: MixerState, startFrame: Long): AudioSource = SynthRenderer(piece, mixer, startFrame, true)
 }
 
+/** Blocks that are really rendered before a start in the middle, so that filters and reverb have settled. */
+internal const val WARM_BLOCKS = 64
+
 /**
  * Renders a piece in 64-frame blocks on a fixed grid, so output never depends on how much the caller asks for.
  * Starting in the middle replays the preceding notes with all oscillators merely counted forward, not computed;
  * the state that results is the one a full render would have had.
  */
-internal class SynthRenderer(private val piece: Piece, mixer: MixerState, startFrame: Long, reverb: Boolean) : AudioSource {
+internal class SynthRenderer(private val piece: Piece, mixer: MixerState, startFrame: Long, reverb: Boolean, watch: Watch? = null) : AudioSource {
     private val parts = arrayOfNulls<Part>(Role.entries.size)
     private val shift = IntArray(Role.entries.size)
     private val folded = BooleanArray(Role.entries.size)
@@ -22,7 +25,7 @@ internal class SynthRenderer(private val piece: Piece, mixer: MixerState, startF
     private val verb = if (reverb) Reverb(piece.space) else null
     private val samples = Array(POOL) { SampleVoice() }
     private val tones = Array(POOL) { SustainVoice() }
-    private val takes = Array(POOL) { RecVoice() }
+    private val takes = Array(POOL) { RecVoice(watch) }
     private val voices: Array<Voice> = Array(POOL * 3) { i -> if (i < POOL) samples[i] else if (i < 2 * POOL) tones[i - POOL] else takes[i - 2 * POOL] }
     private val queue = PriorityQueue<Note>(256) { a, b -> if (a.start != b.start) a.start.compareTo(b.start) else a.order.compareTo(b.order) }
 
@@ -98,6 +101,9 @@ internal class SynthRenderer(private val piece: Piece, mixer: MixerState, startF
         }
         return done
     }
+
+    /** Goes on without making a sound, up to frame [to]. */
+    internal fun pass(to: Long) { while (block < to && block < total) advance(false) }
 
     private fun advance(audio: Boolean) {
         val now = block; val until = now + BLOCK
@@ -282,7 +288,6 @@ internal class SynthRenderer(private val piece: Piece, mixer: MixerState, startF
         const val POOL = 80
         const val MAX_VOICES = 48
         const val MEMORY = 25L * SAMPLE_RATE
-        const val WARM_BLOCKS = 64
         const val LOOKAHEAD = SAMPLE_RATE / 2
         const val END_FADE = SAMPLE_RATE / 5
         val LEAD = Role.LEAD.ordinal; val BASS = Role.BASS.ordinal; val COUNTER = Role.COUNTER.ordinal

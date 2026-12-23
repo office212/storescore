@@ -159,6 +159,9 @@ internal class Pack(val name: String, bytes: ByteBuffer) {
         return FloatArray(n) { (envs[t.env + 2 + it].toInt() and 255) / -2f }
     }
 
+    /** Where in the file the byte [at] of the sound lies. */
+    fun place(at: Int): Int = base + at
+
     /** Copies bytes; several renderers may read one pack at the same time. */
     fun read(at: Int, into: ByteArray, count: Int) {
         val from = base + at

@@ -1,0 +1,179 @@
+// What the player's worker asks of the browser: messages, recordings, files. The rest of it is Kotlin, in src.
+
+let memory, onText, onArrived, onWait = () => {}, early = [];
+export const start = (m, text, arrived, wait) => { memory = m; onText = text; onArrived = arrived; onWait = wait; const e = early; early = null; e.forEach(take); };
+const ports = {};
+const played = { music: 0, sample: 0 }, sent = { music: 0, sample: 0 }, dry = { music: 0, sample: 0 };
+const take = d => {
+  if (typeof d === 'string') return onText(d);
+  if (!d.port) return;
+  ports[d.name] = d.port; sent[d.name] = played[d.name] = 0;
+  d.port.onmessage = e => { played[d.name] = e.data.played; dry[d.name] = e.data.dry; };
+};
+self.onmessage = e => early ? early.push(e.data) : take(e.data);
+export const tell = t => postMessage(t);
+
+// ---- sound ----
+
+export const pcm = (line, at, frames) => { const b = new Int16Array(memory.buffer, at, 2 * frames).slice(); sent[line] += frames; ports[line]?.postMessage(b, [b.buffer]); };
+export const pending = line => sent[line] - played[line];
+export const gaps = line => dry[line];
+/** on, gain, flush, and nothing else: see worklet.js. */
+export const control = (line, what, x) => { if (what === 'flush') sent[line] = played[line] = 0; ports[line]?.postMessage({ [what]: x }); };
+export const hasLine = line => line in ports;
+
+const bell = new MessageChannel(), waiting = [];
+bell.port1.onmessage = () => waiting.shift()();
+/** Lets messages in without the four milliseconds that a timer costs. */
+export const breathe = f => { waiting.push(f); bell.port2.postMessage(0); };
+
+// ---- recordings: in memory, else on this device, else from the server, in pieces ----
+
+const PIECE = 65536, MOST = 96 << 20, RUN = 8, LINES = 8;
+let base = '', sizes = {}, heads = new Map(), held = 0, disk = null, fetched = 0;
+const kept = new Map(), flying = new Map();
+
+export const packs = (url, json) => { base = url; sizes = JSON.parse(json); };
+export const size = name => sizes[name] ?? -1;
+export const fetchedBytes = () => fetched;
+
+/** All directories of all packs in one file, so that no instrument has to be asked for on its own. */
+export const loadHeads = async done => {
+  try {
+    const r = await fetch(base + 'heads.bin'); if (!r.ok) throw new Error(r.status);
+    const all = new Uint8Array(await r.arrayBuffer()); fetched += all.length; const v = new DataView(all.buffer); let at = 4 + v.getUint32(0, true);
+    for (const [name, n] of JSON.parse(new TextDecoder().decode(all.subarray(4, at)))) { heads.set(name, all.subarray(at, at + n)); at += n; }
+    disk = await openDisk(); done(true);
+  } catch (e) { console.warn('recordings', e); done(false); }
+};
+
+const key = (name, i) => name + '/' + i;
+const keep = (name, i, bytes) => {
+  const k = key(name, i); if (kept.has(k)) return;
+  kept.set(k, bytes); held += bytes.length;
+  for (const [old, b] of kept) { if (held <= MOST) break; kept.delete(old); held -= b.length; }
+};
+const here = (name, i) => {
+  const k = key(name, i); let b = kept.get(k);
+  if (b) { kept.delete(k); kept.set(k, b); return b; }
+  b = disk?.get(name, i); if (b) keep(name, i, b);
+  return b;
+};
+
+/** Now, whatever it takes. Only for what nobody foresaw: the speaker is given some seconds of music first, because everything stands still meanwhile. */
+const fetchNow = (name, i) => {
+  onWait();
+  const from = i * PIECE, to = Math.min(sizes[name], from + PIECE) - 1;
+  for (let go = 0; go < 3; go++) try {
+    const x = new XMLHttpRequest(); x.open('GET', base + name + '.ssp', false); x.setRequestHeader('Range', `bytes=${from}-${to}`); x.responseType = 'arraybuffer'; x.send();
+    if (x.status === 206) { const b = new Uint8Array(x.response); fetched += b.length; keep(name, i, b); disk?.put(name, i, b); late++; return b; }
+  } catch (e) { }
+  return null;
+};
+let late = 0;
+export const lateFetches = () => late;
+
+export const read = (name, at, into, n) => {
+  const out = new Uint8Array(memory.buffer, into, n), head = heads.get(name);
+  if (head && at + n <= head.length) { out.set(head.subarray(at, at + n)); return true; }
+  let ok = true;
+  for (let done = 0; done < n;) {
+    const p = at + done, i = Math.floor(p / PIECE), o = p - i * PIECE, m = Math.min(n - done, PIECE - o), b = here(name, i) ?? fetchNow(name, i);
+    if (b) out.set(b.subarray(o, o + m), done); else { out.fill(0, done, done + m); ok = false; }
+    done += m;
+  }
+  return ok;
+};
+
+const queue = []; let busy = 0;
+const pull = () => { while (busy < LINES && queue.length) { busy++; const job = queue.shift(); job().finally(() => { busy--; pull(); }); } };
+const fetchRun = (name, from, to) => new Promise(ok => { // pieces from..to
+  queue.push(async () => {
+    for (let go = 0; ; go++) try {
+      const a = from * PIECE, z = Math.min(sizes[name], (to + 1) * PIECE);
+      const r = await fetch(base + name + '.ssp', { headers: { Range: `bytes=${a}-${z - 1}` } });
+      if (r.status !== 206) throw new Error(name + ' ' + r.status);
+      const all = new Uint8Array(await r.arrayBuffer()); if (all.length !== z - a) throw new Error('short ' + name); fetched += all.length;
+      for (let i = from; i <= to; i++) { const b = all.slice((i - from) * PIECE, (i - from + 1) * PIECE); keep(name, i, b); disk?.put(name, i, b); }
+      return ok(true);
+    } catch (e) { if (go === 4) { console.warn('recordings', e); return ok(false); } await new Promise(f => setTimeout(f, 300 * 3 ** go)); }
+  });
+  pull();
+});
+
+/** [list] is name, position, bytes, name, ... Answers with [id] once all of it is here. */
+export const want = (id, list) => {
+  const need = new Map(), parts = list.split('|'), jobs = [];
+  for (let k = 0; k + 2 < parts.length; k += 3) {
+    const name = parts[k], at = +parts[k + 1], end = Math.min(sizes[name], at + +parts[k + 2]);
+    for (let i = Math.floor(at / PIECE); i * PIECE < end; i++) { if (!need.has(name)) need.set(name, new Set()); need.get(name).add(i); }
+  }
+  for (const [name, set] of need) {
+    let run = [];
+    const close = () => { if (!run.length) return; const p = fetchRun(name, run[0], run.at(-1)); for (const i of run) { flying.set(key(name, i), p); } const mine = run; p.then(() => { for (const i of mine) flying.delete(key(name, i)); }); jobs.push(p); run = []; };
+    for (const i of [...set].sort((a, b) => a - b)) {
+      if (here(name, i)) { close(); continue; }
+      const f = flying.get(key(name, i)); if (f) { close(); jobs.push(f); continue; }
+      if (run.length && (run.at(-1) !== i - 1 || run.length === RUN)) close();
+      run.push(i);
+    }
+    close();
+  }
+  if (!jobs.length) return true;
+  Promise.all(jobs).then(r => onArrived(id, r.every(Boolean)));
+  return false;
+};
+
+// ---- this device ----
+
+/** One file per pack, as large as the pack but only filled where something was played, and a map of the pieces that are there. */
+const openDisk = async () => {
+  try {
+    if (!navigator.storage?.getDirectory) return null;
+    const root = await (await navigator.storage.getDirectory()).getDirectoryHandle('packs', { create: true });
+    // The first window or tab gets the files; others make do without.
+    const map = await (await root.getFileHandle('map', { create: true })).createSyncAccessHandle();
+    const names = Object.keys(sizes).sort(), first = {}, total = names.reduce((n, x) => { first[x] = n; return n + Math.ceil(sizes[x] / PIECE); }, 0);
+    // A new set of recordings makes the old ones worthless.
+    const stamp = new Uint8Array(32); new DataView(stamp.buffer).setUint32(0, 1); let h = 2166136261; for (const x of names) for (const c of x + sizes[x]) h = Math.imul(h ^ c.charCodeAt(0), 16777619); new DataView(stamp.buffer).setInt32(4, h);
+    const was = new Uint8Array(32), have = new Uint8Array(total);
+    if (map.getSize() === 32 + total && map.read(was, { at: 0 }) === 32 && was.every((x, i) => x === stamp[i])) map.read(have, { at: 32 });
+    else { map.truncate(0); map.write(stamp, { at: 0 }); map.write(have, { at: 32 }); map.flush(); }
+    const files = {}; let full = false, dirty = 0;
+    for (const x of names) if (have.subarray(first[x], first[x] + Math.ceil(sizes[x] / PIECE)).some(Boolean)) files[x] = await (await root.getFileHandle(x, { create: true })).createSyncAccessHandle();
+    const opening = new Map();
+    return {
+      get(name, i) { if (!have[first[name] + i] || !files[name]) return null; const b = new Uint8Array(Math.min(PIECE, sizes[name] - i * PIECE)); return files[name].read(b, { at: i * PIECE }) === b.length ? b : null; },
+      put(name, i, b) {
+        if (full || have[first[name] + i]) return;
+        if (!files[name]) { if (!opening.has(name)) { opening.set(name, []); root.getFileHandle(name, { create: true }).then(f => f.createSyncAccessHandle()).then(f => { files[name] = f; for (const [k, x] of opening.get(name)) this.put(name, k, x); opening.delete(name); }, () => { }); } opening.get(name).push([i, b]); return; }
+        try {
+          if (files[name].write(b, { at: i * PIECE }) !== b.length) throw new Error('short');
+          have[first[name] + i] = 1;
+          if (++dirty === 32) { dirty = 0; files[name].flush(); map.write(have, { at: 32 }); map.flush(); }
+        } catch (e) { full = true; }
+      },
+      save() { if (!dirty) return; dirty = 0; for (const f of Object.values(files)) f.flush(); map.write(have, { at: 32 }); map.flush(); },
+      close() { this.save(); for (const f of Object.values(files)) f.close(); map.close(); },
+    };
+  } catch (e) { return null; }
+};
+export const saveDisk = () => disk?.save();
+export const hasDisk = () => !!disk;
+
+// ---- a file that is being made ----
+
+let file = null, parts = null;
+export const fileOpen = async (name, done) => {
+  try { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle('exports', { create: true }); file = await (await d.getFileHandle(name, { create: true })).createSyncAccessHandle(); file.truncate(0); parts = null; }
+  catch (e) { file = null; parts = []; }
+  done();
+};
+let end = 0;
+export const fileWrite = (at, from, n) => {
+  const b = new Uint8Array(memory.buffer, from, n);
+  if (file) { if (file.write(b, { at }) !== n) throw new Error('no space'); }
+  else if (at === end) parts.push(b.slice()); else { let o = 0; for (const p of parts) { if (at >= o && at + n <= o + p.length) { p.set(b, at - o); break; } o += p.length; } }
+  end = Math.max(end, at + n);
+};
+export const fileClose = (name, mime) => { end = 0; if (file) { file.flush(); file.close(); file = null; postMessage({ file: name, stored: true, mime }); } else { postMessage({ file: name, blob: new Blob(parts, { type: mime }), mime }); parts = null; } };

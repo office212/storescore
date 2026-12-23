@@ -6,8 +6,8 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** Plays one take: picks layer and round robin, bends, swells, ties and releases it the way a player would. */
-internal class RecVoice : Voice() {
-    private val reader = TakeReader()
+internal class RecVoice(watch: Watch? = null) : Voice() {
+    private val reader = TakeReader(watch)
     private var pack: Pack? = null
     private var take: Take? = null
     private var held = false

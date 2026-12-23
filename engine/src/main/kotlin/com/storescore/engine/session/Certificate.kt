@@ -239,7 +239,7 @@ internal object Base32 {
 /** A seed as people see it, e.g. 7K2M-09QF-XB31C. Lossless. */
 object SeedCode {
     fun of(seed: Long): String {
-        val s = String(CharArray(13) { Base32.SYMBOLS[((seed ushr (60 - 5 * it)) and 31).toInt()] })
+        val s = CharArray(13) { Base32.SYMBOLS[((seed ushr (60 - 5 * it)) and 31).toInt()] }.concatToString()
         return "${s.substring(0, 4)}-${s.substring(4, 8)}-${s.substring(8)}"
     }
 
@@ -275,7 +275,7 @@ internal object CertificateNumber {
         val hash = MessageDigest.getInstance("SHA-256").digest(text.toString().toByteArray(Charsets.UTF_8))
         var bits = 0L
         for (i in 0 until 8) bits = (bits shl 8) or (hash[i].toLong() and 0xff)
-        val s = String(CharArray(12) { Base32.SYMBOLS[((bits ushr (59 - 5 * it)) and 31).toInt()] })
+        val s = CharArray(12) { Base32.SYMBOLS[((bits ushr (59 - 5 * it)) and 31).toInt()] }.concatToString()
         return "SS-${s.substring(0, 4)}-${s.substring(4, 8)}-${s.substring(8)}"
     }
 }
