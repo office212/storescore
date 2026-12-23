@@ -1,8 +1,6 @@
 package com.storescore.app.ui.components
 
-import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import com.storescore.app.R
 import java.util.Locale
@@ -38,7 +36,7 @@ object TimeText {
 }
 
 @Composable
-fun is24Hour(): Boolean = DateFormat.is24HourFormat(LocalContext.current)
+fun is24Hour(): Boolean = com.storescore.app.platform.is24HourClock()
 
 /** "30 min", "2 hours", "1 h 15 min". */
 @Composable

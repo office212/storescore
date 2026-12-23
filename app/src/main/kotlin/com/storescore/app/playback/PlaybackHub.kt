@@ -11,7 +11,6 @@ import android.os.Process
 import android.os.SystemClock
 import android.util.Log
 import com.storescore.app.core.Library
-import com.storescore.app.core.PlayerStatus
 import com.storescore.app.data.SessionStore
 import com.storescore.app.data.StoredSession
 import com.storescore.app.reliability.Restart
@@ -265,13 +264,4 @@ class PlaybackHub(
         /** Renewed with every tick, so it runs out by itself if this thread should ever hang. */
         private const val WAKE_MS = 60_000L
     }
-}
-
-fun EngineStatus.toPlayer(): PlayerStatus = when (this) {
-    EngineStatus.IDLE -> PlayerStatus.IDLE
-    EngineStatus.PREPARING -> PlayerStatus.PREPARING
-    EngineStatus.PLAYING -> PlayerStatus.PLAYING
-    EngineStatus.PAUSED -> PlayerStatus.PAUSED
-    EngineStatus.WAITING -> PlayerStatus.WAITING
-    EngineStatus.ERROR -> PlayerStatus.ERROR
 }

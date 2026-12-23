@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Words of the desktop program. A name that also stands in app/src/main/res replaces the words of the phone; the others exist only here. -->
+<resources>
+    <string name="welcome_text">One click and the music starts.</string>
+    <string name="day_offer_text">One click in the morning, and the music changes by itself until closing.</string>
+    <string name="no_favorites_text">Click the heart next to anything you like. It will wait here.</string>
+    <string name="studio_swipe">Scroll on and it plays</string>
+    <string name="band_full">Eight can play together. Click one of them first to let it go.</string>
+    <string name="instruments_text">Click any of them to hear it.</string>
+    <string name="empty_playlist_text">Add a few mixes or styles. Three clicks make an hour and a half of music.</string>
+    <string name="block_change_music">Click to change the music</string>
+    <string name="sound_hold">Hold the mouse button on an instrument to read about its sound.</string>
+    <string name="counter_text">A dark screen with a large clock, for a monitor that stays on the counter</string>
+    <string name="counter_auto_text">After a minute without a click, while music plays</string>
+    <string name="certificates_text">StoreScore composes every piece on this computer, from the start. You may play it to your customers, and use it in advertisements and videos. A certificate you can print says so.</string>
+    <string name="export_no_space">The computer is out of space. Free some and try again.</string>
+    <string name="export_background">Go on using StoreScore</string>
+    <string name="share">Show in folder</string>
+    <string name="language_system">Same as the computer</string>
+    <string name="theme_system">Same as the computer</string>
+    <string name="set_autostart_text">The day program begins without a click, as long as StoreScore is running</string>
+    <string name="set_boot_text">When the computer is switched on, the last music plays again</string>
+    <string name="rel_offer_text">StoreScore can start together with the computer, so that the shop never opens in silence.</string>
+    <string name="about_music_text">Every piece is composed on this computer while it plays. Nothing is downloaded, and nothing is copied from existing songs.</string>
+    <string name="about_privacy_text">StoreScore has no account and no advertising, and it does not use the internet. What you make stays on this computer.</string>
+    <string name="rel_intro">The music plays as long as the computer is on and StoreScore is running. This is what helps it play all day.</string>
+
+    <string name="desk_autostart">Start together with the computer</string>
+    <string name="desk_autostart_text">StoreScore waits in the background and starts the day program when the shop opens</string>
+    <string name="desk_autostart_missing">This works once StoreScore is installed. Now it runs without being installed.</string>
+    <string name="desk_closing">Closing the window</string>
+    <string name="desk_closing_text">The music goes on. The StoreScore icon beside the clock of the computer brings the window back, and ends the program.</string>
+    <string name="desk_closing_none">On this computer programs cannot stay beside the clock, so closing the window ends the music. Make the window small instead.</string>
+    <string name="desk_sleep">Sleep</string>
+    <string name="desk_sleep_text">While music plays, the computer does not fall asleep by itself. A laptop that is closed still does.</string>
+    <string name="desk_open">Open StoreScore</string>
+    <string name="desk_quit">Quit</string>
+    <string name="desk_hidden">The music goes on. Click here to open StoreScore again.</string>
+    <string name="desk_no_speaker">The computer has no sound output</string>
+    <string name="desk_no_speaker_text">Connect a speaker or switch it on, and the music goes on by itself.</string>
+</resources>

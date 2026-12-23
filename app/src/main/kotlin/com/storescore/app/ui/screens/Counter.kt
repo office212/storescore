@@ -1,6 +1,5 @@
 package com.storescore.app.ui.screens
 
-import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -13,7 +12,6 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
@@ -22,11 +20,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import com.storescore.app.R
 import com.storescore.app.core.PlayerStatus
+import com.storescore.app.platform.CounterWindow
 import com.storescore.app.ui.components.*
 import com.storescore.app.ui.nav.LocalGraph
 import com.storescore.app.ui.nav.LocalNav
@@ -35,24 +31,6 @@ import com.storescore.app.ui.visual.BurnInShift
 import com.storescore.app.ui.visual.CounterLight
 import com.storescore.engine.catalog.Styles
 import kotlinx.coroutines.delay
-
-/** Holds the window dim, awake and without bars while the counter screen is open, and gives everything back when it closes. */
-@Composable
-private fun CounterWindow(brightness: Float) {
-    val activity = LocalActivity.current; val view = LocalView.current
-    DisposableEffect(view) { view.keepScreenOn = true; onDispose { view.keepScreenOn = false } }
-    DisposableEffect(activity) {
-        val window = activity?.window ?: return@DisposableEffect onDispose { }
-        val bars = WindowCompat.getInsetsController(window, view)
-        bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        bars.hide(WindowInsetsCompat.Type.systemBars())
-        onDispose {
-            bars.show(WindowInsetsCompat.Type.systemBars())
-            window.attributes = window.attributes.apply { screenBrightness = -1f }
-        }
-    }
-    LaunchedEffect(activity, brightness) { activity?.window?.let { w -> w.attributes = w.attributes.apply { screenBrightness = brightness.coerceIn(0.01f, 1f) } } }
-}
 
 /** For a phone that lies on the counter all day: black, dim, readable from the other side, one button. */
 @Composable

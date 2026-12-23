@@ -32,8 +32,6 @@ import com.storescore.engine.catalog.Styles
 import com.storescore.engine.compose.ProceduralComposer
 import com.storescore.engine.play.Auditions
 import com.storescore.engine.play.EngineParts
-import com.storescore.engine.session.PresetSource
-import com.storescore.engine.session.WeightedStyle
 import com.storescore.engine.synth.SoundPacks
 import com.storescore.engine.synth.SynthBank
 import com.storescore.engine.synth.SynthRendererFactory
@@ -45,12 +43,6 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.io.File
-
-/** The presets of the catalog, in the form the planner wants. */
-object CatalogPresets : PresetSource {
-    override fun styles(presetId: String) = Presets.find(presetId)?.styles?.map { WeightedStyle(it.styleId, it.weight.toFloat()) }.orEmpty()
-    override val fallbackStyleId: String by lazy { Presets.beginner.first().styles.first().styleId }
-}
 
 /** Builds and owns everything that lives as long as the process. Also created by alarms, the widget and Android itself, long before or without any activity. */
 open class StoreScoreApp : Application(), HasGraph, Configuration.Provider {

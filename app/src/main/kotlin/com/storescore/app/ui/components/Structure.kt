@@ -103,7 +103,7 @@ fun StoreNavBar(items: List<NavItem>, selected: String, onSelect: (String) -> Un
 @Composable
 fun StoreNavRail(items: List<NavItem>, selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
     // On a phone on its side all five still have to be in sight. (Not measured from inside: the shell asks the rail for its natural size.)
-    val low = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480
+    val low = com.storescore.app.platform.uiHeightDp() < 480
     Column(modifier.fillMaxHeight().width(92.dp).padding(top = if (low) 0.dp else Space.lg).selectableGroup(), if (low) Arrangement.SpaceEvenly else Arrangement.spacedBy(Space.sm)) {
         for (item in items) NavCell(item, item.id == selected, { onSelect(item.id) }, Modifier.fillMaxWidth(), if (low) 0.dp else Space.sm, rail = true)
     }

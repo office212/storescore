@@ -1,8 +1,8 @@
 package com.storescore.app.data
 
-import android.util.Log
 import com.storescore.app.core.Library
 import com.storescore.app.core.LibraryData
+import com.storescore.app.platform.logError
 import com.storescore.engine.session.SessionCodec
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,7 +37,7 @@ class FileLibrary(file: File) : Library {
         val now = state.value
         // After a flush the delayed write still comes; it has nothing left to do.
         if (now === saved) return
-        try { store.write(SessionCodec.encode(LibraryData.serializer(), now)); saved = now } catch (e: Exception) { Log.e("StoreScore", "library not saved", e) }
+        try { store.write(SessionCodec.encode(LibraryData.serializer(), now)); saved = now } catch (e: Exception) { logError("library not saved", e) }
     }
 
     /** Waits until everything is on disk. */

@@ -17,7 +17,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.storescore.app.R
 import com.storescore.app.core.SavedPiece
 import com.storescore.app.ui.components.*
@@ -59,7 +58,7 @@ sealed interface Picked {
  */
 @Composable
 fun MusicPicker(title: String, kinds: Set<PickKind>, onDismiss: () -> Unit, soFar: String? = null, onPick: (Picked) -> Unit) =
-    Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    Dialog(onDismiss, com.storescore.app.platform.WholeWindow) {
         Column(Modifier.fillMaxSize().background(StoreTheme.colors.background).windowInsetsPadding(WindowInsets.safeDrawing)) {
             Column(Modifier.weight(1f)) { PickerPanel(title, kinds, onDismiss, onPick) }
             if (soFar != null) PickedBar(soFar, onDismiss)

@@ -1,1 +1,5 @@
+# The same bytes on every computer: some of these files are read by the program itself.
+* text=auto eol=lf
 *.ssp binary
+gradlew.bat -text
+docs/licenses/IBMPlexSansHebrew-OFL.txt -text

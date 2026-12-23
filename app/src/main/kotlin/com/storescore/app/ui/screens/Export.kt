@@ -1,7 +1,5 @@
 package com.storescore.app.ui.screens
 
-import android.content.Context
-import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -16,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.heading
@@ -24,7 +21,6 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.storescore.app.BuildConfig
 import com.storescore.app.R
@@ -65,15 +61,6 @@ private fun Sleeve(target: ExportTarget) = Row(Modifier.fillMaxWidth(), Arrangem
     Text(target.title, Modifier.weight(1f), style = StoreTheme.type.headline, color = StoreTheme.colors.ink)
 }
 
-/** Hands finished files to another app: mail, messages, a drive. */
-fun share(context: Context, files: List<ExportedFile>) {
-    val uris = ArrayList(files.map { it.uri.toUri() })
-    val mime = files.map { it.mime }.distinct().singleOrNull() ?: "*/*"
-    val send = Intent(if (uris.size == 1) Intent.ACTION_SEND else Intent.ACTION_SEND_MULTIPLE).setType(mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    if (uris.size == 1) send.putExtra(Intent.EXTRA_STREAM, uris[0]) else send.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
-    context.startActivity(Intent.createChooser(send, null))
-}
-
 @Composable
 fun ExportSheet(target: ExportTarget, onDismiss: () -> Unit) = StoreSheet(str(R.string.save_file), onDismiss) { ExportPanel(target, onDismiss) }
 
@@ -81,7 +68,7 @@ fun ExportSheet(target: ExportTarget, onDismiss: () -> Unit) = StoreSheet(str(R.
 internal fun ColumnScope.ExportPanel(target: ExportTarget, onDismiss: () -> Unit) {
     val exporter = LocalGraph.current.exporter
     val state by exporter.state.collectAsStateWithLifecycle()
-    val c = StoreTheme.colors; val context = LocalContext.current
+    val c = StoreTheme.colors; val share = com.storescore.app.platform.rememberShare()
     var wav by rememberSaveable { mutableStateOf(false) }
     var paper by rememberSaveable { mutableStateOf(true) }
     Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState()).padding(horizontal = Space.lg), Arrangement.spacedBy(Space.md)) {
@@ -116,7 +103,7 @@ internal fun ColumnScope.ExportPanel(target: ExportTarget, onDismiss: () -> Unit
                     }
                 }
                 Statement()
-                StoreButton(str(R.string.share), { share(context, s.files) }, Modifier.fillMaxWidth(), icon = StoreIcons.Share)
+                StoreButton(str(R.string.share), { share(s.files) }, Modifier.fillMaxWidth(), icon = StoreIcons.Share)
                 StoreButton(str(R.string.done), { exporter.dismiss(); onDismiss() }, Modifier.fillMaxWidth(), ButtonStyle.Quiet)
             }
             is ExportState.Failed -> {

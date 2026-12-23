@@ -1,6 +1,5 @@
 package com.storescore.app.ui.visual
 
-import android.graphics.Bitmap
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
@@ -21,12 +20,10 @@ internal class LightPainter {
     private var r = 0f; private var g = 0f; private var b = 0f
 
     /** [grain] off leaves plaster and single specks of dust away, which a coarse picture cannot hold. */
-    fun paint(v: LightView, width: Int, height: Int, grain: Boolean = true, into: Bitmap? = null): Bitmap {
+    fun paint(v: LightView, width: Int, height: Int, grain: Boolean = true, into: Picture? = null): Picture {
         val px = IntArray(width * height)
         paint(v, width, height, grain, px)
-        val out = into ?: Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        out.setPixels(px, 0, width, 0, 0, width, height)
-        return out
+        return (into ?: newPicture(width, height)).also { it.fill(px, width, height) }
     }
 
     fun paint(v: LightView, width: Int, height: Int, grain: Boolean, px: IntArray) {

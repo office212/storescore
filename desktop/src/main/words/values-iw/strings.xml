@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="welcome_text">לחיצה אחת והמוזיקה מתחילה.</string>
+    <string name="day_offer_text">לחיצה אחת בבוקר, והמוזיקה משתנה לבד עד הסגירה.</string>
+    <string name="no_favorites_text">לחיצה על הלב ליד מה שאהבת, והוא יחכה כאן.</string>
+    <string name="studio_swipe">גוללים הלאה והיא מתנגנת</string>
+    <string name="band_full">שמונה יכולים לנגן יחד. קודם לוחצים על אחד מהם כדי לשחרר אותו.</string>
+    <string name="instruments_text">לחיצה על כלי משמיעה אותו.</string>
+    <string name="empty_playlist_text">כדאי להוסיף כמה סגנונות. שלוש לחיצות הן שעה וחצי של מוזיקה.</string>
+    <string name="block_change_music">לחיצה להחלפת המוזיקה</string>
+    <string name="sound_hold">לחיצה ארוכה בעכבר על כלי מספרת על הצליל שלו.</string>
+    <string name="counter_text">מסך כהה עם שעון גדול, למחשב שנשאר על הדלפק</string>
+    <string name="counter_auto_text">אחרי דקה בלי לחיצה, בזמן שמוזיקה מתנגנת</string>
+    <string name="certificates_text">StoreScore מלחינה כל קטע מההתחלה, במחשב הזה. מותר להשמיע אותו ללקוחות ולהשתמש בו בפרסומות ובסרטונים. אפשר להדפיס אישור שכתוב בו בדיוק את זה.</string>
+    <string name="export_no_space">אין מספיק מקום במחשב. צריך לפנות מקום ולנסות שוב.</string>
+    <string name="export_background">להמשיך להשתמש ב־StoreScore</string>
+    <string name="share">הצגה בתיקייה</string>
+    <string name="language_system">כמו במחשב</string>
+    <string name="theme_system">כמו במחשב</string>
+    <string name="set_autostart_text">התוכנית היומית מתחילה בלי ללחוץ, כל עוד StoreScore פועלת</string>
+    <string name="set_boot_text">כשמדליקים את המחשב, המוזיקה האחרונה ממשיכה</string>
+    <string name="rel_offer_text">StoreScore יכולה לעלות יחד עם המחשב, כדי שהחנות לא תיפתח בשקט.</string>
+    <string name="about_music_text">כל קטע מולחן במחשב הזה בזמן שהוא מתנגן. שום דבר לא יורד מהרשת, ושום דבר לא מועתק משירים קיימים.</string>
+    <string name="about_privacy_text">ב־StoreScore אין חשבון ואין פרסומות, והיא לא משתמשת באינטרנט. מה שיוצרים נשאר במחשב הזה.</string>
+    <string name="rel_intro">המוזיקה מתנגנת כל עוד המחשב דולק ו־StoreScore פועלת. אלה הדברים שעוזרים לה להתנגן כל היום.</string>
+
+    <string name="desk_autostart">הפעלה יחד עם המחשב</string>
+    <string name="desk_autostart_text">StoreScore מחכה ברקע ומתחילה את התוכנית היומית כשהחנות נפתחת</string>
+    <string name="desk_autostart_missing">זה יעבוד אחרי ש־StoreScore תותקן. עכשיו היא פועלת בלי התקנה.</string>
+    <string name="desk_closing">סגירת החלון</string>
+    <string name="desk_closing_text">המוזיקה ממשיכה. הסמל של StoreScore ליד השעון של המחשב מחזיר את החלון, וגם מסיים את התוכנה.</string>
+    <string name="desk_closing_none">במחשב הזה תוכנות לא יכולות להישאר ליד השעון, ולכן סגירת החלון מפסיקה את המוזיקה. אפשר למזער אותו במקום.</string>
+    <string name="desk_sleep">מצב שינה</string>
+    <string name="desk_sleep_text">בזמן שמוזיקה מתנגנת, המחשב לא נרדם לבד. מחשב נייד שסוגרים נרדם בכל זאת.</string>
+    <string name="desk_open">פתיחת StoreScore</string>
+    <string name="desk_quit">יציאה</string>
+    <string name="desk_hidden">המוזיקה ממשיכה. לחיצה כאן פותחת שוב את StoreScore.</string>
+    <string name="desk_no_speaker">אין במחשב יציאת שמע</string>
+    <string name="desk_no_speaker_text">כדאי לחבר רמקול או להדליק אותו, והמוזיקה תמשיך לבד.</string>
+</resources>

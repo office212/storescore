@@ -1,7 +1,6 @@
 package com.storescore.app.data
 
-import android.content.Context
-import android.util.Log
+import com.storescore.app.platform.logError
 import com.storescore.engine.model.L10n
 import com.storescore.engine.session.SessionCodec
 import com.storescore.engine.session.SessionSnapshot
@@ -23,14 +22,6 @@ class SessionStore(file: File) {
         val now = System.nanoTime()
         val sync = durable || now - writtenDurably > 60_000_000_000L
         if (sync) writtenDurably = now
-        try { store.write(SessionCodec.encode(StoredSession.serializer(), s), sync) } catch (e: Exception) { Log.e("StoreScore", "session not saved", e) }
+        try { store.write(SessionCodec.encode(StoredSession.serializer(), s), sync) } catch (e: Exception) { logError("session not saved", e) }
     }
-}
-
-/**
- * Everything lives in device-protected storage: a phone that restarts at night can then play in the morning before anybody has unlocked it.
- * That storage is encrypted too, only not with the owner's PIN, and it holds no secrets.
- */
-object Storage {
-    fun dir(context: Context): File = context.createDeviceProtectedStorageContext().filesDir
 }

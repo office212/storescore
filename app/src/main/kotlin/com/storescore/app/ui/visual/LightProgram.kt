@@ -1,17 +1,13 @@
 package com.storescore.app.ui.visual
 
-import android.graphics.BitmapShader
-import android.graphics.RuntimeShader
-import android.graphics.Shader
-import android.os.Build
-import androidx.annotation.RequiresApi
 import androidx.compose.ui.graphics.Color
 
+
 /**
- * The light on the wall as a graphics program, for Android 13 and later. [LightPainter] is the same arithmetic in Kotlin; LightTest holds the two
+ * The light on the wall as a graphics program, for Android 13 and later and for computers. [LightPainter] is the same arithmetic in Kotlin; LightTest holds the two
  * together. All lengths are in shop-window widths, so the picture is the same on every screen.
  */
-internal object LightProgram {
+internal object LightText {
     private const val HEAD = """
 uniform float2 R;uniform float U,T,F,Bass,Mid,High,S,Day,Dust,Zoom,Flip,Cy,Tilt,Spread,Across;uniform float2 Calm;uniform float3 cS,cL,cG,cW;uniform shader tn;uniform shader tg;
 float3 noi(float2 p){float2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return tn.eval(i+f+.5).rgb;}
@@ -93,25 +89,26 @@ float4 light(float2 frag){
 """
 
     /** The program with the parts of other windows left out, which keeps it small for weak phones. */
-    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    fun compile(kind: Int) = RuntimeShader("const int K=$kind;" + HEAD + BODY + "half4 main(float2 p){return half4(light(p));}")
+    fun source(kind: Int) = "const int K=$kind;" + HEAD + BODY + "half4 main(float2 p){return half4(light(p));}"
 
-    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    fun set(s: RuntimeShader, v: LightView, width: Float, height: Float) {
-        s.setFloatUniform("R", width, height); s.setFloatUniform("U", v.unit(width, height))
-        s.setFloatUniform("T", v.time); s.setFloatUniform("F", v.flow)
-        s.setFloatUniform("Bass", v.bass); s.setFloatUniform("Mid", v.mid); s.setFloatUniform("High", v.high)
-        s.setFloatUniform("S", v.seed); s.setFloatUniform("Day", if (v.day) 1f else 0f); s.setFloatUniform("Dust", v.dust)
-        s.setFloatUniform("Zoom", v.zoom); s.setFloatUniform("Flip", if (v.flip) 1f else 0f); s.setFloatUniform("Cy", v.centre); s.setFloatUniform("Tilt", v.tilt)
-        s.setFloatUniform("Spread", v.spread); s.setFloatUniform("Across", v.across); s.setFloatUniform("Calm", v.calmTop, v.calmBottom)
+    /** Every value the program reads, under its name in [HEAD]. The two pictures "tn" and "tg" are set by the platform. */
+    fun uniforms(v: LightView, width: Float, height: Float, set: Uniforms) {
+        set("R", width, height); set("U", v.unit(width, height))
+        set("T", v.time); set("F", v.flow)
+        set("Bass", v.bass); set("Mid", v.mid); set("High", v.high)
+        set("S", v.seed); set("Day", if (v.day) 1f else 0f); set("Dust", v.dust)
+        set("Zoom", v.zoom); set("Flip", if (v.flip) 1f else 0f); set("Cy", v.centre); set("Tilt", v.tilt)
+        set("Spread", v.spread); set("Across", v.across); set("Calm", v.calmTop, v.calmBottom)
         val p = v.palette
-        colour(s, "cS", p.shade); colour(s, "cL", p.light); colour(s, "cG", p.glow); colour(s, "cW", p.bounce)
-        s.setInputBuffer("tn", LightTextures.noiseShader); s.setInputBuffer("tg", LightTextures.windowShader(v))
+        colour(set, "cS", p.shade); colour(set, "cL", p.light); colour(set, "cG", p.glow); colour(set, "cW", p.bounce)
     }
 
-    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    private fun colour(s: RuntimeShader, name: String, c: Color) = s.setFloatUniform(name, c.red, c.green, c.blue)
+    private fun colour(set: Uniforms, name: String, c: Color) = set(name, c.red, c.green, c.blue)
+}
 
-    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    fun buffer(b: android.graphics.Bitmap, tile: Shader.TileMode) = BitmapShader(b, tile, tile).apply { filterMode = BitmapShader.FILTER_MODE_LINEAR }
+/** Three plain functions instead of one with an array: this runs for every frame and should leave nothing behind. */
+internal interface Uniforms {
+    operator fun invoke(name: String, a: Float)
+    operator fun invoke(name: String, a: Float, b: Float)
+    operator fun invoke(name: String, a: Float, b: Float, c: Float)
 }

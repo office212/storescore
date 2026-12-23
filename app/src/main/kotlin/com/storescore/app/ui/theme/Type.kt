@@ -2,20 +2,12 @@ package com.storescore.app.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Immutable
-import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.sp
-import com.storescore.app.R
-
-/** IBM Plex Sans Hebrew draws Hebrew and Latin as one design: upright, exact and calm, and light enough to be set very large. */
-val Plex = FontFamily(
-    Font(R.font.plex_light, FontWeight.Light), Font(R.font.plex_regular, FontWeight.Normal), Font(R.font.plex_medium, FontWeight.Medium),
-    Font(R.font.plex_semibold, FontWeight.SemiBold), Font(R.font.plex_bold, FontWeight.Bold),
-)
+import com.storescore.app.platform.NoFontPadding
+import com.storescore.app.platform.Plex
 
 /**
  * One scale for both scripts. Large is light, small is firm: Hebrew has no capitals, and
@@ -35,7 +27,7 @@ data class StoreType(
 
 private fun style(size: Float, line: Float, weight: FontWeight, k: Float) = TextStyle(
     fontFamily = Plex, fontWeight = weight, fontSize = (size * k).sp, lineHeight = (line * k).sp, letterSpacing = 0.sp,
-    platformStyle = PlatformTextStyle(includeFontPadding = false),
+    platformStyle = NoFontPadding,
     lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
 )
 

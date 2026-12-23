@@ -78,7 +78,9 @@ Needs JDK 17 or newer and the Android SDK (platform 36).
 ./gradlew -q :engine:cli --args="render cairo-cafe 7 180 renders/cairo.mp3"
 ```
 
-**Releases:** pushing a tag such as `v1.0.0` builds a signed APK and bundle. The workflow needs the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. No signing files are kept in the repository.
+The program for Windows, macOS and Linux is built from the same sources: [StoreScore on a computer](DESKTOP.md).
+
+**Releases:** pushing a tag such as `v1.0.0` builds a signed APK and bundle, and the installers for computers. The workflow needs the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. No signing files are kept in the repository.
 
 ## Sources and licences
 

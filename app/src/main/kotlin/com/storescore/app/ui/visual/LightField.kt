@@ -1,8 +1,5 @@
 package com.storescore.app.ui.visual
 
-import android.graphics.Bitmap
-import android.os.Build
-import androidx.annotation.RequiresApi
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -24,15 +21,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -55,6 +49,7 @@ import kotlin.math.exp
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -83,7 +78,7 @@ fun LightField(
     /** On a wide page: the light falls on the half where reading starts, because the controls are on the other one. */
     atStart: Boolean = false,
 ) {
-    LocalContext.current.let { c -> remember(c) { LightTextures.attach(c); true } }
+    OpenTextures()
     val quiet = LocalReducedMotion.current
     Crossfade(category to seed, modifier.clipToBounds().clearAndSetSemantics { }, if (quiet) snap() else tween(Motion.AMBIENT, easing = Motion.Drift), "light") { (c, s) ->
         Wall(c, s, if (quiet) null else levels, playing, calmTop, calmBottom, atStart)
@@ -94,7 +89,7 @@ fun LightField(
 private fun Wall(category: StyleCategory, seed: Long, levels: (() -> FloatArray)?, playing: Boolean, calmTop: Dp?, calmBottom: Dp?, atStart: Boolean) {
     val day = !StoreTheme.colors.isDark
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val hebrew = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language in setOf("iw", "he")
+    val hebrew = com.storescore.app.platform.uiLocale().language in setOf("iw", "he")
     val density = LocalDensity.current
     var size by remember { mutableStateOf(IntSize.Zero) }
     val view = remember(category, seed, day, rtl, hebrew, calmTop, calmBottom, atStart, size, density) {
@@ -130,7 +125,7 @@ private fun Wall(category: StyleCategory, seed: Long, levels: (() -> FloatArray)
                     air.advance(dt * ((REST_AFTER - idle) / 5f).coerceIn(0f, 1f), if (sounding) source?.invoke() ?: NoSound else NoSound)
                     clock = air.time
                 }
-                delay(if (sounding) 26L else 60L)
+                delay(if (sounding) lightPause() else maxOf(60L, lightPause()))
             }
         }
     }
@@ -138,7 +133,7 @@ private fun Wall(category: StyleCategory, seed: Long, levels: (() -> FloatArray)
     Box(Modifier.fillMaxSize().onSizeChanged { size = it }.onGloballyPositioned { onScreen = !it.boundsInWindow().isEmpty }) {
         if (size.width == 0 || size.height == 0) return@Box
         if (levels != null) air.fill(view)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Shaded(view, moving = levels != null) { clock; if (levels != null) air.fill(view) }
+        if (runsLightProgram()) Shaded(view, moving = levels != null) { clock; if (levels != null) air.fill(view) }
         else Painted(view, air, levels != null) { clock }
     }
 }
@@ -147,14 +142,13 @@ private val NoSound = FloatArray(LIGHT_BANDS)
 private const val REST_AFTER = 24f
 
 /** Moving light is computed at about half the screen's resolution: it is soft anyway, and a weak phone has a quarter of the work. */
-@RequiresApi(Build.VERSION_CODES.TIRAMISU)
 @Composable
 private fun Shaded(view: LightView, moving: Boolean, update: () -> Unit) {
-    val program = remember(view.world.kind) { LightProgram.compile(view.world.kind) }
-    val brush = remember(program) { ShaderBrush(program) }
-    val scale = if (moving) (1.35f / LocalDensity.current.density).coerceIn(0.3f, 1f) else 1f
+    val program = remember(view.world.kind) { LightShader(view.world.kind) }
+    val fine = if (moving) (1.35f / LocalDensity.current.density).coerceIn(0.3f, 1f) else 1f
     Canvas(Modifier.layout { m, c ->
         val w = c.maxWidth; val h = c.maxHeight
+        val scale = if (moving) min(fine, sqrt(MOVING_PIXELS / (w.toFloat() * h).coerceAtLeast(1f))) else 1f
         val p = m.measure(Constraints.fixed(ceil(w * scale).toInt(), ceil(h * scale).toInt()))
         layout(w, h) {
             if (scale == 1f) p.place(0, 0)
@@ -162,16 +156,15 @@ private fun Shaded(view: LightView, moving: Boolean, update: () -> Unit) {
         }
     }) {
         update()
-        LightProgram.set(program, view, size.width, size.height)
-        drawRect(brush)
+        drawRect(program.brush(view, size.width, size.height))
     }
 }
 
 /** Without a programmable graphics chip: a small painting every second and a half, each fading into the next, and dust on top at full rate. */
 @Composable
 private fun Painted(view: LightView, air: Air, moving: Boolean, clock: () -> Unit) {
-    var from by remember { mutableStateOf<Bitmap?>(null) }
-    var to by remember { mutableStateOf<Bitmap?>(null) }
+    var from by remember { mutableStateOf<Picture?>(null) }
+    var to by remember { mutableStateOf<Picture?>(null) }
     var since by remember { mutableFloatStateOf(0f) }
     var span by remember { mutableFloatStateOf(1f) }
     var size by remember { mutableStateOf(IntSize.Zero) }
@@ -184,7 +177,7 @@ private fun Painted(view: LightView, air: Air, moving: Boolean, clock: () -> Uni
             // Aim at where the air will be when this picture is fully shown.
             val lead = if (to == null || !moving) 0f else 1.5f
             air.fill(view); view.time += lead
-            val next = withContext(Dispatchers.Default) { Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { painter.paint(view, w, h, false, pixels); it.setPixels(pixels, 0, w, 0, 0, w, h) } }
+            val next = withContext(Dispatchers.Default) { newPicture(w, h).also { painter.paint(view, w, h, false, pixels); it.fill(pixels, w, h) } }
             from = to; to = next; since = air.time; span = 1.4f
             if (!moving) return@LaunchedEffect
             delay(1500)
@@ -195,7 +188,7 @@ private fun Painted(view: LightView, air: Air, moving: Boolean, clock: () -> Uni
         clock()
         drawRect(shade)
         val whole = IntSize(this.size.width.roundToInt(), this.size.height.roundToInt())
-        fun picture(b: Bitmap, alpha: Float) = drawImage(b.asImageBitmap(), IntOffset.Zero, IntSize(b.width, b.height), IntOffset.Zero, whole, alpha = alpha, filterQuality = FilterQuality.Medium)
+        fun picture(b: Picture, alpha: Float) = drawImage(b.asImage(), IntOffset.Zero, IntSize(b.width, b.height), IntOffset.Zero, whole, alpha = alpha, filterQuality = FilterQuality.Medium)
         from?.let { picture(it, 1f) }
         to?.let { picture(it, if (from == null) 1f else ((air.time - since) / span).coerceIn(0f, 1f)) }
         with(air) { dust(if (view.day) Color.White else view.palette.light, view.flip) }

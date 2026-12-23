@@ -10,7 +10,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalConfiguration
+import com.storescore.app.platform.uiLocale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -127,7 +127,7 @@ private fun TemplateCard(t: DayTemplate, action: String, modifier: Modifier = Mo
 @Composable
 private fun ProgramPane(w: WeekProgram, at: Target, open: (String) -> Unit) {
     val graph = LocalGraph.current; val nav = LocalNav.current; val c = StoreTheme.colors
-    val locale = LocalConfiguration.current.locales[0]; val he = isHebrew()
+    val locale = uiLocale(); val he = isHebrew()
     val now by rememberNow()
     val today = now.toLocalDate()
     val special = (at as? Target.Special)?.let { t -> w.exceptions.find { it.id == t.id } }
@@ -231,7 +231,7 @@ private fun SidePane(w: WeekProgram, at: Target, onTarget: (String) -> Unit, ope
             SettingsRow(e.name, subtitle = dates(e, he), icon = StoreIcons.Star, value = e.program?.let { TimeText.range(it.openMinute, it.closeMinute, is24Hour()) } ?: str(R.string.closed), onClick = { onTarget("x" + e.id) })
         }
     }
-    for (p in Validation.check(w).filter { it is Problem.ExceptionsOverlap }.take(1)) Banner(problemText(p, LocalConfiguration.current.locales[0]), kind = BannerKind.Warning)
+    for (p in Validation.check(w).filter { it is Problem.ExceptionsOverlap }.take(1)) Banner(problemText(p, uiLocale()), kind = BannerKind.Warning)
     StoreButton(str(R.string.special_add), { open("newspecial") }, Modifier.fillMaxWidth(), ButtonStyle.Secondary, StoreIcons.Add)
 }
 
@@ -354,7 +354,7 @@ internal fun ClosingPanel(p: DayProgram, onDismiss: () -> Unit, onChange: (DayPr
 
 @Composable
 private fun CopyDialog(from: DayOfWeek, onDismiss: () -> Unit, onCopy: (Set<DayOfWeek>) -> Unit) {
-    val locale = LocalConfiguration.current.locales[0]
+    val locale = uiLocale()
     var days by remember { mutableStateOf(emptySet<DayOfWeek>()) }
     StoreDialog(str(R.string.day_copy_title, from.title(locale)), str(R.string.copy), { onCopy(days); onDismiss() }, onDismiss, str(R.string.day_copy_text), str(R.string.cancel)) {
         DaySelector(days, { d -> if (d != from) days = if (d in days) days - d else days + d }, today = from)

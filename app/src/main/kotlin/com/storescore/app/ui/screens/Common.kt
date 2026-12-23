@@ -13,7 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
+import com.storescore.app.platform.uiLocale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
@@ -60,7 +60,7 @@ fun plural(@PluralsRes id: Int, n: Int, vararg args: Any = arrayOf(n)): String =
 val Locale.hebrew: Boolean get() = language == "iw" || language == "he"
 
 @Composable @ReadOnlyComposable
-fun isHebrew(): Boolean = LocalConfiguration.current.locales[0].hebrew
+fun isHebrew(): Boolean = uiLocale().hebrew
 
 @Composable @ReadOnlyComposable
 fun L10n.text(): String = get(isHebrew())

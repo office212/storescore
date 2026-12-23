@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -41,6 +42,8 @@ import com.storescore.app.core.isFavorite
 import com.storescore.app.core.save
 import com.storescore.app.core.saved
 import com.storescore.app.core.toggleFavorite
+import com.storescore.app.platform.mouseDrag
+import com.storescore.app.platform.wheelTurnsPages
 import com.storescore.app.ui.components.*
 import com.storescore.app.ui.nav.LocalBarSpace
 import com.storescore.app.ui.nav.LocalGraph
@@ -109,8 +112,9 @@ private fun Head(feed: ProposalFeed, style: String, canGoBack: Boolean, modifier
         }
         val players = remember(feed) { graph.studio.recipes.instruments(feed.recipe) }
         val names = players.map { instrumentName(it) }.joinToString(", ")
+        val row = rememberLazyListState()
         LazyRow(
-            Modifier.fillMaxWidth().clickable(role = Role.Button) { nav.go(Route.Band) }.semantics(mergeDescendants = true) { contentDescription = choosePlayers; stateDescription = names },
+            Modifier.fillMaxWidth().mouseDrag(row).clickable(role = Role.Button) { nav.go(Route.Band) }.semantics(mergeDescendants = true) { contentDescription = choosePlayers; stateDescription = names }, row,
             contentPadding = PaddingValues(horizontal = Space.lg), horizontalArrangement = Arrangement.spacedBy(Space.lg), verticalAlignment = Alignment.Bottom,
         ) {
             items(players, key = { it }) { id -> InstrumentArt(id, if (bank.has(id)) bank.info(id).category else null, Modifier.height(52.dp).animateItem()) }
@@ -145,7 +149,7 @@ private fun Stream(feed: ProposalFeed, category: StyleCategory, head: Dp) {
     var last by remember(feed) { mutableStateOf(heard) }
     LaunchedEffect(heard) { val h = heard; val l = last; if (h != null) { last = h; if (l != null && h == l + 1 && pager.settledPage == l) pager.animateScrollToPage(h) } }
 
-    VerticalPager(pager, Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = LocalBarSpace.current + peek), beyondViewportPageCount = 1) { page ->
+    VerticalPager(pager, Modifier.fillMaxSize().wheelTurnsPages(pager), contentPadding = PaddingValues(bottom = LocalBarSpace.current + peek), beyondViewportPageCount = 1) { page ->
         val p by produceState(if (CoverCache.atOnce) feed.at(page) else null, feed, page) { value = withContext(Dispatchers.Default) { feed.at(page) } }
         Card(p, feed, page, category, heard == page, pager, head, peek) { scope.launch { pager.animateScrollToPage(page) } }
     }

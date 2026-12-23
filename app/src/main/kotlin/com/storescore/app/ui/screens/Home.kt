@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -26,6 +27,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.storescore.app.R
+import com.storescore.app.platform.mouseDrag
 import com.storescore.app.core.PlayerStatus
 import com.storescore.app.ui.components.*
 import com.storescore.app.ui.nav.LocalBarSpace
@@ -87,7 +89,8 @@ private class Tile(val id: String, val cover: CoverKey, val name: com.storescore
 private fun Shelf(title: String, tiles: List<Tile>, modifier: Modifier = Modifier, width: Dp = 116.dp, height: Dp = 148.dp, onAll: (() -> Unit)?) = Column(modifier.padding(top = Space.xl)) {
     val c = StoreTheme.colors; val on = str(R.string.plays_now)
     SectionHeader(title, Modifier.padding(start = Space.lg, end = Space.xs), action = if (onAll != null) str(R.string.see_all) else null, onAction = { onAll?.invoke() })
-    LazyRow(contentPadding = PaddingValues(horizontal = Space.lg), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+    val row = rememberLazyListState()
+    LazyRow(Modifier.mouseDrag(row), row, contentPadding = PaddingValues(horizontal = Space.lg), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
         items(tiles, key = { it.id }) { t ->
             Column(Modifier.width(textual(width)).clip(Shape.medium).clickable(onClickLabel = str(R.string.play), role = Role.Button, onClick = t.play).semantics { if (t.playing) stateDescription = on }.padding(bottom = Space.sm), Arrangement.spacedBy(Space.sm)) {
                 Box {
@@ -145,7 +148,8 @@ private fun Stage(type: BusinessType, shop: String, page: Dp) {
                 HeroTitle(title, largest = if (low) 44.dp else if (windowDp().width >= 600.dp) 84.dp else 64.dp)
                 if (line.isNotEmpty()) Text(line, style = StoreTheme.type.body, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (s.status == PlayerStatus.WAITING) StoreButton(str(R.string.play_now), { graph.playPreset(first) }, Modifier.padding(top = Space.sm), icon = StoreIcons.Play)
-                else TapeDirection {
+                // On a wide window a lone button belongs under the words, not at the far end of an empty row.
+                else TapeDirection(now != null || windowDp().width < 840.dp) {
                     Row(Modifier.fillMaxWidth().padding(top = Space.sm), Arrangement.spacedBy(Space.md), Alignment.CenterVertically) {
                         PlayButton(s.status.button, graph::togglePlay, size = if (low) 76.dp else 96.dp)
                         val today = week?.takeIf { w -> remember(w, date) { w.programOn(date) } != null }

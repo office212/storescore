@@ -4,4 +4,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "StoreScore"
-include(":engine", ":app")
+include(":engine", ":app", ":desktop")

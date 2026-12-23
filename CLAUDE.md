@@ -5,6 +5,7 @@ Read PROGRAM.md first. Contracts live in `engine/.../model`; change them only fo
 - `export ANDROID_HOME=/opt/android-sdk` locally (or set `sdk.dir` in `local.properties`).
 - Fast loop: `./gradlew :engine:test`. Heavy audio proofs (`*Heavy*` classes): `./gradlew :engine:heavyTest`.
 - App: `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`.
+- Desktop: `./gradlew :desktop:test`. It compiles the screens of `:app`; what only Android has goes into `Android*.kt` with a counterpart `Desktop*.kt` (docs/DESKTOP.md).
 - Randomness only through `Rng`. No wall clock in the engine; pass time in.
 - The render loop must be cheap enough for a weak ARM phone: no allocation per sample or per block, no `sin()` per sample, float arrays.
 - Every user-visible string exists in English and Hebrew. Layouts use start/end, never left/right.

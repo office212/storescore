@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.storescore.app.R
+import com.storescore.app.platform.mouseDrag
 import com.storescore.app.core.AppGraph
 import com.storescore.app.ui.components.*
 import com.storescore.app.ui.nav.LocalGraph
@@ -96,7 +97,7 @@ private fun BandTray(chosen: List<String>, onTurn: (String) -> Unit, modifier: M
     ) {
         val row = rememberLazyListState()
         LaunchedEffect(chosen.size) { if (chosen.isNotEmpty()) row.animateScrollToItem(chosen.size - 1) }
-        LazyRow(Modifier.fillMaxWidth(), row, contentPadding = PaddingValues(horizontal = Space.md)) {
+        LazyRow(Modifier.fillMaxWidth().mouseDrag(row), row, contentPadding = PaddingValues(horizontal = Space.md)) {
             items(chosen, key = { it }) { id ->
                 val name = instrumentName(id); val remove = str(R.string.band_remove, name)
                 Box(Modifier.animateItem().clickable(role = Role.Button) { onTurn(id) }.semantics { contentDescription = remove }.padding(horizontal = Space.sm, vertical = Space.xs)) {

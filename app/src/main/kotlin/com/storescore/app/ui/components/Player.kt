@@ -36,7 +36,7 @@ import com.storescore.app.ui.visual.CoverKey
 
 /** Transport and track time run left to right in both languages, as on every deck ever made. */
 @Composable
-fun TapeDirection(content: @Composable () -> Unit) = CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr, content = content)
+fun TapeDirection(tape: Boolean = true, content: @Composable () -> Unit) = CompositionLocalProvider(LocalLayoutDirection provides if (tape) LayoutDirection.Ltr else LocalLayoutDirection.current, content = content)
 
 /** Previous, play, next. [onPrevious] null leaves the balance intact but shows no button. */
 @Composable

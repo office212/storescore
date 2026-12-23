@@ -1,8 +1,5 @@
 package com.storescore.app.ui.theme
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalContentColor
@@ -13,11 +10,8 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.platform.LocalView
-import androidx.core.view.WindowCompat
 import com.storescore.engine.model.StyleCategory
 
 enum class ThemeMode { System, Light, Dark, Counter }
@@ -44,14 +38,7 @@ fun StoreScoreTheme(mode: ThemeMode = ThemeMode.System, reducedMotion: Boolean =
     // Counter mode is read from the other side of the counter, so the whole scale grows.
     val type = remember(colors.isCounter) { storeType(if (colors.isCounter) 1.2f else 1f) }
 
-    val view = LocalView.current
-    if (!view.isInEditMode) SideEffect {
-        view.context.activity()?.window?.let {
-            val bars = WindowCompat.getInsetsController(it, view)
-            bars.isAppearanceLightStatusBars = !colors.isDark
-            bars.isAppearanceLightNavigationBars = !colors.isDark
-        }
-    }
+    com.storescore.app.platform.SystemBars(colors.isDark)
 
     MaterialTheme(colorScheme = remember(colors) { colors.toMaterial() }, typography = remember(type) { type.toMaterial() }, shapes = MaterialShapes) {
         CompositionLocalProvider(
@@ -81,12 +68,6 @@ fun InLight(category: StyleCategory?, content: @Composable () -> Unit) {
 fun Lamplit(category: StyleCategory, content: @Composable () -> Unit) {
     val now = StoreTheme.colors
     CompositionLocalProvider(LocalStoreColors provides if (now.isCounter) now else roomColors(category, true), LocalContentColor provides DarkStoreColors.ink, content = content)
-}
-
-private tailrec fun Context.activity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.activity()
-    else -> null
 }
 
 private fun StoreColors.toMaterial(): ColorScheme = (if (isDark) darkColorScheme() else lightColorScheme()).copy(

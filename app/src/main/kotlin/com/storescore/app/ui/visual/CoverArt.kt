@@ -1,6 +1,6 @@
 package com.storescore.app.ui.visual
 
-import android.util.LruCache
+import androidx.collection.LruCache
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
@@ -19,7 +19,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -51,7 +50,7 @@ fun CoverArt(key: CoverKey, modifier: Modifier = Modifier, shape: Shape = com.st
     var image by remember(key) { mutableStateOf<ImageBitmap?>(null) }
     val shown = remember(key) { Animatable(0f) }
     val quiet = LocalReducedMotion.current
-    val hebrew = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language in setOf("iw", "he")
+    val hebrew = com.storescore.app.platform.uiLocale().language in setOf("iw", "he")
     LaunchedEffect(key, size, hebrew) {
         if (size.width == 0 || size.height == 0) return@LaunchedEffect
         val (w, h) = CoverCache.resolution(size)
@@ -68,7 +67,7 @@ fun CoverArt(key: CoverKey, modifier: Modifier = Modifier, shape: Shape = com.st
 }
 
 /** Paints the cover outside Compose UI, for the widget, the notification and lock screen artwork. Takes a while; not for the main thread. */
-fun renderCover(key: CoverKey, width: Int, height: Int, hebrew: Boolean = false): ImageBitmap = LightPainter().paint(key.view(width, height, hebrew), width, height).asImageBitmap()
+fun renderCover(key: CoverKey, width: Int, height: Int, hebrew: Boolean = false): ImageBitmap = LightPainter().paint(key.view(width, height, hebrew), width, height).asImage()
 
 /** How the light falls on this cover: nearer or farther, steeper or flatter, from the left or the right, a little warmer or cooler. */
 internal fun CoverKey.view(width: Int, height: Int, hebrew: Boolean = false): LightView {
@@ -91,13 +90,6 @@ internal fun CoverKey.wall(width: Int, height: Int, rtl: Boolean, hebrew: Boolea
 }
 
 private fun LightPalette.turned(light: Float, wall: Float) = LightPalette(shade.turned(wall), this.light.turned(light), glow.turned(light), bounce.turned(wall))
-
-private fun Color.turned(degrees: Float): Color {
-    val hsv = FloatArray(3)
-    android.graphics.Color.RGBToHSV((red * 255).roundToInt(), (green * 255).roundToInt(), (blue * 255).roundToInt(), hsv)
-    hsv[0] = (hsv[0] + degrees + 360f) % 360f
-    return Color(android.graphics.Color.HSVToColor(hsv))
-}
 
 internal object CoverCache {
     /** Set by picture tests, which do not wait for background work. */

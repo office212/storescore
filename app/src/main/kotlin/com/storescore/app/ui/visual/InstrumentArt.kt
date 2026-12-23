@@ -1,8 +1,5 @@
 package com.storescore.app.ui.visual
 
-import android.content.Context
-import android.graphics.BlurMaskFilter
-import android.os.Build
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.aspectRatio
@@ -19,15 +16,11 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalContext
-import androidx.core.graphics.PathParser
-import com.storescore.app.R
 import com.storescore.app.ui.theme.LightPalette
 import com.storescore.app.ui.theme.Motion
 import com.storescore.app.ui.theme.StoreTheme
@@ -44,9 +37,10 @@ internal object InstrumentDrawings {
     private var names: Map<String, String> = emptyMap()
     private val parsed = HashMap<String, List<Layer>>()
 
-    @Synchronized fun load(context: Context) {
+    /** [file] is asked for the text of res/raw/instruments.txt once. */
+    @Synchronized fun load(file: DrawingsFile) {
         if (lines.isNotEmpty()) return
-        val (art, map) = context.resources.openRawResource(R.raw.instruments).bufferedReader().use { it.readText() }.split("\n--\n")
+        val (art, map) = drawingsText(file).split("\n--\n")
         names = map.lineSequence().filter { it.isNotBlank() }.associate { it.substringBefore(' ') to it.substringAfter(' ') }
         lines = art.lineSequence().associate { it.substringBefore('\t') to it.substringAfter('\t') }
     }
@@ -74,7 +68,7 @@ internal object InstrumentDrawings {
 
     @Synchronized fun layers(name: String): List<Layer> = parsed.getOrPut(name) {
         lines.getValue(name).split('\t').map { l ->
-            Layer(l[0], l.substring(1, l.indexOf(' ')).toFloat(), PathParser.createPathFromPathData(l.substring(l.indexOf(' ') + 1))!!.asComposePath())
+            Layer(l[0], l.substring(1, l.indexOf(' ')).toFloat(), pathOf(l.substring(l.indexOf(' ') + 1)))
         }
     }
 }
@@ -106,11 +100,11 @@ private const val H = 120f
  */
 @Composable
 fun InstrumentArt(id: String, family: InstrumentCategory?, modifier: Modifier = Modifier, on: Boolean = true, stage: Boolean = false, light: StyleCategory? = null) {
-    val context = LocalContext.current
+    val file = drawingsFile()
     val colors = StoreTheme.colors
     val category = light ?: com.storescore.app.ui.theme.LocalLight.current
     val glow by animateFloatAsState(if (on) 1f else 0f, Motion.spec(Motion.SLOW), label = "lamp")
-    val name = remember(id, family) { InstrumentDrawings.load(context); InstrumentDrawings.nameOf(id, family) }
+    val name = remember(id, family) { InstrumentDrawings.load(file); InstrumentDrawings.nameOf(id, family) }
     val layers = remember(name) { InstrumentDrawings.layers(name) }
     val palette = if (colors.isDark) category.world.night else category.world.day
     val inks = remember(palette, colors.isDark, colors.isCounter) { unlit(palette, !colors.isDark) to lit(palette, !colors.isDark) }
@@ -133,8 +127,7 @@ private fun DrawScope.shadow(layers: List<Layer>, k: Float, color: Color) = draw
     val foot = 114f; val lean = 0.95f; val flat = 0.42f
     canvas.concat(Matrix().apply { values[Matrix.ScaleY] = flat; values[Matrix.SkewX] = lean; values[Matrix.TranslateX] = -lean * foot; values[Matrix.TranslateY] = foot * (1 - flat) })
     val paint = Paint().apply { this.color = color.copy(alpha = 1f); strokeCap = StrokeCap.Round; strokeJoin = StrokeJoin.Round }
-    // Older versions cannot blur on the graphics chip and would drop the shadow altogether.
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) paint.asFrameworkPaint().maskFilter = BlurMaskFilter(2.6f, BlurMaskFilter.Blur.NORMAL)
+    paint.blur(2.6f)
     for (l in layers) if (l.tone == 'b' || l.tone == 'n') {
         paint.style = if (l.width > 0f) androidx.compose.ui.graphics.PaintingStyle.Stroke else androidx.compose.ui.graphics.PaintingStyle.Fill
         paint.strokeWidth = l.width

@@ -25,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -36,6 +35,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.storescore.app.R
+import com.storescore.app.platform.mouseDrag
 import com.storescore.app.ui.theme.Motion
 import com.storescore.app.ui.theme.Shape
 import com.storescore.app.ui.theme.Space
@@ -78,7 +78,7 @@ fun FilterBar(
     state: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(),
 ) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        LazyRow(Modifier.weight(1f), state, contentPadding = contentPadding, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+        LazyRow(Modifier.weight(1f).mouseDrag(state), state, contentPadding = contentPadding, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             items(chips, key = { it.id }) { StoreChip(it.text, it.id in selected, { onToggle(it.id) }, icon = it.icon) }
         }
         if (onOpenFilters != null) StoreIconButton(StoreIcons.Filter, stringResource(R.string.cmp_filters_active, activeFilters), onOpenFilters, Modifier.padding(end = Space.xs), tint = if (activeFilters > 0) StoreTheme.colors.accent else StoreTheme.colors.ink)
@@ -104,7 +104,7 @@ fun weekOrder(locale: Locale): List<DayOfWeek> {
 @Composable
 fun DaySelector(selected: Set<DayOfWeek>, onToggle: (DayOfWeek) -> Unit, modifier: Modifier = Modifier, today: DayOfWeek? = null) {
     val c = StoreTheme.colors
-    val locale = LocalConfiguration.current.locales[0]
+    val locale = com.storescore.app.platform.uiLocale()
     // Seven words do not fit a small phone at large text sizes; single letters do, and the full name is still spoken.
     val narrow = LocalDensity.current.fontScale > 1.2f
     Row(modifier.fillMaxWidth()) {

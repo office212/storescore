@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.SubcomposeLayout
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination
@@ -109,6 +108,7 @@ private fun Shell(graph: AppGraph, first: Route, open: Route?, openings: Int, on
             }
         }
     }
+    com.storescore.app.platform.BackKey(nav::back)
     LaunchedEffect(open, openings) { if (open != null && open != Route.Home) { controller.currentBackStackEntryFlow.first(); nav.go(open) } }
 
     val entry by controller.currentBackStackEntryAsState()
@@ -222,9 +222,8 @@ private fun CounterByItself(busy: Boolean, open: () -> Unit, content: @Composabl
     val playing by player { it.status == PlayerStatus.PLAYING }
     var touches by remember { mutableIntStateOf(0) }
     val on = auto && playing && !busy
-    val view = LocalView.current
     if (on) {
-        DisposableEffect(view) { view.keepScreenOn = true; onDispose { view.keepScreenOn = false } }
+        com.storescore.app.platform.KeepScreenOn()
         LaunchedEffect(touches) { delay(60_000); open() }
     }
     Box(if (on) Modifier.pointerInput(Unit) { awaitEachGesture { awaitFirstDown(false, PointerEventPass.Initial); touches++ } } else Modifier) { content() }

@@ -15,6 +15,7 @@ The plan, the standards, and the running log. Newest log entries are at the bott
   session  endless store mode, playlists, day and week programs, snapshots, certificate content
   export   WAV and MP3
 :app     Compose UI, playback service, widget, notification, storage, certificate PDF
+:desktop the same screens as a program for Windows, macOS and Linux; compiled from the sources of :app (docs/DESKTOP.md)
 ```
 
 Rules that keep the promises true:

@@ -1,55 +1,53 @@
 package com.storescore.app.export
 
-import android.content.Context
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.LinearGradient
-import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.RectF
-import android.graphics.Shader
-import android.graphics.Typeface
-import android.graphics.pdf.PdfDocument
-import android.text.Layout
-import android.text.StaticLayout
-import android.text.TextDirectionHeuristics
-import android.text.TextPaint
-import android.text.TextUtils
-import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toArgb
-import androidx.core.content.res.ResourcesCompat
-import androidx.core.graphics.withClip
-import androidx.core.graphics.withTranslation
-import com.storescore.app.R
 import com.storescore.app.ui.theme.HouseLight
 import com.storescore.app.ui.theme.LightStoreColors
 import com.storescore.app.ui.theme.world
 import com.storescore.app.ui.visual.CoverKey
-import com.storescore.app.ui.visual.LightTextures
 import com.storescore.app.ui.visual.renderCover
 import com.storescore.engine.session.CertificateRow
 import com.storescore.engine.session.CertificateText
-import java.io.OutputStream
 import kotlin.math.max
+
+/** One look of the text on a certificate. [weight] is that of the font file: 300, 400, 500 or 600. */
+data class Face(val size: Float, val weight: Int, val color: Int)
+
+/** Text broken into lines of one width, ready to be drawn. */
+interface Block { val height: Int }
+
+/** Sets text. The page decides where it stands, the platform how letters become lines. */
+fun interface Typesetter { fun lay(text: String, face: Face, width: Int, hebrew: Boolean, end: Boolean, lines: Int, spacing: Float): Block }
+
+/** What a certificate is drawn on: a page of a PDF or a picture. Colours are ARGB, lengths points. */
+interface Sheet {
+    fun rect(left: Float, top: Float, right: Float, bottom: Float, color: Int)
+    /** A rectangle whose colours run from [from] to [to], both measured across the page. */
+    fun band(left: Float, top: Float, right: Float, bottom: Float, from: Float, to: Float, colors: IntArray, stops: FloatArray)
+    fun outline(left: Float, top: Float, right: Float, bottom: Float, color: Int, width: Float)
+    fun line(x0: Float, y0: Float, x1: Float, y1: Float, color: Int, width: Float)
+    fun disc(x: Float, y: Float, radius: Float, color: Int)
+    /** The drawing [path], measured in units of [scale], filled where an odd number of its outlines overlap. */
+    fun shape(path: String, x: Float, y: Float, scale: Float, color: Int)
+    fun picture(image: ImageBitmap, left: Float, top: Float, size: Float, corner: Float)
+    fun text(block: Block, x: Float, y: Float)
+}
 
 /**
  * A certificate laid out on A4 pages, in the style of docs/DESIGN.md: a thin frame under a band of the music's own light. Measured in points of 1/72 inch.
- * Drawing needs only a [Canvas], so the same pages go into a PDF or, in tests, into a picture.
+ * Drawing needs only a [Sheet], so the same pages go into a PDF on a phone, a PDF on a computer or, in tests, into a picture.
  */
-class CertificatePages(context: Context, private val text: CertificateText, private val cover: CoverKey?, private val labels: Labels) {
+class CertificatePages(private val letters: Typesetter, private val text: CertificateText, private val cover: CoverKey?, private val labels: Labels) {
     /** Words that belong to the page, not to the certificate. */
     class Labels(val contents: String, val page: (Int, Int) -> String)
 
     private val rtl = text.hebrew
-    init { LightTextures.attach(context) }
-    private val faces: Map<Int, Typeface> = mapOf(400 to R.font.plex_regular, 500 to R.font.plex_medium, 600 to R.font.plex_semibold, 300 to R.font.plex_light).mapValues { ResourcesCompat.getFont(context, it.value)!! }
     private val light = (cover?.category ?: HouseLight).world
     private val c = LightStoreColors
     private val ink = c.ink.toArgb(); private val muted = c.inkMuted.toArgb(); private val brass = c.metal.toArgb(); private val dark = c.accent.toArgb(); private val seam = c.seam.toArgb()
 
-    private fun type(size: Float, weight: Int, color: Int = ink) = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG or Paint.LINEAR_TEXT_FLAG).apply {
-        hinting = Paint.HINTING_OFF; typeface = faces.getValue(weight); textSize = size; this.color = color
-    }
+    private fun type(size: Float, weight: Int, color: Int = ink) = Face(size, weight, color)
 
     private val heading = type(27f, 300)
     private val subject = type(16f, 500, dark)
@@ -62,10 +60,7 @@ class CertificatePages(context: Context, private val text: CertificateText, priv
     private val cellStrong = type(9f, 600)
     private val foot = type(8f, 500, muted)
 
-    private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-
-    private val pages = ArrayList<ArrayList<(Canvas) -> Unit>>()
+    private val pages = ArrayList<ArrayList<(Sheet) -> Unit>>()
     private var y = 0f
 
     val pageCount: Int get() = pages.size
@@ -75,25 +70,13 @@ class CertificatePages(context: Context, private val text: CertificateText, priv
 
     init { firstPage(); table() }
 
-    fun draw(canvas: Canvas, page: Int) {
-        canvas.drawColor(Color.WHITE)
-        frame(canvas)
-        for (d in pages[page]) d(canvas)
+    fun draw(sheet: Sheet, page: Int) {
+        sheet.rect(0f, 0f, WIDTH, HEIGHT, WHITE)
+        frame(sheet)
+        for (d in pages[page]) d(sheet)
         val at = HEIGHT - INSET + 2f
-        lay(text.fields.first().value.ltr(), foot, WIDTH / 2 - INSET).let { put(canvas, it, 0f, at, WIDTH / 2 - INSET) }
-        lay(labels.page(page + 1, pageCount), foot, WIDTH / 2 - INSET, end = true).let { put(canvas, it, WIDTH / 2 - INSET, at, WIDTH / 2 - INSET) }
-    }
-
-    fun writePdf(out: OutputStream) {
-        val pdf = PdfDocument()
-        try {
-            for (i in 0 until pageCount) {
-                val page = pdf.startPage(PdfDocument.PageInfo.Builder(WIDTH.toInt(), HEIGHT.toInt(), i + 1).create())
-                draw(page.canvas, i)
-                pdf.finishPage(page)
-            }
-            pdf.writeTo(out)
-        } finally { pdf.close() }
+        lay(text.fields.first().value.ltr(), foot, WIDTH / 2 - INSET).let { put(sheet, it, 0f, at, WIDTH / 2 - INSET) }
+        lay(labels.page(page + 1, pageCount), foot, WIDTH / 2 - INSET, end = true).let { put(sheet, it, WIDTH / 2 - INSET, at, WIDTH / 2 - INSET) }
     }
 
     // ---- content ----
@@ -107,15 +90,12 @@ class CertificatePages(context: Context, private val text: CertificateText, priv
         y += 5
         put(lay(text.subject, subject, wide, lines = 3), 0f, wide)
         val bottom = y
-        val picture = cover?.let { renderCover(it, 420, 420, rtl).asAndroidBitmap() }
+        val picture = cover?.let { renderCover(it, 420, 420, rtl) }
         pages.last() += { c ->
-            val box = RectF(x(wide + gap, art), top + 3, x(wide + gap, art) + art, top + 3 + art)
-            if (picture != null) {
-                val shape = Path().apply { addRoundRect(box, 5f, 5f, Path.Direction.CW) }
-                c.withClip(shape) { drawBitmap(picture, null, box, Paint(Paint.FILTER_BITMAP_FLAG)) }
-            }
+            val left = x(wide + gap, art)
+            if (picture != null) c.picture(picture, left, top + 3, art, 5f)
             // The seal sits on the corner of the picture like on a deed.
-            seal(c, if (rtl) box.right - 2 else box.left + 2, box.bottom - 1, 18f)
+            seal(c, if (rtl) left + art - 2 else left + 2, top + 3 + art - 1, 18f)
         }
         y = max(bottom, top + art + 20) + 8
         rule(seam, 0.8f); y += 18
@@ -184,7 +164,7 @@ class CertificatePages(context: Context, private val text: CertificateText, priv
     private fun row(r: CertificateRow, shaded: Boolean) {
         val k = Cells(r); val top = y
         pages.last() += { c ->
-            if (shaded) { fill.color = ROW; c.drawRect(LEFT, top, LEFT + CONTENT, top + k.height, fill) }
+            if (shaded) c.rect(LEFT, top, LEFT + CONTENT, top + k.height, ROW)
             var at = PAD / 2
             for ((i, l) in listOf(k.number, k.title, k.style, k.seed, k.duration).withIndex()) { put(c, l, at, top + 4, widths[i] - PAD); at += widths[i] }
             k.instruments?.let { put(c, it, widths[0] + PAD / 2, top + 4 + k.high + 1.5f, CONTENT - widths[0] - PAD) }
@@ -207,7 +187,7 @@ class CertificatePages(context: Context, private val text: CertificateText, priv
     // ---- flow ----
 
     private fun newPage(first: Boolean) {
-        pages += ArrayList<(Canvas) -> Unit>()
+        pages += ArrayList<(Sheet) -> Unit>()
         y = TOP
         if (!first) {
             put(lay("${text.heading}  ·  ${text.subject}", type(9f, 600, muted), CONTENT, lines = 1), 0f, CONTENT)
@@ -217,19 +197,14 @@ class CertificatePages(context: Context, private val text: CertificateText, priv
 
     private fun room(height: Float) { if (y + height > BOTTOM) newPage(first = false) }
 
-    private fun put(l: StaticLayout, at: Float, width: Float) { val top = y; pages.last() += { put(it, l, at, top, width) }; y += l.height }
+    private fun put(l: Block, at: Float, width: Float) { val top = y; pages.last() += { put(it, l, at, top, width) }; y += l.height }
 
     /** [at] counts from the side where reading starts. */
-    private fun put(c: Canvas, l: StaticLayout, at: Float, top: Float, width: Float) = c.withTranslation(x(at, width), top) { l.draw(this) }
+    private fun put(c: Sheet, l: Block, at: Float, top: Float, width: Float) = c.text(l, x(at, width), top)
 
     private fun x(at: Float, width: Float) = if (rtl) LEFT + CONTENT - at - width else LEFT + at
 
-    private fun lay(s: String, p: TextPaint, width: Float, end: Boolean = false, lines: Int = 100, spacing: Float = 1f): StaticLayout =
-        StaticLayout.Builder.obtain(s, 0, s.length, p, width.toInt())
-            .setTextDirection(if (rtl) TextDirectionHeuristics.RTL else TextDirectionHeuristics.LTR)
-            .setAlignment(if (end) Layout.Alignment.ALIGN_OPPOSITE else Layout.Alignment.ALIGN_NORMAL)
-            .setIncludePad(false).setLineSpacing(0f, spacing).setMaxLines(lines).setEllipsize(TextUtils.TruncateAt.END)
-            .build()
+    private fun lay(s: String, face: Face, width: Float, end: Boolean = false, lines: Int = 100, spacing: Float = 1f) = letters.lay(s, face, width.toInt(), rtl, end, lines, spacing)
 
     /** Keeps codes and times in one piece inside Hebrew text. */
     private fun String.ltr() = "\u2066$this\u2069"
@@ -239,42 +214,38 @@ class CertificatePages(context: Context, private val text: CertificateText, priv
 
     private fun rule(color: Int, width: Float) {
         val at = y
-        pages.last() += { c -> line.color = color; line.strokeWidth = width; c.drawLine(LEFT, at, LEFT + CONTENT, at, line) }
+        pages.last() += { c -> c.line(LEFT, at, LEFT + CONTENT, at, color, width) }
         y += width
     }
 
     /** A short stroke of the light in place of a bullet. */
-    private fun ray(c: Canvas, x: Float, y: Float, i: Int) {
+    private fun ray(c: Sheet, x: Float, y: Float, i: Int) {
         val p = light.night
-        line.color = (if (i % 2 == 0) p.light else p.bounce).toArgb(); line.strokeWidth = 1.6f; c.drawLine(x, y, x + 9, y, line)
+        c.line(x, y, x + 9, y, (if (i % 2 == 0) p.light else p.bounce).toArgb(), 1.6f)
     }
 
     /** The mark of the app on a disc of ink. As a path, so that it stays sharp in print. */
-    private fun seal(c: Canvas, cx: Float, cy: Float, r: Float) {
-        fill.color = Color.WHITE; c.drawCircle(cx, cy, r + 2.5f, fill)
-        fill.color = ink; c.drawCircle(cx, cy, r, fill)
-        fill.color = light.night.light.toArgb()
-        c.withTranslation(cx - r * 0.62f, cy - r * 0.62f) { scale(r * 1.24f / 24, r * 1.24f / 24); drawPath(MARK, fill) }
+    private fun seal(c: Sheet, cx: Float, cy: Float, r: Float) {
+        c.disc(cx, cy, r + 2.5f, WHITE)
+        c.disc(cx, cy, r, ink)
+        c.shape(MARK, cx - r * 0.62f, cy - r * 0.62f, r * 1.24f / 24, light.night.light.toArgb())
     }
 
     /** One thin line round the page, and over its head the light of this music, brightest where it enters. */
-    private fun frame(c: Canvas) {
+    private fun frame(c: Sheet) {
         val o = MARGIN; val p = light.night
-        line.color = seam; line.strokeWidth = 0.8f; c.drawRect(o, o, WIDTH - o, HEIGHT - o, line)
+        c.outline(o, o, WIDTH - o, HEIGHT - o, seam, 0.8f)
         val from = if (rtl) o else WIDTH - o; val to = WIDTH - from
-        fill.shader = LinearGradient(from, 0f, to, 0f, intArrayOf(p.light.toArgb(), p.glow.toArgb(), p.bounce.toArgb(), p.shade.toArgb()), floatArrayOf(0f, 0.3f, 0.7f, 1f), Shader.TileMode.CLAMP)
-        c.drawRect(o, o, WIDTH - o, o + BAND, fill)
-        fill.shader = null
+        c.band(o, o, WIDTH - o, o + BAND, from, to, intArrayOf(p.light.toArgb(), p.glow.toArgb(), p.bounce.toArgb(), p.shade.toArgb()), floatArrayOf(0f, 0.3f, 0.7f, 1f))
     }
 
     companion object {
         const val WIDTH = 595f; const val HEIGHT = 842f
         /** The window with the note, as in drawable/ic_notification.xml. */
-        private val MARK = androidx.core.graphics.PathParser.createPathFromPathData(
+        private const val MARK =
             "M3.42,3.28Q3.20,2.20 4.30,2.20L15.70,2.20Q16.80,2.20 17.02,3.28L20.58,20.72Q20.80,21.80 19.70,21.80L8.30,21.80Q7.20,21.80 6.98,20.72zM12.86,15.98L12.8" +
                 "1,16.34L12.68,16.71L12.47,17.06L12.18,17.39L11.83,17.69L11.43,17.94L10.98,18.14L10.52,18.27L10.05,18.34L9.58,18.34L9.15,18.27L8.76,18.14L8.43,17.94L8.16,17.69L7.97,17.39L7.87,17.06" +
-                "L7.85,16.70L7.92,16.34L8.08,15.97L8.32,15.62L8.63,15.30L9.00,15.02L9.42,14.79L9.87,14.61L10.34,14.50L10.81,14.45L11.26,14.48L11.68,14.57L11.97,14.68L12.00,5.65L12.86,5.65C13.03,7.89 16.81,8.57 15.44,12.53C15.44,10.64 13.89,9.61 12.86,9.43z",
-        )!!.apply { fillType = Path.FillType.EVEN_ODD }
+                "L7.85,16.70L7.92,16.34L8.08,15.97L8.32,15.62L8.63,15.30L9.00,15.02L9.42,14.79L9.87,14.61L10.34,14.50L10.81,14.45L11.26,14.48L11.68,14.57L11.97,14.68L12.00,5.65L12.86,5.65C13.03,7.89 16.81,8.57 15.44,12.53C15.44,10.64 13.89,9.61 12.86,9.43z"
         private const val MARGIN = 24f
         private const val BAND = 13f
         private const val INSET = 62f
@@ -283,6 +254,7 @@ class CertificatePages(context: Context, private val text: CertificateText, priv
         private const val TOP = 64f
         private const val BOTTOM = HEIGHT - 70f
         private const val PAD = 8f
-        private val ROW = Color.rgb(0xF4, 0xF6, 0xF3)
+        private const val WHITE = -0x1
+        private const val ROW = 0xFFF4F6F3.toInt()
     }
 }

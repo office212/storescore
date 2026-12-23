@@ -1,11 +1,5 @@
 package com.storescore.app.export
 
-import android.content.Context
-import android.os.PowerManager
-import android.os.Process
-import android.system.ErrnoException
-import android.system.OsConstants
-import android.util.Log
 import com.storescore.app.BuildConfig
 import com.storescore.app.core.ExportFormat
 import com.storescore.app.core.ExportState
@@ -13,9 +7,7 @@ import com.storescore.app.core.ExportTarget
 import com.storescore.app.core.ExportedFile
 import com.storescore.app.core.Exporter
 import com.storescore.app.core.Library
-import com.storescore.app.data.isHebrew
-import com.storescore.app.ui.nav.AppLanguage
-import com.storescore.app.R
+import com.storescore.app.platform.logError
 import com.storescore.app.ui.visual.CoverKey
 import com.storescore.engine.export.Id3Tag
 import com.storescore.engine.export.Mp3Encoder
@@ -55,20 +47,34 @@ class CatalogNames(private val parts: EngineParts, private val bank: InstrumentB
         .distinct().filter(bank::has).map { bank.info(it).name }
 }
 
+/** What an export needs from the system it runs on. */
+interface ExportHelp {
+    /** The language of the app right now; it names the files. */
+    val hebrew: Boolean
+    fun firstHour(name: String): String
+    fun part(name: String, part: Int, of: Int): String
+    /** Puts the calling thread below the music that may be playing at the same time. */
+    fun yieldToMusic()
+    /** Called when a job starts and again every half minute: the computer or phone must not fall asleep for the next two. */
+    fun stayAwake()
+    fun mayRest()
+    fun isFullDisk(e: Throwable): Boolean
+    fun pages(content: CertificateContent, hebrew: Boolean, cover: CoverKey?): CertificatePages
+}
+
 /**
  * Renders to files, one job at a time. A file is either complete or not there: what is cancelled, fails or does not fit is removed again.
  * A program longer than a WAV file can hold is split, and each file says which part it is.
  */
-class RealExporter(
-    private val context: Context,
+open class FileExporter(
+    private val help: ExportHelp,
     private val parts: EngineParts,
     bank: InstrumentBank,
     private val library: Library,
-    /** Brings a foreground service up for the time of the job. */
+    /** Called before each job, so that the platform can keep the process alive for it. */
     private val carry: () -> Unit,
-    private val folder: OutputFolder = OutputFolder.of(context),
-    /** Android draws PDFs only on a device; tests on a computer put something else here. */
-    private val writePdf: (CertificatePages, java.io.OutputStream) -> Unit = CertificatePages::writePdf,
+    private val folder: OutputFolder,
+    private val writePdf: (CertificatePages, java.io.OutputStream) -> Unit,
     private val today: () -> LocalDate = LocalDate::now,
 ) : Exporter {
     private val states = MutableStateFlow<ExportState>(ExportState.Idle)
@@ -77,8 +83,7 @@ class RealExporter(
     private val names = CatalogNames(parts, bank)
     private val certificates = Certificates(names, BuildConfig.VERSION_NAME)
     private val worker = Executors.newSingleThreadExecutor { r ->
-        // Below the music that may be playing at the same time, but not so low that Android parks it on a slow core.
-        Thread({ Process.setThreadPriority(5); r.run() }, "export").apply { isDaemon = true }
+        Thread({ help.yieldToMusic(); r.run() }, "export").apply { isDaemon = true }
     }
     @Volatile private var cancelled = false
 
@@ -98,29 +103,24 @@ class RealExporter(
         }
         carry()
         worker.execute {
-            val lock = context.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "StoreScore:export")
-            wake = lock
             val files = ArrayList<NewFile>()
             states.value = try {
-                lock.acquire(WAKE_MS)
+                help.stayAwake()
                 work(files)
                 ExportState.Done(target, files.map { it.finish() })
             } catch (_: Cancelled) { discard(files); ExportState.Idle } catch (e: Throwable) {
-                Log.e("StoreScore", "export failed", e)
+                logError("export failed", e)
                 discard(files)
                 ExportState.Failed(target, noSpace = e.isFullDisk())
-            } finally { if (lock.isHeld) lock.release() }
+            } finally { help.mayRest() }
         }
     }
 
-    private var wake: PowerManager.WakeLock? = null
     private var renewed = 0L
 
     private fun discard(files: List<NewFile>) = files.forEach { runCatching { it.abandon() } }
 
-    private fun Throwable.isFullDisk(): Boolean = generateSequence(this) { it.cause }.take(5).any { it is NoSpace || (it is ErrnoException && it.errno == OsConstants.ENOSPC) || it.message?.contains("ENOSPC") == true }
-
-    private fun words() = AppLanguage.wrap(context, library.data.value.settings.language)
+    private fun Throwable.isFullDisk(): Boolean = generateSequence(this) { it.cause }.take(5).any { it is NoSpace || help.isFullDisk(it) }
 
     // ---- music ----
 
@@ -136,7 +136,7 @@ class RealExporter(
                 is DayProgram -> { name = "${target.name} ${target.date}"; job = offline.day(s, target.date, ZoneId.systemDefault(), ceiling, library.data.value.settings.crossfadeSec) ?: throw IOException("closed on ${target.date}") }
                 is Playlist -> {
                     val endless = s.singlePass() !is com.storescore.engine.session.Runtime.Exact
-                    name = if (endless) words().getString(R.string.pb_export_first_hour, target.name) else target.name
+                    name = if (endless) help.firstHour(target.name) else target.name
                     job = offline.playlist(s, ceiling, HOUR)
                 }
                 else -> throw IOException("nothing to export")
@@ -151,7 +151,7 @@ class RealExporter(
         val goOn = { done: Long -> progress(target, done.toFloat() / job.expectedFrames); if (cancelled) throw Cancelled(); true }
         var fileName = ""
         for (p in 1..pieces) {
-            val title = if (pieces == 1) stem else OutputFolder.fileName(words().getString(R.string.pb_export_part, stem, p, pieces))
+            val title = if (pieces == 1) stem else OutputFolder.fileName(help.part(stem, p, pieces))
             fileName = "$title.$extension"
             val file = folder.create(fileName, mime).also(files::add)
             val sink = ChannelSink(file.channel)
@@ -162,7 +162,7 @@ class RealExporter(
 
         if (target is ExportTarget.Session) {
             val played = job.tracks()
-            val he = words().isHebrew
+            val he = help.hebrew
             val titles = played.tracks.map { it.title ?: names.title(it.track.request).get(he) }
             text(files, "$stem.txt", "text/plain", CueSheet.trackList(played, titles))
             if (pieces == 1) text(files, "$stem.cue", "application/x-cue", CueSheet.cue(played, fileName, if (mp3) CueSheet.AudioFile.MP3 else CueSheet.AudioFile.WAV, titles))
@@ -175,12 +175,12 @@ class RealExporter(
         val now = p.coerceIn(0f, 0.999f)
         if (now - old >= 0.004f) states.value = ExportState.Running(target, now)
         val ms = System.nanoTime() / 1_000_000
-        if (ms - renewed > WAKE_MS / 4) { renewed = ms; wake?.acquire(WAKE_MS) }
+        if (ms - renewed > 30_000) { renewed = ms; help.stayAwake() }
     }
 
     private fun tag(target: ExportTarget, title: String) = when (target) {
         is ExportTarget.Piece -> target.request.let { r ->
-            Id3Tag(title, comment = "Style ${r.styleId}, seed ${SeedCode.of(r.seed)}, ${r.durationSec} s. $LICENCE", album = (r.recipe?.let(parts.recipes::name) ?: parts.style(r.styleId).name).get(words().isHebrew), year = today().year, lengthMs = r.durationSec * 1000L)
+            Id3Tag(title, comment = "Style ${r.styleId}, seed ${SeedCode.of(r.seed)}, ${r.durationSec} s. $LICENCE", album = (r.recipe?.let(parts.recipes::name) ?: parts.style(r.styleId).name).get(help.hebrew), year = today().year, lengthMs = r.durationSec * 1000L)
         }
         is ExportTarget.Session -> Id3Tag(title, comment = LICENCE, album = target.name, year = today().year)
     }
@@ -221,7 +221,7 @@ class RealExporter(
         for (he in listOf(true, false)) {
             if (cancelled) throw Cancelled()
             val file = folder.create("$stem - ${if (he) "אישור" else "certificate"}.pdf", "application/pdf").also(files::add)
-            val bytes = java.io.ByteArrayOutputStream().also { writePdf(CertificateDesign.pages(context, content, he, cover), it) }.toByteArray()
+            val bytes = java.io.ByteArrayOutputStream().also { writePdf(help.pages(content, he, cover), it) }.toByteArray()
             ChannelSink(file.channel).apply { write(bytes, 0, bytes.size); flush() }
         }
     }
@@ -241,7 +241,6 @@ class RealExporter(
         private const val WAV_PART = 6L * 3600 * SAMPLE_RATE
         private const val HOUR = 3600L
         private const val SPARE_BYTES = 20_000_000L
-        private const val WAKE_MS = 120_000L
         private const val LICENCE = "Composed on the device by StoreScore. May be used commercially by the holder; see the certificate."
     }
 }

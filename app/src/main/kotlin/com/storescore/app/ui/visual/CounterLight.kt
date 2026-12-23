@@ -13,11 +13,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
@@ -37,14 +35,14 @@ import kotlinx.coroutines.withContext
  */
 @Composable
 fun CounterLight(category: StyleCategory, minute: Int, modifier: Modifier = Modifier) {
-    LocalContext.current.let { c -> remember(c) { LightTextures.attach(c); true } }
+    OpenTextures()
     var size by remember { mutableStateOf(IntSize.Zero) }
     var picture by remember { mutableStateOf<ImageBitmap?>(null) }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     LaunchedEffect(category, minute, size, rtl) {
         if (size.width == 0 || size.height == 0) return@LaunchedEffect
         val k = 260f / max(size.width, size.height); val w = (size.width * k).roundToInt(); val h = (size.height * k).roundToInt()
-        fun paint(): ImageBitmap = LightPainter().paint(wall(category, minute, w, h, rtl), w, h).also { it.setHasAlpha(false) }.asImageBitmap()
+        fun paint(): ImageBitmap = LightPainter().paint(wall(category, minute, w, h, rtl), w, h).also { it.opaque() }.asImage()
         picture = if (CoverCache.atOnce) paint() else withContext(Dispatchers.Default) { paint() }
     }
     // The wall ends nowhere: at its edges the picture has long gone out.
