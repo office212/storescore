@@ -10,8 +10,8 @@ What StoreScore does so that a shop's music plays from opening to closing withou
 | Boot never starts the service directly; alarms, fallbacks, watchdog, crash loop, refused start | `AlarmsTest`, `CrashGuardTest` | Robolectric (simulated Android) |
 | Service, hub, engine and output thread together: play, pause, stop, call, take-over, sample, return after a kill | `PlaybackServiceTest` | Robolectric, with a simulated speaker |
 | Real process death by `kill -9` and `am crash`, real restart of the phone, 45 s with the screen off, exact alarm at opening time, two-second start | `PlaybackOnDeviceTest`, `.github/emulator-test.sh` | CI job `emulator`, Android 14 and 16; figures below |
-| An hour of music that nobody touches, or of a file, holds no more memory than its beginning. New after 1.1.0, which kept every piece it had played | `LongPlayHeavyTest`, with the recorded instruments | computer |
-| 170 minutes of music that nobody touches, without a fault and with level memory. New after 1.1.0, whose music ended after 96 minutes in the same measurement | one measurement, run 51545300332 | emulator, Android 14, 192 MB for an app |
+| An hour of music that nobody touches, or of a file, holds no more memory than its beginning. New in 1.1.1; 1.1.0 kept every piece it had played | `LongPlayHeavyTest`, with the recorded instruments | computer |
+| 170 minutes of music that nobody touches, without a fault and with level memory. New in 1.1.1; the music of 1.1.0 ended after 96 minutes in the same measurement | one measurement, run 51545300332 | emulator, Android 14, 192 MB for an app |
 | A real phone: installs, opens, plays, sounds right | the owner, on their own phone, 0.10.0, 23 December 2026 | real phone, model not recorded |
 | A real phone for a whole day: screen off, calls, speaker, restart, the maker's battery manager | nothing yet | [the test below](#test-on-a-real-samsung-phone) |
 
@@ -57,7 +57,7 @@ A person always wins: what was paused or stopped by hand is not started again by
 
 ### Known limits
 
-- **Up to version 1.1.0** music that nobody touches fills the memory that the phone gives to an app. Then it ends, and stays silent until somebody presses play: after 96 minutes on an emulator that gives 192 MB, later on a phone that gives more. Choosing "next" or another style empties the memory. Repaired after 1.1.0.
+- **Up to version 1.1.0** music that nobody touches fills the memory that the phone gives to an app. Then it ends, and stays silent until somebody presses play: after 96 minutes on an emulator that gives 192 MB, later on a phone that gives more. Choosing "next" or another style empties the memory. Repaired in 1.1.1.
 - If music cannot be made five times within ten minutes, for whatever reason, the app stops trying and says so. It does not start again by itself.
 - "Force stop" in Android's settings cuts all alarms until the app is opened again. That is Android's rule for every app.
 - Without the exact alarm permission, opening time and recovery may come several minutes late, and Android may refuse the start. The notification then appears.

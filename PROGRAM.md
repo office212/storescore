@@ -335,6 +335,10 @@ The owner asked to merge the program for computers and to publish it as 1.1.0 wi
 - **Published** on 24 December 2026 beside the landing page, at `app/`, as the owner decided. They asked that the way to it be clear from the landing page: it is the first button there, stays in sight at the top, and comes first where the downloads are. The README does the same.
 - **Open:** a real phone, a real screen reader, a day in a shop. A browser starts nothing in the morning by itself, so for a shop's day the app and the program stay the better choice, and the page says so.
 
+### 1.1.1 (24 December 2026)
+
+The owner asked to publish the repair of the next two sections as 1.1.1. The app and the program differ from 1.1.0 in nothing else that can be seen or heard: eleven styles, ninety seconds each, came out the same to the last bit.
+
 ### After 1.1.0: what has been heard is let go (24 December 2026)
 
 Found while the page played for three quarters of an hour and its memory kept rising. Up to 1.1.0 every piece stays in memory after it was heard, with its whole orchestra, 7.7 MB each. That is about 108 MB for every hour in which nobody touches the music. The engine is the same everywhere, so the app and the program do it too.
@@ -343,7 +347,7 @@ Found while the page played for three quarters of an hour and its memory kept ri
 - **Measured on the JVM with the real sounds:** at the beginning of 14 pieces in a row 46, 53, 61, 68 and so on up to 146 MB before, 61 MB from the third piece on now. While a file of an hour is made 36 rising to 135 MB before, 45 MB now. `LongPlayHeavyTest` keeps both so. The music itself never looks at what was let go.
 - **Measured on Android** (run 51545300332: emulator, Android 14, Pixel 6, which gives an app 192 MB; one style, 170 minutes without a touch). 1.1.0 as published: its Java heap grew from 58 to 189 MB, and the music ended after an hour and 36 minutes. The engine tried five times within two seconds, gave up, and the phone was silent for the 74 minutes that were left. Repaired: 56 MB in the beginning, 67 to 82 MB from then on, music to the end, no fault. A phone that gives an app 256 MB comes to the same end later.
 - **Still open:** once the engine has given up, only a person starts the music again. The memory was free by the next measurement, two minutes later (38 MB), so another try by itself would most likely have brought the music back.
-- **Program and app get this with their next release.** The page has it.
+- **Program and app get this with 1.1.1.** The page has it since the same day.
 
 ### After 1.1.0: music that plays is made anew only when it can be (24 December 2026)
 
