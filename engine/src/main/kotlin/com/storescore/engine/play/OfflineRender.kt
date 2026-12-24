@@ -8,6 +8,7 @@ import com.storescore.engine.model.PieceRequest
 import com.storescore.engine.model.SAMPLE_RATE
 import com.storescore.engine.session.DEFAULT_CROSSFADE_SEC
 import com.storescore.engine.session.DayProgram
+import com.storescore.engine.session.PlannedTrack
 import com.storescore.engine.session.PlayItem
 import com.storescore.engine.session.Playlist
 import com.storescore.engine.session.RepeatRule
@@ -28,8 +29,11 @@ import java.time.ZoneOffset
  * [expectedFrames] is a close estimate for pieces joined by crossfades and exact for single pieces and programs.
  */
 class OfflineSession internal constructor(val name: String, val expectedFrames: Long, make: (onCue: (Cue, Long) -> Unit) -> AudioSource, private val titles: Map<String, String>) {
-    private val heard = ArrayList<Pair<Cue, Long>>()
-    private val source = make { cue, begins -> heard += cue to begins }
+    /** A whole cue would keep the orchestra of every piece in memory until the end of a file of hours. */
+    private class Past(val planned: PlannedTrack, val request: PieceRequest, val begins: Long, val endFrame: Long)
+
+    private val heard = ArrayList<Past>()
+    private val source = make { cue, begins -> heard += Past(cue.planned, cue.request, begins, cue.endFrame) }
     private var done = 0L
 
     /** Renders at most [maxFrames] into [encoder]; returns the frames written, 0 at the end. [goOn] is asked about ten times per second of music. */
@@ -50,9 +54,9 @@ class OfflineSession internal constructor(val name: String, val expectedFrames: 
     fun coming(): Coming? = (source as? Line)?.coming()
 
     /** What was rendered so far, with the real start times: these are what a cue sheet and a certificate have to state. */
-    fun tracks(): TimedSession = TimedSession(name, heard.mapIndexed { i, (cue, begins) ->
-        val end = minOf(heard.getOrNull(i + 1)?.let { begins + cue.endFrame } ?: done, begins + cue.endFrame)
-        TimedTrack(cue.planned.copy(request = cue.request, startFrame = begins, playFrames = end - begins), titles[cue.planned.itemId])
+    fun tracks(): TimedSession = TimedSession(name, heard.mapIndexed { i, p ->
+        val end = minOf(heard.getOrNull(i + 1)?.let { p.begins + p.endFrame } ?: done, p.begins + p.endFrame)
+        TimedTrack(p.planned.copy(request = p.request, startFrame = p.begins, playFrames = end - p.begins), titles[p.planned.itemId])
     }, done)
 
     private companion object { const val CHUNK = 4410 }
