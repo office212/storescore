@@ -21,6 +21,7 @@ import com.storescore.web.Ask
 import com.storescore.web.Tell
 import com.storescore.web.WireFile
 import com.storescore.web.WirePaper
+import com.storescore.web.js.steady
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -56,7 +57,7 @@ private class BrowserHelp(private val scope: CoroutineScope, private val parts: 
     override fun part(name: String, part: Int, of: Int) = a.part.replace("%1\$s", name).replace("%2\$d", part.toString()).replace("%3\$d", of.toString())
     override fun inTurn(job: suspend () -> Unit) { scope.launch { job() } }
     override suspend fun write(music: OfflineSession, encoder: AudioEncoder, frames: Long, goOn: (Long) -> Boolean) {
-        var left = frames; var ordered: PieceRequest? = null
+        var left = frames; var ordered: PieceRequest? = null; var breathed = steady()
         while (left > 0) {
             // Here nobody waits for sound, so whatever a step needs is here before it, as long as that may take.
             val c = music.coming()
@@ -64,7 +65,7 @@ private class BrowserHelp(private val scope: CoroutineScope, private val parts: 
             while (true) { val d = Fetching.missing() ?: break; d.done.await() }
             Fetching.step()
             val step = minOf(left, STEP); val n = music.writeTo(encoder, step, goOn); left -= n
-            breath()
+            if (steady() - breathed > stint) { breath(); breathed = steady() }
             if (n < step) break
         }
     }
@@ -73,7 +74,7 @@ private class BrowserHelp(private val scope: CoroutineScope, private val parts: 
     override fun isFullDisk(e: Throwable) = e.message == BrowserFolder.FULL
     override fun certificate(content: CertificateContent, hebrew: Boolean, cover: CoverKey?, out: OutputStream) { papers += WirePaper(content.text(hebrew), cover?.category, cover?.seed ?: 0) }
     /** The engine says what comes next one tenth of a second before it turns to it. */
-    private companion object { const val STEP = 2048L }
+    private companion object { const val STEP = 2048L; val stint = stint() }
 }
 
 fun export(scope: CoroutineScope, parts: EngineParts, data: LibraryData, a: Ask.Export, say: (Tell) -> Unit) {

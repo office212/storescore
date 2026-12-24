@@ -45,7 +45,7 @@ module.exports = async ({ folder, out, lang = 'en', phone, delay = 30, watch = t
     shot: (p, name) => p.screenshot({ path: path.join(out, `${name}-${lang}${phone ? '-phone' : ''}.png`) }),
     /** Until there is sound, or none for half a second. */
     sound: (p, on = true, ms = 25000) => p.evaluate(async ([on, ms]) => { const t = performance.now(); let since = null; while (performance.now() - t < ms) { const l = loud(); if (on ? l > .003 : l < .0005) { since ??= performance.now(); if (on || performance.now() - since > 500) return Math.round(performance.now() - t); } else since = null; await new Promise(f => setTimeout(f, 10)); } return null; }, [on, ms]),
-    packs: on => fetch(v.url + (on ? 'on' : 'off')), player: here => fetch(v.url + (here ? 'go' : 'hold')),
+    packs: on => fetch(v.url + (on ? 'on' : 'off')), hold: what => fetch(v.url + 'hold?' + encodeURIComponent(what)), go: () => fetch(v.url + 'go'),
     serverAway() { server.kill(); }, serverBack() { server = serve(); return v.wait(400); },
     async close() { await close(); server.kill(); },
   };

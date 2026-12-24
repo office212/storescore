@@ -15,7 +15,7 @@ exports.launch = async name => {
   const port = 4600 + process.pid % 300, base = `http://127.0.0.1:${port}`, how = DRIVERS[name], [program, ...args] = how.start(String(port));
   const driver = spawn(program, args, { stdio: 'ignore' });
   const call = async (method, at, body) => {
-    const r = await fetch(base + at, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) }), j = await r.json();
+    const r = await fetch(base + at, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body), signal: AbortSignal.timeout(180000) }).catch(e => { throw new Error(`${method} ${at}: ${e.cause ?? e}`); }), j = await r.json();
     if (j.value?.error) throw new Error(`${j.value.error}: ${j.value.message}`); return j.value;
   };
   for (let i = 0; ; i++) try { await call('GET', '/status'); break; } catch (e) { if (i > 50) throw e; await wait(200); }

@@ -9,8 +9,8 @@ const [, , folder, out] = process.argv, OFF = 'The recorded instruments cannot b
   const check = (what, ok, more = '') => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'BAD '} ${what} ${more}`); };
   try {
     // A slow line: the screens are here, the player is not.
-    await v.player(false); const slow = await v.b.newContext({ locale: 'en-US' }), s = await slow.newPage(); await v.open(s); await v.press(s, 'Cafe');
-    check('a button answers before the player is here', await v.saysSoon(s, 'Preparing music')); await v.shot(s, 'life-before-the-player'); await v.player(true); await slow.close();
+    await v.hold('/player.wasm$'); const slow = await v.b.newContext({ locale: 'en-US' }), s = await slow.newPage(); await v.open(s); await v.press(s, 'Cafe');
+    check('a button answers before the player is here', await v.saysSoon(s, 'Preparing music')); await v.shot(s, 'life-before-the-player'); await v.go(); await slow.close();
 
     const p = await v.page(); await v.open(p); await v.press(p, 'Cafe'); const first = await v.sound(p); check('music after a click', first != null, `${first} ms`);
     const media = () => p.evaluate(() => ({ state: navigator.mediaSession.playbackState, title: navigator.mediaSession.metadata?.title }));
@@ -68,7 +68,8 @@ const [, , folder, out] = process.argv, OFF = 'The recorded instruments cannot b
     const old = fs.readdirSync(mine).find(f => /^[0-9a-f]{12}$/.test(f)), next = 'abcdef012345'; await q.clock.install(); await v.open(q);
     fs.cpSync(path.join(mine, old), path.join(mine, next), { recursive: true }); for (const f of ['index.html', 'sw.js']) fs.writeFileSync(path.join(mine, f), fs.readFileSync(path.join(mine, f), 'utf8').replaceAll(old, next));
     await q.clock.fastForward('03:00:05'); await q.clock.resume(); check('a new version is offered', !!await v.where(q, NEW, 8000)); await v.shot(q, 'life-new-version');
-    await v.press(q, 'Open it now'); await v.wait(1500); await q.waitForFunction(() => !document.getElementById('hello'), null, { timeout: 30000 }); check('and opens', (await q.content()).includes(next));
+    // On a slow line the script that keeps the page is there long before the page is.
+    await v.hold(next + '.*(wasm|bin)$'); await v.press(q, 'Open it now'); await v.wait(3000); await v.go(); await q.waitForFunction(() => !document.getElementById('hello'), null, { timeout: 30000 }); check('and opens', (await q.content()).includes(next));
     let caches = []; for (let i = 0; i < 30 && !caches.includes(next); i++) { await v.wait(1000); caches = await q.evaluate(async () => (await window.caches.keys())); } check('and is kept on the device', caches.includes(next), caches.join(' '));
   } catch (e) { bad++; console.log(e.stack.slice(0, 900)); } finally { await v.close(); fs.rmSync(mine, { recursive: true, force: true }); }
   console.log('errors on the page:', v.errors.length ? v.errors.map(e => e.slice(0, 400)) : 'none'); process.exit(bad ? 1 : 0);

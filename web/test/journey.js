@@ -3,8 +3,8 @@ const visit = require('./visit.js'), { name: BROWSER } = require('./browser.js')
 const [, , folder, out, lang = 'en', phone] = process.argv;
 const W = lang === 'he' ? { cafe: 'בית קפה', close: 'סגירת הנגן', tabs: ['סגנונות', 'יצירה', 'היום', 'שלי'], save: 'שמירה כקובץ', make: 'שמירת הקובץ', give: 'שמירה במכשיר' }
   : { cafe: 'Cafe', close: 'Close the player', tabs: ['Styles', 'Create', 'Day', 'Mine'], save: 'Save as a file', make: 'Save the file', give: 'Save to this device' };
-// These are asked over a long way, or are slow.
-const patience = /gtk|safari|iphone/.test(BROWSER) ? 180000 : 40000;
+// Safari's engine needs about three times as long for a file.
+const patience = /webkit|gtk|safari|iphone/.test(BROWSER) ? 180000 : 40000;
 (async () => {
   const v = await visit({ folder, out, lang, phone }); let bad = 0; const fail = async (what, p) => { bad++; console.log(what); console.log(await v.tree(p)); };
   try {

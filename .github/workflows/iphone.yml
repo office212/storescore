@@ -1,0 +1,46 @@
+name: Apple
+# Only to find out how a simulated iPhone can be driven, and what Safari does when a page is loaded again. Goes away again.
+on:
+  push:
+    paths: [".github/workflows/iphone.yml", ".github/iphone/**"]
+concurrency: { group: iphone, cancel-in-progress: true }
+permissions: { contents: read, actions: read }
+jobs:
+  try:
+    strategy:
+      fail-fast: false
+      matrix: { ios: ["iOS-18-6", "iOS-26-2"] }
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo safaridriver --enable; mkdir -p pictures
+      - name: Switch on an iPhone
+        run: |
+          id=$(xcrun simctl list devices available -j | node -e '
+            const all = Object.entries(JSON.parse(require("fs").readFileSync(0)).devices).find(([os]) => os.endsWith(process.argv[1]))[1]; console.log(all.find(x => /^iPhone/.test(x.name)).udid);' ${{ matrix.ios }})
+          echo "IPHONE=$id" >> "$GITHUB_ENV"; time xcrun simctl bootstatus "$id" -b | tail -1
+          xcrun simctl spawn "$id" defaults read com.apple.webinspectord || true
+          xcrun simctl spawn "$id" defaults write com.apple.webinspectord RemoteInspectorEnabled -bool true || true
+          xcrun simctl spawn "$id" defaults write com.apple.webinspectord RemoteAutomationEnabled -bool true || true
+          xcrun simctl spawn "$id" defaults write com.apple.mobilesafari RemoteAutomationEnabled -bool true || true
+          time xcrun simctl launch "$id" com.apple.mobilesafari; sleep 20; xcrun simctl io "$id" screenshot pictures/start.png
+      - run: node .github/iphone/try.js pictures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "iphone-${{ matrix.ios }}", path: pictures }
+  reload:
+    strategy:
+      fail-fast: false
+      matrix: { way: [ring, messages] }
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    env: { BROWSER: safari, APART: "1" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: web-page, path: page, run-id: "51506556404", github-token: "${{ github.token }}" }
+      - run: |
+          npm install --no-save --prefix "$RUNNER_TEMP/browser" playwright@1.63.0; echo "NODE_PATH=$RUNNER_TEMP/browser/node_modules" >> "$GITHUB_ENV"
+          sudo safaridriver --enable
+      - run: node .github/iphone/reload.js page 12 ${{ matrix.way }}

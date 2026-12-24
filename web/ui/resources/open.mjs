@@ -38,7 +38,7 @@ const apart = async () => {
   try {
     const tried = localStorage.getItem('storescore.apart') ?? 0; if (!navigator.serviceWorker || Date.now() - tried < 3600e3) return;
     localStorage.setItem('storescore.apart', Date.now());
-    const r = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }), w = r.installing ?? r.waiting ?? r.active;
+    const r = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }), w = r.active ?? r.waiting ?? r.installing;
     const ready = new Promise(ok => { const look = () => { if (/activated|redundant/.test(w.state)) ok(w.state === 'activated'); }; w.addEventListener('statechange', look); look(); });
     if (await Promise.race([ready, new Promise(ok => setTimeout(ok, 4000))])) { location.reload(); await new Promise(() => { }); }
   } catch (e) { console.warn('apart', e.message); }
@@ -63,6 +63,7 @@ else try {
   // Whatever goes wrong before the first picture is not thrown here. In a tab that nobody looks at there is no picture, and nothing wrong.
   let waited = 0; const t = setInterval(() => { if (!$('hello')) clearInterval(t); else if (!document.hidden && ++waited > 30) { clearInterval(t); say(words.broken, words.again, again); } }, 1000);
   // From now on the page also opens without the internet.
-  const offline = navigator.serviceWorker, keep = () => offline.controller?.postMessage('keep');
-  if (offline) { offline.addEventListener('controllerchange', keep); offline.register('sw.js', { updateViaCache: 'none' }).then(keep, e => console.warn('offline', e.message)); }
+  navigator.serviceWorker?.register('sw.js', { updateViaCache: 'none' }).then(r => {
+    const keep = () => (r.installing ?? r.waiting ?? r.active)?.postMessage('keep'); r.addEventListener('updatefound', keep); keep();
+  }).catch(e => console.warn('offline', e.message));
 } catch (e) { console.error(e); say(words.broken, words.again, again); }

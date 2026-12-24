@@ -2,20 +2,23 @@
 // The build fills in the folder of this version and what lies in it.
 const here = 'HERE', files = FILES;
 
-// At once, because Safari has to start the page anew under this script before it loads anything. What is to be kept waits until the page has its own.
-self.addEventListener('install', () => self.skipWaiting());
+// The first one begins at once, because Safari has to start the page anew under it before it loads anything. What is to be kept waits until the page asks for
+// it, which it does once it has its own.
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('message', e => { if (e.data === 'keep') e.waitUntil(keeping ??= keep().finally(() => { keeping = null; })); });
 
 let keeping = null;
-/** The page comes last: without the internet a version opens only if all of it is here. */
+/**
+ * The page comes last: without the internet a version opens only if all of it is here. Until then the one before this goes on, because Firefox breaks off
+ * whatever is on its way through a script that is replaced.
+ */
 const keep = async () => {
-  const c = await caches.open(here); if (await c.match('./')) return;
+  const c = await caches.open(here); if (await c.match('./')) return void self.skipWaiting();
   const page = await fetch('./', { cache: 'no-store' });
   // Another version may have been published just now. Then this one is not worth keeping.
   if (!page.ok || !(await page.clone().text()).includes(here)) return void await caches.delete(here);
   for (const f of files) if (!await c.match(here + '/' + f)) await c.add(here + '/' + f);
-  await c.put('./', page);
+  await c.put('./', page); self.skipWaiting();
   // The version before this one stays: a page that has been open for days may still need something of it.
   for (const old of (await caches.keys()).slice(0, -2)) await caches.delete(old);
 };
