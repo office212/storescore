@@ -4,6 +4,7 @@ import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.DpSize
@@ -12,6 +13,7 @@ import androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi
 import androidx.glance.appwidget.GlanceRemoteViews
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.storescore.app.R
 import com.storescore.app.core.LibraryData
 import com.storescore.app.core.Settings
 import com.storescore.app.playback.Artwork
@@ -60,8 +62,11 @@ class WidgetTest {
 
     private val failed = EngineState(status = EngineStatus.ERROR, source = SessionSource.Week(week()), sourceTitle = L10n("Shop day", "יום בחנות"))
 
+    /** The names of everything that can be seen, as a screen reader tells them. */
+    private fun names(v: View): List<String> = listOfNotNull(v.contentDescription?.toString()) + if (v is ViewGroup) (0 until v.childCount).flatMap { names(v.getChildAt(it)) } else emptyList()
+
     @OptIn(ExperimentalGlanceRemoteViewsApi::class)
-    private fun shoot(name: String, size: DpSize, content: @Composable () -> Unit) = runBlocking {
+    private fun shoot(name: String, size: DpSize, content: @Composable () -> Unit): List<String> = runBlocking {
         val views = GlanceRemoteViews().compose(context, size, content = content).remoteViews
         val d = context.resources.displayMetrics.density
         val w = (size.width.value * d).toInt(); val h = (size.height.value * d).toInt()
@@ -72,6 +77,7 @@ class WidgetTest {
         root.draw(Canvas(b).apply { drawColor(0xFF6F8F9A.toInt()); translate(20f, 20f) })
         val f = File(screenshotDir, "widget_$name.png"); f.parentFile!!.mkdirs()
         f.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        names(root)
     }
 
     @Test fun `pictures in all sizes`() {
@@ -89,7 +95,11 @@ class WidgetTest {
                 "retry" to widgetModel(context, failed, armed, ten, zone),
             )
             for ((s, m) in states) for ((z, size) in listOf("small" to MusicWidget.SMALL, "medium" to DpSize(330.dp, 110.dp), "large" to DpSize(330.dp, 230.dp)))
-                shoot("${s}_${z}_$tag", size) { WidgetBody(context, m, art) }
+                shoot("${s}_${z}_$tag", size) { WidgetBody(context, m, art) }.let { names ->
+                    // Between two tries there is nothing to skip, but somebody may want silence.
+                    if (s == "retry" && z != "small") { assertTrue("$names", context.getString(R.string.pb_stop) in names); assertFalse("$names", context.getString(R.string.pb_skip) in names) }
+                    if (s == "playing" && z != "small") { assertTrue("$names", context.getString(R.string.pb_skip) in names); assertFalse("$names", context.getString(R.string.pb_stop) in names) }
+                }
         }
     }
 

@@ -68,8 +68,8 @@ open class StoreScoreApp : Application(), HasGraph, Configuration.Provider {
         }
     }
 
-    /** Tests turn it on by a day. */
-    protected open val clock: () -> Instant = Instant::now
+    /** Tests have a clock of their own, in which it is always noon when they begin. */
+    internal open val clock: () -> Instant = Instant::now
     protected open fun makeParts() = EngineParts(Styles, ProceduralComposer, SynthRendererFactory, CatalogPresets)
 
     override fun onCreate() {

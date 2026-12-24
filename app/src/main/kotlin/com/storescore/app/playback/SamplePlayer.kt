@@ -58,8 +58,10 @@ class SamplePlayer(private val auditions: Auditions, private val hold: (Boolean)
                 val t = track ?: return
                 t.stop() // plays out what is buffered
                 while (!cancelled && heard(t) < written - 200) { sleep(40); val h = heard(t); progress(this, h / sample.frames); if (t.playState == AudioTrack.PLAYSTATE_STOPPED && h == 0f) break }
-            } catch (e: Throwable) { // full memory is no Exception, and must not take the music of the shop along
-                Log.e("StoreScore", "sample ${what.styleId}${what.instrumentId.orEmpty()}", e) } finally {
+            } catch (e: Throwable) {
+                // Full memory is no Exception, and must not take the music of the shop along.
+                Log.e("StoreScore", "sample ${what.styleId}${what.instrumentId.orEmpty()}", e)
+            } finally {
                 track?.let { t ->
                     if (cancelled) try { for (i in 7 downTo 0) { t.setVolume(i / 8f); sleep(8) } } catch (_: Exception) { }
                     t.release()

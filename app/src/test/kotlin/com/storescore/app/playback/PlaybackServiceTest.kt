@@ -40,7 +40,7 @@ import org.junit.runner.RunWith
 import android.media.AudioDeviceInfo
 import org.robolectric.shadows.AudioDeviceInfoBuilder
 import com.storescore.engine.session.DuckState
-import com.storescore.app.testing.TurnedApp
+import com.storescore.app.testing.NoonApp
 import com.storescore.app.reliability.Restart
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
@@ -51,7 +51,6 @@ import org.robolectric.shadows.ShadowSystemClock
 import org.robolectric.util.ReflectionHelpers
 import java.io.File
 import java.time.Duration
-import java.time.Instant
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -107,6 +106,7 @@ class PlaybackServiceTest {
         waitFor("title") { notifications.getNotification(Notices.MUSIC_ID)?.extras?.getString("android.title") == app.hub.state.value.now?.title?.en }
         val n = notifications.getNotification(Notices.MUSIC_ID)
         assertEquals("Morning cafe", n.extras.getString("android.text")); assertEquals(3, n.actions.size); assertNotNull(n.getLargeIcon())
+        assertNotNull("no card of a player", n.extras.getString(Notification.EXTRA_TEMPLATE))
         // Android kills the app a few seconds later if this is missing; Robolectric does not, so it is asked for here.
         assertNotNull("channel ${n.channelId}", app.getSystemService(NotificationManager::class.java).getNotificationChannel(n.channelId))
         assertTrue(PlaybackService.foreground); assertTrue(app.reliability.shouldPlay)
@@ -136,7 +136,7 @@ class PlaybackServiceTest {
     }
 
     @Test fun `after a kill the same track goes on where it was`() {
-        val s = stored(ENDLESS, Instant.now().minusSeconds(4))
+        val s = stored(ENDLESS, app.clock().minusSeconds(4))
         SessionStore(File(Storage.dir(app), "session.json")).write(s, true)
         send(null)
         assertTrue("in the foreground before anything else", PlaybackService.foreground)
@@ -148,14 +148,14 @@ class PlaybackServiceTest {
     }
 
     @Test fun `music stopped by a person is not started by an alarm`() {
-        SessionStore(File(Storage.dir(app), "session.json")).write(stored(ENDLESS, Instant.now().minusSeconds(4), SessionStatus.STOPPED_BY_USER), true)
+        SessionStore(File(Storage.dir(app), "session.json")).write(stored(ENDLESS, app.clock().minusSeconds(4), SessionStatus.STOPPED_BY_USER), true)
         send(PlaybackService.RECOVER, RestartReason.BOOT)
         waitFor("end of service") { !PlaybackService.foreground }
         assertEquals(0L, frames); assertNull(notifications.getNotification(Notices.TAP_ID))
     }
 
-    @Test fun `the program of the week starts with one tap from outside`() {
-        app.library.update { it.copy(week = always) }
+    @Test @Config(application = NoonApp::class) fun `the program of the week starts with one tap from outside`() {
+        app.library.update { it.copy(week = program) }
         send(PlaybackService.PLAY_TODAY)
         waitFor("sound") { playing() }
         assertTrue(app.hub.state.value.source is SessionSource.Week)
@@ -243,8 +243,7 @@ class PlaybackServiceTest {
     private val failing get() = app as FailingApp
     private val status get() = app.hub.state.value.status
     private fun position() = app.hub.state.value.now?.positionMs ?: 0L
-    /** Open around the clock, but for the last minute of the day. */
-    private val always = week(com.storescore.app.testing.day(from = "00:00", noon = "00:01", to = "23:59").let { it.copy(blocks = it.blocks.take(2)) })
+    private val program = week(com.storescore.app.testing.day())
     private val note get() = notifications.getNotification(Notices.MUSIC_ID)
 
     /** Up to the moment when the engine has given up for now and waits for its next try. */
@@ -266,6 +265,7 @@ class PlaybackServiceTest {
     @Test @Config(application = FailingApp::class) fun `after a failure everything stays ready, and the music comes back by itself`() {
         val wake = ShadowPowerManager.getLatestWakeLock()
         giveUp()
+        assertNull("Android takes the card of a player that rests off the lock screen", note.extras.getString(Notification.EXTRA_TEMPLATE))
         assertEquals(listOf("Play", "Stop"), note.actions.map { it.title.toString() }); assertTrue(note.flags and Notification.FLAG_ONGOING_EVENT != 0)
         assertTrue(app.reliability.shouldPlay); assertTrue("the processor may not sleep", wake.isHeld)
         assertNull("without the focus nobody tells us that another app plays", shadowOf(app.getSystemService(AudioManager::class.java)).lastAbandonedAudioFocusRequest)
@@ -274,7 +274,9 @@ class PlaybackServiceTest {
         val n = failing.tries.get(); send(PlaybackService.RESUME); waitFor("a try at once", 3) { failing.tries.get() > n && status == EngineStatus.ERROR }
         pass(7)
         assertTrue(PlaybackService.foreground); assertFalse(shadowOf(controller.get()).isStoppedBySelf)
-        failing.fails = false; pass(200)
+        // The later tries are ten minutes apart. A lock that nobody renews would be gone long before.
+        pass(700); assertEquals(EngineStatus.ERROR, status); assertTrue("the processor may not sleep", wake.isHeld); assertTrue(PlaybackService.foreground)
+        failing.fails = false; pass(601)
         waitFor("sound") { playing() && note.extras.getString("android.text") == "Morning cafe" }
     }
 
@@ -317,25 +319,25 @@ class PlaybackServiceTest {
         for (r in listOf(RestartReason.SYSTEM_KILL, RestartReason.CRASH, RestartReason.BOOT)) send(PlaybackService.RECOVER, r)
         pass(1)
         assertEquals(EngineStatus.ERROR, status); assertEquals(n, failing.tries.get()); assertEquals(0, app.reliability.guard.recoveriesThisWeek())
-        app.library.update { it.copy(week = always) }
+        app.library.update { it.copy(week = program) }
         failing.fails = false; send(PlaybackService.RECOVER, RestartReason.SCHEDULED_OPENING)
         waitFor("sound") { playing() && app.hub.state.value.source is SessionSource.Week }
     }
 
     /** Somebody pauses in the evening and goes home. The process often lives on, and next morning the shop would stay silent. */
-    @Test @Config(application = TurnedApp::class) fun `a pause of yesterday does not hold for the opening of today`() {
-        app.library.update { it.copy(week = always) }
+    @Test @Config(application = NoonApp::class) fun `a pause of yesterday does not hold for the opening of today`() {
+        app.library.update { it.copy(week = program) }
         for ((why, rest) in listOf(PauseCause.USER to { send(PlaybackService.PAUSE) }, PauseCause.TAKEN_OVER to { focus(AudioManager.AUDIOFOCUS_LOSS) })) {
-            app.hub.play(SessionSource.Week(always), Restart.WEEK); send(PlaybackService.CARRY); waitFor("sound") { playing() }
+            app.hub.play(SessionSource.Week(program), Restart.WEEK); send(PlaybackService.CARRY); waitFor("sound") { playing() }
             rest(); waitFor("rest") { app.hub.state.value.pause == why }
             send(PlaybackService.RECOVER, RestartReason.SCHEDULED_OPENING); pass(2); assertEquals("the same day it holds", EngineStatus.PAUSED, status)
-            (app as TurnedApp).days++; frames = 0; send(PlaybackService.RECOVER, RestartReason.SCHEDULED_OPENING)
+            (app as NoonApp).days++; frames = 0; send(PlaybackService.RECOVER, RestartReason.SCHEDULED_OPENING)
             waitFor("the next day") { playing() && frames > 44100 && app.hub.state.value.source is SessionSource.Week }; assertTrue(PlaybackService.foreground)
         }
     }
 
     @Test fun `music whose speaker was gone when the process was killed does not come out of the phone`() {
-        val gone = stored(ENDLESS, Instant.now().minusSeconds(60)).let { it.copy(snapshot = it.snapshot.copy(ducking = DuckState(paused = true, resumesItself = false))) }
+        val gone = stored(ENDLESS, app.clock().minusSeconds(60)).let { it.copy(snapshot = it.snapshot.copy(ducking = DuckState(paused = true, resumesItself = false))) }
         SessionStore(File(Storage.dir(app), "session.json")).write(gone, true)
         send(PlaybackService.RECOVER, RestartReason.SYSTEM_KILL); waitFor("rest") { app.hub.state.value.pause == PauseCause.OUTPUT_LOST }
         pass(30); assertEquals(0L, frames); assertTrue("somebody has to look after it", app.reliability.shouldPlay && PlaybackService.foreground)
@@ -347,7 +349,7 @@ class PlaybackServiceTest {
     }
 
     @Test @Config(application = FailingApp::class) fun `an opening in the middle of a call waits for its end`() {
-        giveUp(); focus(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT); pass(3); app.library.update { it.copy(week = always) }
+        giveUp(); focus(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT); pass(3); app.library.update { it.copy(week = program) }
         shadowOf(app.getSystemService(AudioManager::class.java)).setNextFocusRequestResponse(AudioManager.AUDIOFOCUS_REQUEST_DELAYED)
         failing.fails = false; send(PlaybackService.RECOVER, RestartReason.SCHEDULED_OPENING); waitFor("rest") { app.hub.state.value.pause == PauseCause.INTERRUPTED }
         pass(20); assertEquals(0L, frames); focus(AudioManager.AUDIOFOCUS_GAIN); waitFor("sound") { playing() && app.hub.state.value.source is SessionSource.Week }
@@ -385,7 +387,7 @@ class PlaybackServiceTest {
     }
 
     @Test @Config(application = FailingApp::class) fun `where memory is still short after a kill, the service stays for the next try`() {
-        SessionStore(File(Storage.dir(app), "session.json")).write(stored(ENDLESS, Instant.now().minusSeconds(4)), true)
+        SessionStore(File(Storage.dir(app), "session.json")).write(stored(ENDLESS, app.clock().minusSeconds(4)), true)
         send(PlaybackService.RECOVER, RestartReason.SYSTEM_KILL); waitFor("failure") { status == EngineStatus.ERROR }
         pass(12); assertTrue(PlaybackService.foreground); assertFalse(shadowOf(controller.get()).isStoppedBySelf)
         failing.fails = false; pass(60); waitFor("sound") { playing() }
@@ -408,7 +410,14 @@ class PlaybackServiceTest {
         val source = SessionSource.Endless(PlayItem.Style("1", com.storescore.engine.catalog.Styles.all[3].id, 1))
         app.hub.expect(source); waitFor("a failure") { failing.tries.get() > 0 }; failing.fails = false
         val other = SessionSource.Endless(PlayItem.Style("1", com.storescore.engine.catalog.Styles.all[4].id, 1))
-        app.hub.expect(other); waitFor("the next one") { app.parts.readiness.has(other, Instant.now()) }
+        app.hub.expect(other); waitFor("the next one") { app.parts.readiness.has(other, app.clock()) }
+    }
+
+    @Test @Config(application = FailingApp::class) fun `full memory while a sample is made leaves the music alone`() {
+        failing.fails = false; app.hub.play(ENDLESS, null); send(PlaybackService.CARRY); waitFor("sound") { playing() }
+        val died = java.util.concurrent.ConcurrentLinkedQueue<String>(); Thread.setDefaultUncaughtExceptionHandler { t, e -> died += "${t.name}: $e" }
+        failing.fails = true; val n = failing.tries.get(); app.samples.style(com.storescore.engine.catalog.Styles.all[5].id); waitFor("a failure") { failing.tries.get() > n && app.samples.state.value == null }
+        failing.fails = false; pass(2); assertEquals(emptyList<String>(), died.toList()); assertTrue(playing())
     }
 
     // ---- another place in the piece ----
