@@ -216,7 +216,8 @@ class CrossfadingSequence(
     private fun announce(item: SequenceItem, switchAt: Long, beginsAt: Long) {
         synchronized(timeline) {
             timeline.addLast(Segment(switchAt, beginsAt - item.startFrame, item))
-            while (timeline.size > 64) timeline.removeFirst()
+            // An item holds some megabytes, its whole orchestra among them, so it goes as soon as nobody can ask for it any more.
+            while (timeline.size > 1 && timeline[1].switchFrame < outputFrame - KEEP) timeline.removeFirst()
         }
         onItem?.invoke(item, switchAt)
     }
@@ -346,5 +347,7 @@ class CrossfadingSequence(
         /** 16 s: the longest ring-out handled plus the longest crossfade. */
         const val TAIL_HOPS = 160
         const val HEAD_HOPS = 90 + 1
+        /** Three minutes, which is twice what lies ready in front of the speaker: what is heard now was rendered long ago. */
+        const val KEEP = 1800L * HOP
     }
 }

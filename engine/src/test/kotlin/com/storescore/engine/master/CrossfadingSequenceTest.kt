@@ -40,6 +40,16 @@ class CrossfadingSequenceTest {
         assertTrue(m.dbtp <= -1.0)
     }
 
+    @Test fun `what is long past is let go, and what is still to be heard is not`() {
+        val s = CrossfadingSequence(items(14, 40.0, 3.0), 6.0); val buf = FloatArray(2 * 44100)
+        while (true) {
+            val n = s.render(buf, 0, 44100); if (n == 0) break
+            // The speaker is up to a minute and a half behind.
+            for (behind in listOf(0.0, 30.0, 90.0, 120.0)) if (s.outputFrame > sec(behind)) assertTrue(s.positionAt(s.outputFrame - sec(behind)) != null)
+        }
+        assertTrue(s.outputFrame > sec(400.0)); assertNull(s.positionAt(sec(100.0)))
+    }
+
     @Test fun `timeline maps frames to items`() {
         val changes = ArrayList<Pair<String, Long>>()
         val s = CrossfadingSequence(items(3, 40.0, 3.0), 6.0, startFrame = 1000, onItem = { i, f -> changes += i.id to f })
