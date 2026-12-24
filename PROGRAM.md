@@ -361,10 +361,10 @@ Found in Safari, where one recording came too late, once, in a day program joine
 ### After 1.1.1: another place in the piece (asked by the owner, 24 December 2026)
 
 The owner asked whether the dot on the melody can be dragged to get further on in a piece. It could not. Now it can, by finger, mouse, arrow keys and screen reader, and on the bar that a phone shows for whatever plays, and a computer for the page in the browser. In the browser first, on phone and computer with the next version, as the owner decided.
-- **How it sounds:** the old place is heard until the new one is ready, then one passes into the other within a little more than a second, without a gap. What comes after the piece stays as planned. In a program the blocks still change on time, so the pieces after it may be others than announced. The length shown is that of the whole piece, also where its block will cut it short. Where a percentage stood while a piece was still being made, the line now says up to which place it is ready.
+- **How it sounds:** the old place is heard until the new one is ready, then one passes into the other within a little more than a second, without a gap. What comes after the piece stays as planned. In a program the blocks still change on time, so the pieces after it may be others than announced; a list that the shop has put together itself goes on with its next piece. The length shown is that of the whole piece, also where its block will cut it short. Where a percentage stood while a piece was still being made, the line now says up to which place it is ready.
 - **How far:** up to half a minute before the end. Measured with a simulated phone that needs as long for its work as a slow one: with ten seconds left, a phone four times faster than the music is silent for five seconds, because the next piece has to be made in the meantime; with thirty it is not. In the last half minute one only gets back; for what follows there is "next".
 - **The dot belongs to whoever holds it.** The music goes on until it is let go, and a finger that moves up or down still scrolls the page. Time runs from left to right in Hebrew too.
-- **While the music rests** the place is only remembered, saved, and used when it goes on.
+- **While the music rests** the place is only remembered, saved, and used when it goes on; in a program as long as its block lasts. One case is left: if Android closes the app in such a pause and more than ten minutes pass, a program goes on by its clock and not at that place.
 - **In a browser** the recordings of the new place come first, but never before those that the music lacks right now. Where the connection is gone and they are not on the device, the music stays where it is.
 - **Contract:** none of `engine/.../model` changed. `SessionEngine.seek`, `unseek` and `isSeeking`, `placeFor`, `SEEK_LEFT_SEC` and `EngineStatus.shouldPlay` are new, and the player of the screens has `seek`.
 - **Open:** no real phone was measured, nobody has used the line with a real screen reader, and the same bar on a watch or in a car was not tried. Moving a fader in the last twenty seconds of a piece can still silence a slow phone for some seconds, as before.
@@ -373,6 +373,7 @@ The owner asked whether the dot on the melody can be dragged to get further on i
 
 So that a fault does not leave a shop silent. Up to 1.1.1 the engine gave up for good after five failures in a row.
 - **Now** it lets go of everything that is loaded, which alone may help where memory was short, and tries again after 5 seconds, 15 seconds, a minute, three minutes, and then every ten minutes. A program goes on where its day is by then, other music with the next piece. Mixer, volume and sleep timer stay.
+- **An error that comes while another is dealt with,** as memory that is really full brings it, is not forgotten. The next beat deals with it, and in the meantime nothing counts as playing.
 - **What ends it:** somebody presses stop or pause, the sleep timer runs out, another app takes the sound over, the shop closes, or two hours have passed for music without a program: nobody wants it to start at three in the morning. A call only holds it up. Whoever presses play has the try at once, and so has whoever presses the only key of a headset or a speaker, which believes that music plays.
 - **The app stays alive for it.** Between two tries the service keeps its place in the foreground and the processor awake; the program for computers keeps the computer awake; the page goes on telling the system that it plays. Every page of the app, counter mode, the notification, the widget and the menu of the icon beside the clock say that it is being tried, and offer to stop.
 - **Checked** by making music fail on purpose: in the engine (`TryAgainTest`), in the service (`PlaybackServiceTest`), in the program (`ProgramTest`, `PagesTest`), in the page (`place.js`, `hand.js`), and on the emulator with Android's limit for players that rest turned down to twenty seconds. Not on a real phone, and not with a page in the background between two tries that are ten minutes apart: a browser may let such a page sleep.
@@ -394,11 +395,25 @@ Five independent reviews looked at the two changes above: engine, phone, screens
 - Paused for more than ten minutes, with a fader moved meanwhile, it went on where it was instead of going by the clock. A piece that its block cuts short did not follow a corrected clock.
 - After a crash right after "next" the old piece came back with the new plan. After a restart in the seconds in which a block had begun early, its first piece was cut off at the hour.
 - In a pause the hour of the next block was told too late.
+- Where the sound card runs a little faster than the clock, the last piece ended a second before closing time, and the program began once more for some seconds.
+
+**A list of the shop's own inside a program:**
+- "Next" always began it with its first piece again. It now goes on behind the piece that is left; in a shuffled list with any other.
+- A first piece that could not be made silenced the whole list. The list now goes on behind it.
 
 **The rest of the player:**
+- "Next" and then stop within three seconds, and "continue" brought the old piece back.
+- Every change of a fader in a pause and every quick tap on "next" kept a whole piece in memory.
 - "Next" right after other music was started led on from the old music. Music that ran out while other music was being made counted as over. A sleep timer that ran out in a pause ended the music that was started after it.
-- Full memory while a sample or the next proposals were made ended the app, and on a computer the moving light and the pictures.
+- Full memory while a sample or the next proposals were made ended the app, and on a computer the moving light and the pictures. There even the note in the log needs memory, so memory that was really full for some seconds could leave the program silent.
+- A speaker that went away during a sample left the music of the computer program at rest.
 - A heart and the word "Saved" stayed as they were for the first piece, and a second tap on the heart in "Create" deleted a favourite.
+
+**On the screens:**
+- Whoever came back to "Create" while a later proposal played found the first one, and could not reach the one that was heard. A proposal that could not be made stayed an empty card.
+- "Undo" put a whole list back as it had been, and so took back what had been changed since. It now brings back the one thing that it names, at its old place.
+- Of several moves in a list with a screen reader only the last was kept.
+- A finger that held a fader and moved up a little let the list scroll away under it.
 
 **In the browser:**
 - The lock screen went on saying what was true when somebody last saw the page: the piece of that moment, and "playing" after a pause. In Firefox one key took a slider of the copy for screen readers to its very end.
