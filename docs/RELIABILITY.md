@@ -57,7 +57,8 @@ A person always wins: what was paused or stopped by hand is not started again by
 
 ### Known limits
 
-- **Up to version 1.1.0** the music ends after one and a half hours or more in which nobody touches it, because the memory is full, and stays silent until somebody presses play. Choosing "next" or another style now and then empties it. Repaired after 1.1.0.
+- **Up to version 1.1.0** music that nobody touches fills the memory that the phone gives to an app. Then it ends, and stays silent until somebody presses play: after 96 minutes on an emulator that gives 192 MB, later on a phone that gives more. Choosing "next" or another style empties the memory. Repaired after 1.1.0.
+- If music cannot be made five times within ten minutes, for whatever reason, the app stops trying and says so. It does not start again by itself.
 - "Force stop" in Android's settings cuts all alarms until the app is opened again. That is Android's rule for every app.
 - Without the exact alarm permission, opening time and recovery may come several minutes late, and Android may refuse the start. The notification then appears.
 - Before the first unlock after a restart, the music starts, but the widget and layer 8 wait for the unlock.
