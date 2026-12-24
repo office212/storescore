@@ -10,6 +10,7 @@ What StoreScore does so that a shop's music plays from opening to closing withou
 | Boot never starts the service directly; alarms, fallbacks, watchdog, crash loop, refused start | `AlarmsTest`, `CrashGuardTest` | Robolectric (simulated Android) |
 | Service, hub, engine and output thread together: play, pause, stop, call, take-over, sample, return after a kill | `PlaybackServiceTest` | Robolectric, with a simulated speaker |
 | Real process death by `kill -9` and `am crash`, real restart of the phone, 45 s with the screen off, exact alarm at opening time, two-second start | `PlaybackOnDeviceTest`, `.github/emulator-test.sh` | CI job `emulator`, Android 14 and 16; figures below |
+| Music that nobody touches holds no more memory after an hour than at its beginning. New after 1.1.0, which kept every piece it had played | `LongPlayHeavyTest`, with the recorded instruments | computer |
 | A real phone: installs, opens, plays, sounds right | the owner, on their own phone, 0.10.0, 23 December 2026 | real phone, model not recorded |
 | A real phone for a whole day: screen off, calls, speaker, restart, the maker's battery manager | nothing yet | [the test below](#test-on-a-real-samsung-phone) |
 
