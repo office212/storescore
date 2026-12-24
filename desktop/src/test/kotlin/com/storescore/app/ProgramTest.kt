@@ -13,6 +13,7 @@ import com.storescore.app.playback.AudioOutput
 import com.storescore.app.playback.Keeper
 import com.storescore.app.playback.PlaybackHub
 import com.storescore.app.playback.SilentSpeakers
+import com.storescore.app.playback.Speaker
 import com.storescore.engine.catalog.Presets
 import com.storescore.engine.catalog.Styles
 import com.storescore.engine.compose.ProceduralComposer
@@ -35,10 +36,13 @@ import java.nio.file.Files
 import java.time.Instant
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.abs
+import kotlin.system.exitProcess
 
 /** The whole program without its window. */
 class ProgramTest {
@@ -146,6 +150,32 @@ class ProgramTest {
         d.graph.player.play(source, title); until("sound", 20) { frames.get() > 2 * 44100 }; d.close()
     }
 
+    /** In a process of its own, because there anything may fail, also what tells the result of a test. */
+    @Test fun `music goes on after memory was full for some seconds`() {
+        val out = File.createTempFile("full", ".txt"); val java = File(System.getProperty("java.home"), "bin/java").path
+        val process = ProcessBuilder(java, "-Xmx400m", "-Djava.awt.headless=true", "-cp", System.getProperty("java.class.path"), FullMemory::class.java.name).redirectErrorStream(true).redirectOutput(out).start()
+        try { assertTrue("not done after two minutes: ${out.readText().takeLast(3000)}", process.waitFor(2, TimeUnit.MINUTES)); assertEquals(out.readText().takeLast(3000), 0, process.exitValue()) } finally { process.destroyForcibly() }
+    }
+
+    /** The music rests while a sample is played, and must not rest for ever because the sample never ends. */
+    @Test fun `a speaker that dies during a sample gives the music back`() {
+        for (throws in listOf(false, true)) {
+            val heard = AtomicLong(); val opened = AtomicInteger(); val fine = SilentSpeakers { _, _, n -> heard.addAndGet(n.toLong()) }
+            // The second one to be opened is that of the sample. It takes nothing any more after half a second, or cannot even be closed.
+            val d = desk(speakers = { ms ->
+                if (opened.incrementAndGet() != 2) fine.open(ms) else object : Speaker {
+                    val real = SilentSpeakers().open(ms); val gone = CountDownLatch(1); var n = 0
+                    override val pending get() = real.pending
+                    override fun write(pcm: ShortArray, offset: Int, frames: Int): Int { if (n++ < 20) return real.write(pcm, offset, frames); if (!throws) gone.await(); return 0 }
+                    override fun close() { gone.countDown(); real.close(); if (throws) throw IllegalStateException("closed already") }
+                }
+            })
+            d.start(false); d.graph.player.play(source, title); until("music") { heard.get() > 44100 }
+            d.graph.player.audition("nu-disco-floor"); until("the sample") { opened.get() >= 2 && d.graph.player.state.value.audition != null }
+            until("the music is back", 12) { d.graph.player.state.value.audition == null }; val then = heard.get(); until("and heard", 5) { heard.get() > then + 44100 }; d.close()
+        }
+    }
+
     @Test fun `an export makes the music, the certificates and nothing else`() {
         val dir = Files.createTempDirectory("export").toFile()
         val d = desk(look(LanguageChoice.HEBREW), dir)
@@ -163,5 +193,25 @@ class ProgramTest {
         // Nothing is ever written over.
         assertTrue(File(music, "Rosh a b - certificate (1).pdf").isFile)
         d.close()
+    }
+}
+
+/** The real program while memory is really full. It ends with 0 if there is sound again afterwards, and if somebody still looks after it. */
+object FullMemory {
+    @Volatile private var hog: Array<Any?>? = null
+    private fun fill(ms: Long) {
+        val keep = arrayOfNulls<Any?>(1_000_000); hog = keep; var n = 0; var size = 1 shl 20; val end = System.nanoTime() + ms * 1_000_000
+        while (System.nanoTime() < end) try { if (n < keep.size) keep[n++] = ByteArray(size) else Thread.sleep(1) } catch (_: OutOfMemoryError) { if (size > 64) size /= 2 }
+        hog = null
+    }
+
+    @JvmStatic fun main(args: Array<String>) {
+        val frames = AtomicLong(); val d = desk(speakers = SilentSpeakers { _, _, n -> frames.addAndGet(n.toLong()) }); d.start(false); val player = d.graph.player
+        fun at() = player.state.value.now?.positionMs ?: 0
+        player.play(SessionSource.Endless(PlayItem.Style("1", "bossa-cafe", 7)), L10n("Test", "בדיקה")); while (at() < 4000) Thread.sleep(50)
+        fill(2500); System.gc()
+        var well = 0
+        repeat(30) { val f = frames.get(); val p = at(); Thread.sleep(1000); if (frames.get() - f > 22050 && at() != p) well++ else well = 0; if (well == 3) exitProcess(0) }
+        println("${player.state.value.status} at ${at()}, ${frames.get()} frames were heard"); exitProcess(1)
     }
 }

@@ -127,6 +127,18 @@ class InteractionTest {
         dot.performTouchInput { up() }; pass(1500); assertEquals(0, pages.currentPage); r.asked(147.3f)
     }
 
+    /** The mixer is a long list. */
+    @Test fun aHeldFaderDoesNotLetTheListScrollAway() {
+        val list = ScrollState(0); var v by mutableFloatStateOf(0.5f)
+        show { Column(Modifier.width(360.dp).height(400.dp).verticalScroll(list)) { Spacer(Modifier.height(250.dp)); Fader(v, { v = it }, "vol", "", Modifier.width(300.dp)); Spacer(Modifier.height(2000.dp)) } }
+        val fader = rule.onNodeWithContentDescription("vol")
+        fader.performTouchInput { down(center); repeat(4) { moveBy(Offset(12.dp.toPx(), 0f)) } }; val held = v; assertTrue("$held", held > 0.55f)
+        repeat(8) { fader.performTouchInput { moveBy(Offset(0f, -20.dp.toPx())) }; rule.waitForIdle(); assertEquals("$it", 0, list.value) }
+        fader.performTouchInput { up() }; assertEquals(held, v, 0.001f)
+        // A finger that has hold of nothing still scrolls the list.
+        fader.performTouchInput { swipe(center, center - Offset(0f, 200.dp.toPx())) }; rule.waitForIdle(); assertTrue("${list.value}", list.value > 100)
+    }
+
     @Test fun aFingerThatIsTakenAwayHasChosenNothing() {
         val r = Ride(); show { r.Line() }
         dot.performTouchInput { down(Offset(width * .36f, centerY)); moveBy(Offset(60.dp.toPx(), 0f)); cancel() }
