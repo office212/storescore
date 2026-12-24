@@ -161,12 +161,14 @@ class PlaybackHub(
      * caused repeated crashes: the user's mixer and the track that was playing.
      */
     fun recover(reason: RestartReason, safe: Boolean, done: (playing: Boolean) -> Unit) = act(true, "recover: $reason") {
-        val before = states.value.status
+        // A pause of yesterday does not hold for today.
+        if (states.value.status == EngineStatus.PAUSED) engine.tick()
+        val before = engine.state().status
         // Music that could not be made is tried again by itself. Only the opening brings other music, and that may well work.
         val free = before == EngineStatus.IDLE || before == EngineStatus.WAITING || before == EngineStatus.ERROR && reason == RestartReason.SCHEDULED_OPENING
         if (!free) {
             // Alive and busy: with music somebody chose, or resting because of somebody. An alarm does not overrule that.
-            done(engine.isSounding || states.value.status == EngineStatus.PAUSED)
+            done(engine.isSounding || before == EngineStatus.PAUSED)
         } else {
             // A phone that has just started is busy with itself for a minute.
             engine.calmStart = reason == RestartReason.BOOT
@@ -242,7 +244,7 @@ class PlaybackHub(
         val opening = s.source to s.nextOpening
         if (opening != armed) { armed = opening; keeper.scheduleOpening() }
         control.removeCallbacks(tick)
-        val wait = when { engine.isSounding && screenOn -> 250L; engine.isSounding || retrying -> 1000L; focusRetryMs != Long.MAX_VALUE -> 1000L; s.status == EngineStatus.WAITING -> 30_000L; dirty -> 1000L; else -> -1L }
+        val wait = when { engine.isSounding && screenOn -> 250L; engine.isSounding || retrying -> 1000L; focusRetryMs != Long.MAX_VALUE -> 1000L; s.status == EngineStatus.WAITING || s.status == EngineStatus.PAUSED && s.nextOpening != null -> 30_000L; dirty -> 1000L; else -> -1L }
         if (wait > 0) control.postDelayed(tick, wait)
     }
 

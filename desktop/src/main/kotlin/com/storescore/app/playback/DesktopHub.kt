@@ -166,7 +166,7 @@ class PlaybackHub(
         if (shouldPlay != guarded) { keeper.guard(shouldPlay); guarded = shouldPlay }
         save(changed)
         output.check(AudioOutput.now())
-        later(when { on -> LOOK_EVERY; s.status == EngineStatus.WAITING -> 15_000L; s.status == EngineStatus.ERROR || dirty -> 1000L; else -> -1L })
+        later(when { on -> LOOK_EVERY; s.status == EngineStatus.WAITING || s.status == EngineStatus.PAUSED && s.nextOpening != null -> 15_000L; s.status == EngineStatus.ERROR || dirty -> 1000L; else -> -1L })
     }
 
     /** One task that comes back by itself, because to plan the next look needs memory. Nothing may end the row, least of all full memory, which is no Exception. */

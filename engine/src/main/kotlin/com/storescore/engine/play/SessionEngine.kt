@@ -277,8 +277,7 @@ class SessionEngine(
         val now = asOf ?: clock()
         gains.onAudio(AudioEvent.USER_PLAY, steadyMs())
         pausedByUser = false; outputLost = false; parked = null; offerContinue = false
-        // One that has run out would silence what begins now, a program every day anew.
-        if (sleep?.expired(clock()) == true) setSleepTimer(null)
+        wakeUp()
         val s = newSession(source, title, now)
         session = s
         target = if (s.clocked) null else s.score.plan.trackAt(0)
@@ -292,7 +291,11 @@ class SessionEngine(
         }
     }
 
+    /** A sleep timer that has run out, during a pause for example, would silence at once what begins now, and a program every day anew. */
+    private fun wakeUp() { if (sleep?.expired(clock()) == true) setSleepTimer(null) }
+
     fun resume(asOf: Instant? = null) {
+        wakeUp()
         val p = parked
         gains.onAudio(AudioEvent.USER_PLAY, steadyMs())
         outputLost = false
@@ -340,7 +343,7 @@ class SessionEngine(
         val s = session ?: return
         if (failed) return resume(asOf)
         if (ahead == null) return
-        gaveUp = false
+        gaveUp = false; wakeUp()
         if (s.clocked) {
             pausedByUser = false; pausedAt = null
             return begin(s.source, s.title, asOf)
@@ -449,8 +452,10 @@ class SessionEngine(
     /** Focus changes, calls, a lost speaker. */
     fun onAudio(event: AudioEvent) {
         if (stuck && event == AudioEvent.TAKEN_OVER) stop()
+        // Another app that has taken over keeps the sound, whether the speaker goes before that or after it.
+        val taken = gains.duck.paused && !gains.duck.resumesItself && !outputLost
         gains.onAudio(event, steadyMs())
-        if (event == AudioEvent.OUTPUT_LOST) outputLost = true
+        if (event == AudioEvent.OUTPUT_LOST) outputLost = !taken else if (event == AudioEvent.TAKEN_OVER) outputLost = false
         if (gains.duck.paused) rest() else if (!pausedByUser && pausedAt != null) comeBack() else update()
     }
 
@@ -571,6 +576,7 @@ class SessionEngine(
             offerContinue = true
             return unload(waiting = s.clocked)
         }
+        pausedAt?.let { if (!isSounding && s.clocked && isOver(s, it, now)) { parked = snapshot()?.copy(savedAt = it); unload(waiting = true) } }
         if (waiting) {
             if (autoStart && Recovery.decide(snapshot()!!, now, RestartReason.SCHEDULED_OPENING, zone()) is RecoveryDecision.Rejoin) begin(s.source, s.title)
             return
@@ -589,6 +595,9 @@ class SessionEngine(
         applyMixer()
         checkClock()
     }
+
+    /** A pause holds for the opening in which it happened. Once the shop has closed, the program waits for the next one, whatever it rested for. */
+    private fun isOver(s: Session, since: Instant, now: Instant) = Schedule.of(s.source, zone())!!.let { it.segmentAt(since) == null || it.openUntil(since)?.isAfter(now) == false }
 
     private fun finished(s: Session, now: Instant) {
         parked = if (s.clocked) SessionSnapshot(s.source, s.anchor, savedAt = now, volume = gains.volume, autoStart = autoStart, mixer = mixer ?: MixerState()) else null
@@ -711,7 +720,7 @@ class SessionEngine(
             } catch (t: Throwable) {
                 // These two are the largest things of all, and the first that find no room where memory is short.
                 onProblem(t)
-                return giveUp(target)
+                return giveUp(target ?: place?.cue?.planned?.takeIf { session?.clocked == false })
             }
             update()
             return
