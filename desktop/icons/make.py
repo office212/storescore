@@ -1,4 +1,4 @@
-"""Makes the icons of the desktop program from the launcher icon of the Android app. Needs pillow and resvg_py. Run: python desktop/icons/make.py"""
+"""Makes the icons of the desktop program and of the web page from the launcher icon of the Android app. Needs pillow and resvg_py. Run: python desktop/icons/make.py"""
 import io, xml.etree.ElementTree as X
 from pathlib import Path
 import resvg_py
@@ -35,4 +35,10 @@ draw(full, 512).save(HERE / 'icon.png', optimize=True)
 sizes = [16, 20, 24, 32, 40, 48, 64, 128, 256]
 pictures = [draw(full, s) for s in sizes]
 pictures[-1].save(HERE / 'icon.ico', sizes=[(s, s) for s in sizes], append_images=pictures[:-1])
+# A page on a phone's home screen: the system cuts its own shape out of the whole picture.
+WEB = HERE.parent.parent / 'web/ui/resources'
+def bare(o): (d1, p1), (d2, p2) = svg('ic_launcher_background.xml', 'b'), svg('ic_launcher_foreground.xml', 'f'); return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{o} {o} {108 - 2 * o} {108 - 2 * o}"><defs>{d1}{d2}</defs>{p1}{p2}</svg>'
+draw(bare(9), 512).convert('RGB').save(WEB / 'icon-any-shape.png', optimize=True)
+draw(bare(18), 180).convert('RGB').save(WEB / 'icon-apple.png', optimize=True)
+draw(full, 192).save(WEB / 'icon-192.png', optimize=True)
 draw(mac, 1024).save(HERE / 'icon.icns', append_images=[draw(mac, s) for s in (16, 32, 64, 128, 256, 512)])

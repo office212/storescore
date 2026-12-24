@@ -17,7 +17,7 @@ internal const val WARM_BLOCKS = 64
  * Starting in the middle replays the preceding notes with all oscillators merely counted forward, not computed;
  * the state that results is the one a full render would have had.
  */
-internal class SynthRenderer(private val piece: Piece, mixer: MixerState, startFrame: Long, reverb: Boolean, watch: Watch? = null) : AudioSource {
+internal class SynthRenderer(private val piece: Piece, mixer: MixerState, startFrame: Long, reverb: Boolean, private val watch: Watch? = null) : AudioSource {
     private val parts = arrayOfNulls<Part>(Role.entries.size)
     private val shift = IntArray(Role.entries.size)
     private val folded = BooleanArray(Role.entries.size)
@@ -74,7 +74,8 @@ internal class SynthRenderer(private val piece: Piece, mixer: MixerState, startF
         nextSection = s
         block = sections[s].startFrame / BLOCK * BLOCK
         val warm = target - WARM_BLOCKS * BLOCK
-        while (block < target) advance(block >= warm)
+        // Whoever only wants to know what will be read must not read it.
+        while (block < target) advance(block >= warm && watch == null)
     }
 
     override fun render(out: FloatArray, offset: Int, frames: Int): Int {

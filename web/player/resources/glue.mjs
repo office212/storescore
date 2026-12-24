@@ -1,14 +1,15 @@
 // What the player's worker asks of the browser: messages, recordings, files. The rest of it is Kotlin, in src.
 
-let memory, onText, onArrived, onWait = () => {}, early = [];
-export const start = (m, text, arrived, wait) => { memory = m; onText = text; onArrived = arrived; onWait = wait; const e = early; early = null; e.forEach(take); };
-const ports = {};
-const played = { music: 0, sample: 0 }, sent = { music: 0, sample: 0 }, dry = { music: 0, sample: 0 };
+let memory, onText, onArrived, onWait = () => {}, onReach = () => {}, onStale = () => {}, early = [];
+export const start = (m, text, arrived, wait, reach, stale) => { memory = m; onText = text; onArrived = arrived; onWait = wait; onReach = reach; onStale = stale; const e = early; early = null; e.forEach(take); };
+const ports = {}, RATE = 44100;
+const played = { music: 0, sample: 0 }, sent = { music: 0, sample: 0 }, dry = { music: 0, sample: 0 }, flushes = { music: 0, sample: 0 };
 const take = d => {
   if (typeof d === 'string') return onText(d);
   if (!d.port) return;
-  ports[d.name] = d.port; sent[d.name] = played[d.name] = 0;
-  d.port.onmessage = e => { played[d.name] = e.data.played; dry[d.name] = e.data.dry; };
+  ports[d.name] = d.port; sent[d.name] = played[d.name] = flushes[d.name] = 0;
+  // A count from before the last flush says nothing about what was sent since.
+  d.port.onmessage = e => { if (e.data.flushes !== flushes[d.name]) return; played[d.name] = e.data.played; dry[d.name] = e.data.dry; };
 };
 self.onmessage = e => early ? early.push(e.data) : take(e.data);
 export const tell = t => postMessage(t);
@@ -16,10 +17,18 @@ export const tell = t => postMessage(t);
 // ---- sound ----
 
 export const pcm = (line, at, frames) => { const b = new Int16Array(memory.buffer, at, 2 * frames).slice(); sent[line] += frames; ports[line]?.postMessage(b, [b.buffer]); };
-export const pending = line => sent[line] - played[line];
+/**
+ * What the speaker still has. While the engine is in the middle of a long step, no word from the speaker gets in here, so the time since the step began
+ * counts as played.
+ */
+let turn = 0; const on = {};
+export const pending = line => {
+  const now = performance.now(); if (!turn) { turn = now; setTimeout(() => { turn = 0; }); }
+  return Math.max(0, sent[line] - played[line] - (on[line] ? Math.round((now - turn) * RATE / 1000) : 0));
+};
 export const gaps = line => dry[line];
 /** on, gain, flush, and nothing else: see worklet.js. */
-export const control = (line, what, x) => { if (what === 'flush') sent[line] = played[line] = 0; ports[line]?.postMessage({ [what]: x }); };
+export const control = (line, what, x) => { if (what === 'flush') { sent[line] = played[line] = 0; flushes[line]++; } if (what === 'on') on[line] = x; ports[line]?.postMessage({ [what]: x }); };
 export const hasLine = line => line in ports;
 
 const bell = new MessageChannel(), waiting = [];
@@ -30,21 +39,40 @@ export const breathe = f => { waiting.push(f); bell.port2.postMessage(0); };
 // ---- recordings: in memory, else on this device, else from the server, in pieces ----
 
 const PIECE = 65536, MOST = 96 << 20, RUN = 8, LINES = 8;
-let base = '', sizes = {}, heads = new Map(), held = 0, disk = null, fetched = 0;
+let base = '', sizes = {}, made = 2166136261, heads = new Map(), held = 0, disk = null, fetched = 0;
 const kept = new Map(), flying = new Map();
 
-export const packs = (url, json) => { base = url; sizes = JSON.parse(json); };
+export const packs = url => { base = url; };
 export const size = name => sizes[name] ?? -1;
 export const fetchedBytes = () => fetched;
 
-/** All directories of all packs in one file, so that no instrument has to be asked for on its own. */
+// ---- the way to the server ----
+
+let failing = 0, told = true;
+const wait = ms => new Promise(f => { const end = () => { clearTimeout(t); removeEventListener('online', end); f(); }, t = setTimeout(end, ms); addEventListener('online', end); });
+/** Asks until there is an answer: music that lacks an instrument is worse than music that waits. */
+const insist = async ask => {
+  for (let go = 0; ; go++) try {
+    const r = await ask(); failing = 0; if (!told) { told = true; onReach(true); } return r;
+  } catch (e) {
+    if (e === GONE) { onStale(); return null; }
+    // One slow answer is not worth a word; a line that has been dead for some seconds is.
+    failing ||= Date.now(); if (told && Date.now() - failing > 4000) { told = false; onReach(false); }
+    await wait(Math.min(5000, 300 * 3 ** go));
+  }
+};
+/** What the server has now is not what this page was made with. Its bytes would be noise. */
+const GONE = new Error('other recordings');
+const whole = (name, range) => { if (+range?.split('/')[1] !== sizes[name]) throw GONE; };
+
+/** All directories of all packs in one file, so that no instrument has to be asked for on its own: name, length of the directory, length of the pack. */
 export const loadHeads = async done => {
-  try {
-    const r = await fetch(base + 'heads.bin'); if (!r.ok) throw new Error(r.status);
-    const all = new Uint8Array(await r.arrayBuffer()); fetched += all.length; const v = new DataView(all.buffer); let at = 4 + v.getUint32(0, true);
-    for (const [name, n] of JSON.parse(new TextDecoder().decode(all.subarray(4, at)))) { heads.set(name, all.subarray(at, at + n)); at += n; }
-    disk = await openDisk(); done(true);
-  } catch (e) { console.warn('recordings', e); done(false); }
+  const all = await insist(async () => { const r = await fetch(new URL('heads.bin', import.meta.url)); if (r.status === 404) throw GONE; if (!r.ok) throw new Error(r.status); return new Uint8Array(await r.arrayBuffer()); });
+  if (!all) return;
+  fetched += all.length; let at = 4 + new DataView(all.buffer).getUint32(0, true);
+  for (const [name, n, size] of JSON.parse(new TextDecoder().decode(all.subarray(4, at)))) { heads.set(name, all.subarray(at, at + n)); sizes[name] = size; at += n; }
+  for (const b of all) made = Math.imul(made ^ b, 16777619);
+  disk = await openDisk(); done();
 };
 
 const key = (name, i) => name + '/' + i;
@@ -63,10 +91,11 @@ const here = (name, i) => {
 /** Now, whatever it takes. Only for what nobody foresaw: the speaker is given some seconds of music first, because everything stands still meanwhile. */
 const fetchNow = (name, i) => {
   onWait();
-  const from = i * PIECE, to = Math.min(sizes[name], from + PIECE) - 1;
+  const from = i * PIECE, to = Math.min(sizes[name], from + PIECE) - 1; late++; console.warn('late', name, i);
   for (let go = 0; go < 3; go++) try {
     const x = new XMLHttpRequest(); x.open('GET', base + name + '.ssp', false); x.setRequestHeader('Range', `bytes=${from}-${to}`); x.responseType = 'arraybuffer'; x.send();
-    if (x.status === 206) { const b = new Uint8Array(x.response); fetched += b.length; keep(name, i, b); disk?.put(name, i, b); late++; return b; }
+    if (x.status !== 206) continue;
+    whole(name, x.getResponseHeader('content-range')); const b = new Uint8Array(x.response); fetched += b.length; keep(name, i, b); disk?.put(name, i, b); return b;
   } catch (e) { }
   return null;
 };
@@ -89,14 +118,18 @@ const queue = []; let busy = 0;
 const pull = () => { while (busy < LINES && queue.length) { busy++; const job = queue.shift(); job().finally(() => { busy--; pull(); }); } };
 const fetchRun = (name, from, to) => new Promise(ok => { // pieces from..to
   queue.push(async () => {
-    for (let go = 0; ; go++) try {
-      const a = from * PIECE, z = Math.min(sizes[name], (to + 1) * PIECE);
+    const a = from * PIECE, z = Math.min(sizes[name], (to + 1) * PIECE);
+    const all = await insist(async () => {
       const r = await fetch(base + name + '.ssp', { headers: { Range: `bytes=${a}-${z - 1}` } });
+      if (r.status === 404 || r.status === 416) throw GONE;
       if (r.status !== 206) throw new Error(name + ' ' + r.status);
-      const all = new Uint8Array(await r.arrayBuffer()); if (all.length !== z - a) throw new Error('short ' + name); fetched += all.length;
-      for (let i = from; i <= to; i++) { const b = all.slice((i - from) * PIECE, (i - from + 1) * PIECE); keep(name, i, b); disk?.put(name, i, b); }
-      return ok(true);
-    } catch (e) { if (go === 4) { console.warn('recordings', e); return ok(false); } await new Promise(f => setTimeout(f, 300 * 3 ** go)); }
+      whole(name, r.headers.get('content-range'));
+      const b = new Uint8Array(await r.arrayBuffer()); if (b.length !== z - a) throw new Error('short ' + name); return b;
+    });
+    if (!all) return ok(false);
+    fetched += all.length;
+    for (let i = from; i <= to; i++) { const b = all.slice((i - from) * PIECE, (i - from + 1) * PIECE); keep(name, i, b); disk?.put(name, i, b); }
+    ok(true);
   });
   pull();
 });
@@ -135,7 +168,7 @@ const openDisk = async () => {
     const map = await (await root.getFileHandle('map', { create: true })).createSyncAccessHandle();
     const names = Object.keys(sizes).sort(), first = {}, total = names.reduce((n, x) => { first[x] = n; return n + Math.ceil(sizes[x] / PIECE); }, 0);
     // A new set of recordings makes the old ones worthless.
-    const stamp = new Uint8Array(32); new DataView(stamp.buffer).setUint32(0, 1); let h = 2166136261; for (const x of names) for (const c of x + sizes[x]) h = Math.imul(h ^ c.charCodeAt(0), 16777619); new DataView(stamp.buffer).setInt32(4, h);
+    const stamp = new Uint8Array(32); new DataView(stamp.buffer).setUint32(0, 1); new DataView(stamp.buffer).setInt32(4, made);
     const was = new Uint8Array(32), have = new Uint8Array(total);
     if (map.getSize() === 32 + total && map.read(was, { at: 0 }) === 32 && was.every((x, i) => x === stamp[i])) map.read(have, { at: 32 });
     else { map.truncate(0); map.write(stamp, { at: 0 }); map.write(have, { at: 32 }); map.flush(); }
@@ -163,10 +196,10 @@ export const hasDisk = () => !!disk;
 
 // ---- files that are being made ----
 
-const made = new Map();
+const making = new Map();
 /** Goes to the browser's own disk. That takes a moment to open, and some browsers have none: until then, or for good, the file is kept in memory. */
 export const fileOpen = (id, name) => {
-  const f = { name, disk: null, parts: [], failed: null, done: false }; made.set(id, f);
+  const f = { name, disk: null, parts: [], failed: null, done: false }; making.set(id, f);
   (async () => {
     const d = await (await navigator.storage.getDirectory()).getDirectoryHandle('exports', { create: true });
     const h = await (await d.getFileHandle(name, { create: true })).createSyncAccessHandle();
@@ -177,7 +210,7 @@ export const fileOpen = (id, name) => {
   })().catch(() => { });
 };
 export const fileWrite = (id, at, from, n) => {
-  const f = made.get(id), b = new Uint8Array(memory.buffer, from, n);
+  const f = making.get(id), b = new Uint8Array(memory.buffer, from, n);
   try {
     if (f.failed) return false;
     if (f.disk) return f.disk.write(b, { at }) === n;
@@ -187,7 +220,7 @@ export const fileWrite = (id, at, from, n) => {
 };
 /** Where the page finds it: on the disk under exports/, or in memory. */
 export const fileClose = (id, mime) => {
-  const f = made.get(id); made.delete(id); f.done = true;
+  const f = making.get(id); making.delete(id); f.done = true;
   if (f.disk) { f.disk.flush(); f.disk.close(); return 'exports/' + f.name; }
   return URL.createObjectURL(new Blob(f.parts.map(p => p[1]), { type: mime }));
 };

@@ -15,7 +15,10 @@ import com.storescore.engine.session.CertificateText
 import org.jetbrains.skia.Data
 import org.jetbrains.skia.Font
 import org.jetbrains.skia.FontMgr
+import org.jetbrains.skia.Point
 import org.jetbrains.skia.TextLine
+import org.jetbrains.skia.shaper.Shaper
+import org.jetbrains.skia.shaper.ShapingOptions
 import java.util.Locale
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
@@ -39,20 +42,36 @@ private class Plex(val weight: Int, id: Int) {
     val ascent = s16(hhea + 4) / unit.toFloat(); val descent = -s16(hhea + 6) / unit.toFloat()
     val box = table("head").let { h -> (0..3).map { s16(h + 36 + 2 * it) * 1000 / unit } }
     fun advance(glyph: Int) = u16(hmtx + 4 * minOf(glyph, metrics - 1)) * 1000f / unit
-    /** Which letter a glyph stands for, so that the text of the PDF can be searched and copied. */
-    val letters = HashMap<Int, Int>()
-    fun line(s: String, size: Float): TextLine {
-        for (c in s) if (!c.isSurrogate()) face.getUTF32Glyph(c.code).toInt().and(0xFFFF).let { if (it != 0 && it !in letters) letters[it] = c.code }
-        return TextLine.make(s, Font(face, size))
+    /** What a glyph stands for, so that the text of the PDF can be searched and copied. Some letters share one glyph, as in "certificate". */
+    val letters = HashMap<Int, String>()
+    /** The glyphs that are on the pages. */
+    val used = HashSet<Int>()
+    /** Text is measured large: at the size of a page the width of every letter would be rounded, and the letters would stand unevenly. */
+    private val font = Font(face, LARGE)
+    fun width(s: String, size: Float) = TextLine.make(s, font).width * size / LARGE
+    fun line(s: String, size: Float, hebrew: Boolean): Line {
+        for (c in s) if (!c.isSurrogate()) face.getUTF32Glyph(c.code).toInt().and(0xFFFF).let { if (it != 0) letters.getOrPut(it) { c.toString() } }
+        for (j in JOINED) if (j in s) TextLine.make(j, font).glyphs.let { if (it.size == 1) letters.getOrPut(it[0].toInt() and 0xFFFF) { j } }
+        if (s.isEmpty()) return Line(ShortArray(0), FloatArray(0), 0f)
+        // The language of the certificate decides which way the line runs, whatever letter it begins with, and so where a word of the other script stands in it.
+        val b = checkNotNull(ORDERED.shape(s, font, if (hebrew) RIGHT_TO_LEFT else ShapingOptions.DEFAULT, 1e7f, Point.ZERO))
+        return Line(b.glyphs, b.positions.let { p -> FloatArray(p.size) { p[it] * size / LARGE } }, width(s, size))
     }
     companion object {
+        private const val LARGE = 1000f
+        private val JOINED = listOf("ffi", "ffl", "ff", "fi", "fl")
+        private val ORDERED = Shaper.makeShaperDrivenWrapper(null)
+        private val RIGHT_TO_LEFT = ShapingOptions.DEFAULT.withLeftToRight(false)
         private val all = HashMap<Int, Plex>()
         private val files = mapOf(300 to R.font.plex_light, 400 to R.font.plex_regular, 500 to R.font.plex_medium, 600 to R.font.plex_semibold)
         fun of(weight: Int) = all.getOrPut(weight) { Plex(weight, files.getValue(weight)) }
     }
 }
 
-private class PlexBlock(val lines: List<TextLine>, val face: Face, val width: Int, val atRight: Boolean, val ascent: Float, val step: Float, last: Float) : Block {
+/** The glyphs of a line as they stand from left to right, and where: x and y of each. */
+private class Line(val glyphs: ShortArray, val at: FloatArray, val width: Float)
+
+private class PlexBlock(val lines: List<Line>, val face: Face, val width: Int, val atRight: Boolean, val ascent: Float, val step: Float, last: Float) : Block {
     override val height: Int = (step * (lines.size - 1) + last).roundToInt()
 }
 
@@ -60,10 +79,9 @@ private class PlexBlock(val lines: List<TextLine>, val face: Face, val width: In
 private object PlexLetters : Typesetter {
     override fun lay(text: String, face: Face, width: Int, hebrew: Boolean, end: Boolean, lines: Int, spacing: Float): Block {
         val f = Plex.of(face.weight)
-        // The mark in front decides the direction of the whole line, whatever letter it begins with.
-        fun line(s: String) = f.line((if (hebrew) "\u200F" else "\u200E") + s + (if (hebrew) "\u200F" else "\u200E"), face.size)
-        fun fits(s: String) = line(s.trimEnd()).width <= width
-        val out = ArrayList<TextLine>(); var rest = text
+        fun line(s: String) = f.line(s, face.size, hebrew)
+        fun fits(s: String) = f.width(s.trimEnd(), face.size) <= width
+        val out = ArrayList<Line>(); var rest = text
         while (rest.isNotEmpty() && out.size < lines) {
             var cut = 0
             for (i in 1..rest.length) if (i == rest.length || rest[i] != ' ' && (rest[i - 1] == ' ' || rest[i - 1] == '-' || rest[i - 1] == '/')) { if (fits(rest.substring(0, i))) cut = i else break }
@@ -135,7 +153,7 @@ private class PdfSheet(private val fonts: MutableMap<Int, Plex>, private val pic
         val b = block as PlexBlock; val f = fonts.getOrPut(b.face.weight) { Plex.of(b.face.weight) }
         for ((i, line) in b.lines.withIndex()) {
             val glyphs = line.glyphs; if (glyphs.isEmpty()) continue
-            val at = line.positions; val left = if (b.atRight) x + b.width - line.width else x; val base = high - (y + i * b.step + b.ascent)
+            val at = line.at; val left = if (b.atRight) x + b.width - line.width else x; val base = high - (y + i * b.step + b.ascent)
             fill(b.face.color); out.append("BT /F${b.face.weight} ${num(b.face.size)} Tf ${num(left + at[0])} ${num(base)} Td [")
             // Where the next letter would stand by itself, and by how much the shaper moved it.
             var pen = at[0]; var open = false
@@ -143,7 +161,7 @@ private class PdfSheet(private val fonts: MutableMap<Int, Plex>, private val pic
                 val id = g.toInt() and 0xFFFF; val off = (pen - at[2 * k]) * 1000 / b.face.size
                 if (off > 0.5f || off < -0.5f) { if (open) out.append('>'); open = false; out.append(num(off)); pen = at[2 * k] }
                 if (!open) { out.append('<'); open = true }
-                out.append(hex(id)); pen += f.advance(id) * b.face.size / 1000
+                out.append(hex(id)); f.used += id; pen += f.advance(id) * b.face.size / 1000
             }
             if (open) out.append('>'); out.append("] TJ ET\n")
         }
@@ -170,10 +188,10 @@ suspend fun CertificatePages.pdf(): ByteArray {
 
     file.text("%PDF-1.5\n%"); file.bytes(byteArrayOf(-30, -29, -49, -45, 10))
     val faces = fonts.map { (w, f) ->
-        val used = f.letters.keys.sorted(); val name = "/PlexSansHebrew-$w"
+        val used = f.used.sorted(); val name = "/PlexSansHebrew-$w"
         val data = stream("/Length1 ${f.file.size}", f.file)
         val about = plain("<</Type/FontDescriptor/FontName$name/Flags 32/FontBBox[${f.box.joinToString(" ")}]/ItalicAngle 0/Ascent ${(f.ascent * 1000).roundToInt()}/Descent ${(-f.descent * 1000).roundToInt()}/CapHeight 698/StemV ${w / 5}/FontFile2 $data 0 R>>")
-        val letters = used.chunked(100).joinToString("\n") { c -> "${c.size} beginbfchar\n" + c.joinToString("\n") { "<${hex(it)}><${hex(f.letters.getValue(it))}>" } + "\nendbfchar" }
+        val letters = used.filter { it in f.letters }.chunked(100).joinToString("\n") { c -> "${c.size} beginbfchar\n" + c.joinToString("\n") { "<${hex(it)}><${f.letters.getValue(it).map { c -> hex(c.code) }.joinToString("")}>" } + "\nendbfchar" }
         val map = stream("", "/CIDInit/ProcSet findresource begin 12 dict begin begincmap/CMapName/Plex def/CMapType 2 def 1 begincodespacerange<0000><FFFF>endcodespacerange\n$letters\nendcmap CMapName currentdict/CMap defineresource pop end end".encodeToByteArray())
         val widths = used.joinToString(" ") { "$it[${num(f.advance(it))}]" }
         val cid = plain("<</Type/Font/Subtype/CIDFontType2/BaseFont$name/CIDSystemInfo<</Registry(Adobe)/Ordering(Identity)/Supplement 0>>/FontDescriptor $about 0 R/CIDToGIDMap/Identity/DW 0/W[$widths]>>")

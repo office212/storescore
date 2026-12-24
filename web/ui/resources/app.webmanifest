@@ -1,0 +1,10 @@
+{
+  "id": "./", "start_url": "./", "scope": "./", "display": "standalone", "name": "StoreScore", "short_name": "StoreScore",
+  "description": "Free background music for shops, composed on your device.",
+  "background_color": "#101522", "theme_color": "#101522", "categories": ["music", "business"],
+  "icons": [
+    { "src": "HERE/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "HERE/icon.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "HERE/icon-any-shape.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

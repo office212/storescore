@@ -18,6 +18,7 @@ external fun leaving(then: () -> Unit)
 /** Starts the worker that makes the music, and the speaker it plays to. */
 external fun music(library: String, session: String?, safe: Boolean, hear: (String) -> Unit)
 external fun ask(text: String)
+external fun quiet(on: Boolean)
 /** The second worker: files, and whatever takes long. It is started when it is first needed. */
 external fun help(text: String, hear: (String) -> Unit)
 external fun helpAway()
@@ -30,6 +31,12 @@ external fun whole(on: Boolean)
 external fun title(text: String)
 external fun setLanguage(language: String, rtl: Boolean)
 external fun keys(then: (String) -> Boolean)
+/** What the system shows about the music, on the lock screen for example, and what somebody presses there: play, pause, nexttrack. */
+external fun media(name: String?, text: String, on: Boolean)
+external fun mediaKeys(then: (String) -> Unit)
+/** Tells when the server has a newer version of the page. */
+external fun newer(then: () -> Unit)
+external fun reload()
 
 external fun room(then: (Double) -> Unit)
 external fun pdf(name: String, from: Int, n: Int): String

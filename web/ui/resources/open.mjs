@@ -40,4 +40,6 @@ else try {
   $('part') && ($('part').value = .1);
   await page.load(new URL('app.bin', import.meta.url)); $('part') && ($('part').value = .4);
   await import('./screens.mjs');
+  // From now on the page also opens without the internet.
+  navigator.serviceWorker?.register('sw.js', { updateViaCache: 'none' }).catch(e => console.warn('offline', e.message));
 } catch (e) { console.error(e); say(words.broken, words.again, again); }

@@ -23,6 +23,9 @@ class Cue internal constructor(
     val endFrame: Long,
 )
 
+/** A piece that is not composed yet, and the frames that will be rendered before it is. In a program its length may change until that is 0, to meet the clock. */
+class Coming internal constructor(val request: PieceRequest, val mixer: MixerState, val inFrames: Long)
+
 /** [frame] counts from the start of the track. */
 class Heard internal constructor(val cue: Cue, val frame: Long)
 
@@ -47,7 +50,42 @@ internal class Score(
     val crossfadeSec: Double,
     /** Items that are one particular piece and therefore cannot change length. */
     val fixedItems: Set<String> = emptySet(),
-)
+) {
+    /** What is really played for a planned track, and the frame at which it is left. */
+    class Choice(val track: PlannedTrack, val request: PieceRequest, val cut: Long)
+
+    /**
+     * Settles what [planned] becomes when it begins at output frame [begins] and frame 0 of the plan lies at [zero]. [first]: nothing plays before it.
+     * [unplanned]: it was resumed after an interruption, is not in the plan and brings its own end.
+     */
+    fun choose(planned: PlannedTrack, wanted: PieceRequest, position: Long, begins: Long, zero: Long, first: Boolean, unplanned: Boolean): Choice {
+        if (!clocked) return Choice(planned, wanted, Long.MAX_VALUE)
+        var track = planned
+        var request = wanted
+        var following = if (unplanned) null else plan.next(track)
+        // Too little room before the change: let the next block begin a few seconds early instead of playing a snippet.
+        if (position == 0L && !first && following?.index == 0L && zero + track.handoverFrame - begins < frames(20.0)) {
+            track = following; request = track.request; following = plan.next(track)
+        }
+        val boundary: Boolean
+        val ends: Long // output frame where this track should be over
+        if (unplanned) {
+            boundary = track.playFrames < track.request.durationSec.toLong() * SAMPLE_RATE
+            ends = begins + track.playFrames
+        } else {
+            boundary = following == null || following.index == 0L
+            ends = zero + if (following == null) track.endFrame else track.handoverFrame + frames(crossfadeSec)
+            val off = zero + track.startFrame - begins
+            if (position == 0L && track.itemId !in fixedItems && (boundary || abs(off) > frames(45.0))) {
+                // Before closing rather a second early than cut off; before another block the crossfade hides the cut.
+                val seconds = (ends - begins + if (following == null) 0 else SAMPLE_RATE - 1) / SAMPLE_RATE
+                request = request.copy(durationSec = seconds.toInt().coerceIn(MIN_PIECE_SEC, MAX_PIECE_SEC))
+            }
+        }
+        val cut = if (boundary && (following != null || unplanned)) (ends - begins).coerceAtLeast(position + frames(1.0)) else Long.MAX_VALUE
+        return Choice(track, request, cut)
+    }
+}
 
 /**
  * One uninterrupted run of music along a plan, from output frame [startFrame] on: composing, rendering, mastering, crossfading.
@@ -73,7 +111,6 @@ class Line internal constructor(
     internal val tag: Any? = null,
     private val onCue: ((Cue, Long) -> Unit)? = null,
 ) : AudioSource {
-    private val fade = frames(score.crossfadeSec)
     private var leadGiven = lead == null
     /** The newest track, composed ahead of what is heard. */
     @Volatile internal var last: Cue? = null; private set
@@ -90,6 +127,16 @@ class Line internal constructor(
 
     override fun render(out: FloatArray, offset: Int, frames: Int) = sequence.render(out, offset, frames)
 
+    /** The track after the newest one; for a line that has not begun, the first of its plan. Rendering thread. */
+    internal fun coming(): Coming? {
+        val inFrames = if (last == null) 0 else sequence.untilNext ?: return null
+        val track = following() ?: return null
+        val request = if (inFrames == 0L) choose(track).request else track.request
+        return Coming(request, mixer ?: request.mixer, inFrames)
+    }
+
+    internal val isTurning: Boolean get() = last != null && sequence.untilNext == 0L
+
     /** What is heard at an output frame, null before the first track has taken over. Any thread. */
     fun heardAt(frame: Long): Heard? = positionOf(frame)
 
@@ -105,47 +152,26 @@ class Line internal constructor(
             val n = lead!!.size / 2L
             return SequenceItem("lead", PcmSource(lead), n + 1, cutAtFrame = n)
         }
+        if (last == null && opening != null) {
+            return item(score.choose(opening.track, opening.request, opening.position, startFrame - opening.position, zero, true, !opening.inPlan), opening.position, opening.state)
+        }
+        return item(choose(following() ?: return null), 0, null)
+    }
+
+    /** Changes nothing, so it can be asked before the time has come. */
+    private fun choose(track: PlannedTrack) = score.choose(track, track.request, 0, if (last == null) startFrame else sequence.nextBegins, zero, last == null, false)
+
+    private fun following(): PlannedTrack? {
         val before = last
-        if (before == null && opening != null) return item(opening.track, opening.request, opening.position, opening.state)
-        val track = when {
+        return when {
             before == null -> score.plan.trackAt(startFrame - zero)
             !inPlan(before) -> score.plan.trackAt(0)
             else -> score.plan.next(before.planned)
-        } ?: return null
-        return item(track, track.request, 0, null)
+        }
     }
 
-    private fun item(planned: PlannedTrack, wanted: PieceRequest, position: Long, state: MasterState?): SequenceItem? {
-        val begins = (if (last == null) startFrame else sequence.nextBegins) - position
-        var track = planned
-        var request = wanted
-        var cut = Long.MAX_VALUE
-        if (score.clocked) {
-            // A track resumed after an interruption is not in the plan and brings its own end.
-            val unplanned = track === opening?.track && !opening.inPlan
-            var following = if (unplanned) null else score.plan.next(track)
-            // Too little room before the change: let the next block begin a few seconds early instead of playing a snippet.
-            if (position == 0L && last != null && following?.index == 0L && zero + track.handoverFrame - begins < frames(20.0)) {
-                track = following; request = track.request; following = score.plan.next(track)
-            }
-            val boundary: Boolean
-            val ends: Long // output frame where this track should be over
-            if (unplanned) {
-                boundary = track.playFrames < track.request.durationSec.toLong() * SAMPLE_RATE
-                ends = begins + track.playFrames
-            } else {
-                boundary = following == null || following.index == 0L
-                ends = zero + if (following == null) track.endFrame else track.handoverFrame + fade
-                val off = zero + track.startFrame - begins
-                if (position == 0L && track.itemId !in score.fixedItems && (boundary || abs(off) > frames(45.0))) {
-                    // Before closing rather a second early than cut off; before another block the crossfade hides the cut.
-                    val seconds = (ends - begins + if (following == null) 0 else SAMPLE_RATE - 1) / SAMPLE_RATE
-                    request = request.copy(durationSec = seconds.toInt().coerceIn(MIN_PIECE_SEC, MAX_PIECE_SEC))
-                }
-            }
-            if (boundary && (following != null || unplanned)) cut = (ends - begins).coerceAtLeast(position + frames(1.0))
-        }
-
+    private fun item(choice: Score.Choice, position: Long, state: MasterState?): SequenceItem {
+        val request = choice.request
         val live = mixer ?: request.mixer
         // Files have their own ceiling and never wait for a tap.
         val ready = if (last == null && ceilingDbtp == MasterConfig().ceilingDbtp) parts.readiness.take(request, live, position) else null
@@ -153,10 +179,10 @@ class Line internal constructor(
         val at = position.coerceIn(0, piece.totalFrames)
         // The very first track has to be heard at once; later ones are prepared long before.
         val mastering = ready?.mastering ?: parts.master(piece, live, at, ceilingDbtp, if (last == null) null else parts.expectedLoudness(piece, live), state)
-        val cue = Cue(track, used.copy(mixer = live), piece, mastering, minOf(cut, piece.totalFrames))
+        val cue = Cue(choice.track, used.copy(mixer = live), piece, mastering, minOf(choice.cut, piece.totalFrames))
         last = cue
         if (first == null) first = cue
-        return SequenceItem(track.itemId, ready?.audio ?: mastering, piece.totalFrames, at, cut, cue)
+        return SequenceItem(choice.track.itemId, ready?.audio ?: mastering, piece.totalFrames, at, choice.cut, cue)
     }
 }
 

@@ -13,20 +13,25 @@ import com.storescore.engine.model.Composer
 import com.storescore.engine.model.L10n
 import com.storescore.engine.model.MixerState
 import com.storescore.engine.model.PieceRequest
+import com.storescore.engine.model.Role
+import com.storescore.engine.master.SpectrumTap
 import com.storescore.engine.model.SAMPLE_RATE
 import com.storescore.engine.play.Auditions
 import com.storescore.engine.play.EngineParts
 import com.storescore.engine.play.EngineStatus
 import com.storescore.engine.play.Readiness
 import com.storescore.engine.play.SessionEngine
+import com.storescore.engine.play.proposal
 import com.storescore.engine.session.RestartReason
 import com.storescore.engine.session.SessionCodec
 import com.storescore.engine.session.SessionSource
+import com.storescore.engine.session.SessionStatus
 import com.storescore.engine.synth.SynthBank
 import com.storescore.web.Ask
 import com.storescore.web.Tell
 import com.storescore.web.Wire
 import com.storescore.web.WireState
+import com.storescore.web.bufferedFrames
 import com.storescore.web.first
 import com.storescore.web.js.steady
 import com.storescore.web.js.warn
@@ -56,7 +61,7 @@ suspend fun breath() = suspendCoroutine { c -> breathe { c.resume(Unit) } }
  * the music is made ahead of time in small steps, and between them messages are heard and the speaker is fed.
  */
 class Hub(private val scope: CoroutineScope) {
-    val parts = EngineParts(Styles, Careful { topUp(3.0) }, Fetching, CatalogPresets)
+    val parts = EngineParts(Styles, Careful { topUp(1.5) }, Fetching, CatalogPresets)
     private var library = LibraryData()
     private val engine = SessionEngine(parts, Instant::now, { steady().toLong() }, ZoneId::systemDefault, latencyFrames = { pending(MUSIC).toLong() }, threaded = false, onProblem = { problem("music", it) })
     private val auditions = Auditions(parts, SynthBank)
@@ -83,11 +88,11 @@ class Hub(private val scope: CoroutineScope) {
                 is Ask.Start -> Unit
                 is Ask.Library -> { library = read(a.library); settings() }
                 is Ask.Play -> begin(a.source, a.title)
-                Ask.Resume -> { load(); val s = engine.state(); val r = s.now?.request; gather({ listOfNotNull(r?.let { Start(it, s.mixer, s.now!!.positionMs * SAMPLE_RATE / 1000) }) }) { engine.resume() } }
+                Ask.Resume -> { load(); val now = Instant.now(); gather({ engine.ifResumed(now) }) { engine.resume(now) } }
                 Ask.Pause -> { drop(); engine.pause(); settle(true) }
                 Ask.Stop -> { drop(); load(); engine.stop(); settle(true) }
-                Ask.Next -> { load(); if (engine.state().status == EngineStatus.IDLE) hear(Ask.Resume) else gather({ listOfNotNull(engine.state().next?.request?.let { Start(it, it.mixer, 0) }) }) { engine.next() } }
-                is Ask.Mixer -> { engine.setMixer(a.mixer); dirty = true; settle(false) }
+                Ask.Next -> { load(); if (engine.state().status == EngineStatus.IDLE) hear(Ask.Resume) else { val now = Instant.now(); gather({ engine.ifSkipped(now) }) { engine.next(now) } } }
+                is Ask.Mixer -> mix(a.mixer)
                 is Ask.Volume -> { engine.setVolume(a.volume); dirty = true; settle(false) }
                 is Ask.Sleep -> { engine.setSleepTimer(a.minutes?.let { Duration.ofMinutes(it.toLong()) }); settle(true) }
                 is Ask.Hint -> if (!engine.isSounding) ready { hint(a.source) }
@@ -104,9 +109,9 @@ class Hub(private val scope: CoroutineScope) {
     fun open(a: Ask.Start, data: LibraryData) {
         library = data; settings()
         stored = a.session?.let { SessionCodec.decode(StoredSession.serializer(), it) }
-        // A page may not make a sound before somebody touches it, so what was cut off waits for "Continue".
-        load(a.safe); if (engine.isSounding) engine.pause()
+        load(a.safe)
         settle(false)
+        Fetching.between = { topUp(QUEUE) }
         scope.launch { work() }
         scope.launch { ticks() }
         ready { likely(library, Instant.now(), ZoneId.systemDefault()).firstOrNull()?.let { hint(it) } }
@@ -118,7 +123,9 @@ class Hub(private val scope: CoroutineScope) {
     private fun load(safe: Boolean = false) {
         if (loaded) return
         loaded = true
-        when (val r = Restart.decide(stored, library, RestartReason.USER_OPENED_APP, Instant.now(), ZoneId.systemDefault(), safe)) {
+        // A page may not make a sound before somebody touches it, so what was cut off waits to be continued.
+        val cut = stored?.let { if (it.snapshot.status == SessionStatus.PLAYING) it.copy(snapshot = it.snapshot.copy(status = SessionStatus.PAUSED_BY_USER)) else it }
+        when (val r = Restart.decide(cut, library, RestartReason.USER_OPENED_APP, Instant.now(), ZoneId.systemDefault(), safe)) {
             is Restart.Restore -> engine.restore(r.session.snapshot, r.reason, r.session.title)
             else -> Unit
         }
@@ -126,36 +133,55 @@ class Hub(private val scope: CoroutineScope) {
 
     // ---- starts: first the recordings, then the music ----
 
-    private class Start(val request: PieceRequest, val mixer: MixerState, val at: Long)
-
     private fun begin(source: SessionSource, title: L10n?) {
         loaded = true
         val now = Instant.now()
-        if (parts.readiness.has(source, now)) { drop(); act { engine.play(source, title) }; return }
+        if (!engine.isSounding && parts.readiness.has(source, now)) { drop(); act { engine.play(source, title) }; return }
         shown = source to title
-        gather({ listOfNotNull(parts.first(source, now, ZoneId.systemDefault())?.let { Start(it, it.mixer, 0) }) }) { engine.play(source, title) }
+        gather({ engine.ifPlayed(source, now) }, quick = source.proposal) { engine.play(source, title, now) }
     }
 
     private fun act(what: () -> Unit) { endSample(); settings(); engine.calmStart = false; what(); shown = null; settle(true) }
 
     private fun drop() { coming?.cancel(); coming = null; if (shown != null) shown = null; tell(Tell.Loading(null)) }
 
-    /** Has the first seconds of [starts] sent here, then does [then]. Music that is playing goes on meanwhile. */
-    private fun gather(starts: () -> List<Start>, then: () -> Unit) {
+    /** Has the beginning of [first] sent here, then does [then]. Music that is playing goes on meanwhile; the new piece then fades in over it, which takes more at once. */
+    private fun gather(first: () -> SessionEngine.Start?, quick: Boolean = false, notBefore: Instant? = null, then: () -> Unit) {
         val what = shown; drop(); shown = what
         coming = scope.launch {
             settle(false)
-            try { for (s in starts()) fetch(s, OPENING) { tell(Tell.Loading(it)) } } catch (t: kotlinx.coroutines.CancellationException) { throw t } catch (t: Throwable) { problem("gather", t) }
+            try { first()?.let { s -> await(parts.order(s.request, s.mixer, s.position, if (!engine.isSounding) OPENING else if (quick) QUICK else HEAD)) { tell(Tell.Loading(it)) } } } catch (t: kotlinx.coroutines.CancellationException) { throw t } catch (t: Throwable) { problem("gather", t) }
+            notBefore?.let { delay(Duration.between(Instant.now(), it).toMillis().coerceAtLeast(0)) }
             coming = null; tell(Tell.Loading(null))
             try { act(then) } catch (t: Throwable) { shown = null; problem("start", t) }
         }
     }
 
-    private suspend fun fetch(s: Start, seconds: Double, part: (Float) -> Unit = {}): Boolean {
-        val piece = parts.pieceOrSubstitute(s.request).second
-        breath()
-        val (_, made) = Fetching.watching { parts.renderers.create(piece, s.mixer, s.at.coerceIn(0, piece.totalFrames)) }
-        return await(made.flatMap { it.missing(seconds) }, part)
+    /** The hour at which the program that waits begins. */
+    private var opening: Instant? = null
+    /** Opens a program on time, with its recordings already here. True while that is under way: then the engine must not do it on its own. */
+    private fun opens(): Boolean {
+        val s = engine.state(); val source = s.source; val now = Instant.now()
+        if (s.status != EngineStatus.WAITING || !engine.autoStart || source == null) { opening = null; return false }
+        if (opening.let { it == null || it > now }) opening = s.nextOpening
+        val at = opening ?: return false; val left = Duration.between(now, at).seconds
+        if (left > 20) return false
+        // A computer that slept through the hour joins the program where it is now.
+        if (coming == null) if (left < -60) begin(source, s.sourceTitle) else gather({ engine.ifPlayed(source, at) }, notBefore = at) { engine.play(source, s.sourceTitle, at) }
+        return true
+    }
+
+    private var mixing: Job? = null
+    /** Another instrument needs other recordings, and so does a part that was silent. A fader needs nothing and is followed at once. */
+    private fun mix(m: MixerState) {
+        mixing?.cancel()
+        val s = engine.state(); val now = s.now
+        fun set() { engine.setMixer(m); dirty = true; settle(false) }
+        if (now == null || Role.entries.all { m.of(it).instrumentId == s.mixer.of(it).instrumentId && (m.gain(it) <= 0f || s.mixer.gain(it) > 0f) }) return set()
+        mixing = scope.launch {
+            try { await(parts.order(now.request, m, now.positionMs * SAMPLE_RATE / 1000, 8.0)) } catch (t: kotlinx.coroutines.CancellationException) { throw t } catch (t: Throwable) { problem("mixer", t) }
+            set()
+        }
     }
 
     private suspend fun await(all: List<Delivery>, part: (Float) -> Unit = {}): Boolean {
@@ -180,7 +206,27 @@ class Hub(private val scope: CoroutineScope) {
     private suspend fun hint(source: SessionSource) {
         val now = Instant.now(); val zone = ZoneId.systemDefault(); if (parts.readiness.has(source, now)) return
         val r = parts.first(source, now, zone) ?: return
-        if (fetch(Start(r, r.mixer, 0), 5.0)) { calm(); if (!engine.isSounding) parts.readiness.hint(source, now, zone, 2.0) }
+        if (await(parts.order(r, r.mixer, 0, 5.0))) { calm(); if (!engine.isSounding) parts.readiness.hint(source, now, zone, 2.0) }
+    }
+
+    private var ordered: Pair<PieceRequest, MixerState>? = null
+    private var order: Job? = null
+    /**
+     * One piece passes into the next in one long step of the engine, in which nothing can be waited for. So the recordings of the next one are sent for
+     * long before, and in the worst case the step waits for them. Returns what it has to wait for.
+     */
+    private fun follow(): Job? {
+        val c = engine.coming() ?: return null
+        if (c.request to c.mixer != ordered) {
+            ordered = c.request to c.mixer; order?.cancel()
+            order = scope.launch {
+                try {
+                    while (!plenty && (engine.coming()?.inFrames ?: 0) > 30L * SAMPLE_RATE) delay(100)
+                    await(parts.order(c.request, c.mixer, 0, HEAD, measured = true))
+                } catch (t: kotlinx.coroutines.CancellationException) { throw t } catch (t: Throwable) { problem("following", t) }
+            }
+        }
+        return order?.takeIf { it.isActive && c.inFrames < 2L * SAMPLE_RATE }
     }
 
     private var latest: List<PieceRequest> = emptyList()
@@ -189,7 +235,7 @@ class Hub(private val scope: CoroutineScope) {
         if (now.isEmpty()) return parts.readiness.clearProposals()
         for (i in now.indices) {
             if (latest !== now) return
-            calm(); if (!fetch(Start(now[i], now[i].mixer, 0), 4.0)) return
+            calm(); if (!await(parts.order(now[i], now[i].mixer, 0, 4.0))) return
             breath(); parts.readiness.propose(now.take(i + 1), 1.5) { topUp(1.0); latest === now }
         }
     }
@@ -241,19 +287,41 @@ class Hub(private val scope: CoroutineScope) {
         if (!engine.isSounding) return
         if (engine.generation != generation) { generation = engine.generation; control(MUSIC, "flush", yes(true)) }
         val target = (seconds * SAMPLE_RATE).toInt()
-        while (pending(MUSIC) < target) { val n = engine.read(out, 0, 2048); if (n == 0) break; play(MUSIC, out, n) }
+        while (pending(MUSIC) < target) { val n = engine.read(out, 0, 2048); if (n == 0) break; remember(n); play(MUSIC, out, n) }
         val g = engine.gains.at(steady().toLong()); if (abs(g - gain) > 0.001f) { gain = g; control(MUSIC, "gain", num(g)) }
     }
+
+    /** What the speaker was sent lately. The light moves with what is heard now, and the speaker has more in stock than the engine remembers. */
+    private val sent = ShortArray(2 * SENT); private var sentTo = 0L
+    private val tap = SpectrumTap(bands = 6); private val look = ShortArray(2 * SpectrumTap.FRAMES); private var lookedMs = 0.0
+    private fun remember(n: Int) {
+        val at = (sentTo % SENT).toInt(); val a = minOf(n, SENT - at)
+        out.copyInto(sent, 2 * at, 0, 2 * a); if (a < n) out.copyInto(sent, 0, 2 * a, 2 * n)
+        sentTo += n
+    }
+    private fun levels(): List<Float> {
+        val now = steady(); val from = sentTo - pending(MUSIC) - SpectrumTap.FRAMES
+        if (from < maxOf(0, sentTo - SENT)) look.fill(0) else {
+            val at = (from % SENT).toInt(); val a = minOf(SpectrumTap.FRAMES, SENT - at)
+            sent.copyInto(look, 0, 2 * at, 2 * (at + a)); if (a < SpectrumTap.FRAMES) sent.copyInto(look, 2 * a, 0, 2 * (SpectrumTap.FRAMES - a))
+        }
+        tap.update(look, (now - lookedMs).coerceIn(0.0, 200.0)); lookedMs = now
+        return tap.levels.map { (it * 1000).toInt() / 1000f }
+    }
+
     /** Called right before everything stands still for a request that nobody foresaw. */
     fun beforeWaiting() = topUp(4.0)
 
     private suspend fun work() {
         while (true) {
             topUp(QUEUE)
-            val until = steady() + SLICE; var worked = false; var missing: Delivery? = null
+            val until = steady() + SLICE; var worked = false; var missing: Job? = null
+            Fetching.hurry = engine.bufferedFrames < 10L * SAMPLE_RATE
             try {
+                var look = true
                 while (steady() < until) {
-                    missing = Fetching.missing(); if (missing != null) break
+                    missing = (if (look || engine.isTurning) follow() else null) ?: Fetching.missing()?.done; if (missing != null) break
+                    look = false
                     Fetching.step()
                     if (!engine.pump()) break
                     worked = true
@@ -261,7 +329,7 @@ class Hub(private val scope: CoroutineScope) {
             } catch (t: Throwable) { problem("pump", t) }
             plenty = !worked && missing == null
             when {
-                missing != null -> withTimeoutOrNull(20) { missing.done.await() }
+                missing != null -> withTimeoutOrNull(20) { missing.join() }
                 worked -> breath()
                 else -> delay(if (engine.isSounding) 20 else 60)
             }
@@ -272,8 +340,8 @@ class Hub(private val scope: CoroutineScope) {
         var n = 0
         while (true) {
             delay(33)
-            if (visible && engine.isSounding) tell(Tell.Levels(engine.levels().map { (it * 1000).toInt() / 1000f }))
-            if (++n % 8 == 0 && (engine.isSounding || n % 240 == 0)) try { val before = engine.state().status; engine.tick(); settle(engine.state().status != before) } catch (t: Throwable) { problem("tick", t) }
+            if (visible && engine.isSounding) tell(Tell.Levels(levels()))
+            if (++n % 8 == 0 && (engine.isSounding || n % 240 == 0)) try { val before = engine.state().status; if (!opens()) engine.tick(); settle(engine.state().status != before) } catch (t: Throwable) { problem("tick", t) }
             if (n % 300 == 0) saveDisk()
         }
     }
@@ -295,12 +363,18 @@ class Hub(private val scope: CoroutineScope) {
         tell(Tell.Session(SessionCodec.encode(StoredSession.serializer(), session)))
     }
 
-    private companion object {
-        const val MUSIC = "music"; const val SAMPLE = "sample"
+    companion object {
+        /** Seconds of a piece that are made at once when it follows another, and when it is one of the proposals that are being tried. */
+        const val HEAD = 18.0
+        private const val QUICK = 9.0
+        private const val OPENING = 6.0
+        private const val MUSIC = "music"
+        private const val SAMPLE = "sample"
+        /** Six seconds: more than the speaker ever has in stock. */
+        private const val SENT = 1 shl 18
         /** Seconds the speaker has in stock: long enough for a busy moment, short enough for a hand on a fader. */
-        const val QUEUE = 0.35
-        const val OPENING = 6.0
+        private const val QUEUE = 0.35
         /** Milliseconds of work before messages are heard again. */
-        const val SLICE = 12.0
+        private const val SLICE = 12.0
     }
 }

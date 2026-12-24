@@ -12,6 +12,7 @@ import com.storescore.app.export.NewFile
 import com.storescore.app.export.OutputFolder
 import com.storescore.app.ui.visual.CoverKey
 import com.storescore.engine.export.AudioEncoder
+import com.storescore.engine.model.PieceRequest
 import com.storescore.engine.play.EngineParts
 import com.storescore.engine.play.OfflineSession
 import com.storescore.engine.session.CertificateContent
@@ -47,7 +48,7 @@ private class BrowserFolder(private val free: Double) : OutputFolder {
     companion object { const val FULL = "no space" }
 }
 
-private class BrowserHelp(private val scope: CoroutineScope, private val a: Ask.Export) : ExportHelp {
+private class BrowserHelp(private val scope: CoroutineScope, private val parts: EngineParts, private val a: Ask.Export) : ExportHelp {
     /** In the order in which they are asked for: Hebrew, English. */
     val papers = ArrayList<WirePaper>()
     override val hebrew get() = a.hebrew
@@ -55,8 +56,11 @@ private class BrowserHelp(private val scope: CoroutineScope, private val a: Ask.
     override fun part(name: String, part: Int, of: Int) = a.part.replace("%1\$s", name).replace("%2\$d", part.toString()).replace("%3\$d", of.toString())
     override fun inTurn(job: suspend () -> Unit) { scope.launch { job() } }
     override suspend fun write(music: OfflineSession, encoder: AudioEncoder, frames: Long, goOn: (Long) -> Boolean) {
-        var left = frames
+        var left = frames; var ordered: PieceRequest? = null
         while (left > 0) {
+            // Here nobody waits for sound, so whatever a step needs is here before it, as long as that may take.
+            val c = music.coming()
+            if (c != null && c.inFrames == 0L && c.request != ordered) { ordered = c.request; for (d in parts.order(c.request, c.mixer, 0, Hub.HEAD, measured = true)) d.done.await() }
             while (true) { val d = Fetching.missing() ?: break; d.done.await() }
             Fetching.step()
             val step = minOf(left, STEP); val n = music.writeTo(encoder, step, goOn); left -= n
@@ -68,16 +72,19 @@ private class BrowserHelp(private val scope: CoroutineScope, private val a: Ask.
     override fun mayRest() = Unit
     override fun isFullDisk(e: Throwable) = e.message == BrowserFolder.FULL
     override fun certificate(content: CertificateContent, hebrew: Boolean, cover: CoverKey?, out: OutputStream) { papers += WirePaper(content.text(hebrew), cover?.category, cover?.seed ?: 0) }
-    private companion object { const val STEP = 8192L }
+    /** The engine says what comes next one tenth of a second before it turns to it. */
+    private companion object { const val STEP = 2048L }
 }
 
 fun export(scope: CoroutineScope, parts: EngineParts, data: LibraryData, a: Ask.Export, say: (Tell) -> Unit) {
-    val help = BrowserHelp(scope, a); val t = a.target; val piece = t.piece
+    val help = BrowserHelp(scope, parts, a); val t = a.target; val piece = t.piece
     val library = object : Library { override val data: StateFlow<LibraryData> = MutableStateFlow(data); override fun update(change: (LibraryData) -> LibraryData) = Unit }
     val exporter = FileExporter(help, parts, SynthBank, library, {}, BrowserFolder(a.free))
     val target = if (piece != null) ExportTarget.Piece(piece, t.name) else ExportTarget.Session(t.source!!, t.name, LocalDate.parse(t.date!!))
-    if (a.music) exporter.export(target, if (a.mp3) ExportFormat.MP3 else ExportFormat.WAV, a.certificate) else exporter.certificate(target)
+    ServerPacks.strict = true
     scope.launch {
+        if (a.music && piece != null) for (d in parts.order(piece, piece.mixer, 0, 4.0, measured = true)) d.done.await()
+        if (a.music) exporter.export(target, if (a.mp3) ExportFormat.MP3 else ExportFormat.WAV, a.certificate) else exporter.certificate(target)
         when (val end = exporter.state.first { if (it is ExportState.Running) say(Tell.Progress(it.progress)); it !is ExportState.Running }) {
             is ExportState.Done -> { var i = 0; say(Tell.Files(end.files.map { f -> WireFile(f.name, f.mime, f.uri, if (f.mime == "application/pdf") help.papers[i++] else null) })) }
             is ExportState.Failed -> say(Tell.Failed(end.noSpace))

@@ -1,0 +1,48 @@
+// A person in front of the page, for the other tests: looks, clicks, types, listens and takes pictures.
+const { launch, phone: PHONE } = require('./browser.js'), { spawn } = require('child_process'), path = require('path');
+const ALL = 'const all = []; const walk = n => { for (const e of n.querySelectorAll("*")) { if (e.shadowRoot) walk(e.shadowRoot); all.push(e); } }; walk(document);';
+// A button with several texts has a line for each; the first is its name.
+const label = e => e.getAttribute('aria-label') || ([...e.childNodes].every(n => n.nodeType === 3 || n.tagName === 'BR') ? [...e.childNodes].map(n => n.data ?? ' / ').join('') : '');
+
+module.exports = async ({ folder, out, lang = 'en', phone, delay = 30, watch = true }) => {
+  const port = 8200 + process.pid % 700, serve = () => spawn('node', [path.join(__dirname, 'server.js'), folder, port, String(delay)], { stdio: 'inherit' }); let server = serve();
+  const b = await launch();
+  const c = await b.newContext({ ...(phone ? PHONE : { viewport: { width: 1280, height: 800 } }), locale: lang === 'he' ? 'he-IL' : 'en-US' });
+  // An ear right in front of the speaker.
+  await c.addInitScript(() => {
+    const old = AudioNode.prototype.connect;
+    AudioNode.prototype.connect = function (to, ...r) {
+      if (to !== this.context.destination || this instanceof AnalyserNode) return old.call(this, to, ...r);
+      if (!window.ear) { window.ear = this.context.createAnalyser(); old.call(ear, this.context.destination); }
+      return old.call(this, ear);
+    };
+    window.loud = () => { if (!window.ear) return 0; const x = new Float32Array(ear.fftSize); ear.getFloatTimeDomainData(x); return Math.max(...x.map(Math.abs)); };
+  });
+  await new Promise(f => setTimeout(f, 300)); const errors = [];
+  const v = {
+    b, c, port, errors, url: `http://127.0.0.1:${port}/`, wait: ms => new Promise(f => setTimeout(f, ms)),
+    async page() {
+      const p = await c.newPage();
+      p.on('console', m => { if (/GPU stall|WEBGL_debug|swiftshader|ERR_/i.test(m.text())) return; if (m.type() === 'error') errors.push(m.text()); if (watch) console.log('console', m.type(), m.text().slice(0, 900)); });
+      p.on('pageerror', e => { errors.push(e.message); console.log('error', (e.stack || e.message).slice(0, 1500)); });
+      return p;
+    },
+    /** Loads the page and waits until the first screen stands. Milliseconds. */
+    async open(p, url = v.url) { const t = Date.now(); await p.goto(url); await p.waitForFunction(() => !document.getElementById('hello'), null, { timeout: 45000 }); return Date.now() - t; },
+    // Everything is drawn on one canvas. What can be pressed is found through what a screen reader is told, which follows the picture a moment later.
+    look: (p, name) => p.evaluate(`(() => { ${ALL} const label = ${label}; for (const e of all) if (label(e).split(' / ')[0] === ${JSON.stringify(name)}) { const r = e.getBoundingClientRect(); if (r.width) return { x: r.x, y: r.y, width: r.width, height: r.height }; } return null; })()`),
+    /** Whether a text stands anywhere on the page. */
+    says: (p, text) => p.evaluate(`(() => { ${ALL} const t = ${JSON.stringify(text)}; return all.some(e => (e.getAttribute('aria-label') || '').includes(t) || [...e.childNodes].some(n => n.nodeType === 3 && n.data.includes(t))); })()`),
+    async where(p, name, ms = 6000) { for (const t = Date.now(); ;) { const r = await v.look(p, name); if (r || Date.now() - t > ms) return r; await v.wait(100); } },
+    async press(p, name) { const r = await v.where(p, name); if (!r) { console.log('NOT FOUND', name); return false; } await v.touch(p, r.x + r.width / 2, r.y + r.height / 2); return true; },
+    touch: (p, x, y) => phone ? p.touchscreen.tap(x, y) : p.mouse.click(x, y),
+    tree: p => p.evaluate(`(() => { ${ALL} const label = ${label}; return all.filter(label).map(e => e.tagName + ':' + e.getAttribute('role') + ':' + label(e)).join('\\n').slice(0, 6000); })()`),
+    shot: (p, name) => p.screenshot({ path: path.join(out, `${name}-${lang}${phone ? '-phone' : ''}.png`) }),
+    /** Until there is sound, or none for half a second. */
+    sound: (p, on = true, ms = 25000) => p.evaluate(async ([on, ms]) => { const t = performance.now(); let since = null; while (performance.now() - t < ms) { const l = loud(); if (on ? l > .003 : l < .0005) { since ??= performance.now(); if (on || performance.now() - since > 500) return Math.round(performance.now() - t); } else since = null; await new Promise(f => setTimeout(f, 10)); } return null; }, [on, ms]),
+    packs: on => fetch(v.url + (on ? 'on' : 'off')),
+    serverAway() { server.kill(); }, serverBack() { server = serve(); return v.wait(400); },
+    async close() { await b.close(); server.kill(); },
+  };
+  return v;
+};

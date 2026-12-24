@@ -23,7 +23,7 @@ import java.time.Instant
 @Serializable
 sealed interface Ask {
     /** The first message: the library as it is, the last session, and where the recordings lie. Without [play] the worker only makes files. */
-    @Serializable @SerialName("start") data class Start(val library: String, val session: String?, val packs: String, val sizes: Map<String, Int>, val safe: Boolean, val play: Boolean) : Ask
+    @Serializable @SerialName("start") data class Start(val library: String, val session: String?, val packs: String, val safe: Boolean, val play: Boolean) : Ask
     @Serializable @SerialName("library") data class Library(val library: String) : Ask
     @Serializable @SerialName("play") data class Play(val source: SessionSource, val title: L10n?) : Ask
     @Serializable @SerialName("resume") data object Resume : Ask
@@ -56,6 +56,10 @@ sealed interface Tell {
     @Serializable @SerialName("sample") data class Sample(val styleId: String?, val instrumentId: String?, val progress: Float) : Tell
     /** Recordings on their way: how much of what the start needs is here. */
     @Serializable @SerialName("loading") data class Loading(val part: Float?) : Tell
+    /** Whether the recordings can be reached. While they cannot, what is on this device goes on, and the rest waits. */
+    @Serializable @SerialName("reach") data class Reach(val ok: Boolean) : Tell
+    /** The server has other recordings by now than this page knows: somebody should open the new version. */
+    @Serializable @SerialName("stale") data object Stale : Tell
     @Serializable @SerialName("notes") data class Notes(val text: String) : Tell
     @Serializable @SerialName("tune") data class Tune(val id: Int, val steps: List<Float?>) : Tell
     @Serializable @SerialName("files") data class Files(val files: List<WireFile>) : Tell

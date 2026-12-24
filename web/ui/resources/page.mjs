@@ -28,7 +28,7 @@ export const seen = f => document.addEventListener('visibilitychange', () => f(!
 
 // ---- the speaker, and the worker that feeds it ----
 
-let speaker, worker, onShut = () => { };
+let speaker, worker, line, onShut = () => { };
 const context = () => {
   try { navigator.audioSession.type = 'playback'; } catch (e) { } // an iPhone set to silent still plays music
   return new AudioContext({ sampleRate: 44100, latencyHint: 'playback' });
@@ -40,14 +40,13 @@ const touch = () => { if (speaker && speaker.state !== 'running') speaker.resume
 for (const e of ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click']) addEventListener(e, touch, { capture: true, passive: true });
 
 const early = [];
+/** Pause is heard at once, whatever the worker is busy with. */
+export const quiet = on => line?.port.postMessage({ hold: on });
 export const ask = text => worker ? worker.postMessage(text) : early.push(text);
-let sizes = null;
 const near = path => new URL(path, import.meta.url).href, packs = new URL('packs/', location.href).href;
-const first = async (library, session, safe, play) => JSON.stringify({ type: 'start', library, session, packs, sizes: sizes ??= await (await fetch(packs + 'packs.json')).json(), safe, play });
-let book = '{}';
+const first = (library, session, safe, play) => JSON.stringify({ type: 'start', library, session, packs, safe, play });
 
 export const music = async (library, session, safe, hear) => {
-  book = library;
   speaker = context(); speaker.onstatechange = told; told();
   await speaker.audioWorklet.addModule(near('player/worklet.js'));
   const w = new Worker(near('player/worker.mjs'), { type: 'module' });
@@ -55,18 +54,55 @@ export const music = async (library, session, safe, hear) => {
   w.onerror = e => console.error('player', e.message);
   for (const name of ['music', 'sample']) {
     const n = new AudioWorkletNode(speaker, 'storescore-line', { numberOfInputs: 0, outputChannelCount: [2] }), c = new MessageChannel();
-    n.connect(speaker.destination); n.port.postMessage({ port: c.port1 }, [c.port1]); w.postMessage({ name, port: c.port2 }, [c.port2]);
+    n.connect(speaker.destination); if (name === 'music') line = n; n.port.postMessage({ port: c.port1 }, [c.port1]); w.postMessage({ name, port: c.port2 }, [c.port2]);
   }
-  w.postMessage(await first(library, session ?? null, safe, true));
+  w.postMessage(first(library, session ?? null, safe, true));
   worker = w; for (const t of early.splice(0)) w.postMessage(t);
 };
 
 let helper = null;
 export const help = (text, hear) => {
-  if (!helper) { const w = helper = { w: new Worker(near('player/worker.mjs'), { type: 'module' }) }; w.w.onmessage = e => { if (helper === w) hear(e.data); }; w.w.onerror = e => console.error('helper', e.message); w.ready = first(kept('library') ?? '{}', null, false, false).then(t => w.w.postMessage(t)); }
-  const h = helper; h.ready.then(() => h.w.postMessage(text));
+  if (!helper) {
+    const w = helper = new Worker(near('player/worker.mjs'), { type: 'module' });
+    w.onmessage = e => { if (helper === w) hear(e.data); }; w.onerror = e => console.error('helper', e.message);
+    w.postMessage(first(kept('library') ?? '{}', null, false, false));
+  }
+  helper.postMessage(text);
 };
-export const helpAway = () => { helper?.w.terminate(); helper = null; };
+export const helpAway = () => { helper?.terminate(); helper = null; };
+
+// ---- keys of the keyboard, of headphones and of the lock screen ----
+
+let hush = null, sounding = false, press = () => { };
+/**
+ * A page that computes its sound does not count as a player. A silent recording beside it does: the system then shows the piece, passes its keys on, and
+ * lets a page in the background live.
+ */
+const silence = () => {
+  const n = 80000, b = new Uint8Array(44 + n).fill(128), v = new DataView(b.buffer), put = (at, s) => { for (let i = 0; i < s.length; i++) b[at + i] = s.charCodeAt(i); };
+  put(0, 'RIFF'); v.setUint32(4, 36 + n, true); put(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); put(36, 'data'); v.setUint32(40, n, true);
+  const a = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' }))); a.loop = true;
+  // The system stops it for a phone call, and lets it go on afterwards. The music does the same.
+  a.onpause = () => { if (sounding) press('pause'); }; a.onplay = () => { if (!sounding) press('play'); };
+  return a;
+};
+export const media = (name, text, on) => {
+  sounding = on;
+  if (on) { hush ??= silence(); if (hush.paused) hush.play().catch(() => { }); } else if (hush && !hush.paused) hush.pause();
+  const m = navigator.mediaSession; if (!m) return;
+  m.metadata = name ? new MediaMetadata({ title: name, artist: text, album: 'StoreScore', artwork: [{ src: near('icon.png'), sizes: '512x512', type: 'image/png' }] }) : null;
+  m.playbackState = !name ? 'none' : on ? 'playing' : 'paused';
+};
+export const mediaKeys = f => { press = f; for (const k of ['play', 'pause', 'stop', 'nexttrack']) try { navigator.mediaSession.setActionHandler(k, () => f(k)); } catch (e) { } };
+
+// ---- new versions ----
+
+const mine = new URL('.', import.meta.url).pathname.split('/').at(-2);
+export const newer = f => {
+  const look = async () => { try { const t = await (await fetch('./', { cache: 'no-store' })).text(); if (t.includes('open.mjs') && !t.includes(mine)) f(); } catch (e) { } };
+  setInterval(look, 3 * 3600e3);
+};
+export const reload = () => location.reload();
 
 // ---- the screen ----
 
@@ -77,8 +113,11 @@ document.addEventListener('visibilitychange', hold);
 export const whole = on => { try { if (on) document.documentElement.requestFullscreen?.()?.catch(() => { }); else if (document.fullscreenElement) document.exitFullscreen(); } catch (e) { } };
 export const title = t => { document.title = t; };
 export const setLanguage = (l, rtl) => { document.documentElement.lang = l; document.documentElement.dir = rtl ? 'rtl' : 'ltr'; };
-/** Only keys that nothing on the page has used. */
-export const keys = f => addEventListener('keydown', e => { if (!e.defaultPrevented && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && f(e.key)) e.preventDefault(); });
+/** Only keys that nothing on the page has used. Whoever is writing needs the space bar, but can still leave with Escape. */
+export const keys = f => addEventListener('keydown', e => {
+  const writing = /^(INPUT|TEXTAREA)$/.test(e.composedPath()[0].tagName);
+  if (!e.defaultPrevented && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && (!writing || e.key === 'Escape') && f(e.key)) e.preventDefault();
+});
 export const ready = () => requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById('hello')?.remove()));
 
 // ---- files ----

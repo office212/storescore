@@ -1,14 +1,20 @@
 <!doctype html><meta charset="utf-8"><title>player</title><script type="module">
+const here = (await (await fetch('../')).text()).match(/[0-9a-f]{12}/)[0], near = f => new URL(`../${here}/player/${f}`, location.href).href;
+window.worker = () => new Worker(near('worker.mjs'), { type: 'module' });
+window.start = (play, library, session) => JSON.stringify({ type: 'start', library: library || '{}', session: session || null, packs: new URL('../packs/', location.href).href, safe: false, play });
 window.log = []; window.told = {}; window.states = [];
 window.boot = async (library, session) => {
-  const c = window.ctx = new AudioContext({ sampleRate: 44100, latencyHint: 'playback' }); await c.audioWorklet.addModule('worklet.js');
-  const w = window.w = new Worker('worker.mjs', { type: 'module' }); const t0 = performance.now(); w.onerror = e => log.push('worker ' + e.message);
+  const c = window.ctx = new AudioContext({ sampleRate: 44100, latencyHint: 'playback' }); await c.audioWorklet.addModule(near('worklet.js'));
+  const w = window.w = worker(); const t0 = performance.now(); w.onerror = e => log.push('worker ' + e.message);
   const an = window.an = c.createAnalyser(); an.connect(c.destination);
   for (const name of ['music', 'sample']) { const n = new AudioWorkletNode(c, 'storescore-line', { numberOfInputs: 0, outputChannelCount: [2] }); n.connect(an); const m = new MessageChannel(); n.port.postMessage({ port: m.port1 }, [m.port1]); w.postMessage({ name, port: m.port2 }, [m.port2]); }
-  const sizes = await (await fetch('packs.json')).json();
-  w.onmessage = e => { if (typeof e.data !== 'string') { window.file = e.data; return; } const d = JSON.parse(e.data); told[d.type] = d; if (d.type === 'state') states.push([Math.round(performance.now() - t0), d.state.status, d.state.now?.title?.en, d.state.now?.positionMs, d.state.now?.composed]); if (d.type === 'problem') log.push(d.text); };
-  w.postMessage(JSON.stringify({ type: 'start', library: library || '{}', session: session || null, packs: '', sizes, safe: false }));
+  let last = 0; window.stood = 0;
+  w.onmessage = e => { if (typeof e.data !== 'string') { window.file = e.data; return; } const d = JSON.parse(e.data); told[d.type] = d; if (d.type === 'levels') { const n = performance.now(); if (last) stood = Math.max(stood, n - last); last = n; } if (d.type === 'state') states.push([Math.round(performance.now() - t0), d.state.status, d.state.now?.title?.en, d.state.now?.positionMs, d.state.now?.composed]); if (d.type === 'problem') log.push(d.text); };
+  w.postMessage(start(true, library, session));
 };
 window.ask = x => w.postMessage(JSON.stringify(x));
 window.peak = () => { const b = new Float32Array(an.fftSize); an.getFloatTimeDomainData(b); return Math.max(...b.map(Math.abs)); };
+/** From now on notes the longest silence; [hush] tells it in milliseconds and begins anew. */
+window.listen = () => { let quiet = 0, since = null; setInterval(() => { const n = performance.now(); if (peak() < .0003) { since ??= n; quiet = Math.max(quiet, n - since); } else since = null; }, 10); window.hush = () => { const q = quiet; quiet = 0; since = null; return Math.round(q); }; };
+window.loaded = true;
 </script>

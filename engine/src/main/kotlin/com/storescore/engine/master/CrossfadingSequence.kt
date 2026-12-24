@@ -68,6 +68,12 @@ class CrossfadingSequence(
     private var fadeLen = 0
     private var incoming: SequenceItem? = null
     private var headHop = -1
+    /** The outgoing item is rendered to its end, and what comes next is asked for in the next step. The rest is what [prepare] found out about it. */
+    private var asks = false
+    private var natural = false
+    private var loud = 0.0
+    private var ringOut = 0
+    private var tailEnd = 0L
     private val gainOut = FloatArray(HEAD_HOPS + 1)
     private val gainIn = FloatArray(HEAD_HOPS + 1)
 
@@ -87,10 +93,19 @@ class CrossfadingSequence(
     @Volatile private var fadeOutFrames = 1L
 
     /**
-     * Output frame at which the item now being asked for will begin. Only valid inside the `next` callback, so that a caller
-     * tied to a clock can choose a length that ends on time.
+     * Output frame at which the item now being asked for will begin. Only valid inside the `next` callback, and while [untilNext] is 0, so that a
+     * caller tied to a clock can choose a length that ends on time.
      */
     var nextBegins = startFrame; private set
+
+    /**
+     * Frames still to be rendered before the end of the current item is, and then 0 for a moment, right before the next one is asked for. Null once that
+     * has happened, or when nothing plays. Rendering thread.
+     */
+    val untilNext: Long? get() {
+        val c = current
+        return if (c == null || finished) null else if (asks) 0 else if (tailHop >= 0) null else max(1, c.endFrame - position - TAIL_HOPS.toLong() * HOP)
+    }
 
     /** Next output frame to be rendered. */
     val outputFrame: Long get() = startFrame + emitted
@@ -152,6 +167,7 @@ class CrossfadingSequence(
         hop.fill(0f)
         if (finished) return
         val c = current ?: start() ?: return
+        if (asks) ask()
         if (skip) {
             skip = false
             val n = incoming
@@ -219,19 +235,28 @@ class CrossfadingSequence(
         tail.fill(0f, 2 * got, tailHops * 2 * HOP)
         measure(tail, tailHops, tailEnergy)
         tailHop = 0
-        val tailFrames = got
+        tailEnd = mixed * HOP + got
 
-        val natural = !cutNow && c.endFrame == c.totalFrames
-        val loud = max(running, tailEnergy.take(tailHops).sorted().let { if (it.isEmpty()) 0.0 else it[it.size * 3 / 4] })
+        natural = !cutNow && c.endFrame == c.totalFrames
+        loud = max(running, tailEnergy.take(tailHops).sorted().let { if (it.isEmpty()) 0.0 else it[it.size * 3 / 4] })
         // The ring-out starts after the last hop that is still within 6 LU of the piece.
-        var ringOut = tailHops
+        ringOut = tailHops
         if (natural) while (ringOut > 0 && smooth(tailEnergy, tailHops, ringOut - 1, 2) < loud * 0.25) ringOut--
-        fun beginning(length: Int) = (if (natural) ringOut - length / 2 else tailHops).coerceIn(0, max(0, tailHops - length))
-        nextBegins = startFrame + (mixed + beginning(min(fadeHops, tailHops))) * HOP
+        val begins = beginning(min(fadeHops, tailHops))
+        nextBegins = startFrame + (mixed + begins) * HOP
+        asks = true
+        // Rendering both sides takes a while, so they are two steps if there is time. In between, a player that fetches its recordings can wait for them.
+        if (begins < 2) ask()
+    }
 
+    /** The hop of the tail at which a crossfade of [length] hops begins. */
+    private fun beginning(length: Int) = (if (natural) ringOut - length / 2 else tailHops).coerceIn(0, max(0, tailHops - length))
+
+    private fun ask() {
+        asks = false
         val n = next()
         incoming = n
-        if (n == null) { contentEnd = mixed * HOP + tailFrames; return }
+        if (n == null) { contentEnd = tailEnd; return }
 
         fadeLen = min(fadeHops, max(1, min(tailHops, ((n.endFrame - n.startFrame) / HOP / 2).toInt())))
         fadeAt = beginning(fadeLen)

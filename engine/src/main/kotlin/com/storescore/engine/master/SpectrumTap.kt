@@ -76,5 +76,9 @@ class SpectrumTap(private val bands: Int = 7, attackMs: Double = 450.0, releaseM
         }
     }
 
-    private companion object { const val N = 1024 }
+    companion object {
+        /** How many frames one look at the sound takes. */
+        const val FRAMES = 1024
+        private const val N = FRAMES
+    }
 }

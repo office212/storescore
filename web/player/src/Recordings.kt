@@ -3,22 +3,27 @@ package com.storescore.web.player
 import com.storescore.engine.model.AudioSource
 import com.storescore.engine.model.MixerState
 import com.storescore.engine.model.Piece
+import com.storescore.engine.model.PieceRequest
 import com.storescore.engine.model.SAMPLE_RATE
 import com.storescore.engine.model.ScoreRendererFactory
+import com.storescore.engine.play.EngineParts
 import com.storescore.engine.synth.PackSource
 import com.storescore.engine.synth.Scouts
 import com.storescore.engine.synth.SynthRendererFactory
 import kotlinx.coroutines.CompletableDeferred
+import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.Bytes
 
 /** Packs on the server, of which only the pieces that are played get here. */
 object ServerPacks : PackSource {
+    /** For files: rather none at all than one that lacks an instrument somewhere. */
+    var strict = false
     override fun open(name: String): ByteBuffer? {
         val size = size(name); if (size < 0) return null
         return ByteBuffer(object : Bytes {
             override val size get() = size
-            override fun read(at: Int, into: ByteArray, offset: Int, length: Int) { readInto(name, at, into, offset, length) }
+            override fun read(at: Int, into: ByteArray, offset: Int, length: Int) { if (!readInto(name, at, into, offset, length) && strict) throw IOException("recordings") }
         })
     }
 }
@@ -48,8 +53,13 @@ class Delivery(private val id: Int) {
 object Fetching : ScoreRendererFactory {
     private const val STEP = 2 * SAMPLE_RATE
     private const val AHEAD = 24L * SAMPLE_RATE
-    /** How far the next step of work may reach. */
-    private const val REACH = 8192L
+    /** How far the next step of work reaches as a rule. */
+    private const val REACH = 1L * SAMPLE_RATE
+    /** Little finished music is left. Then only what the very next step needs is waited for, else everything ahead: a piece is left in one long step. */
+    var hurry = false
+
+    /** Called between small steps of rendering. Some steps of the engine take seconds, and the speaker must not wait for them. */
+    var between: () -> Unit = {}
 
     private val scratch = FloatArray(2 * STEP)
     private val need = ArrayList<String>()
@@ -75,12 +85,13 @@ object Fetching : ScoreRendererFactory {
         fun missing(seconds: Double): List<Delivery> { val to = frame + (seconds * SAMPLE_RATE).toLong(); walk(to); return coming.filter { it.first < to && !it.second.here }.map { it.second } }
         internal fun missing(): Delivery? {
             while (coming.isNotEmpty() && coming.first().second.here) coming.removeFirst()
-            return coming.firstOrNull()?.takeIf { it.first < frame + REACH }?.second
+            return coming.firstOrNull()?.takeIf { it.first < frame + if (hurry) REACH else AHEAD }?.second
         }
 
         override fun render(out: FloatArray, offset: Int, frames: Int): Int {
             active += this
             walk(frame + AHEAD)
+            between()
             val n = sound.render(out, offset, frames); frame += n; return n
         }
     }
@@ -95,4 +106,14 @@ object Fetching : ScoreRendererFactory {
     private var made = ArrayList<Source>()
     /** The renderers that [make] creates, before they have made a sound. */
     fun <T> watching(make: () -> T): Pair<T, List<Source>> { val before = made; val mine = ArrayList<Source>(); made = mine; try { return make() to mine } finally { made = before; before.clear() } }
+}
+
+/** Sends for [seconds] of a piece from [at] on, and if it is going to be [measured], for the places where the engine listens how loud it is. */
+suspend fun EngineParts.order(request: PieceRequest, mixer: MixerState, at: Long, seconds: Double, measured: Boolean = false): List<Delivery> {
+    val piece = pieceOrSubstitute(request).second
+    val all = ArrayList<Delivery>()
+    suspend fun part(from: Long, seconds: Double) { breath(); all += Fetching.watching { renderers.create(piece, mixer, from.coerceIn(0, piece.totalFrames)) }.second.flatMap { it.missing(seconds) } }
+    part(at, seconds)
+    if (measured) for (x in excerpts(piece)) part(x, EngineParts.EXCERPT_HOPS / 10.0 + 0.1)
+    return all
 }

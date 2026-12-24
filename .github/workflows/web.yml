@@ -1,0 +1,44 @@
+name: Web
+# StoreScore as a page: builds it and uses it in a real browser. What the tests do stands in docs/WEB.md.
+on:
+  push:
+    branches: ["**"]
+    paths: ["web/**", "engine/src/main/**", "app/src/main/**", "desktop/src/main/**", "sounds/packs/**", "gradle/**", "*.gradle.kts", ".github/workflows/web.yml"]
+  workflow_dispatch:
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build
+        run: sh web/test/build.sh
+      - name: Get a browser
+        run: |
+          npm install --no-save --prefix "$RUNNER_TEMP/browser" playwright@1.63.0
+          node "$RUNNER_TEMP/browser/node_modules/playwright/cli.js" install --with-deps chromium
+          echo "NODE_PATH=$RUNNER_TEMP/browser/node_modules" >> "$GITHUB_ENV"
+      - name: The same notes and the same sound as on the JVM
+        run: |
+          node web/test/notes.js web/ui/build/site bossa-cafe gulf-evening_qanun_in-rast wedding-joy_two-step string-quartet_clarinet_staccato
+          node web/test/same.js web/ui/build/site bossa-cafe gulf-evening_qanun_in-rast
+      - name: One music after another, without a gap
+        run: node web/test/changes.js web/ui/build/site
+      - name: A visit in both languages, on a computer and on a phone
+        run: |
+          mkdir -p pictures
+          node web/test/journey.js web/ui/build/site pictures en
+          node web/test/journey.js web/ui/build/site pictures he phone
+      - name: What can happen to an open page
+        run: node web/test/life.js web/ui/build/site pictures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: web-pictures, path: pictures }

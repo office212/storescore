@@ -6,6 +6,7 @@ import com.storescore.app.core.PlayerState
 import com.storescore.app.data.StoredSession
 import com.storescore.app.system.ask
 import com.storescore.app.system.keep
+import com.storescore.app.system.quiet
 import com.storescore.engine.model.L10n
 import com.storescore.engine.model.MixerState
 import com.storescore.engine.model.PieceRequest
@@ -28,6 +29,8 @@ class WebPlayer : Player {
     val loading = MutableStateFlow<Float?>(null)
     /** The recordings cannot be reached at all. */
     val cutOff = MutableStateFlow(false)
+    /** The server has a newer version of all this. */
+    val stale = MutableStateFlow(false)
     private var heard = FloatArray(0)
 
     fun hear(text: String) {
@@ -37,7 +40,9 @@ class WebPlayer : Player {
             is Tell.Levels -> heard = t.levels.toFloatArray()
             is Tell.Loading -> loading.value = t.part
             is Tell.Session -> keep(SESSION, t.text)
-            is Tell.Problem -> { warn(t.text); if (t.fatal) cutOff.value = true }
+            is Tell.Reach -> cutOff.value = !t.ok
+            Tell.Stale -> stale.value = true
+            is Tell.Problem -> warn(t.text)
             else -> Unit
         }
     }
@@ -48,9 +53,9 @@ class WebPlayer : Player {
     override fun expect(source: SessionSource) = say(Ask.Hint(source))
     override fun expect(proposals: List<PieceRequest>) = say(Ask.Proposals(proposals))
     override fun play(source: SessionSource, title: L10n) = say(Ask.Play(source, title))
-    override fun pause() = say(Ask.Pause)
-    override fun resume() = say(Ask.Resume)
-    override fun stop() = say(Ask.Stop)
+    override fun pause() { quiet(true); say(Ask.Pause) }
+    override fun resume() { quiet(false); say(Ask.Resume) }
+    override fun stop() { quiet(true); say(Ask.Stop) }
     override fun next() = say(Ask.Next)
     override fun continueLast() = resume()
     // What a finger drags has to answer at once, not after the way to the worker and back.

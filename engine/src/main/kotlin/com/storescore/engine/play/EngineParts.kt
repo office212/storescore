@@ -66,18 +66,21 @@ class EngineParts(
         renderers.create(piece, live, at), MasterConfig(ceilingDbtp = ceilingDbtp, totalFrames = piece.totalFrames, startFrame = at, expectedInputLufs = expected), state,
     )
 
+    /** Where [expectedLoudness] listens, [EXCERPT_HOPS] tenths of a second each time: a player that fetches its recordings has to have those here before. */
+    fun excerpts(piece: Piece): List<Long> = EXCERPTS.map { (piece.totalFrames * it).toLong() }
+
     /** Loudness of the unmastered piece from three short excerpts, so that a quiet opening starts at the right level. Null if they are silent. */
     fun expectedLoudness(piece: Piece, mixer: MixerState): Double? {
         val meter = LoudnessMeter()
         val buf = FloatArray(2 * 4410)
-        for (share in EXCERPTS) {
-            val source: AudioSource = renderers.create(piece, mixer, (piece.totalFrames * share).toLong())
-            repeat(25) { meter.process(buf, 0, source.render(buf, 0, 4410)) }
+        for (at in excerpts(piece)) {
+            val source: AudioSource = renderers.create(piece, mixer, at)
+            repeat(EXCERPT_HOPS) { meter.process(buf, 0, source.render(buf, 0, 4410)) }
         }
         return meter.integrated.takeIf { it.isFinite() }
     }
 
-    private companion object { val EXCERPTS = doubleArrayOf(0.2, 0.5, 0.75) }
+    companion object { const val EXCERPT_HOPS = 25; private val EXCERPTS = doubleArrayOf(0.2, 0.5, 0.75) }
 }
 
 internal fun frames(seconds: Double) = (seconds * SAMPLE_RATE).toLong()

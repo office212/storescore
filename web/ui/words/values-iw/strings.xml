@@ -8,7 +8,7 @@
     <string name="set_autostart_text">התוכנית היומית מתחילה בלי לחיצה, כל עוד הדף הזה פתוח</string>
     <string name="rel_offer_text">המוזיקה מנגנת כל עוד הדף הזה פתוח. כמה דברים עוזרים לה לנגן כל היום.</string>
     <string name="about_music_text">כל קטע מולחן במכשיר הזה בזמן שהוא מתנגן. שום דבר לא מועתק משירים קיימים.</string>
-    <string name="about_privacy_text">ב-StoreScore אין חשבון ואין פרסומות. הדף מביא את הכלים המוקלטים כשצריך אותם. מה שיוצרים נשאר בדפדפן הזה.</string>
+    <string name="about_privacy_text">ב-StoreScore אין חשבון ואין פרסומות. הדף והכלים המוקלטים מגיעים מ-GitHub. מה שיוצרים נשאר בדפדפן הזה.</string>
     <string name="rel_intro">המוזיקה מנגנת כל עוד הדף הזה פתוח והמכשיר ער. אלה הדברים שעוזרים לה לנגן כל היום.</string>
 
     <string name="web_open">להשאיר את הדף פתוח</string>
@@ -16,7 +16,7 @@
     <string name="web_net">אינטרנט</string>
     <string name="web_net_text">המוזיקה מולחנת במכשיר הזה. הכלים המוקלטים מגיעים מהאינטרנט, בפעם הראשונה שכל אחד מהם מנגן.</string>
     <string name="web_kept">נשמר בדפדפן הזה</string>
-    <string name="web_kept_text">הפלייליסטים, התוכנית היומית וההקלטות שכבר נשמעו נשארים בדפדפן הזה, במכשיר הזה. ניקוי הנתונים של הדפדפן מוחק אותם.</string>
+    <string name="web_kept_text">הפלייליסטים, התוכנית היומית וההקלטות שכבר נשמעו נשארים בדפדפן הזה, במכשיר הזה. ניקוי הנתונים של הדפדפן מוחק אותם. ספארי מוחק אותם גם אחרי שבוע בלי שימוש בדף.</string>
     <string name="web_sleep_text">רוב המחשבים נשארים ערים כשמתנגנת מוזיקה. בטלפון ובטאבלט צריך להשאיר את המסך דולק: מסך הדלפק עושה את זה.</string>
     <string name="web_app">כל היום, בכל יום</string>
     <string name="web_app_text">לחנות עדיפה האפליקציה החינמית לאנדרואיד, לווינדוס, למק או ללינוקס: היא לא צריכה אינטרנט ויכולה להתחיל לבד.</string>
@@ -24,5 +24,8 @@
     <string name="web_touch_text">דפדפנים שותקים עד שמישהו לוחץ.</string>
     <string name="web_loading">הכלים בדרך</string>
     <string name="web_offline">אי אפשר להגיע לכלים המוקלטים</string>
-    <string name="web_offline_text">כדאי לבדוק את החיבור לאינטרנט. המוזיקה תמשיך ברגע שהם יגיעו.</string>
+    <string name="web_offline_text">כדאי לבדוק את החיבור לאינטרנט. עד שהוא יחזור יתנגן רק מה שכבר נמצא במכשיר הזה.</string>
+    <string name="web_new">יש גרסה חדשה של StoreScore</string>
+    <string name="web_new_text">הפתיחה שלה עוצרת את המוזיקה לרגע. לחיצה אחת ממשיכה אותה.</string>
+    <string name="web_new_open">לפתוח עכשיו</string>
 </resources>

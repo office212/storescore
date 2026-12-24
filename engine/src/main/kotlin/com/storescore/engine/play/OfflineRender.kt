@@ -46,6 +46,9 @@ class OfflineSession internal constructor(val name: String, val expectedFrames: 
         return written
     }
 
+    /** The piece that comes next, see [Line.coming]. Null if there is only one. */
+    fun coming(): Coming? = (source as? Line)?.coming()
+
     /** What was rendered so far, with the real start times: these are what a cue sheet and a certificate have to state. */
     fun tracks(): TimedSession = TimedSession(name, heard.mapIndexed { i, (cue, begins) ->
         val end = minOf(heard.getOrNull(i + 1)?.let { begins + cue.endFrame } ?: done, begins + cue.endFrame)

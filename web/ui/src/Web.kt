@@ -94,8 +94,13 @@ fun main() {
     com.storescore.app.system.shut { web.shut.value = it }
     com.storescore.app.system.seen(web.player::seen)
     com.storescore.app.system.keys { key ->
-        when (key) { "Escape" -> Back.press(); " ", "MediaPlayPause" -> { web.graph.togglePlay(); true }; "MediaTrackNext" -> { web.player.next(); true }; else -> false }
+        when (key) { "Escape" -> Back.press(); " " -> { web.graph.togglePlay(); true }; else -> false }
     }
+    com.storescore.app.system.mediaKeys { key ->
+        val playing = web.player.state.value.status == PlayerStatus.PLAYING
+        when (key) { "nexttrack" -> web.player.next(); "play" -> if (!playing) web.graph.togglePlay(); else -> if (playing) web.player.pause() }
+    }
+    com.storescore.app.system.newer { web.player.stale.value = true }
     ComposeViewport("app") { Shell(web) }
 }
 
@@ -105,9 +110,11 @@ private fun Shell(web: WebGraph) {
     val locale = settings.settings.language.locale(); val he = locale.isHebrew
     CompositionLocalProvider(LocalUiLocale provides locale, LocalLayoutDirection provides if (he) LayoutDirection.Rtl else LayoutDirection.Ltr) {
         val state by web.player.state.collectAsState()
-        val shut by web.shut.collectAsState(); val loading by web.player.loading.collectAsState(); val cutOff by web.player.cutOff.collectAsState()
+        val shut by web.shut.collectAsState(); val loading by web.player.loading.collectAsState(); val cutOff by web.player.cutOff.collectAsState(); val stale by web.player.stale.collectAsState()
         val name = state.now?.title?.get(he)?.takeIf { state.status == PlayerStatus.PLAYING }
         LaunchedEffect(name) { com.storescore.app.system.title(name?.let { "$it · StoreScore" } ?: "StoreScore") }
+        val piece = state.now?.title?.get(he); val source = state.sourceTitle?.get(he) ?: "StoreScore"
+        LaunchedEffect(piece, source, state.status) { com.storescore.app.system.media(piece, source, state.status == PlayerStatus.PLAYING) }
         LaunchedEffect(he) { com.storescore.app.system.setLanguage(if (he) "he" else "en", he) }
         LaunchedEffect(Unit) { com.storescore.app.system.ready() }
         Box(Modifier.fillMaxSize().drawWithContent { drawContent(); if (Counter.light < 1f) drawRect(Color.Black, alpha = 1f - Counter.light) }) {
@@ -118,6 +125,7 @@ private fun Shell(web: WebGraph) {
             val at = Modifier.align(Alignment.TopCenter).padding(Space.lg).widthIn(max = 520.dp)
             StoreScoreTheme {
                 when {
+                    stale -> Banner(stringResource(R.string.web_new), at, text = stringResource(R.string.web_new_text), icon = StoreIcons.Repeat, action = stringResource(R.string.web_new_open), onAction = { com.storescore.app.system.reload() }, onDismiss = { web.player.stale.value = false })
                     cutOff -> Banner(stringResource(R.string.web_offline), at, BannerKind.Warning, stringResource(R.string.web_offline_text), StoreIcons.Warning)
                     shut && (state.status == PlayerStatus.PLAYING || state.audition != null) -> Banner(stringResource(R.string.web_touch), at, BannerKind.Warning, stringResource(R.string.web_touch_text), StoreIcons.VolumeUp)
                     slow -> Banner(stringResource(R.string.web_loading) + loading?.let { " " + stringResource(R.string.cmp_percent, (it * 100).toInt()) }.orEmpty(), at, icon = StoreIcons.Repeat)

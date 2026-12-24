@@ -1,6 +1,5 @@
 #!/bin/sh
-# The player with what it needs around it, in build/web-test, for the tests in this folder.
-set -e; cd "$(dirname "$0")/../.."
-./gradlew -q :web:player:compileProductionExecutableKotlinWasmJsOptimize --console=plain
-D=build/web-test; mkdir -p $D; cp web/player/build/compileSync/wasmJs/main/productionExecutable/optimized/player.* web/player/resources/* web/test/player.html $D/
-[ -f $D/heads.bin ] || python3 web/player/heads.py sounds/packs $D
+# The page for the tests in this folder, in web/ui/build/site. Without "full" the screens are left as large as the compiler made them, which saves minutes.
+# The compiler sees engine and screens at once, for which the three gigabytes of the other modules are too few.
+cd "$(dirname "$0")/../.."; [ "$1" = full ] || set -- -Pfast "$@"; [ "$1" = full ] && shift
+exec ./gradlew -q :web:ui:site -Pkotlin.daemon.jvmargs=-Xmx6g "$@" --console=plain

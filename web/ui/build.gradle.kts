@@ -81,32 +81,46 @@ kotlin {
 val skiko by configurations.creating; val joda by configurations.creating
 dependencies { skiko("org.jetbrains.skiko:skiko-js-wasm-runtime:0.9.22.2"); joda("js-joda:core:3.2.0@tgz") }
 
+/** The directories of all sound packs in one file, so that the player need not ask for each: a list of names and lengths, then the directories. */
+abstract class Heads : DefaultTask() {
+    @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val packs: DirectoryProperty
+    @get:OutputDirectory abstract val into: DirectoryProperty
+    @TaskAction fun make() {
+        val files = packs.get().asFile.listFiles { f -> f.extension == "ssp" }!!.sorted()
+        val heads = files.map { f -> f.inputStream().use { i -> val b = i.readNBytes(8); b + i.readNBytes(ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN).getInt(4) - 8) } }
+        val names = files.indices.joinToString(",", "[", "]") { "[\"${files[it].nameWithoutExtension}\",${heads[it].size},${files[it].length()}]" }.toByteArray()
+        into.get().file("heads.bin").asFile.outputStream().use { o -> o.write(ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(names.size).array()); o.write(names); heads.forEach(o::write) }
+    }
+}
+val heads by tasks.registering(Heads::class) { packs = rootProject.file("sounds/packs"); into = layout.buildDirectory.dir("generated/heads") }
+
 /**
- * Everything the page consists of, except the recordings. All but index.html lies in a folder named after its contents: a browser that has kept half of an
- * old version can then never mix it with a new one. -Pfast leaves out the slow step that makes the programs small.
+ * Everything the page consists of, except the recordings, which belong beside it as packs/. All but three files lie in a folder named after its contents: a
+ * browser that has kept half of an old version can then never mix it with a new one. -Pfast leaves out the slow step that makes the program small.
  */
 abstract class Site : DefaultTask() {
     @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val parts: DirectoryProperty
     @get:OutputDirectory abstract val into: DirectoryProperty
     @TaskAction fun make() {
-        val all = parts.get().asFile; val files = all.walkTopDown().filter { it.isFile && it.name != "index.html" }.sortedBy { it.path }.toList()
-        val sha = MessageDigest.getInstance("SHA-256"); for (f in files) { sha.update(f.relativeTo(all).invariantSeparatorsPath.toByteArray()); sha.update(f.readBytes()) }
-        val name = sha.digest().take(6).joinToString("") { "%02x".format(it) }
-        val out = into.get().asFile.apply { deleteRecursively(); mkdirs() }
-        for (f in files) f.copyTo(out.resolve(name).resolve(f.relativeTo(all).path))
-        out.resolve("index.html").writeText(all.resolve("index.html").readText().replace("HERE", name))
+        val all = parts.get().asFile; val outside = listOf("index.html", "app.webmanifest", "sw.js")
+        val files = all.walkTopDown().filter { it.isFile }.associateBy { it.relativeTo(all).invariantSeparatorsPath }.toSortedMap()
+        val sha = MessageDigest.getInstance("SHA-256"); for ((name, f) in files) { sha.update(name.toByteArray()); sha.update(f.readBytes()) }
+        val here = sha.digest().take(6).joinToString("") { b -> "%02x".format(b) }
+        val out = into.get().asFile.apply { deleteRecursively(); mkdirs() }; val inside = files.filterKeys { it !in outside }
+        for ((name, f) in inside) f.copyTo(out.resolve("$here/$name"))
+        for (name in outside) out.resolve(name).writeText(files.getValue(name).readText().replace("HERE", here).replace("FILES", inside.keys.joinToString(", ", "[", "]") { "'$it'" }))
     }
 }
 val fast = providers.gradleProperty("fast").isPresent
-val compiled = if (fast) "compileProductionExecutableKotlinWasmJs" to "productionExecutable/kotlin" else "compileProductionExecutableKotlinWasmJsOptimize" to "productionExecutable/optimized"
+val compiled = if (fast) "compileProductionExecutableKotlinWasmJs" to "kotlin" else "compileProductionExecutableKotlinWasmJsOptimize" to "optimized"
 if (fast) tasks.matching { it.name == compiled.first + "Optimize" }.configureEach { enabled = false }
 val siteParts by tasks.registering(Sync::class) {
     dependsOn(":web:player:compileProductionExecutableKotlinWasmJsOptimize", compiled.first)
     from("resources"); from(rootProject.file("desktop/icons/icon.png")); from(bundle)
-    from(layout.buildDirectory.dir("compileSync/wasmJs/main/${compiled.second}")) { include("*.mjs", "*.wasm") }
+    from(layout.buildDirectory.dir("compileSync/wasmJs/main/productionExecutable/${compiled.second}")) { include("*.mjs", "*.wasm") }
     from(skiko.elements.map { it.map { j -> zipTree(j) } }) { include("skiko.mjs", "skiko.wasm") }
     from(joda.elements.map { it.map { j -> tarTree(resources.gzip(j)) } }) { include("package/dist/js-joda.esm.js"); eachFile { path = "js-joda.mjs" }; includeEmptyDirs = false }
-    from(rootProject.file("web/player/resources")) { into("player") }
+    from(rootProject.file("web/player/resources")) { into("player") }; from(heads) { into("player") }
     from(rootProject.file("web/player/build/compileSync/wasmJs/main/productionExecutable/optimized")) { include("*.mjs", "*.wasm"); into("player") }
     into(layout.buildDirectory.dir("site-parts"))
 }

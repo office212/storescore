@@ -13,8 +13,6 @@ import com.storescore.web.js.memory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.serialization.builtins.MapSerializer
-import kotlinx.serialization.builtins.serializer
 
 fun main() {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -32,14 +30,13 @@ fun main() {
     fun hear(text: String) {
         val a = Wire.decodeFromString(Ask.serializer(), text)
         if (a !is Ask.Start) { if (open) act(a) else early += a; return }
-        packs(a.packs, Wire.encodeToString(MapSerializer(String.serializer(), Int.serializer()), a.sizes))
-        loadHeads { ok ->
-            if (!ok) { say(Tell.Problem("recordings", true)); return@loadHeads }
+        packs(a.packs)
+        loadHeads {
             SoundPacks.source = ServerPacks
             library = parseLibrary(a.library) ?: library
             if (a.play) hub.open(a, library)
             open = true; early.forEach(::act); early.clear()
         }
     }
-    start(memory(), ::hear, Delivery::arrived, hub::beforeWaiting)
+    start(memory(), ::hear, Delivery::arrived, hub::beforeWaiting, { say(Tell.Reach(it)) }, { say(Tell.Stale) })
 }

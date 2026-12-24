@@ -29,6 +29,8 @@ class ScoutTest {
                 val frames = seconds * SAMPLE_RATE
                 val full = FloatArray(2 * frames); EnsembleRenderers(SynthRendererFactory).create(piece, MixerState(), from).render(full, 0, frames)
                 val need = HashMap<String, ArrayList<Pair<Int, Int>>>()
+                // The scout itself gets the directories and nothing behind them, so reading a recording would be an error.
+                SoundPacks.source = PackSource { name -> real.open(name)!!.let { it.order(ByteOrder.LITTLE_ENDIAN).limit(it.getInt(4)); it.slice() } }
                 val scout = EnsembleRenderers(Scouts { p, at, n -> need.getOrPut(p) { ArrayList() } += at to n }).create(piece, MixerState(), from)
                 scout.render(FloatArray(2 * frames), 0, frames)
                 assertTrue("${style.id} needs recordings", need.isNotEmpty())
