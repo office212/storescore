@@ -88,6 +88,7 @@ Mixer, fine tuning, filters, closing music, about a sound, certificates, empty p
 ## Numbers enforced by tests
 
 -14 LUFS +-0.5, true peak <= -1 dBTP, crossfade 4 to 8 s, exact duration to the frame, first audio < 2 s, no recognisable repeat in 4 h,
+an hour of music holds no more memory than its beginning,
 UI style count == proven count.
 
 ## Decisions
@@ -329,7 +330,14 @@ The owner asked to merge the program for computers and to publish it as 1.1.0 wi
 `:web`, a page with the same engine, sounds and screens, compiled to WebAssembly from the sources of `:engine` and `:app`; how, what differs and how to test it stand in `docs/WEB.md`.
 - **App, program and music did not change.** What only they have moved into `Android*.kt` and `Desktop*.kt`. The engine can now say which piece comes next and which bytes of a recording it will read; seven pieces came out the same as before to the last bit.
 - **Checked in Chromium,** by tests that run after every change: the same notes and the same sound as the program; every way in which one music turns into another, also with the player two to three times slower, without a gap and without a recording that comes too late; a visit in both languages from the first click to a saved file; and what can happen to an open page. Every page looked at, in English on a computer and in Hebrew on a phone.
-- **Checked in the other browsers** by the same tests, except the comparison with the program: Firefox as people have it, Safari's engine on Linux, and Safari 27.2 on a Mac (a visit, and the player through every change). Each had its own surprise. Firefox breaks off whatever is loading when a new version takes over, so that now waits for a finished page. In Safari what one thread tells another waits for the thread that draws, and so does writing a file that has outgrown its room; both made gaps. And Safari 27.2 has a bug of its own that kept anything from being drawn while the music played. `docs/WEB.md` says what is done about each.
+- **Checked in the other browsers** by the same tests, except the comparison with the program: Firefox as people have it, Safari's engine on Linux, Safari 27.2 on a Mac (a visit, and the player through every change), and the iPhone that Apple's tools imitate (a visit). Each had its own surprise. Firefox breaks off whatever is loading when a new version takes over, so that now waits for a finished page. In Safari what one thread tells another waits for the thread that draws, and so does writing a file that has outgrown its room; both made gaps. And Safari 27.2 has a bug of its own that kept anything from being drawn while the music played. `docs/WEB.md` says what is done about each.
 - **Cost:** about 9 MB for the page, then 5 to 13 MB until the first sound and 8 to 20 MB for three minutes, in the four styles measured. In Chromium 400 MB of memory, 500 to 600 MB while it plays.
 - **Published** on 24 December 2026 beside the landing page, at `app/`, as the owner decided. They asked that the way to it be clear from the landing page: it is the first button there, stays in sight at the top, and comes first where the downloads are. The README does the same.
-- **Open:** a real phone, what Safari 27.2 shows on a real Mac (on the virtual ones of the tests it shows nothing that any page draws with WebGL), a real screen reader, a day in a shop. A browser starts nothing in the morning by itself, so for a shop's day the app and the program stay the better choice, and the page says so.
+- **Open:** a real phone, a real screen reader, a day in a shop. A browser starts nothing in the morning by itself, so for a shop's day the app and the program stay the better choice, and the page says so.
+
+### After 1.1.0: what has been heard is let go (24 December 2026)
+
+Found while the page played for three quarters of an hour: every piece of a session that nobody touches stayed in memory after it was heard, 7.7 MB each, up to 64 of them. That is about 108 MB for every hour. The engine is the same everywhere, so the app and the program do it too, and Android gives an app some 200 to 500 MB.
+- **Why:** `CrossfadingSequence` kept its timeline, and with each entry the whole orchestra of the piece, for questions about the past that nobody asks. It now lets go of what was heard three minutes ago.
+- **Measured on the JVM with the real sounds:** at the beginning of 14 pieces in a row 46, 53, 61, 68 and so on up to 146 MB before; 61 MB from the third piece on now. `LongPlayHeavyTest` keeps it so. The music itself never looks at that timeline.
+- **On a phone** nobody has measured it. What the engine does when memory runs out (it goes on with the next piece) and what the app does after a crash (it starts again) should have covered it, at the price of a change or a gap. Program and app get the change with their next release.

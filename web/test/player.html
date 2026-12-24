@@ -1,17 +1,17 @@
-<!doctype html><meta charset="utf-8"><title>player</title><script type="module">
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, viewport-fit=cover"><title>player</title><body style="height:100vh;margin:0;background:#abc"><script type="module">
 const here = (await (await fetch('../')).text()).match(/[0-9a-f]{12}/)[0], near = f => new URL(`../${here}/player/${f}`, location.href).href, { lay } = await import(near('speaker.mjs'));
 // Every recording that was missed until the moment it was to be played.
 window.late = [];
 const both = URL.createObjectURL(new Blob([`import '${new URL('said.js', location.href)}'; import '${near('worker.mjs')}';`], { type: 'text/javascript' }));
 window.worker = () => { const w = new Worker(both, { type: 'module' }); w.addEventListener('message', e => { if (e.data.late) { late.push(e.data.late); e.stopImmediatePropagation(); } }); return w; };
 window.start = (play, library, session) => JSON.stringify({ type: 'start', library: library || '{}', session: session || null, packs: new URL('../packs/', location.href).href, safe: false, play });
-window.log = []; window.told = {}; window.states = [];
+window.log = []; window.told = {}; window.states = []; window.mixers = [];
 window.boot = async (library, session) => {
   const c = window.ctx = new AudioContext({ sampleRate: 44100, latencyHint: 'playback' }); await c.audioWorklet.addModule('ear.js');
   const w = window.w = worker(); const t0 = performance.now(); w.onerror = e => log.push('worker ' + e.message);
   const ear = window.ear = new AudioWorkletNode(c, 'ear', { outputChannelCount: [2] }), an = window.an = c.createAnalyser(); an.connect(ear); ear.connect(c.destination); await lay(c, w, an);
   let last = 0; window.stood = 0;
-  w.onmessage = e => { const d = JSON.parse(e.data); told[d.type] = d; if (d.type === 'levels') { const n = performance.now(); if (last) stood = Math.max(stood, n - last); last = n; } if (d.type === 'state') states.push([Math.round(performance.now() - t0), d.state.status, d.state.now?.title?.en, d.state.now?.positionMs, d.state.now?.composed]); if (d.type === 'problem') log.push(d.text); };
+  w.onmessage = e => { const d = JSON.parse(e.data); told[d.type] = d; if (d.type === 'levels') { const n = performance.now(); if (last) stood = Math.max(stood, n - last); last = n; } if (d.type === 'state') mixers.push(Object.values(d.state.mixer.parts).map(x => x.instrumentId).filter(Boolean).join('+')); if (d.type === 'state') states.push([Math.round(performance.now() - t0), d.state.status, d.state.now?.title?.en, d.state.now?.positionMs, d.state.now?.composed]); if (d.type === 'problem') log.push(d.text); };
   w.postMessage(start(true, library, session));
 };
 window.ask = x => w.postMessage(JSON.stringify(x));
@@ -19,6 +19,6 @@ window.peak = () => { const b = new Float32Array(an.fftSize); an.getFloatTimeDom
 /** The longest silence since it was asked last, in milliseconds. */
 window.hush = () => new Promise(ok => { ear.port.onmessage = e => ok(e.data); ear.port.postMessage(0); });
 // Safari makes no sound before a click, not even in a test.
-for (const e of ['click', 'touchend', 'pointerdown']) addEventListener(e, () => window.ctx?.resume());
+window.felt = []; for (const e of ['click', 'touchend', 'pointerdown']) addEventListener(e, () => { felt.push(e); window.ctx?.resume(); });
 window.loaded = true;
 </script>

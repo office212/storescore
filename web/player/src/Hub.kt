@@ -106,7 +106,7 @@ class Hub(private val scope: CoroutineScope) {
 
     fun open(a: Ask.Start, data: LibraryData) {
         library = data; settings()
-        least = least()
+        least = least(); stock = 2 * least
         stored = a.session?.let { SessionCodec.decode(StoredSession.serializer(), it) }
         load(a.safe)
         settle(false)
@@ -129,6 +129,8 @@ class Hub(private val scope: CoroutineScope) {
 
     private fun begin(source: SessionSource, title: L10n?) {
         loaded = true
+        // Other music comes with instruments of its own.
+        mixing?.cancel()
         val now = Instant.now()
         if (!engine.isSounding && parts.readiness.has(source, now)) { drop(); act { engine.play(source, title) }; return }
         shown = source to title
@@ -144,7 +146,7 @@ class Hub(private val scope: CoroutineScope) {
         val what = shown; drop(); shown = what
         coming = scope.launch {
             settle(false)
-            try { first()?.let { s -> await(parts.order(s.request, s.mixer, s.position, if (!engine.isSounding) OPENING else if (quick) QUICK else HEAD)) { tell(Tell.Loading(it)) } } } catch (t: kotlinx.coroutines.CancellationException) { throw t } catch (t: Throwable) { problem("gather", t) }
+            try { first()?.let { s -> await(parts.order(s.request, wanted() ?: s.mixer, s.position, if (!engine.isSounding) OPENING else if (quick) QUICK else HEAD)) { tell(Tell.Loading(it)) } } } catch (t: kotlinx.coroutines.CancellationException) { throw t } catch (t: Throwable) { problem("gather", t) }
             notBefore?.let { delay(Duration.between(Instant.now(), it).toMillis().coerceAtLeast(0)) }
             coming = null; tell(Tell.Loading(null))
             try { act(then) } catch (t: Throwable) { shown = null; problem("start", t) }
@@ -166,15 +168,23 @@ class Hub(private val scope: CoroutineScope) {
     }
 
     private var mixing: Job? = null
+    private var mixed: MixerState? = null
+    /** What somebody has chosen and what comes into force when its recordings are here. */
+    private fun wanted() = mixed.takeIf { mixing?.isActive == true }
     /** Another instrument needs other recordings, and so does a part that was silent. A fader needs nothing and is followed at once. */
     private fun mix(m: MixerState) {
-        mixing?.cancel()
+        mixing?.cancel(); mixed = m
         val s = engine.state(); val now = s.now
         fun set() { engine.setMixer(m); dirty = true; settle(false) }
         if (now == null || Role.entries.all { m.of(it).instrumentId == s.mixer.of(it).instrumentId && (m.gain(it) <= 0f || s.mixer.gain(it) > 0f) }) return set()
+        val before = coming
         mixing = scope.launch {
-            // On a slow line the music has gone on by the time the recordings are here, and needs those of its new place.
-            try { for (go in 0 until 4) { val at = engine.state().now?.takeIf { it.request == now.request } ?: break; val all = parts.order(now.request, m, at.positionMs * SAMPLE_RATE / 1000, 8.0); if (all.isEmpty()) break; await(all) } } catch (t: kotlinx.coroutines.CancellationException) { throw t } catch (t: Throwable) { problem("mixer", t) }
+            try {
+                // Other music that is on its way gets the instrument as well, and is made next, long before it is heard.
+                before?.join(); withTimeoutOrNull(5000) { while (engine.isChanging) delay(20) }
+                // On a slow line the music has gone on by the time the recordings are here, and needs those of its new place.
+                for (go in 0 until 4) { val at = engine.ifMixed() ?: break; val all = parts.order(at.request, m, at.position, 8.0); if (all.isEmpty()) break; await(all) }
+            } catch (t: kotlinx.coroutines.CancellationException) { throw t } catch (t: Throwable) { problem("mixer", t) }
             set()
         }
     }
@@ -283,7 +293,8 @@ class Hub(private val scope: CoroutineScope) {
 
     /**
      * How many seconds the speaker has in stock while somebody looks. Little is enough where each step of the work is short, and lets a hand on a fader be
-     * heard soon. A slow device needs more than its longest step takes; when it has got faster, the stock goes down again. While nobody looks there is no
+     * heard soon. A slow device needs more than its longest step takes, and any device in the beginning, when a browser still translates what it runs for the
+     * first time. The stock goes down over minutes, not at once: where the player stood still for a second, it does so again. While nobody looks there is no
      * hand on a fader, and the speaker gets all it may have.
      */
     private var stock = 0.0; private var toppedMs = 0.0
@@ -297,7 +308,7 @@ class Hub(private val scope: CoroutineScope) {
         if (engine.generation != generation) { generation = engine.generation; control(MUSIC, "flush", yes(true)) }
         while (true) {
             stock = stock.coerceIn(least, MOST)
-            val has = pending(MUSIC); if (has >= maxOf(seconds, if (visible) stock else MOST) * SAMPLE_RATE) break
+            val has = pending(MUSIC); if (has >= maxOf(seconds, if (visible) stock else UNSEEN) * SAMPLE_RATE) break
             // An engine that is read empty believes that it ran dry, and gives nothing until it has a second and a half again. The speaker still has enough.
             if (engine.bufferedFrames < 2048 && has > SAMPLE_RATE / 10) break
             val n = engine.read(out, 0, 2048); if (n == 0) break
@@ -366,7 +377,8 @@ class Hub(private val scope: CoroutineScope) {
 
     private fun settle(changed: Boolean) {
         val s = engine.state()
-        val w = WireState.of(s)
+        // The screen shows an instrument as chosen from the first moment, not only once it is heard.
+        val w = WireState.of(s).let { w -> wanted()?.let { w.copy(mixer = it) } ?: w }
         val going = shown
         tell(Tell.State(if (going != null && s.status != EngineStatus.PLAYING) w.copy(status = EngineStatus.PREPARING, source = going.first, sourceTitle = going.second, now = null, next = null) else w))
         val on = engine.isSounding
@@ -392,6 +404,8 @@ class Hub(private val scope: CoroutineScope) {
         private const val SENT = 1 shl 18
         /** The most of [stock], and what it loses in a second. */
         private const val MOST = 2.5
-        private const val SHRINK = 0.03
+        private const val SHRINK = 0.005
+        /** What the speaker has while nobody looks. */
+        private const val UNSEEN = 4.0
     }
 }

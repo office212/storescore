@@ -31,8 +31,8 @@ module.exports = async ({ folder, out, lang = 'en', phone, delay = 30, watch = t
       p.on('pageerror', e => { errors.push(e.message); console.log('error', (e.stack || e.message).slice(0, 1500)); });
       return p;
     },
-    /** Loads the page and waits until the first screen stands. Milliseconds. */
-    async open(p, url = v.url) { const t = Date.now(); await p.goto(url); await p.waitForFunction(() => document.getElementById('app')?.shadowRoot?.querySelector('canvas') && !document.getElementById('hello'), null, { timeout: 45000 }); return Date.now() - t; },
+    /** Loads the page and waits until the first screen stands. Milliseconds. A Mac that imitates an iPhone draws everything without a graphics chip, and needs half a minute. */
+    async open(p, url = v.url) { const t = Date.now(); await p.goto(url); await p.waitForFunction(() => document.getElementById('app')?.shadowRoot?.querySelector('canvas') && !document.getElementById('hello'), null, { timeout: BROWSER === 'iphone' ? 150000 : 45000 }); return Date.now() - t; },
     // Everything is drawn on one canvas. What can be pressed is found through what a screen reader is told, which follows the picture a moment later.
     look: (p, name) => p.evaluate(`(() => { ${ALL} const label = ${label}; for (const e of all) if (label(e).split('\\n')[0] === ${JSON.stringify(name)} && !e.closest('[inert]')) { const r = e.getBoundingClientRect(), y = r.y + r.height / 2; if (r.width && y > 0 && y < innerHeight) return { x: r.x, y: r.y, width: r.width, height: r.height }; } return null; })()`),
     /** Whether a text stands anywhere on the page. */

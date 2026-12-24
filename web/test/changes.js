@@ -13,10 +13,12 @@ const day = () => ({ type: 'day', program: { id: 'd', name: 'Day', closesAt: clo
   const port = 9400 + process.pid % 500, server = spawn('node', [path.join(__dirname, 'server.js'), folder, port, delay], { stdio: 'inherit' }), b = await launch(true); let bad = 0;
   try {
     const p = await b.newPage(); p.on('console', m => { if (!m.text().startsWith('late')) console.log('console', m.text().slice(0, 900)); }); p.on('pageerror', e => console.log('error', e.message));
-    const open = async session => { await p.goto(`http://127.0.0.1:${port}/test/player.html`); await p.waitForFunction(() => window.loaded); await p.evaluate(s => boot(null, s), session); await p.waitForFunction(() => states.length || log.length, null, { timeout: 20000 }); await p.mouse.click(50, 50); };
-    /** Gives a command, waits until [done] says that it took effect, and lets the music go on for a while. */
+    const open = async session => { await p.goto(`http://127.0.0.1:${port}/test/player.html`); await p.waitForFunction(() => window.loaded); await p.evaluate(s => boot(null, s), session); await p.waitForFunction(() => states.length || log.length, null, { timeout: 20000 });
+      for (let n = 1; n < 6; n++) { await p.mouse.click(200, 300); await wait(500); const [state, felt] = await p.evaluate(() => [ctx.state, felt.join(' ')]); if (state === 'running') break; console.log(`touch ${n} brings no sound: ${state}, felt: ${felt}`); }
+    };
+    /** Gives a command, or several with milliseconds between them, waits until [done] says that it took effect, and lets the music go on for a while. */
     const step = async (name, ask, done, seconds = 5, quietBefore = false) => {
-      const t = Date.now(); await p.evaluate(async ([a, q]) => { window.before = told.state.state; stood = 0; late.length = 0; if (!q) await hush(); ask(a); }, [ask, quietBefore]);
+      const t = Date.now(); await p.evaluate(async ([a, q]) => { window.before = told.state.state; stood = 0; late.length = mixers.length = 0; if (!q) await hush(); for (const x of a) if (x > 0) await new Promise(f => setTimeout(f, x)); else window.ask(x); }, [[ask].flat(), quietBefore]);
       const ok = await p.waitForFunction(done, null, { timeout: 15000, polling: 20 }).then(() => true, () => false), after = Date.now() - t; if (quietBefore) await p.evaluate(() => hush());
       await wait(seconds * 1000); const r = await p.evaluate(async () => ({ silence: await hush(), stood: Math.round(stood), late: late.length, log: log.splice(0), title: told.state.state.now?.title?.en, status: told.state.state.status }));
       const fine = ok && r.silence < 60 && !r.late && !r.log.length; if (!fine) bad++;
@@ -29,6 +31,11 @@ const day = () => ({ type: 'day', program: { id: 'd', name: 'Day', closesAt: clo
     await step('next', { type: 'next' }, other);
     const role = await p.evaluate(() => told.state.state.now.parts.find(x => x.role === 'LEAD')?.role ?? told.state.state.now.parts[0].role);
     await step('another instrument', { type: 'mixer', mixer: { parts: { [role]: { instrumentId: 'oud' } } } }, () => JSON.stringify(told.state.state.now?.parts).includes('"oud"'));
+    const shown = await p.evaluate(() => mixers.join()); if (!/^,?oud(,oud)*$/.test(shown)) { bad++; console.log('BAD  what was chosen is not shown at once, and for good:', shown); }
+    await step('another instrument for music that nobody hears yet', [{ type: 'play', source: style('wedding-joy_two-step', 8), title: null }, 2500, { type: 'mixer', mixer: { parts: { LEAD: { instrumentId: 'accordion' } } } }],
+      () => told.state.state.now && told.state.state.now.title.en !== before.now.title.en && JSON.stringify(told.state.state.now.parts).includes('"accordion"'));
+    await step('another instrument, and at once the next piece', [{ type: 'mixer', mixer: { parts: { LEAD: { instrumentId: 'flute' } } } }, { type: 'next' }],
+      () => told.state.state.now && told.state.state.now.title.en !== before.now.title.en && JSON.stringify(told.state.state.now.parts).includes('"flute"'));
     // A page that opens a screen does nothing else meanwhile.
     await step('a busy page', { type: 'volume', volume: 1 }, () => { const t = performance.now(); while (performance.now() - t < 1000); return true; }, 3);
     await step('short pieces in a row', { type: 'play', source: { type: 'playlist', playlist: { id: 'p', name: 'p', items: [saved('1', 'bossa-cafe', 3), saved('2', 'gulf-evening_qanun_in-rast', 4), saved('3', 'wedding-joy_two-step', 5)] } }, title: null }, other, 8);

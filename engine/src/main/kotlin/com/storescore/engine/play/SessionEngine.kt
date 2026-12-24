@@ -185,6 +185,17 @@ class SessionEngine(
         return Start(r, mixer ?: r.mixer, 0)
     }
 
+    /** True from a command until the producer has turned to what it asked for. */
+    val isChanging: Boolean get() = swapsAsked != swapsDone
+
+    /** What [setMixer] would make anew, and from where on. Right after a command that is the new music already, although the old one is still heard. */
+    fun ifMixed(): Start? {
+        val frame = ahead?.playheadFrame ?: return null
+        val line = lineAt(frame) ?: lines.lastOrNull() ?: return null
+        val h = line.heardAt(frame); val request = (h?.cue ?: line.first)?.request ?: return null
+        return Start(request, mixer ?: request.mixer, h?.frame ?: 0)
+    }
+
     // ---- control thread ----
 
     fun play(source: SessionSource, title: L10n?, asOf: Instant? = null) {

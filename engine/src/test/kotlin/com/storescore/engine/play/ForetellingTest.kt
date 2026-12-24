@@ -70,4 +70,18 @@ class ForetellingTest {
                 check("continue", { it.engine.play(source, null); it.sec(8); it.engine.stop() }, { e, now -> e.ifResumed(now) }) { e, now -> e.resume(now) }
         }
     }
+
+    @Test fun `another mixer makes anew what was foretold, also while the music before is still heard`() {
+        val m = MixerState().with(Role.LEAD, PartMix(volume = .5f))
+        for (other in listOf(null, SessionSource.OfPlaylist(list))) for (seconds in listOf(1, 2, 4, 20)) {
+            val s = Sim(at("2026-05-04T09:00")); s.engine.play(endless, null); s.sec(5)
+            if (other != null) { s.engine.play(other, null); assertTrue(s.engine.isChanging) }
+            s.sec(seconds); assertFalse(s.engine.isChanging)
+            val told = s.engine.ifMixed()!!; val name = "after $seconds s, ${if (other != null) "other music" else "the same"}"
+            assertEquals(name, other != null, told.request in list.items.map { (it as PlayItem.SavedTrack).request })
+            s.fake.rendered.clear(); s.engine.setMixer(m); s.sec(1)
+            val (request, mixer, at) = s.fake.rendered.first()
+            assertEquals(name, told.request, request); assertEquals(name, m, mixer); assertTrue("$name: $at after ${told.position}", at - told.position in 0..SAMPLE_RATE.toLong())
+        }
+    }
 }
