@@ -19,6 +19,6 @@ window.peak = () => { const b = new Float32Array(an.fftSize); an.getFloatTimeDom
 /** The longest silence since it was asked last, in milliseconds. */
 window.hush = () => new Promise(ok => { ear.port.onmessage = e => ok(e.data); ear.port.postMessage(0); });
 // Safari makes no sound before a click, not even in a test.
-window.felt = []; for (const e of ['click', 'touchend', 'pointerdown']) addEventListener(e, () => { felt.push(e); window.ctx?.resume(); });
+window.felt = []; for (const e of ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'mousedown', 'click']) addEventListener(e, () => { felt.push(e); window.ctx?.resume(); });
 window.loaded = true;
 </script>

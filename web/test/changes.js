@@ -1,6 +1,6 @@
 // Every way in which one music turns into another, on a slow line: does the speaker ever fall silent, does the worker stop listening, and is a
 // recording ever missed until the moment it is played ("late")? Usage: changes.js <site folder> [delay of the server in ms]
-const { launch } = require('./browser.js'), { spawn } = require('child_process'), path = require('path');
+const { launch } = require('./browser.js'), { spawn } = require('child_process'), path = require('path'), fs = require('fs');
 // For the browser it is always about noon, so that no program of this test runs over midnight. Safari asks only the system, so its own clock counts.
 const hour = new Date().getUTCHours(); process.env.TZ = `Etc/GMT${hour < 12 ? '-' : '+'}${Math.abs(hour - 12)}`;
 const folder = process.argv[2], delay = process.argv[3] || '60', wait = ms => new Promise(f => setTimeout(f, ms));
@@ -14,15 +14,20 @@ const day = () => ({ type: 'day', program: { id: 'd', name: 'Day', closesAt: clo
   try {
     const p = await b.newPage(); p.on('console', m => { if (!m.text().startsWith('late')) console.log('console', m.text().slice(0, 900)); }); p.on('pageerror', e => console.log('error', e.message));
     const open = async session => { await p.goto(`http://127.0.0.1:${port}/test/player.html`); await p.waitForFunction(() => window.loaded); await p.evaluate(s => boot(null, s), session); await p.waitForFunction(() => states.length || log.length, null, { timeout: 20000 });
-      for (let n = 1; n < 6; n++) { await p.mouse.click(200, 300); await wait(500); const [state, felt] = await p.evaluate(() => [ctx.state, felt.join(' ')]); if (state === 'running') break; console.log(`touch ${n} brings no sound: ${state}, felt: ${felt}`); }
+      for (let n = 1; n < 6; n++) {
+        await p.mouse.click(200, 300); if (await p.waitForFunction(() => ctx.state === 'running', null, { timeout: 3000 }).then(() => true, () => false)) return;
+        console.log(`touch ${n} brings no sound: ${await p.evaluate(() => ctx.state + ', felt: ' + felt.join(' '))}`);
+      }
+      if (fs.existsSync('pictures')) fs.writeFileSync('pictures/9-no-sound.png', await p.screenshot());
     };
     /** Gives a command, or several with milliseconds between them, waits until [done] says that it took effect, and lets the music go on for a while. */
     const step = async (name, ask, done, seconds = 5, quietBefore = false) => {
-      const t = Date.now(); await p.evaluate(async ([a, q]) => { window.before = told.state.state; stood = 0; late.length = mixers.length = 0; if (!q) await hush(); for (const x of a) if (x > 0) await new Promise(f => setTimeout(f, x)); else window.ask(x); }, [[ask].flat(), quietBefore]);
+      const t = Date.now(); await p.evaluate(async ([a, q]) => { window.before = told.state.state; stood = 0; late.length = mixers.length = states.length = 0; if (!q) await hush(); for (const x of a) if (x > 0) await new Promise(f => setTimeout(f, x)); else window.ask(x); }, [[ask].flat(), quietBefore]);
       const ok = await p.waitForFunction(done, null, { timeout: 15000, polling: 20 }).then(() => true, () => false), after = Date.now() - t; if (quietBefore) await p.evaluate(() => hush());
-      await wait(seconds * 1000); const r = await p.evaluate(async () => ({ silence: await hush(), stood: Math.round(stood), late: late.length, log: log.splice(0), title: told.state.state.now?.title?.en, status: told.state.state.status }));
-      const fine = ok && r.silence < 60 && !r.late && !r.log.length; if (!fine) bad++;
-      console.log(`${fine ? 'ok  ' : 'BAD '} ${name}: ${ok ? `took effect after ${after} ms` : 'NEVER HAPPENED'}, silent for ${r.silence} ms, worker busy for ${r.stood} ms, ${r.late} late; ${r.status} "${r.title}"${r.log.length ? ' ' + JSON.stringify(r.log) : ''}`);
+      await wait(seconds * 1000); const r = await p.evaluate(async () => ({ silence: await hush(), stood: Math.round(stood), late: late.length, missed: late.join(', '), first: states.find(x => x[2] && x[2] !== before.now?.title?.en)?.[3], log: log.splice(0), title: told.state.state.now?.title?.en, status: told.state.state.status }));
+      // New music fades in for some seconds before it counts as what is heard. If it is told from its first note on, it has started over.
+      const over = done === other && r.first < 2000, fine = ok && r.silence < 60 && !r.late && !r.log.length && !over; if (!fine) bad++;
+      console.log(`${fine ? 'ok  ' : 'BAD '} ${name}: ${ok ? `took effect after ${after} ms` : 'NEVER HAPPENED'}, silent for ${r.silence} ms, worker busy for ${r.stood} ms, ${r.late} late${r.late ? ` (${r.missed})` : ''}${over ? ', STARTED OVER' : ''}; ${r.status} "${r.title}"${r.log.length ? ' ' + JSON.stringify(r.log) : ''}`);
     };
     await wait(300); await open(); zone = await p.evaluate(() => new Date().getTimezoneOffset());
     const sounds = () => told.state.state.status === 'PLAYING' && peak() > .002, other = () => told.state.state.now && before.now && told.state.state.now.title.en !== before.now.title.en;

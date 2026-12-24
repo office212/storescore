@@ -109,12 +109,18 @@ object Fetching : ScoreRendererFactory {
     fun <T> watching(make: () -> T): Pair<T, List<Source>> { val before = made; val mine = ArrayList<Source>(); made = mine; try { return make() to mine } finally { made = before; before.clear() } }
 }
 
-/** Sends for [seconds] of a piece from [at] on, and if it is going to be [measured], for the places where the engine listens how loud it is. */
-suspend fun EngineParts.order(request: PieceRequest, mixer: MixerState, at: Long, seconds: Double, measured: Boolean = false): List<Delivery> {
+/** Sends for [seconds] of a piece from [at] on, and if it is going to be [measured], for the places where the engine listens how loud it is. Returns what is not here yet. */
+suspend fun EngineParts.order(request: PieceRequest, mixer: MixerState, at: Long, seconds: Double, measured: Boolean = false): List<Delivery> =
+    places(request, at, seconds, measured).flatMap { (from, long) -> breath(); missing(request, mixer, from, long) }
+
+/** The same in one step. */
+fun EngineParts.missing(request: PieceRequest, mixer: MixerState, at: Long, seconds: Double, measured: Boolean): List<Delivery> =
+    places(request, at, seconds, measured).flatMap { (from, long) -> missing(request, mixer, from, long) }
+
+private fun EngineParts.places(request: PieceRequest, at: Long, seconds: Double, measured: Boolean) =
+    listOf(at to seconds) + if (measured) excerpts(pieceOrSubstitute(request).second).map { it to EngineParts.EXCERPT_HOPS / 10.0 + 0.1 } else emptyList()
+
+private fun EngineParts.missing(request: PieceRequest, mixer: MixerState, at: Long, seconds: Double): List<Delivery> {
     val piece = pieceOrSubstitute(request).second
-    val all = ArrayList<Delivery>()
-    suspend fun part(from: Long, seconds: Double) { breath(); all += Fetching.watching { renderers.create(piece, mixer, from.coerceIn(0, piece.totalFrames)) }.second.flatMap { it.missing(seconds) } }
-    part(at, seconds)
-    if (measured) for (x in excerpts(piece)) part(x, EngineParts.EXCERPT_HOPS / 10.0 + 0.1)
-    return all
+    return Fetching.watching { renderers.create(piece, mixer, at.coerceIn(0, piece.totalFrames)) }.second.flatMap { it.missing(seconds) }
 }
