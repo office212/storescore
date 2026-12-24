@@ -333,6 +333,7 @@ class PlaybackServiceTest {
             send(PlaybackService.RECOVER, RestartReason.SCHEDULED_OPENING); pass(2); assertEquals("the same day it holds", EngineStatus.PAUSED, status)
             (app as NoonApp).days++; frames = 0; send(PlaybackService.RECOVER, RestartReason.SCHEDULED_OPENING)
             waitFor("the next day") { playing() && frames > 44100 && app.hub.state.value.source is SessionSource.Week }; assertTrue(PlaybackService.foreground)
+            app.hub.stop(); waitFor("silence") { status == EngineStatus.IDLE }; peak = 0
         }
     }
 
