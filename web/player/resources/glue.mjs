@@ -138,10 +138,12 @@ export const read = (name, at, into, n) => {
   return ok;
 };
 
-const queue = []; let busy = 0;
+const queue = [], asked = new Map(); let busy = 0;
 const pull = () => { while (busy < LINES && queue.length) { busy++; const job = queue.shift(); job().finally(() => { busy--; pull(); }); } };
-const fetchRun = (name, from, to) => new Promise(ok => { // pieces from..to
-  queue.push(async () => {
+/** Puts what these have asked for in front. What is under way stays under way. */
+export const sooner = ids => { const first = new Set(ids.split('|').flatMap(id => asked.get(+id) ?? [])); queue.sort((a, b) => first.has(b) - first.has(a)); };
+const fetchRun = (name, from, to) => { let job; const p = new Promise(ok => { // pieces from..to
+  queue.push(job = async () => {
     const a = from * PIECE, z = Math.min(sizes[name], (to + 1) * PIECE);
     const all = await insist(async () => {
       const r = await fetch(base + name + '.ssp', { headers: { Range: `bytes=${a}-${z - 1}` } });
@@ -154,8 +156,7 @@ const fetchRun = (name, from, to) => new Promise(ok => { // pieces from..to
     for (let i = from; i <= to; i++) { const b = all.slice((i - from) * PIECE, (i - from + 1) * PIECE); keep(name, i, b); disk?.put(name, i, b); }
     ok(true);
   });
-  pull();
-});
+}); p.job = job; pull(); return p; };
 
 /** [list] is name, position, bytes, name, ... Answers with [id] once all of it is here. */
 export const want = (id, list) => {
@@ -176,7 +177,7 @@ export const want = (id, list) => {
     close();
   }
   if (!jobs.length) return true;
-  Promise.all(jobs).then(r => onArrived(id, r.every(Boolean)));
+  asked.set(id, jobs.map(p => p.job)); Promise.all(jobs).then(r => { asked.delete(id); onArrived(id, r.every(Boolean)); });
   return false;
 };
 

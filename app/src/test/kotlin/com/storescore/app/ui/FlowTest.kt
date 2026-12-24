@@ -159,6 +159,41 @@ class FlowTest {
         assertFalse("play" in g.player.calls)
     }
 
+    // ---- another place in the music ----
+
+    private val lines get() = rule.onAllNodes(hasContentDescription("Position in track"))
+    private fun androidx.compose.ui.test.TouchInjectionScope.on(share: Float) = androidx.compose.ui.geometry.Offset(width * share, height * .3f)
+
+    @Test fun `a finger on the melody takes the music along, and a pause stays a pause`() {
+        val g = Shop.graph(); open(g, Route.NowPlaying); val line = lines.onFirst()
+        line.performTouchInput { down(on(.36f)); moveTo(on(.5f)); moveTo(on(.6f)); up() }; rule.waitForIdle()
+        assertEquals(listOf("seek 157"), g.player.calls); assertEquals(PlayerStatus.PLAYING, g.player.state.value.status)
+        touch("Pause"); line.performTouchInput { click(on(.2f)) }; rule.waitForIdle()
+        assertEquals(listOf("seek 157", "pause", "seek 52"), g.player.calls); assertEquals(PlayerStatus.PAUSED, g.player.state.value.status)
+    }
+
+    @Test fun `in the stream of proposals only the melody that is heard can be moved, and a swipe still turns the page`() {
+        val g = Shop.graph(); g.graph.studio.open(com.storescore.engine.model.MusicRecipe("cairo-cafe", listOf("oud", "qanun", "kit_darbuka")))
+        val p = g.graph.studio.state.value.feed!!.at(0)
+        g.player.state.value = PlayerState(PlayerStatus.PLAYING, sourceTitle = p.title, now = NowPlaying(p.request, p.title, p.request.styleId, null, 210_000, 74_000, p.instruments.toList(), 1f))
+        open(g, Route.Create); val movable = SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.SetProgress) and hasContentDescription("Position in track")
+        rule.onAllNodes(movable).assertCountEquals(1)
+        rule.onNode(movable).performTouchInput { click(on(.5f)) }; rule.waitForIdle(); assertEquals(listOf("seek 105"), g.player.calls)
+        rule.onNode(movable).performTouchInput { swipe(on(.5f), on(.55f) - androidx.compose.ui.geometry.Offset(0f, 500f), 150) }; rule.waitUntil(5000) { "play" in g.player.calls }
+        assertEquals(listOf("seek 105", "play"), g.player.calls); assertEquals("the next card plays", 1, ((g.player.played as SessionSource.Endless).item as PlayItem.Recipe).from)
+    }
+
+    // ---- music that could not be made ----
+
+    private fun stuck(route: Route) {
+        val g = Shop.graph(player = Shop.playingPreset().copy(status = PlayerStatus.ERROR, now = null, next = null)); open(g, route)
+        rule.onAllNodesWithText("StoreScore keeps trying by itself", substring = true).onFirst().assertExists(); lines.assertCountEquals(0)
+        rule.onAllNodes(hasContentDescription("Play") and hasClickAction()).onFirst().performClick(); assertEquals("the same music, at once", listOf("continueLast"), g.player.calls)
+        tap("Stop trying"); assertEquals(listOf("continueLast", "stop"), g.player.calls)
+    }
+    @Test fun `music that got stuck can be tried at once or given up, in the player`() = stuck(Route.NowPlaying)
+    @Test fun `music that got stuck can be tried at once or given up, on the first page`() = stuck(Route.Home)
+
     @Test fun `every tab opens`() {
         open(Shop.graph())
         for ((tab, there) in listOf("Styles" to "Middle Eastern", "Day" to "Today, Tuesday", "Mine" to "Friday evening", "Home" to "Tamar Coffee")) {

@@ -33,7 +33,7 @@ class Reliability(private val context: Context, dir: File, private val library: 
     val guard = CrashGuard(dir)
     private val duty = SafeFile(File(dir, "duty"))
 
-    /** Whether music was playing, or only resting for a call, when somebody last looked. Survives the process. */
+    /** Whether music was playing, resting for a call or waiting for its next try when somebody last looked. Survives the process. */
     @Volatile var shouldPlay: Boolean = duty.read { it.trim().toBooleanStrictOrNull() } ?: false; private set
 
     override fun carry() { if (!PlaybackService.foreground) PlaybackService.carry(context) }

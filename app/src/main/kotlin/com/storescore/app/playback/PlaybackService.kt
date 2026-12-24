@@ -36,6 +36,7 @@ import com.storescore.engine.model.Rng
 import com.storescore.engine.play.EngineState
 import com.storescore.engine.play.EngineStatus
 import com.storescore.engine.play.PauseCause
+import com.storescore.engine.play.shouldPlay
 import com.storescore.engine.session.PlayItem
 import com.storescore.engine.session.RestartReason
 import com.storescore.engine.session.SessionSource
@@ -49,7 +50,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
- * Keeps the process in the foreground while music plays and shows it to the system. The music itself lives in [PlaybackHub].
+ * Keeps the process in the foreground while music plays or is about to be tried again, and shows it to the system. The music itself lives in [PlaybackHub].
  *
  * We post the notification ourselves instead of leaving it to Media3, because the service has to be in the foreground before there is anything to show:
  * after a restart, Android allows only a few seconds between the start and the notification.
@@ -82,16 +83,22 @@ class PlaybackService : MediaSessionService() {
                         .setAvailableSessionCommands(MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon().add(stop).build()).build()
 
                 override fun onPlayerCommandRequest(session: MediaSession, controller: MediaSession.ControllerInfo, playerCommand: Int): Int {
+                    // The first question when somebody says that the music jumped by itself.
+                    if (playerCommand == Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM) Log.i(TAG, "another place, from ${controller.packageName}")
                     if (playerCommand != Player.COMMAND_STOP) return SessionResult.RESULT_SUCCESS
                     Log.i(TAG, "stop from ${controller.packageName}")
                     return if (mayStop(controller.packageName, packageName, hub.state.value.status == EngineStatus.PAUSED)) SessionResult.RESULT_SUCCESS else SessionError.ERROR_NOT_SUPPORTED
                 }
 
-                /** Handled here because Media3 passes a stop key on under the same name as the stops that [mayStop] keeps out. */
+                /**
+                 * Handled here because Media3 passes a stop key on under the same name as the stops that [mayStop] keeps out. And between two tries a speaker
+                 * believes that music plays, so its one button sends "pause": whoever presses it in the silence wants music.
+                 */
                 override fun onMediaButtonEvent(session: MediaSession, controllerInfo: MediaSession.ControllerInfo, intent: Intent): Boolean {
                     val key = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_KEY_EVENT, KeyEvent::class.java) ?: return false
-                    if (key.keyCode != KeyEvent.KEYCODE_MEDIA_STOP) return false
-                    if (key.action == KeyEvent.ACTION_DOWN) hub.stop()
+                    val again = key.keyCode in TOGGLES && hub.state.value.status == EngineStatus.ERROR
+                    if (!again && key.keyCode != KeyEvent.KEYCODE_MEDIA_STOP) return false
+                    if (key.action == KeyEvent.ACTION_DOWN) { if (again) hub.resume() else hub.stop() }
                     return true
                 }
 
@@ -151,7 +158,7 @@ class PlaybackService : MediaSessionService() {
     private val nothingToDo = Runnable { hub.afterCommands { main.post(::leaveIfIdle) } }
 
     /** Asked only once the hub has worked off its commands: after a boot, a slow phone needs longer than five seconds just to load the session. */
-    private fun leaveIfIdle() { if (hub.state.value.status.let { it == EngineStatus.IDLE || it == EngineStatus.WAITING || it == EngineStatus.ERROR }) leave() }
+    private fun leaveIfIdle() { if (hub.state.value.status.let { it == EngineStatus.IDLE || it == EngineStatus.WAITING }) leave() }
 
     private fun recover(reason: RestartReason) {
         val verdict = app.reliability.guard.verdict()
@@ -171,7 +178,7 @@ class PlaybackService : MediaSessionService() {
         stopSelf()
     }
 
-    private fun refused(reason: RestartReason? = null) { if (reason != null) insist(app, reason.name); app.notices.tapToStart(Notices.Why.REFUSED); if (!hub.state.value.status.sounds) stopSelf() }
+    private fun refused(reason: RestartReason? = null) { if (reason != null) insist(app, reason.name); app.notices.tapToStart(Notices.Why.REFUSED); if (!hub.state.value.status.shouldPlay) stopSelf() }
 
     private fun goForeground(s: EngineState): Boolean = try {
         ServiceCompat.startForeground(this, Notices.MUSIC_ID, notification.build(s, session), if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0)
@@ -188,7 +195,7 @@ class PlaybackService : MediaSessionService() {
         shown = key
         main.removeCallbacks(restTooLong)
         when (s.status) {
-            EngineStatus.IDLE, EngineStatus.WAITING, EngineStatus.ERROR -> if (foreground && s.source != null) leave()
+            EngineStatus.IDLE, EngineStatus.WAITING -> if (foreground && s.source != null) leave()
             else -> {
                 if (foreground) goForeground(s)
                 // A paused shop phone goes back to being an ordinary phone after a while. A call or a lost speaker is not a pause.
@@ -211,7 +218,7 @@ class PlaybackService : MediaSessionService() {
     override fun onTaskRemoved(rootIntent: Intent?) {
         val s = hub.state.value
         val resting = s.pause == PauseCause.INTERRUPTED || s.pause == PauseCause.OUTPUT_LOST
-        if (!s.status.sounds && !resting) super.onTaskRemoved(rootIntent)
+        if (!s.status.shouldPlay && !resting) super.onTaskRemoved(rootIntent)
     }
 
     override fun onDestroy() {
@@ -220,9 +227,10 @@ class PlaybackService : MediaSessionService() {
         scope.cancel()
         session.release(); player.release()
         super.onDestroy()
-        if (leaving) { if (hub.state.value.status.sounds) carry(app); return } // New music began while this instance was on its way out.
-        // Stopped from outside while music plays, for example by "stop" in the list of active apps: then it has to be silent, not run on uncared for.
-        if (hub.state.value.status.sounds) hub.pause()
+        if (leaving) { if (hub.state.value.status.shouldPlay) carry(app); return } // New music began while this instance was on its way out.
+        // Stopped from outside while music plays or is about to be tried again, for example by "stop" in the list of active apps: then it has to be silent,
+        // not run on uncared for.
+        if (hub.state.value.status.shouldPlay) hub.pause()
     }
 
     companion object {
@@ -247,7 +255,7 @@ class PlaybackService : MediaSessionService() {
         @Volatile var alive = false; private set
         @Volatile var foreground = false; private set
 
-        private val EngineStatus.sounds get() = this == EngineStatus.PLAYING || this == EngineStatus.PREPARING
+        private val TOGGLES = setOf(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_HEADSETHOOK, KeyEvent.KEYCODE_MEDIA_PAUSE)
 
         /**
          * When Android tidies up its media card it sends a plain "stop" that nobody pressed, seen on Android 14 when music starts right after other music

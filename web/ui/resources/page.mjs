@@ -95,6 +95,16 @@ export const media = (name, text, on) => {
   m.metadata = name ? new MediaMetadata({ title: name, artist: text, album: 'StoreScore', artwork: [{ src: near('icon.png'), sizes: '512x512', type: 'image/png' }] }) : null;
   m.playbackState = !name ? 'none' : on ? 'playing' : 'paused';
 };
+let bar = null;
+/** The system counts on by itself. It is told anew only where it would be wrong: after a jump, a pause, another piece. */
+export const mediaPlace = (at, of, on) => {
+  const now = performance.now() / 1000, guess = bar && bar.of === of && bar.on === on ? bar.at + (on ? now - bar.now : 0) : NaN;
+  if (Math.abs(at - guess) < 1) return;
+  bar = { at, of, on, now };
+  try { navigator.mediaSession.setPositionState(of > 0 ? { duration: of, position: Math.min(Math.max(at, 0), of), playbackRate: 1 } : undefined); } catch (e) { }
+};
+/** Without the keys for ten seconds back and forward: an iPhone would show them where the key for the next piece is. */
+export const mediaSeek = f => { try { navigator.mediaSession.setActionHandler('seekto', d => { if (!d.fastSeek && d.seekTime >= 0) f(d.seekTime); }); } catch (e) { } };
 export const mediaKeys = f => { press = f; for (const k of ['play', 'pause', 'stop', 'nexttrack']) try { navigator.mediaSession.setActionHandler(k, () => f(k)); } catch (e) { } };
 
 // ---- new versions ----
@@ -117,10 +127,18 @@ export const title = t => { document.title = t; };
 export const setLanguage = (l, rtl) => { document.documentElement.lang = l; document.documentElement.dir = rtl ? 'rtl' : 'ltr'; };
 /** Only keys that nothing on the page has used. Whoever is writing needs the space bar, but can still leave with Escape. */
 export const keys = f => addEventListener('keydown', e => {
-  const writing = /^(INPUT|TEXTAREA)$/.test(e.composedPath()[0].tagName);
+  const at = e.composedPath()[0], writing = /^(INPUT|TEXTAREA)$/.test(at.tagName) && at.type !== 'range';
   if (!e.defaultPrevented && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && (!writing || e.key === 'Escape') && f(e.key)) e.preventDefault();
 });
-export const ready = () => { mend(); requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById('hello')?.remove())); };
+let taken = false;
+addEventListener('touchcancel', () => { taken = true; setTimeout(() => { taken = false; }); }, { capture: true, passive: true });
+export const touchTaken = () => taken;
+/** Whoever drags with a mouse may let go of it anywhere. The drawing hears only what happens over it, and would go on dragging. */
+const letGo = () => {
+  const c = document.getElementById('app').shadowRoot.querySelector('canvas');
+  addEventListener('mouseup', e => { if (!e.composedPath().includes(c)) c.dispatchEvent(new MouseEvent('mouseup', e)); }, { capture: true });
+};
+export const ready = () => { mend(); letGo(); requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById('hello')?.remove())); };
 /**
  * A phone takes the graphics memory away from pages in the background. The browser gives it back to those that ask, and the screens start anew on it when
  * they are told a size. In between no new size may reach them. If it does not come back, or goes again and again, nobody shall look at an empty page.

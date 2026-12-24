@@ -1,8 +1,11 @@
 package com.storescore.app.ui
 
+import androidx.compose.ui.input.key.Key
+import com.storescore.app.testing.Shop
 import com.storescore.app.ui.components.*
 import com.storescore.app.ui.visual.CoverKey
 import com.storescore.engine.model.StyleCategory
+import com.storescore.engine.play.placeFor
 import java.time.DayOfWeek
 import java.util.Locale
 import org.junit.Assert.*
@@ -24,6 +27,24 @@ class ComponentLogicTest {
     @Test fun typedMinutesAreValidated() {
         assertEquals(75, DurationScale.parse(" 75 "))
         for (bad in listOf("", "0", "241", "abc", "1.5", "-3")) assertNull(bad, DurationScale.parse(bad))
+    }
+
+    @Test fun keysMoveTheMusicByFiveSecondsOrMoreInALongPiece() {
+        for ((total, step) in listOf(60 to 5f, 263 to 5f, 14_400 to 144f)) {
+            assertEquals(step, (keyPlace(Key.DirectionRight, .5f, total)!! - .5f) * total, .1f); assertEquals(step, (.5f - keyPlace(Key.DirectionLeft, .5f, total)!!) * total, .1f)
+            assertEquals(0f, keyPlace(Key.MoveHome, .5f, total)); assertEquals(1f, keyPlace(Key.MoveEnd, .5f, total))
+            // The page is scrolled with these, also by somebody who has just clicked on the line.
+            for (k in listOf(Key.PageUp, Key.PageDown, Key.DirectionUp, Key.DirectionDown, Key.Spacebar, Key.Escape, Key.Tab, Key.Enter)) assertNull(keyPlace(k, .5f, total))
+        }
+    }
+
+    @Test fun theLastPlaceLeavesSomethingToHear() {
+        for ((seconds, last) in listOf(263 to 233, 60 to 30, 30 to 0, 4 to 0)) {
+            assertEquals(last * 1000L, Shop.now(seconds = seconds).lastMs); val length = seconds * 1000L
+            assertEquals("the player goes as far as the dot", last * 1000L, placeFor(Long.MAX_VALUE, 0, length)); assertEquals(0L, placeFor(-5, 0, length))
+            // From within the last seconds one only gets back.
+            val now = length - 1000; assertNull(placeFor(now, now, length)); assertNull(placeFor(length, now, length)); assertEquals(last * 1000L, placeFor(now - 1, now, length))
+        }
     }
 
     @Test fun weekStartsWhereTheReaderExpects() {

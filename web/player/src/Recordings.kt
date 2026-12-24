@@ -44,6 +44,8 @@ class Delivery(private val id: Int) {
             return d
         }
         fun arrived(id: Int, ok: Boolean) { open.remove(id)?.done?.complete(ok) }
+        /** Somebody waits for these, so they go before what is only sent for in advance. */
+        fun sooner(all: List<Delivery>) { if (all.isNotEmpty()) sooner(all.joinToString("|") { it.id.toString() }) }
     }
 }
 

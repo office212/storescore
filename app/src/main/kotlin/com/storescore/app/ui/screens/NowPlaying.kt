@@ -31,6 +31,7 @@ import com.storescore.app.ui.visual.*
 import com.storescore.app.ui.visual.LightField
 import com.storescore.engine.catalog.Styles
 import com.storescore.engine.recipe.sameMusic
+import kotlin.math.roundToLong
 
 /** When the music stops, in words. The sleep timer comes first because it wins. */
 @Composable
@@ -71,13 +72,12 @@ fun NowPlayingScreen() {
 
 @Composable
 private fun Name(large: Boolean) {
-    val nav = LocalNav.current; val c = StoreTheme.colors
+    val nav = LocalNav.current; val graph = LocalGraph.current; val c = StoreTheme.colors
     val s by player { p -> p.copy(now = p.now?.copy(positionMs = 0, composed = 0f), audition = null) }
     val now = s.now
     val title = when {
         now != null -> now.title.text()
         s.status == PlayerStatus.WAITING -> str(R.string.closed_now)
-        s.status == PlayerStatus.ERROR -> str(R.string.player_error)
         else -> s.sourceTitle?.text() ?: str(R.string.nothing_playing)
     }
     val small = when {
@@ -94,7 +94,7 @@ private fun Name(large: Boolean) {
             Icon(StoreIcons.Chevron, null, Modifier.size(18.dp), tint = c.ink)
         }
         if (s.status == PlayerStatus.WAITING) Text(s.nextOpening?.let { str(R.string.starts_by_itself_at, clockText(it)) } ?: str(R.string.no_opening), style = StoreTheme.type.body, color = c.ink)
-        if (s.status == PlayerStatus.ERROR) Banner(str(R.string.player_error), Modifier.padding(vertical = Space.sm), kind = BannerKind.Warning, text = str(R.string.player_error_text))
+        if (s.status == PlayerStatus.ERROR) Banner(str(R.string.player_error), Modifier.padding(vertical = Space.sm), BannerKind.Warning, str(R.string.player_error_text), action = str(R.string.player_error_stop), onAction = graph.player::stop)
     }
 }
 
@@ -113,8 +113,12 @@ private fun Controls() {
 
     Column(Modifier.fillMaxWidth().padding(horizontal = Space.lg)) {
         if (now != null) {
-            MelodyLine(tune, { played.value }, TimeText.elapsed((now.positionMs / 1000).toInt()), TimeText.elapsed((now.durationMs / 1000).toInt()), Modifier.padding(top = Space.sm), if (windowDp().height < 480.dp) 40.dp else 56.dp, rendered = { rendered.value })
-            if (now.durationMs > 600_000 && now.composed < 1f) Text(str(R.string.composed_so_far, (now.composed * 100).toInt()), Modifier.padding(top = Space.xxs), style = StoreTheme.type.bodySmall, color = c.inkMuted)
+            val seek = { to: Float -> graph.player.seek(now.request, (to * now.durationMs).roundToLong()) }
+            MelodyLine(
+                tune, { played.value }, (now.positionMs / 1000).toInt(), (now.durationMs / 1000).toInt(), Modifier.padding(top = Space.sm), if (windowDp().height < 480.dp) 40.dp else 56.dp, { rendered.value },
+                piece = now.styleId to now.request.seed, last = now.lastMs.toFloat() / now.durationMs.coerceAtLeast(1), onSeek = seek.takeIf { s.active },
+            )
+            if (now.durationMs > 600_000 && now.composed < 1f) Text(str(R.string.ready_up_to, TimeText.elapsed((now.composed * now.durationMs / 1000).toInt())), Modifier.padding(top = Space.xxs), style = StoreTheme.type.bodySmall, color = c.inkMuted)
         }
         val saveName = str(R.string.save_track); val savedText = str(R.string.track_saved); val unsaved = str(R.string.track_removed); val undo = str(R.string.undo)
         TapeDirection {

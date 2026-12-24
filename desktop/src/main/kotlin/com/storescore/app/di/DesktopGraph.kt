@@ -28,6 +28,7 @@ import com.storescore.engine.compose.ProceduralComposer
 import com.storescore.engine.play.Auditions
 import com.storescore.engine.play.EngineParts
 import com.storescore.engine.play.EngineStatus
+import com.storescore.engine.play.shouldPlay
 import com.storescore.engine.session.RestartReason
 import com.storescore.engine.synth.FolderPacks
 import com.storescore.engine.synth.SoundPacks
@@ -51,11 +52,13 @@ import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
 /** Builds and owns everything that lives as long as the program, whether its window can be seen or not. */
-class DesktopGraph(private val dir: File = Computer.dataDir, speakers: Speakers = SystemSpeakers, private val autostart: Autostart = Autostart(), exports: File = Computer.musicDir, awake: (Boolean) -> Unit = Computer::stayAwake) {
+class DesktopGraph(
+    private val dir: File = Computer.dataDir, speakers: Speakers = SystemSpeakers, private val autostart: Autostart = Autostart(), exports: File = Computer.musicDir, awake: (Boolean) -> Unit = Computer::stayAwake,
+    val parts: EngineParts = EngineParts(Styles, ProceduralComposer, SynthRendererFactory, CatalogPresets),
+) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val library = FileLibrary(File(dir, "library.json"))
     private val store = SessionStore(File(dir, "session.json"))
-    val parts = EngineParts(Styles, ProceduralComposer, SynthRendererFactory, CatalogPresets)
 
     /** Music and exports both want the computer awake, each for itself. */
     private val busy = HashSet<String>()
@@ -100,7 +103,7 @@ class DesktopGraph(private val dir: File = Computer.dataDir, speakers: Speakers 
     }
 
     /** Whether something is going on or coming up that closing the window must not end. */
-    fun hasDuty(): Boolean = hub.state.value.status.let { it == EngineStatus.PLAYING || it == EngineStatus.PREPARING || it == EngineStatus.WAITING } ||
+    fun hasDuty(): Boolean = hub.state.value.status.let { it.shouldPlay || it == EngineStatus.WAITING } ||
         library.data.value.let { it.settings.autoStartProgram && it.week != null }
 
     fun close() {
@@ -122,7 +125,7 @@ class DesktopGraph(private val dir: File = Computer.dataDir, speakers: Speakers 
             wall = w; steady = s
             due?.let { if (!now.isBefore(it)) hub.recover(RestartReason.SCHEDULED_OPENING, safe) }
             due = Restart.nextOpening(store.read(), library.data.value, now, ZoneId.systemDefault())
-        } catch (e: Exception) { Log.error("opening", e) }
+        } catch (e: Throwable) { Log.error("opening", e) } // One error let through, full memory for example, and nobody would look at the clock again.
     }
 
     companion object {

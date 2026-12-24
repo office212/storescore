@@ -12,6 +12,7 @@
     <string name="pb_rest_call">המוזיקה בהפסקה בזמן השיחה</string>
     <string name="pb_rest_speaker">הרמקול התנתק. המוזיקה תחזור יחד איתו</string>
     <string name="pb_rest_other_app">אפליקציה אחרת מנגנת</string>
+    <string name="pb_retry">מנסים לנגן שוב</string>
     <string name="pb_tap_title">הקישו להפעלת המוזיקה</string>
     <string name="pb_tap_text">הטלפון לא אפשר למוזיקה להתחיל מעצמה.</string>
     <string name="pb_tap_crashes">המוזיקה נעצרה כמה פעמים ברצף. הקישו כדי לנסות שוב.</string>

@@ -40,6 +40,9 @@ fun Modifier.mouseDrag(state: ScrollableState): Modifier = composed {
     }
 }
 
+/** Nothing waits at the edges of a window. In a browser on a phone the way back does, but there a page has no say in it. */
+fun Modifier.keepsEdges(): Modifier = this
+
 /** One notch of the wheel turns one page. A touchpad sends many small ones, so whatever arrives while a page turns belongs to the same movement. */
 @Composable
 fun Modifier.wheelTurnsPages(state: PagerState): Modifier {

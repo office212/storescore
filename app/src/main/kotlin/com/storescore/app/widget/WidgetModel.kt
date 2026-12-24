@@ -10,6 +10,7 @@ import com.storescore.engine.catalog.BusinessType
 import com.storescore.engine.catalog.Presets
 import com.storescore.engine.play.EngineState
 import com.storescore.engine.play.EngineStatus
+import com.storescore.engine.play.shouldPlay
 import com.storescore.engine.session.BlockContent
 import com.storescore.engine.session.DayProgram
 import com.storescore.engine.session.PlayItem
@@ -35,7 +36,7 @@ fun widgetModel(context: Context, s: EngineState, d: LibraryData, now: LocalDate
     val he = context.isHebrew
     val words = TrackWords(context, s)
     val playing = s.status == EngineStatus.PLAYING || s.status == EngineStatus.PREPARING
-    val active = playing || s.status == EngineStatus.PAUSED
+    val active = s.status.shouldPlay || s.status == EngineStatus.PAUSED
     val type = BusinessType.entries.firstOrNull { it.name == d.settings.businessType }
     val quick = (type?.let { Presets.forBusiness(it) } ?: Presets.beginner).take(3).map { WidgetModel.Quick(it.id, it.name.get(he), it.styles.first().styleId) }
 
@@ -65,6 +66,7 @@ fun widgetModel(context: Context, s: EngineState, d: LibraryData, now: LocalDate
         styleId = if (active) s.now?.request?.styleId ?: s.next?.request?.styleId else quick.firstOrNull()?.styleId,
         playing = playing, active = active, blocks = blocks, canStartToday = open && !scheduled, quick = quick,
         short = when {
+            s.status == EngineStatus.ERROR -> context.getString(R.string.pb_widget_quiet_short)
             active -> words.subtitle.substringBefore(" · ")
             opening != null && !open -> context.getString(R.string.pb_widget_opens_short, opening)
             week != null && !open -> context.getString(R.string.closed_now)

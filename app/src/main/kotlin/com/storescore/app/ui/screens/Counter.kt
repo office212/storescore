@@ -81,6 +81,7 @@ fun CounterScreen() = StoreScoreTheme(ThemeMode.Counter) {
             style = StoreTheme.type.body, color = c.inkMuted, maxLines = 2, overflow = TextOverflow.Ellipsis,
         )
         if (s.status == PlayerStatus.WAITING) s.nextOpening?.let { Text(str(R.string.starts_by_itself_at, clockText(it)), style = StoreTheme.type.body, color = c.inkMuted) }
+        else if (s.status == PlayerStatus.ERROR) Text(str(R.string.player_error_text), style = StoreTheme.type.body, color = c.inkMuted)
         else if (s.active) Text(endText(s), style = StoreTheme.type.body, color = c.inkMuted)
     }
 

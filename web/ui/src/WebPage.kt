@@ -33,9 +33,15 @@ external fun whole(on: Boolean)
 external fun title(text: String)
 external fun setLanguage(language: String, rtl: Boolean)
 external fun keys(then: (String) -> Boolean)
+/** Whether the touch that ends now was taken away by the system, for the way back from the edge of a phone for example. */
+external fun touchTaken(): Boolean
 /** What the system shows about the music, on the lock screen for example, and what somebody presses there: play, pause, nexttrack. */
 external fun media(name: String?, text: String, on: Boolean)
 external fun mediaKeys(then: (String) -> Unit)
+/** Where the piece is and how long it is, in seconds, for the bar that the system draws. 0 of 0 without a piece. */
+external fun mediaPlace(at: Double, of: Double, on: Boolean)
+/** Somebody has moved that bar: to which second. */
+external fun mediaSeek(then: (Double) -> Unit)
 /** Tells when the server has a newer version of the page. */
 external fun newer(then: () -> Unit)
 external fun reload()

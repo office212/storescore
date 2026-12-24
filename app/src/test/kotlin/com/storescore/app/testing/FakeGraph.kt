@@ -3,6 +3,7 @@ package com.storescore.app.testing
 import com.storescore.app.core.*
 import com.storescore.engine.catalog.*
 import com.storescore.engine.model.*
+import com.storescore.engine.recipe.sameMusic
 import com.storescore.engine.session.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -42,6 +43,10 @@ class FakePlayer(state: PlayerState = PlayerState()) : Player {
     override fun resume() { calls += "resume"; state.update { it.copy(status = PlayerStatus.PLAYING) } }
     override fun stop() { calls += "stop"; state.value = PlayerState() }
     override fun next() { calls += "next" }
+    override fun seek(piece: PieceRequest, positionMs: Long) {
+        val now = state.value.now?.takeIf { it.request.sameMusic(piece) } ?: return
+        calls += "seek ${positionMs / 1000}"; state.update { it.copy(now = now.copy(positionMs = positionMs)) }
+    }
     override fun continueLast() { calls += "continueLast" }
     override fun setMixer(mixer: MixerState) { calls += "setMixer"; state.update { it.copy(mixer = mixer) } }
     override fun setVolume(volume: Float) { state.update { it.copy(volume = volume) } }

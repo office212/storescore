@@ -7,7 +7,11 @@ const text = (e, words) => { if (e.textContent !== words) e.textContent = words;
 const element = (key, tag, id, does) => {
   let e = made.get(key); if (e?.localName === tag) return e;
   e?.remove(); e = document.createElement(tag); made.set(key, e);
-  if (tag === 'input') { e.type = 'range'; e.step = 'any'; e.tabIndex = -1; e.onchange = () => act(id, 'set', +e.value); }
+  if (tag === 'input') {
+    e.type = 'range'; e.tabIndex = -1; const moved = () => { e.moved = performance.now(); }; e.oninput = moved;
+    // The browser has rounded what it was told to one of its steps. From where things really are it goes on by as much as it went.
+    e.onchange = () => { moved(); const to = +e.value; act(id, 'set', to <= +e.min || to >= +e.max ? to : e.at + to - e.from); };
+  }
   else e.onclick = x => { x.stopPropagation(); act(id, does, 0); };
   // Writing happens in a field of the page itself, which a press on this one opens.
   e.onfocus = () => { if (e.getAttribute('role') === 'textbox') act(id, 'press', 0); };
@@ -30,9 +34,12 @@ const tell = () => {
     else if (kind === 'img' || slider || kind === 'progressbar' || kind === 'dialog' || !WHOLE.includes(kind) && holds) set(e, 'aria-label', words || null);
     else { set(e, 'aria-label', null); text(e, words); }
     if (slider || kind === 'progressbar') {
-      const [at, least, most, ...said] = value.split(' ');
-      if (slider) { e.min = least; e.max = most; if (document.activeElement !== e) e.value = at; } else { set(e, 'aria-valuemin', least); set(e, 'aria-valuemax', most); set(e, 'aria-valuenow', at); }
-      set(e, 'aria-valuetext', said.join(' ') || null);
+      const [at, least, most, ...said] = value.split(' '), mine = performance.now() - (e.moved ?? -1e9) < 2000;
+      // Twenty steps, as with the keys. With "any" one key leads to the end in Firefox, and with VoiceOver nothing moves.
+      if (slider) { e.min = least; e.max = most; e.step = (most - least) / 20; if (!mine) { e.value = at; e.at = +at; e.from = +e.value; } set(e, 'dir', has('>') ? 'ltr' : null); }
+      else { set(e, 'aria-valuemin', least); set(e, 'aria-valuemax', most); set(e, 'aria-valuenow', at); }
+      // What moves by itself would be read out again and again to whoever rests on it.
+      if (!slider || mine || document.activeElement !== e || !e.hasAttribute('aria-valuetext')) set(e, 'aria-valuetext', said.join(' ') || null);
     }
     set(e, 'aria-level', kind === 'heading' ? '2' : null); set(e, 'aria-modal', kind === 'dialog' ? 'true' : null); set(e, 'aria-disabled', has('d') ? 'true' : null);
     set(e, 'aria-checked', CHECKED.includes(kind) ? String(has('c')) : null); set(e, 'aria-current', has('s') ? 'true' : null);

@@ -13,6 +13,7 @@
     <string name="pb_rest_call">Resting during the call</string>
     <string name="pb_rest_speaker">Speaker disconnected. The music returns with it</string>
     <string name="pb_rest_other_app">Another app is playing</string>
+    <string name="pb_retry">Trying to play again</string>
     <string name="pb_tap_title">Tap to start the music</string>
     <string name="pb_tap_text">The phone did not let the music start by itself.</string>
     <string name="pb_tap_crashes">The music stopped several times in a row. Tap to try again.</string>

@@ -118,7 +118,20 @@ class ScreenShots {
         Shop.graph(he).let { FakeGraph(it.library, it.player, FakeExporter(ExportState.Running(ExportTarget.Piece(PieceRequest("dinner-jazz", 77, 263), if (he) "אור איטי" else "Slow Light"), 0.42f))) }
     }) { ExportPanel(ExportTarget.Piece(PieceRequest("dinner-jazz", 77, 263), "Slow Light")) {} }
     @Test fun homeStopped() = page("home-stopped", Route.Home) { Shop.graph(it, PlayerState(sourceTitle = L10n("Morning Cafe", "קפה של בוקר"), offerContinue = true)) }
-    @Test fun nowError() = page("now-error", Route.NowPlaying) { he -> Shop.playingPreset().let { s -> Shop.graph(he, s.copy(status = PlayerStatus.ERROR)) } }
+    /** Music that could not be made: nothing is known of a piece, neither of this one nor of the next. */
+    @Test fun stuck() {
+        for ((name, route) in listOf("now" to Route.NowPlaying, "home" to Route.Home, "counter" to Route.Counter, "create" to Route.Create)) {
+            val make = { he: Boolean -> Shop.graph(he, Shop.playingPreset().copy(status = PlayerStatus.ERROR, now = null, next = null)) }
+            page("$name-error", route, make = make); page("large-$name-error", route, large, 2f, make = make)
+            page("wide-$name-error", route, Matrix(normal.shots.map { (l, t, _) -> Triple(l, t, Shot.Landscape) }), make = make)
+        }
+    }
+    /** The dot in somebody's hand. */
+    @Test fun nowDrag() = page("now-drag", Route.NowPlaying, act = {
+        onNode(hasContentDescription("Position in track") or hasContentDescription("מיקום בקטע")).performTouchInput {
+            for (x in listOf(.36f, .5f, .7f)) androidx.compose.ui.geometry.Offset(width * x, height * .3f).let { if (x == .36f) down(it) else moveTo(it) }
+        }
+    })
     @Test fun notifications() = page("now-offer", Route.NowPlaying) { he -> Shop.graph(he, Shop.playingPreset()).let { FakeGraph(it.library, it.player, it.exporter, FakeHealth(DeviceHealth(true, true, false, null, 0))) } }
     @Test fun special() = page("counter-closed", Route.Counter) { Shop.graph(it, PlayerState(PlayerStatus.WAITING, SessionSource.Week(Shop.week(it)), L10n("Day program", "תוכנית יומית"), nextOpening = at(7))) }
     @Test fun mixerEmpty() = page("mixer-empty", Route.Mixer) { Shop.graph(it, PlayerState()) }

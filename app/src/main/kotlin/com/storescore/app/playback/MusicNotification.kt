@@ -32,6 +32,7 @@ import com.storescore.engine.model.StyleCategory
 import com.storescore.engine.play.EngineState
 import com.storescore.engine.play.EngineStatus
 import com.storescore.engine.play.PauseCause
+import com.storescore.engine.play.shouldPlay
 import java.io.ByteArrayOutputStream
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -41,8 +42,8 @@ class TrackWords(context: Context, s: EngineState) {
     val hebrew = context.isHebrew
     private val source = s.sourceTitle?.get(hebrew).orEmpty()
     val title: String = s.now?.title?.get(hebrew) ?: source.ifEmpty { context.getString(R.string.app_name) }
-    /** Program block or session name; while resting, the reason. */
-    val subtitle: String = when (s.pause) {
+    /** Program block or session name; while nothing sounds, the reason. */
+    val subtitle: String = if (s.status == EngineStatus.ERROR) context.getString(R.string.pb_retry) else when (s.pause) {
         PauseCause.INTERRUPTED -> context.getString(R.string.pb_rest_call)
         PauseCause.OUTPUT_LOST -> context.getString(R.string.pb_rest_speaker)
         PauseCause.TAKEN_OVER -> context.getString(R.string.pb_rest_other_app)
@@ -120,14 +121,15 @@ class MusicNotification(private val context: Context, private val art: Artwork) 
             .setDeleteIntent(command(context, PlaybackService.STOP))
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
-            .setShowWhen(false).setOnlyAlertOnce(true).setSilent(true).setOngoing(playing)
+            // Between two tries too: "clear all" would otherwise count as "stop".
+            .setShowWhen(false).setOnlyAlertOnce(true).setSilent(true).setOngoing(s.status.shouldPlay)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .addAction(
                 if (playing) NotificationCompat.Action(R.drawable.pb_pause, context.getString(R.string.pb_pause), command(context, PlaybackService.PAUSE))
                 else NotificationCompat.Action(R.drawable.pb_play, context.getString(R.string.pb_play), command(context, PlaybackService.RESUME)),
             )
-            .addAction(R.drawable.pb_next, context.getString(R.string.pb_skip), command(context, PlaybackService.NEXT))
-            .addAction(R.drawable.pb_stop, context.getString(R.string.pb_stop), command(context, PlaybackService.STOP))
+        if (s.status != EngineStatus.ERROR) b.addAction(R.drawable.pb_next, context.getString(R.string.pb_skip), command(context, PlaybackService.NEXT)) // else nothing plays that could be skipped
+        b.addAction(R.drawable.pb_stop, context.getString(R.string.pb_stop), command(context, PlaybackService.STOP))
         if (styleId != null) b.setLargeIcon(art.bitmap(styleId)).setColor(art.colour(styleId)) else b.setColor(context.getColor(R.color.pb_brand))
         if (session != null) b.setStyle(MediaStyleNotificationHelper.MediaStyle(session).setShowActionsInCompactView(0, 1))
         return b.build()

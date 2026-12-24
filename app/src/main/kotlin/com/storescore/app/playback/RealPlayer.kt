@@ -25,6 +25,7 @@ class RealPlayer(private val hub: PlaybackHub, private val samples: SamplePlayer
     override fun resume() { samples.stop(); hub.resume() }
     override fun stop() { samples.stop(); hub.stop() }
     override fun next() { samples.stop(); hub.next() }
+    override fun seek(piece: PieceRequest, positionMs: Long) { samples.stop(); hub.seek(piece, positionMs) }
     override fun continueLast() = resume()
     override fun setMixer(mixer: MixerState) = hub.setMixer(mixer)
     override fun setVolume(volume: Float) = hub.setVolume(volume)

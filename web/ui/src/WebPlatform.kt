@@ -81,6 +81,9 @@ fun CounterWindow(brightness: Float) {
     DisposableEffect(Unit) { Counter.open++; whole(true); onDispose { Counter.open--; Counter.light = 1f; whole(false) } }
 }
 
+/** Compose tells of such a touch as if the finger had been lifted. */
+fun touchTaken(): Boolean = com.storescore.app.system.touchTaken()
+
 /** For a dialog that covers everything. */
 val WholeWindow = DialogProperties(usePlatformDefaultWidth = false)
 

@@ -67,6 +67,8 @@ private object Reader : SemanticsListener {
             if (on == ToggleableState.On || kind == "radio" && chosen) append('c')
             if (kind == "button" && chosen) append('s')
             if (SemanticsProperties.LiveRegion in c) append('l')
+            // The line of a melody runs from left to right in Hebrew too.
+            if (kind == "slider" && n.layoutInfo.layoutDirection == LayoutDirection.Ltr) append('>')
             val way = c.getOrNull(SemanticsProperties.VerticalScrollAxisRange) ?: c.getOrNull(SemanticsProperties.HorizontalScrollAxisRange)
             if (way != null && SemanticsActions.ScrollToIndex in c) { if (way.value() < way.maxValue()) append('+'); if (way.value() > 0f) append('-') }
         }

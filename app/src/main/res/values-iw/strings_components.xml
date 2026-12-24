@@ -21,7 +21,8 @@
     <string name="cmp_move_up">העברה למעלה</string>
     <string name="cmp_move_down">העברה למטה</string>
     <string name="cmp_percent">\u200E%1$d%%\u200E</string>
-    <string name="cmp_playback_position">מיקום ברצועה</string>
+    <string name="cmp_playback_position">מיקום בקטע</string>
+    <string name="cmp_position_of">%1$s מתוך %2$s</string>
     <string name="cmp_now">עכשיו</string>
     <string name="cmp_length">אורך</string>
     <string name="cmp_minutes_label">דקות</string>

@@ -23,6 +23,7 @@
     <string name="cmp_move_down">Move down</string>
     <string name="cmp_percent">%1$d%%</string>
     <string name="cmp_playback_position">Position in track</string>
+    <string name="cmp_position_of">%1$s of %2$s</string>
     <string name="cmp_now">Now</string>
     <string name="cmp_length">Length</string>
     <string name="cmp_minutes_label">Minutes</string>

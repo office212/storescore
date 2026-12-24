@@ -4,11 +4,12 @@ import com.storescore.engine.model.L10n
 import com.storescore.engine.model.MixerState
 import com.storescore.engine.model.PieceRequest
 import com.storescore.engine.model.Role
+import com.storescore.engine.play.SEEK_LEFT_SEC
 import com.storescore.engine.session.SessionSource
 import kotlinx.coroutines.flow.StateFlow
 import java.time.Instant
 
-enum class PlayerStatus { IDLE, PREPARING, PLAYING, PAUSED, /** A program is armed and the shop is closed. */ WAITING, ERROR }
+enum class PlayerStatus { IDLE, PREPARING, PLAYING, PAUSED, /** A program is armed and the shop is closed. */ WAITING, /** Music could not be made. It is tried again by itself. */ ERROR }
 
 /** The track being heard. */
 data class NowPlaying(
@@ -21,9 +22,12 @@ data class NowPlaying(
     val positionMs: Long,
     /** Role to the instrument id actually sounding, in mixer order. */
     val parts: List<Pair<Role, String>>,
-    /** How much of the piece is composed and rendered so far, 0..1, honestly measured. */
+    /** How far the piece is composed and rendered, as a share of its length. After a jump, what lies before the new place was never made. */
     val composed: Float,
-)
+) {
+    /** The last place one can go to. Whoever goes there still hears some of the piece before the next one begins. */
+    val lastMs: Long get() = (durationMs - SEEK_LEFT_SEC * 1000L).coerceAtLeast(0)
+}
 
 data class UpNext(val title: L10n, val styleId: String, val blockName: String?, val startsAt: Instant?)
 
@@ -64,6 +68,11 @@ interface Player {
     fun stop()
     /** Crossfades to the next track, or to a fresh one in endless mode. */
     fun next()
+    /**
+     * Goes on at another place of [piece], the one in which the place was chosen. If another one is heard by then, nothing happens. Music that rests goes on
+     * resting. [state] tells the new place at once.
+     */
+    fun seek(piece: PieceRequest, positionMs: Long)
     fun continueLast()
 
     /** Applies to what is playing now without a restart, and stays for the rest of the session. */

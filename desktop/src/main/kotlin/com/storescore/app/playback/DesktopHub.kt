@@ -12,6 +12,7 @@ import com.storescore.engine.play.EngineParts
 import com.storescore.engine.play.EngineState
 import com.storescore.engine.play.EngineStatus
 import com.storescore.engine.play.SessionEngine
+import com.storescore.engine.play.shouldPlay
 import com.storescore.engine.session.RestartReason
 import com.storescore.engine.session.SessionSource
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -79,6 +80,8 @@ class PlaybackHub(
     fun pause() = act(name = "pause") { engine.pause() }
     fun stop() = act(name = "stop") { load(); engine.stop() }
     fun next() = act(true, "next") { load(); if (states.value.status == EngineStatus.IDLE) engine.resume() else engine.next() }
+    /** Another place in the piece that is heard. Music that rests goes on resting. */
+    fun seek(piece: PieceRequest, positionMs: Long) = act(name = "another place") { engine.seek(piece, positionMs) }
     fun setMixer(m: MixerState) = nudge { engine.setMixer(m) }
     fun setVolume(v: Float) = nudge { engine.setVolume(v) }
     fun setSleep(minutes: Int?) = act { engine.setSleepTimer(minutes?.let { Duration.ofMinutes(it.toLong()) }) }
@@ -90,12 +93,13 @@ class PlaybackHub(
     fun peek(safe: Boolean) = post { if (!loaded) { settings(); restore(RestartReason.USER_OPENED_APP, safe); settle(false) }; prepare() }
 
     fun prepare() = post {
-        if (engine.isSounding || states.value.status == EngineStatus.PLAYING) return@post
+        // After a failure memory may be what was missing, and the next try needs it more.
+        if (engine.isSounding || states.value.status.shouldPlay) return@post
         val last = if (states.value.offerContinue) engine.snapshot() else null
         preparation.begin(last?.let { s -> { now -> engine.prepareResume(s, now) } })
     }
 
-    fun expect(source: SessionSource) = post { if (!engine.isSounding) preparation.hint(source) }
+    fun expect(source: SessionSource) = post { if (!engine.isSounding && states.value.status != EngineStatus.ERROR) preparation.hint(source) }
     fun expect(proposals: List<PieceRequest>) = preparation.propose(proposals)
 
     /** After the computer was switched on, or when the shop opens. Music somebody chose, or paused, is left alone. */
@@ -117,7 +121,8 @@ class PlaybackHub(
 
     // ---- control thread ----
 
-    private fun post(what: () -> Unit) { if (!control.isShutdown) control.execute { try { what() } catch (e: Exception) { Log.error("control", e) } } }
+    /** Whatever goes wrong here, somebody has to look after the music again in a moment. */
+    private fun post(what: () -> Unit) { if (!control.isShutdown) control.execute { try { what() } catch (t: Throwable) { Log.error("control", t); later(1000L) } } }
 
     private fun act(starts: Boolean = false, name: String? = null, what: () -> Unit) {
         if (name != null) Log.info("command $name")
@@ -158,13 +163,20 @@ class PlaybackHub(
             sounding = on
             if (on) { preparation.end(); output.start() } else output.stop()
         }
-        val shouldPlay = s.status == EngineStatus.PREPARING || s.status == EngineStatus.PLAYING
+        val shouldPlay = s.status.shouldPlay
         if (shouldPlay != guarded) { guarded = shouldPlay; keeper.guard(shouldPlay) }
         save(changed)
         output.check(AudioOutput.now())
+        later(when { on -> 250L; s.status == EngineStatus.WAITING -> 15_000L; s.status == EngineStatus.ERROR || dirty -> 1000L; else -> -1L })
+    }
+
+    /** Each look makes the next one. So nothing may end the row, least of all full memory, which is no Exception. */
+    private fun later(ms: Long) {
         tick?.cancel(false)
-        val wait = when { on -> 250L; s.status == EngineStatus.WAITING -> 15_000L; dirty -> 1000L; else -> return }
-        if (!control.isShutdown) tick = control.schedule({ try { val before = engine.state().status; engine.tick(); settle(engine.state().status != before) } catch (e: Exception) { Log.error("tick", e) } }, wait, TimeUnit.MILLISECONDS)
+        if (ms < 0 || control.isShutdown) return
+        tick = control.schedule({
+            try { val before = engine.state().status; engine.tick(); settle(engine.state().status != before) } catch (t: Throwable) { Log.error("tick", t); later(1000L) }
+        }, ms, TimeUnit.MILLISECONDS)
     }
 
     private fun save(changed: Boolean) {

@@ -134,4 +134,27 @@ class PlaybackOnDeviceTest {
         Device.shell("cmd media_session dispatch stop")
         waitFor("the stop key", 5) { app.graph.player.state.value.status == com.storescore.app.core.PlayerStatus.IDLE }
     }
+
+    /** The way System UI takes: the token in the notification, and the platform's own controller. */
+    @Test fun f_thePlaceCanBeMovedFromTheLockScreen() {
+        app.graph.player.play(SessionSource.Endless(PlayItem.Preset("p", Presets.beginner[0].id, 5)), Presets.beginner[0].name)
+        waitFor("sound", 20) { position() > 1000 && PlaybackService.foreground }
+        val shown = app.getSystemService(android.app.NotificationManager::class.java).activeNotifications.first { it.id == com.storescore.app.reliability.Notices.MUSIC_ID }.notification
+        @Suppress("DEPRECATION") val token = shown.extras.getParcelable<android.media.session.MediaSession.Token>(android.app.Notification.EXTRA_MEDIA_SESSION)!!
+        val system = android.media.session.MediaController(app, token)
+        assertTrue(system.playbackState!!.actions and android.media.session.PlaybackState.ACTION_SEEK_TO != 0L)
+        val seed = app.hub.state.value.now!!.request.seed
+        val t = SystemClock.elapsedRealtime(); system.transportControls.seekTo(60_000)
+        waitFor("the place", 5) { position() in 59_900..66_000 }
+        note("a place chosen on the lock screen is told after ${SystemClock.elapsedRealtime() - t} ms")
+        waitFor("music from there", 15) { position() > 63_000 }
+        assertEquals(seed, app.hub.state.value.now!!.request.seed)
+        assertTrue("${system.playbackState}", system.playbackState!!.position > 59_000)
+        ui.openNotification(); Thread.sleep(2500); picture("notification_with_place"); ui.pressBack()
+        system.transportControls.pause(); waitFor("pause", 5) { app.hub.state.value.status == EngineStatus.PAUSED }
+        system.transportControls.seekTo(30_000)
+        waitFor("the place in a pause", 5) { position() in 29_900..30_100 }
+        Thread.sleep(2000); assertEquals("choosing a place does not start the music", EngineStatus.PAUSED, app.hub.state.value.status)
+        system.transportControls.play(); waitFor("music from the place", 10) { position() in 31_000..40_000 }
+    }
 }

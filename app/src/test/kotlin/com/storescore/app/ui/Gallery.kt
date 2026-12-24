@@ -126,7 +126,7 @@ fun MixerPage() = Page {
     }
     DurationPicker(75, {}, side)
     Column(side, Arrangement.spacedBy(Space.lg)) {
-        MelodyLine(remember { com.storescore.app.core.Tune(FloatArray(132) { 0.5f + 0.4f * kotlin.math.sin(it * 0.21f) * kotlin.math.cos(it * 0.07f) }) }, { 0.34f }, TimeText.elapsed(431), TimeText.elapsed(1260), rendered = { 0.52f })
+        MelodyLine(remember { com.storescore.app.core.Tune(FloatArray(132) { 0.5f + 0.4f * kotlin.math.sin(it * 0.21f) * kotlin.math.cos(it * 0.07f) }) }, { 0.34f }, 431, 1260, rendered = { 0.52f })
         MiniPlayer(cafe, l("Morning Cafe", "בוקר בבית הקפה"), l("Until 12:00, then Lunch", "עד 12:00, ואז צהריים"), PlayState.Playing, { 0.4f }, {}, {}, {})
     }
     Column {

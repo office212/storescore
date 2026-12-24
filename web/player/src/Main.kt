@@ -38,5 +38,5 @@ fun main() {
             open = true; early.forEach(::act); early.clear()
         }
     }
-    start(memory(), ::hear, Delivery::arrived, hub::beforeWaiting, { say(Tell.Reach(it)) }, { say(Tell.Stale) })
+    start(memory(), ::hear, Delivery::arrived, hub::beforeWaiting, { say(Tell.Reach(it)); hub.reach = it }, { say(Tell.Stale) })
 }

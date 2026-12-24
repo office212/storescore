@@ -58,6 +58,8 @@ class WidgetTest {
         next = UpcomingTrack(PieceRequest(style.id, 2, 200), L10n("Copper and Rain", "נחושת וגשם"), if (block != null) "Noon" else null, ten.withHour(12).withMinute(0).atZone(zone).toInstant()),
     )
 
+    private val failed = EngineState(status = EngineStatus.ERROR, source = SessionSource.Week(week()), sourceTitle = L10n("Shop day", "יום בחנות"))
+
     @OptIn(ExperimentalGlanceRemoteViewsApi::class)
     private fun shoot(name: String, size: DpSize, content: @Composable () -> Unit) = runBlocking {
         val views = GlanceRemoteViews().compose(context, size, content = content).remoteViews
@@ -84,6 +86,7 @@ class WidgetTest {
                 "idle" to widgetModel(context, EngineState(), armed, ten, zone),
                 "other" to widgetModel(context, playing(ENDLESS, null), armed, ten, zone),
                 "quick" to widgetModel(context, playing(ENDLESS, null).copy(status = EngineStatus.PAUSED), plain, ten, zone),
+                "retry" to widgetModel(context, failed, armed, ten, zone),
             )
             for ((s, m) in states) for ((z, size) in listOf("small" to MusicWidget.SMALL, "medium" to DpSize(330.dp, 110.dp), "large" to DpSize(330.dp, 230.dp)))
                 shoot("${s}_${z}_$tag", size) { WidgetBody(context, m, art) }
@@ -98,6 +101,8 @@ class WidgetTest {
         assertEquals("No music right now", at(22).line); assertEquals("Closed now", at(22).short); assertEquals("Opens at 08:00", at(6).short)
         assertFalse(at(10, playing(SessionSource.Week(week()), "Morning")).canStartToday)
         assertTrue("other music plays, the program can still be started", at(10, playing(ENDLESS, null)).canStartToday)
+        at(10, failed).let { assertEquals(listOf("Shop day", "Trying to play again", "Quiet now"), listOf(it.title, it.line, it.short)); assertFalse(it.playing); assertFalse(it.canStartToday) }
+        assertTrue("other music cannot be made, the program can still be started", at(10, failed.copy(source = ENDLESS)).canStartToday)
         assertNull(at(10).next); assertEquals(3, widgetModel(context, EngineState(), plain, ten, zone).quick.size)
     }
 

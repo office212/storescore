@@ -75,6 +75,15 @@ class SelfTest(private val out: File) {
             check(peak.get() > 1000) { "silent, peak ${peak.get()}" }
             "${player.state.value.now!!.title.en}, after $ms ms, peak ${peak.get()}"
         }
+        step("another place in the music") {
+            val before = player.state.value.now!!; val to = before.durationMs / 2; val t = System.nanoTime(); player.seek(before.request, to)
+            until(2, "the new place") { player.state.value.now!!.positionMs >= to }; val ms = (System.nanoTime() - t) / 1_000_000
+            // However long the new music takes to make, nothing may show the old place again.
+            repeat(80) { Thread.sleep(50); player.state.value.let { check(it.status == PlayerStatus.PLAYING && it.now!!.positionMs >= to) { "${it.status} at ${it.now?.positionMs}, not $to" } } }
+            check(player.state.value.now!!.positionMs > to + 2000) { "stands still" }
+            peak.set(0); until(5, "sound at the new place") { peak.get() > 1000 }
+            "half of the piece, shown after $ms ms, peak ${peak.get()}"
+        }
         step("picture while playing") { photograph("playing") }
         step("Hebrew") { desk.library.update { it.copy(settings = it.settings.copy(language = LanguageChoice.HEBREW)) }; Thread.sleep(2500); photograph("hebrew") }
         step("closed window") {
@@ -98,6 +107,15 @@ class SelfTest(private val out: File) {
         }
         step("staying awake") { Computer.stayAwake(true); Thread.sleep(500); "asked" }
         step("pause") { player.pause(); until(10, "paused") { player.state.value.status == PlayerStatus.PAUSED }; "paused" }
+        step("another place in a pause") {
+            Thread.sleep(700); val now = player.state.value.now!!; val to = now.durationMs / 4; player.seek(now.request, to)
+            until(5, "the new place") { player.state.value.now?.let { abs(it.positionMs - to) < 100 } == true }
+            peak.set(0); Thread.sleep(1500)
+            check(player.state.value.status == PlayerStatus.PAUSED && peak.get() == 0) { "${player.state.value.status}, peak ${peak.get()}" }
+            player.resume(); until(10, "going on from there") { player.state.value.let { it.status == PlayerStatus.PLAYING && it.now!!.positionMs in to + 500..to + 10_000 } }
+            player.pause(); until(10, "paused") { player.state.value.status == PlayerStatus.PAUSED }
+            "silent until play, then on from there"
+        }
         say(if (failed == 0) "ALL OK" else "$failed FAILED")
         File(out, "report.txt").writeText(report.toString())
         exitProcess(if (failed == 0) 0 else 1)

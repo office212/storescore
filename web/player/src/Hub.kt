@@ -16,6 +16,7 @@ import com.storescore.engine.model.Role
 import com.storescore.engine.master.SpectrumTap
 import com.storescore.engine.model.SAMPLE_RATE
 import com.storescore.engine.play.Auditions
+import com.storescore.engine.play.EngineState
 import com.storescore.engine.play.EngineParts
 import com.storescore.engine.play.EngineStatus
 import com.storescore.engine.play.Readiness
@@ -73,9 +74,16 @@ class Hub(private val scope: CoroutineScope) {
     private var savedMs = 0.0
     private var dirty = false
     private var visible = true
+    /** What was told last. */
+    private var told = EngineStatus.IDLE
     /** A start whose recordings are still on their way. */
     private var coming: Job? = null
     private var shown: Pair<SessionSource, L10n?>? = null
+    /** The number of the last [Ask.Seek] that was heard. */
+    private var sought = 0
+    /** Whether the recordings can be reached. Nobody knows for how long they cannot, so a place that waits for some is given up. */
+    var reach = true
+        set(ok) { field = ok; if (!ok && engine.isSeeking && (coming != null || anew != null)) giveUp() }
 
     private fun tell(t: Tell) = tell(Wire.encodeToString(Tell.serializer(), t))
     private fun problem(what: String, t: Throwable) { warn("$what: ${t.stackTraceToString().take(1500)}"); tell(Tell.Problem("$what: ${t.message}", false)) }
@@ -87,11 +95,16 @@ class Hub(private val scope: CoroutineScope) {
             when (a) {
                 is Ask.Start -> Unit
                 is Ask.Library -> { library = read(a.library); settings() }
-                is Ask.Play -> begin(a.source, a.title)
-                Ask.Resume -> { load(); val at = soon(); gather({ engine.ifResumed(at) }) { engine.resume(at) } }
+                is Ask.Play -> { engine.unseek(); begin(a.source, a.title) }
+                Ask.Resume -> {
+                    load(); val s = engine.state(); val at = soon()
+                    if (s.isOver) shown = s.source?.let { it to s.sourceTitle }
+                    gather({ engine.ifResumed(at) }) { engine.resume(at) }
+                }
                 Ask.Pause -> { drop(); engine.pause(); settle(true) }
                 Ask.Stop -> { drop(); load(); engine.stop(); settle(true) }
-                Ask.Next -> { load(); if (engine.state().status == EngineStatus.IDLE) hear(Ask.Resume) else { val at = soon(); gather({ engine.ifSkipped(at) }) { engine.next(at) } } }
+                Ask.Next -> { load(); if (engine.state().isOver) hear(Ask.Resume) else { engine.unseek(); val at = soon(); gather({ engine.ifSkipped(at) }) { engine.next(at) } } }
+                is Ask.Seek -> { sought = a.n; seek(a.piece, a.positionMs) }
                 is Ask.Mixer -> mix(a.mixer)
                 is Ask.Volume -> { engine.setVolume(a.volume); dirty = true; settle(false) }
                 is Ask.Sleep -> { engine.setSleepTimer(a.minutes?.let { Duration.ofMinutes(it.toLong()) }); settle(true) }
@@ -99,7 +112,7 @@ class Hub(private val scope: CoroutineScope) {
                 is Ask.Proposals -> ready { propose(a.requests) }
                 is Ask.SampleStyle -> sample(a.id, null) { auditions.style(a.id) }
                 is Ask.SampleInstrument -> sample(null, a.id) { auditions.instrument(a.id) }
-                Ask.SampleStop -> endSample()
+                Ask.SampleStop -> back()
                 is Ask.Seen -> visible = a.visible
                 is Ask.Export, is Ask.Notes, is Ask.Tune -> Unit
             }
@@ -117,6 +130,9 @@ class Hub(private val scope: CoroutineScope) {
         scope.launch { ticks() }
         ready { likely(library, Instant.now(), ZoneId.systemDefault()).firstOrNull()?.let { hint(it) } }
     }
+
+    /** Nothing is left that could go on: the music was stopped, or it could not be made. */
+    private val EngineState.isOver get() = status == EngineStatus.IDLE || status == EngineStatus.ERROR
 
     private fun read(json: String) = parseLibrary(json) ?: library
     private fun settings() { engine.crossfadeSec = library.settings.crossfadeSec; engine.autoStart = library.settings.autoStartProgram }
@@ -144,21 +160,56 @@ class Hub(private val scope: CoroutineScope) {
      */
     private fun soon(): Instant = Instant.now().plusMillis(1000L + if (engine.isSounding) pending(MUSIC) * 1000L / SAMPLE_RATE else 0)
 
-    private fun act(what: () -> Unit) { endSample(); settings(); engine.calmStart = false; val now = steady(); val silent = !engine.isSounding; what(); if (silent) beganMs = now; shown = null; settle(true) }
+    private fun act(what: () -> Unit) {
+        endSample(); engine.hold(false); settings(); engine.calmStart = false
+        val now = steady(); val silent = !engine.isSounding
+        what()
+        // What the music before this still lacks is nobody's business any more.
+        Fetching.step(); anew?.cancel(); anew = null
+        if (silent && engine.isSounding) beganMs = now
+        shown = null; settle(true)
+    }
 
-    private fun drop() { coming?.cancel(); coming = null; if (shown != null) shown = null; tell(Tell.Loading(null)) }
+    /** Whatever waits for its recordings waits for them in vain. */
+    private fun drop() { coming?.cancel(); coming = null; anew?.cancel(); anew = null; shown = null; tell(Tell.Loading(null)) }
 
     /** Has the beginning of [first] sent here, then does [then]. Music that is playing goes on meanwhile; the new piece then fades in over it, which takes more at once. */
     private fun gather(first: () -> SessionEngine.Start?, quick: Boolean = false, notBefore: Instant? = null, then: () -> Unit) {
         val what = shown; drop(); shown = what
         coming = scope.launch {
             settle(false)
-            try { first()?.let { s -> await(parts.order(s.request, wanted() ?: s.mixer, s.position, if (!engine.isSounding) OPENING else if (quick) QUICK else HEAD)) { tell(Tell.Loading(it)) } } } catch (t: kotlinx.coroutines.CancellationException) { throw t } catch (t: Throwable) { problem("gather", t) }
+            try {
+                val all = first()?.let { s -> needs(s, if (!engine.isSounding) OPENING else if (quick) QUICK else HEAD).ifEmpty { if (engine.isSeeking) needs(s, SIGHT).take(1) else emptyList() } }.orEmpty()
+                if (all.isNotEmpty() && !reach && engine.isSeeking) return@launch giveUp()
+                hurry(all); if (!await(all) { tell(Tell.Loading(it)) } && engine.isSeeking) return@launch giveUp()
+            } catch (t: kotlinx.coroutines.CancellationException) { throw t } catch (t: Throwable) { problem("gather", t) }
             notBefore?.let { delay(Duration.between(Instant.now(), it).toMillis().coerceAtLeast(0)) }
             coming = null; tell(Tell.Loading(null))
             try { act(then) } catch (t: Throwable) { shown = null; problem("start", t) }
         }
     }
+
+    /** What has to be here before the first [seconds] at [s] can be made. An instrument that was chosen a moment ago follows as soon as they have begun. */
+    private suspend fun needs(s: SessionEngine.Start, seconds: Double): List<Delivery> = listOfNotNull(s.mixer, wanted()).flatMap { parts.order(s.request, it, s.position, seconds) }
+
+    /** Somebody waits for these. They go first, unless the music that plays is short of its own. */
+    private fun hurry(all: List<Delivery>) { if (!engine.isSounding || engine.bufferedFrames > 20L * SAMPLE_RATE) Delivery.sooner(all) }
+
+    /**
+     * Goes on at another place of [piece]. In music that plays the engine waits until [mayRefresh] finds the recordings here, and the old place goes on
+     * meanwhile. In music that rests they are sent for when somebody presses play.
+     */
+    private fun seek(piece: PieceRequest, ms: Long) {
+        // Other music was asked for, and what is still heard is on its way out.
+        if (shown != null) return settle(false)
+        // Play was pressed already and waits for the old place, or a sample plays, which ends when the music is wanted.
+        val go = !engine.isSounding && (coming != null || engine.state().status == EngineStatus.PLAYING)
+        drop(); engine.seek(piece, ms)
+        if (go) hear(Ask.Resume) else { dirty = true; settle(true) }
+    }
+
+    /** The music goes on where it is. If play was pressed for the new place, it is heard again at the old one: better than silence. */
+    private fun giveUp() { val go = coming != null && !engine.isSounding; drop(); engine.unseek(); if (go) hear(Ask.Resume) else settle(false) }
 
     /** The hour at which the program that waits begins. */
     private var opening: Instant? = null
@@ -184,11 +235,11 @@ class Hub(private val scope: CoroutineScope) {
         val s = engine.state(); val now = s.now
         fun set() { engine.setMixer(m); dirty = true; settle(false) }
         if (now == null || Role.entries.all { m.of(it).instrumentId == s.mixer.of(it).instrumentId && (m.gain(it) <= 0f || s.mixer.gain(it) > 0f) }) return set()
-        val before = coming
         mixing = scope.launch {
             try {
                 // Other music that is on its way gets the instrument as well, and is made next, long before it is heard.
-                before?.join(); withTimeoutOrNull(5000) { while (engine.isChanging) delay(20) }
+                while (true) (coming ?: break).join()
+                withTimeoutOrNull(5000) { while (engine.isChanging) delay(20) }
                 engine.ifMixed()?.let { await(parts.order(it.request, m, it.position, 8.0)) }
             } catch (t: kotlinx.coroutines.CancellationException) { throw t } catch (t: Throwable) { problem("mixer", t) }
             set()
@@ -196,16 +247,21 @@ class Hub(private val scope: CoroutineScope) {
     }
 
     private var anew: Deferred<Boolean>? = null
-    /** Music that plays is made anew only where its recordings are here: see [SessionEngine]. */
+    /** Music that plays is made anew, or goes on at another place, only where its recordings are here: see [SessionEngine]. */
     private fun mayRefresh(at: SessionEngine.Start): Boolean {
         val before = anew; if (before?.isActive == true) return false
         anew = null
-        // What cannot be had must not hold up the music for ever.
-        if (before?.getCompleted() == false) return true
+        // Only for a place that somebody has chosen does anybody wait.
+        val place = engine.isSeeking
+        // What cannot be had must not hold up the music for ever. But nobody has to go to another place without it: the old one plays.
+        if (before?.getCompleted() == false) { if (place) engine.unseek(); return !place }
         // Where the next piece is begun in the same step, so is all that is left of this one.
-        val all = parts.missing(at.request, at.mixer, at.position, if (at.next == null) 8.0 else 30.0, false) + at.next?.let { parts.missing(it.request, it.mixer, 0, HEAD, true) }.orEmpty()
+        val first = parts.missing(at.request, at.mixer, at.position, if (at.next == null) 8.0 else 30.0, false) + at.next?.let { parts.missing(it.request, it.mixer, 0, HEAD, true) }.orEmpty()
+        val all = first.ifEmpty { if (place && before == null) parts.missing(at.request, at.mixer, at.position, SIGHT, false).take(1) else first }
         if (all.isEmpty()) return true
-        anew = scope.async { await(all) }
+        if (place && !reach) { engine.unseek(); return false }
+        if (place) hurry(all)
+        anew = scope.async { await(all) { if (place) tell(Tell.Loading(it)) }.also { if (place) tell(Tell.Loading(null)) } }
         return false
     }
 
@@ -274,7 +330,7 @@ class Hub(private val scope: CoroutineScope) {
 
     private fun sample(style: String?, instrument: String?, make: () -> com.storescore.engine.play.Sample) {
         val same = now == style to instrument
-        endSample(); if (same) return
+        back(); if (same) return
         now = style to instrument; tell(Tell.Sample(style, instrument, 0f))
         sampling = scope.launch {
             try {
@@ -294,14 +350,21 @@ class Hub(private val scope: CoroutineScope) {
                     breath()
                 }
                 while (pending(SAMPLE) > 0) { tell(Tell.Sample(style, instrument, (sent - pending(SAMPLE)).toFloat() / s.frames)); delay(30) }
-                sampling = null; endSample()
-            } catch (t: kotlinx.coroutines.CancellationException) { throw t } catch (t: Throwable) { problem("sample $style$instrument", t); sampling = null; endSample() }
+                sampling = null; back()
+            } catch (t: kotlinx.coroutines.CancellationException) { throw t } catch (t: Throwable) { problem("sample $style$instrument", t); sampling = null; back() }
         }
     }
     private var now: Pair<String?, String?>? = null
     private fun endSample() {
         if (now == null) return
-        sampling?.cancel(); sampling = null; now = null; control(SAMPLE, "on", yes(false)); tell(Tell.Sample(null, null, 0f)); engine.hold(false); settle(false)
+        sampling?.cancel(); sampling = null; now = null; control(SAMPLE, "on", yes(false)); tell(Tell.Sample(null, null, 0f))
+    }
+    /** After a sample the music comes back. Where a place was chosen that it has not reached yet, the recordings of that place come first. */
+    private fun back() {
+        if (now == null) return
+        endSample()
+        if (engine.isSeeking && engine.state().status == EngineStatus.PLAYING) { if (coming == null) hear(Ask.Resume) } else engine.hold(false)
+        settle(false)
     }
 
     // ---- making music and feeding the speaker ----
@@ -367,10 +430,11 @@ class Hub(private val scope: CoroutineScope) {
             topUp(0.0)
             val until = steady() + stint; var worked = false; var missing: Job? = null
             try {
-                Fetching.hurry = engine.bufferedFrames < 10L * SAMPLE_RATE && (engine.coming()?.inFrames ?: Long.MAX_VALUE) > 3L * SAMPLE_RATE
+                // Music that other music is about to replace is made only a little further, and what follows in it is not made at all.
+                Fetching.hurry = engine.isChanging || engine.bufferedFrames < 10L * SAMPLE_RATE && (engine.coming()?.inFrames ?: Long.MAX_VALUE) > 3L * SAMPLE_RATE
                 var look = true
                 while (steady() < until) {
-                    missing = (if (look || engine.isTurning) follow() else null) ?: Fetching.missing()?.done; if (missing != null) break
+                    missing = (if (!engine.isChanging && (look || engine.isTurning)) follow() else null) ?: Fetching.missing()?.done; if (missing != null) break
                     look = false
                     Fetching.step()
                     if (!engine.pump()) break
@@ -391,16 +455,29 @@ class Hub(private val scope: CoroutineScope) {
         while (true) {
             delay(33)
             if (visible && engine.isSounding) tell(Tell.Levels(levels()))
-            if (++n % 8 == 0 && (engine.isSounding || n % 240 == 0)) try { val before = engine.state().status; if (!opens()) engine.tick(); settle(engine.state().status != before) } catch (t: Throwable) { problem("tick", t) }
+            // In silence there is little to do, except where music could not be made: the engine tries again by itself.
+            if (++n % 8 == 0 && (engine.isSounding || n % (if (told == EngineStatus.ERROR) 32 else 240) == 0)) try {
+                val before = engine.state().status
+                // What somebody has asked for comes first, and it is on its way.
+                if (!opens() && (coming == null || engine.isSounding)) engine.tick()
+                settle(engine.state().status != before)
+            } catch (t: Throwable) { problem("tick", t) }
         }
     }
 
     private fun settle(changed: Boolean) {
-        val s = engine.state()
+        val s = engine.state(); told = s.status
+        // What the music that could not be made still lacks must not hold up the next.
+        if (told == EngineStatus.ERROR) Fetching.step()
         // The screen shows an instrument as chosen from the first moment, not only once it is heard.
         val w = WireState.of(s).let { w -> wanted()?.let { w.copy(mixer = it) } ?: w }
         val going = shown
-        tell(Tell.State(if (going != null && s.status != EngineStatus.PLAYING) w.copy(status = EngineStatus.PREPARING, source = going.first, sourceTitle = going.second, now = null, next = null) else w))
+        tell(Tell.State(when {
+            going != null && s.status != EngineStatus.PLAYING -> w.copy(status = EngineStatus.PREPARING, source = going.first, sourceTitle = going.second, now = null, next = null)
+            // Play was pressed.
+            coming != null && s.status == EngineStatus.PAUSED -> w.copy(status = EngineStatus.PREPARING, pause = null)
+            else -> w
+        }, sought))
         val on = engine.isSounding
         if (on != sounding) { sounding = on; if (on) { parts.readiness.clear(); topUp(0.0) }; control(MUSIC, "on", yes(on)) }
         val t = steady()
@@ -418,6 +495,11 @@ class Hub(private val scope: CoroutineScope) {
         const val HEAD = 18.0
         private const val QUICK = 9.0
         private const val OPENING = 6.0
+        /**
+         * Where the first seconds of a chosen place are here already, one delivery of those up to here has to come as well. If none does, that place would soon
+         * fall silent, and the old one has more in stock.
+         */
+        private const val SIGHT = 24.0
         private const val MUSIC = "music"
         private const val SAMPLE = "sample"
         /** Six seconds: more than the speaker ever has in stock. */

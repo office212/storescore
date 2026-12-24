@@ -22,6 +22,7 @@ import com.storescore.engine.play.EngineState
 import com.storescore.engine.play.EngineStatus
 import com.storescore.engine.play.PauseCause
 import com.storescore.engine.play.SessionEngine
+import com.storescore.engine.play.shouldPlay
 import com.storescore.engine.session.AudioEvent
 import com.storescore.engine.session.RestartReason
 import com.storescore.engine.session.SessionSource
@@ -59,7 +60,8 @@ class PlaybackHub(
     private val thread = HandlerThread("playback-control", Process.THREAD_PRIORITY_FOREGROUND).apply { start() }
     private val control = Handler(thread.looper)
     private val power = context.getSystemService(PowerManager::class.java)
-    // Held only while music sounds. Without it the processor may sleep between two buffer refills once the screen is off, and the shop goes quiet.
+    // Held while music sounds, and between two tries to make it. Without it the processor may sleep once the screen is off: the shop goes quiet between
+    // two buffer refills, and the time until the next try stands still.
     private val wake = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "StoreScore:playback").apply { setReferenceCounted(false) }
 
     private val engine: SessionEngine = SessionEngine(
@@ -117,6 +119,8 @@ class PlaybackHub(
     fun pause() = act(name = "pause") { engine.pause() }
     fun stop() = act(name = "stop") { load(); engine.stop() }
     fun next() = act(true, "next") { load(); if (states.value.status == EngineStatus.IDLE) engine.resume() else engine.next() }
+    /** Another place in the piece that is heard. Not a start: music that rests goes on resting, so neither focus nor service is asked for. */
+    fun seek(piece: PieceRequest, positionMs: Long) = act(name = "another place") { engine.seek(piece, positionMs) }
     fun setMixer(m: MixerState) = nudge { engine.setMixer(m) }
     fun setVolume(v: Float) = nudge { engine.setVolume(v) }
     fun setSleep(minutes: Int?) = act { engine.setSleepTimer(minutes?.let { Duration.ofMinutes(it.toLong()) }) }
@@ -133,14 +137,15 @@ class PlaybackHub(
     /** The app is on screen, or something changed that makes other music likely. */
     fun prepare() {
         control.post {
-            if (engine.isSounding || states.value.status == EngineStatus.PLAYING) return@post
+            // After a failure memory may be what was missing, and the next try needs it more.
+            if (engine.isSounding || states.value.status.shouldPlay) return@post
             val last = if (states.value.offerContinue) engine.snapshot() else null
             preparation.begin(last?.let { s -> { now -> engine.prepareResume(s, now) } })
         }
     }
 
     /** Somebody looks at this music; see [Preparation.hint]. */
-    fun expect(source: SessionSource) { control.post { if (!engine.isSounding) preparation.hint(source) } }
+    fun expect(source: SessionSource) { control.post { if (!engine.isSounding && states.value.status != EngineStatus.ERROR) preparation.hint(source) } }
 
     /** Proposals of a recipe in view; see [Preparation.propose]. */
     fun expect(proposals: List<PieceRequest>) = preparation.propose(proposals)
@@ -157,7 +162,9 @@ class PlaybackHub(
      */
     fun recover(reason: RestartReason, safe: Boolean, done: (playing: Boolean) -> Unit) = act(true, "recover: $reason") {
         val before = states.value.status
-        if (before != EngineStatus.IDLE && before != EngineStatus.ERROR && before != EngineStatus.WAITING) {
+        // Music that could not be made is tried again by itself. Only the opening brings other music, and that may well work.
+        val free = before == EngineStatus.IDLE || before == EngineStatus.WAITING || before == EngineStatus.ERROR && reason == RestartReason.SCHEDULED_OPENING
+        if (!free) {
             // Alive and busy: with music somebody chose, or resting because of somebody. An alarm does not overrule that.
             done(engine.isSounding || states.value.status == EngineStatus.PAUSED)
         } else {
@@ -165,7 +172,8 @@ class PlaybackHub(
             engine.calmStart = reason == RestartReason.BOOT
             restore(reason, safe)
             if (engine.isSounding && (reason == RestartReason.CRASH || reason == RestartReason.SYSTEM_KILL)) keeper.countRecovery()
-            done(engine.isSounding)
+            // Also where the first try failed: the next one is seconds away, and the service must not leave before it.
+            done(engine.state().status.shouldPlay)
         }
     }
 
@@ -220,17 +228,21 @@ class PlaybackHub(
             } else output.stop()
         }
         output.gainChanged()
-        // Calls and lost speakers end by themselves; everything else releases the focus.
-        if (s.status == EngineStatus.IDLE || s.status == EngineStatus.WAITING || s.status == EngineStatus.ERROR || s.pause == PauseCause.USER) { around.end(); focusRetryMs = Long.MAX_VALUE }
-        if (engine.isSounding) wake.acquire(WAKE_MS) else if (wake.isHeld) wake.release()
+        // Calls, lost speakers and failures end by themselves; everything else releases the focus. Without it nobody tells us before the next try that another
+        // app plays by now, or that the speaker is gone.
+        if (s.status == EngineStatus.IDLE || s.status == EngineStatus.WAITING || s.pause == PauseCause.USER) { around.end(); focusRetryMs = Long.MAX_VALUE }
+        val retrying = s.status == EngineStatus.ERROR
+        if (engine.isSounding || retrying) wake.acquire(WAKE_MS) else if (wake.isHeld) wake.release()
 
-        val shouldPlay = s.status == EngineStatus.PREPARING || s.status == EngineStatus.PLAYING || s.pause == PauseCause.INTERRUPTED || s.pause == PauseCause.OUTPUT_LOST
+        val shouldPlay = s.status.shouldPlay || s.pause == PauseCause.INTERRUPTED || s.pause == PauseCause.OUTPUT_LOST
         if (shouldPlay != guarded) { guarded = shouldPlay; keeper.guard(shouldPlay) }
+        // Where not even the first note could be made, no service has taken the music over yet.
+        if (retrying && changed) keeper.carry()
         save(changed)
         val opening = s.source to s.nextOpening
         if (opening != armed) { armed = opening; keeper.scheduleOpening() }
         control.removeCallbacks(tick)
-        val wait = when { engine.isSounding && screenOn -> 250L; engine.isSounding -> 1000L; focusRetryMs != Long.MAX_VALUE -> 1000L; s.status == EngineStatus.WAITING -> 30_000L; dirty -> 1000L; else -> -1L }
+        val wait = when { engine.isSounding && screenOn -> 250L; engine.isSounding || retrying -> 1000L; focusRetryMs != Long.MAX_VALUE -> 1000L; s.status == EngineStatus.WAITING -> 30_000L; dirty -> 1000L; else -> -1L }
         if (wait > 0) control.postDelayed(tick, wait)
     }
 

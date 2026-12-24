@@ -17,6 +17,7 @@ external fun headSize(name: String): Int
 external fun loadHeads(writes: Boolean, done: () -> Unit)
 external fun read(name: String, at: Int, into: Int, n: Int): Boolean
 external fun want(id: Int, list: String): Boolean
+external fun sooner(ids: String)
 external fun hasDisk(): Boolean
 external fun fileOpen(id: Int, name: String)
 external fun fileWrite(id: Int, at: Double, from: Int, n: Int): Boolean

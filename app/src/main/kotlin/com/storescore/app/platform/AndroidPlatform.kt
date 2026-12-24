@@ -9,6 +9,7 @@ import android.util.Log
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -133,5 +134,10 @@ val STARTS_ALONE = true
 /** A finger already moves rows and pages; only a computer's mouse needs help. */
 fun Modifier.mouseDrag(@Suppress("unused") state: ScrollableState): Modifier = this
 @Composable fun Modifier.wheelTurnsPages(@Suppress("unused") state: PagerState): Modifier = this
+/** For a line that a finger drags along. Android's way back begins at both edges of the screen, where the line begins and ends. */
+fun Modifier.keepsEdges(): Modifier = systemGestureExclusion()
+
+/** Here a touch that the system takes away for itself ends the gesture without a word. In a browser it looks like any other, and has to be asked about. */
+fun touchTaken(): Boolean = false
 
 fun logError(message: String, e: Throwable) { Log.e("StoreScore", message, e) }

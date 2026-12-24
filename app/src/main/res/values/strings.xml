@@ -69,8 +69,9 @@
     <string name="closed_now">Closed now</string>
     <string name="starts_by_itself_at">The music starts by itself at %1$s</string>
     <string name="no_opening">No opening hours are planned</string>
-    <string name="player_error">The music could not start</string>
-    <string name="player_error_text">Press play to try again. If it happens again, choose another style.</string>
+    <string name="player_error">The music got stuck</string>
+    <string name="player_error_text">StoreScore keeps trying by itself. Press play to try right now, or choose other music.</string>
+    <string name="player_error_stop">Stop trying</string>
     <string name="open_player">Open the player</string>
     <string name="day_offer_title">Music for the whole day</string>
     <string name="day_offer_text">One tap in the morning, and the music changes by itself until closing.</string>
@@ -161,7 +162,7 @@
     <string name="ends_at">Plays until %1$s</string>
     <string name="ends_never">Plays until you stop it</string>
     <string name="ends_sleep">Sleep timer: stops at %1$s</string>
-    <string name="composed_so_far">%1$d%% of this piece is composed so far</string>
+    <string name="ready_up_to">Ready up to %1$s</string>
     <string name="save_track">Keep this track</string>
     <string name="track_saved">Kept in My music</string>
     <string name="track_removed">No longer kept</string>

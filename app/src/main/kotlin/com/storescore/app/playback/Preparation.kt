@@ -85,7 +85,8 @@ class Preparation(
 
     private fun post(delay: Long = 0, work: () -> Unit) { handler.postAtTime(work, ROUND, SystemClock.uptimeMillis() + delay) }
 
-    private fun guarded(work: () -> Unit) { try { work() } catch (e: Exception) { Log.w("StoreScore", "nothing prepared", e) } }
+    // Full memory is no Exception, and an error in this thread would end the whole app.
+    private fun guarded(work: () -> Unit) { try { work() } catch (e: Throwable) { Log.w("StoreScore", "nothing prepared", e) } }
 
     companion object {
         private val ROUND = Any()

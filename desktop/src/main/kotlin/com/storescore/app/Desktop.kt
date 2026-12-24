@@ -39,6 +39,7 @@ import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.isTraySupported
 import androidx.compose.ui.window.rememberTrayState
+import com.storescore.app.core.AppGraph
 import com.storescore.app.core.PlayerStatus
 import com.storescore.app.di.DesktopGraph
 import com.storescore.app.export.locale
@@ -112,10 +113,14 @@ private fun ApplicationScope.Shell(p: Program, exit: () -> Unit) {
         val icon = remember { BitmapPainter(Image.makeFromEncoded(Files.open("icon.png").use { it.readBytes() }).toComposeImageBitmap(), filterQuality = FilterQuality.High) }
         val tray = rememberTrayState()
         val state by p.desk.graph.player.state.collectAsState()
-        if (p.tray) Tray(icon, tray, state.now?.title?.get(locale.isHebrew)?.let { "StoreScore: $it" } ?: "StoreScore", onAction = p::show) {
+        val stuck = state.status == PlayerStatus.ERROR
+        val now = if (stuck) stringResource(R.string.player_error) else state.now?.title?.get(locale.isHebrew)
+        if (p.tray) Tray(icon, tray, now?.let { "StoreScore: $it" } ?: "StoreScore", onAction = p::show) {
             Item(stringResource(R.string.desk_open), onClick = p::show)
             Item(stringResource(if (state.status == PlayerStatus.PLAYING || state.status == PlayerStatus.PREPARING) R.string.cmp_pause else R.string.cmp_play), onClick = p.desk.graph::togglePlay)
             Item(stringResource(R.string.cmp_next), enabled = state.now != null, onClick = p.desk.graph.player::next)
+            // Else somebody who wants silence would have to open the window for it.
+            if (stuck) Item(stringResource(R.string.player_error_stop), onClick = p.desk.graph.player::stop)
             Separator()
             Item(stringResource(R.string.desk_quit), onClick = exit)
         }
@@ -129,10 +134,10 @@ private fun ApplicationScope.Shell(p: Program, exit: () -> Unit) {
             onCloseRequest = {
                 if (p.tray && p.desk.hasDuty()) {
                     p.visible = false
-                    if (!p.told) { p.told = true; tray.sendNotification(Notification("StoreScore", Words.text(locale, R.string.desk_hidden), Notification.Type.None)) }
+                    if (!p.told) { p.told = true; tray.sendNotification(Notification("StoreScore", Words.text(locale, if (stuck) R.string.player_error_text else R.string.desk_hidden), Notification.Type.None)) }
                 } else exit()
             },
-            state = size, visible = p.visible, title = "StoreScore", icon = icon, onKeyEvent = { shortcut(it, p) },
+            state = size, visible = p.visible, title = "StoreScore", icon = icon, onKeyEvent = { shortcut(it, p.desk.graph) },
         ) {
             LaunchedEffect(Unit) {
                 window.minimumSize = Dimension(WindowPlace.MIN_WIDTH, WindowPlace.MIN_HEIGHT)
@@ -161,12 +166,12 @@ fun Content(desk: DesktopGraph, locale: Locale, start: Route? = null, openings: 
 }
 
 /** Escape goes back, the space bar plays and rests: only when no field or button wanted the key first. */
-private fun shortcut(e: KeyEvent, p: Program): Boolean {
+internal fun shortcut(e: KeyEvent, graph: AppGraph): Boolean {
     if (e.type != KeyEventType.KeyDown) return false
     return when (e.key) {
         Key.Escape -> Back.press()
-        Key.Spacebar, Key.MediaPlayPause -> { p.desk.graph.togglePlay(); true }
-        Key.MediaNext -> { p.desk.graph.player.next(); true }
+        Key.Spacebar, Key.MediaPlayPause -> { graph.togglePlay(); true }
+        Key.MediaNext -> { graph.player.next(); true }
         else -> false
     }
 }

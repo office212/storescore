@@ -146,7 +146,7 @@ private fun Stage(type: BusinessType, shop: String, page: Dp) {
             Column(Modifier.widthIn(max = 640.dp).fillMaxWidth(if (lying) 0.55f else 1f).onSizeChanged { text = with(density) { it.height.toDp() } }.padding(horizontal = Space.lg).padding(bottom = if (low) Space.sm else Space.xl), Arrangement.spacedBy(Space.sm)) {
                 if (small.isNotEmpty()) Text(small, style = StoreTheme.type.label, color = c.accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 HeroTitle(title, largest = if (low) 44.dp else if (windowDp().width >= 600.dp) 84.dp else 64.dp)
-                if (line.isNotEmpty()) Text(line, style = StoreTheme.type.body, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (line.isNotEmpty()) Text(line, style = StoreTheme.type.body, color = c.ink, maxLines = if (s.status == PlayerStatus.ERROR) 6 else 2, overflow = TextOverflow.Ellipsis)
                 if (s.status == PlayerStatus.WAITING) StoreButton(str(R.string.play_now), { graph.playPreset(first) }, Modifier.padding(top = Space.sm), icon = StoreIcons.Play)
                 // On a wide window a lone button belongs under the words, not at the far end of an empty row.
                 else TapeDirection(now != null || windowDp().width < 840.dp) {
@@ -162,6 +162,7 @@ private fun Stage(type: BusinessType, shop: String, page: Dp) {
                         }
                     }
                 }
+                if (s.status == PlayerStatus.ERROR) StoreButton(str(R.string.player_error_stop), graph.player::stop, style = ButtonStyle.Quiet)
                 if (now != null) Column(Modifier.padding(top = Space.xs)) {
                     val next = s.next
                     val name = next?.blockName ?: next?.title?.text()

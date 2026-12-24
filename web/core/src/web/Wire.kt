@@ -30,6 +30,8 @@ sealed interface Ask {
     @Serializable @SerialName("pause") data object Pause : Ask
     @Serializable @SerialName("stop") data object Stop : Ask
     @Serializable @SerialName("next") data object Next : Ask
+    /** Another place in [piece], the one in which it was chosen. [n] counts these wishes: see [Tell.State]. */
+    @Serializable @SerialName("seek") data class Seek(val piece: PieceRequest, val positionMs: Long, val n: Int) : Ask
     @Serializable @SerialName("mixer") data class Mixer(val mixer: MixerState) : Ask
     @Serializable @SerialName("volume") data class Volume(val volume: Float) : Ask
     @Serializable @SerialName("sleep") data class Sleep(val minutes: Int?) : Ask
@@ -50,7 +52,8 @@ sealed interface Ask {
 
 @Serializable
 sealed interface Tell {
-    @Serializable @SerialName("state") data class State(val state: WireState) : Tell
+    /** [sought]: the last [Ask.Seek] that was heard before this was said. What was said before it still names the old place. */
+    @Serializable @SerialName("state") data class State(val state: WireState, val sought: Int = 0) : Tell
     @Serializable @SerialName("session") data class Session(val text: String) : Tell
     @Serializable @SerialName("levels") data class Levels(val levels: List<Float>) : Tell
     @Serializable @SerialName("sample") data class Sample(val styleId: String?, val instrumentId: String?, val progress: Float) : Tell

@@ -38,6 +38,7 @@ import com.storescore.app.platform.Counter
 import com.storescore.app.platform.LocalUiLocale
 import com.storescore.app.platform.Readable
 import com.storescore.app.platform.ReaderWords
+import com.storescore.app.platform.Words
 import com.storescore.app.platform.isHebrew
 import com.storescore.app.platform.somethingOpen
 import com.storescore.app.platform.startReader
@@ -69,6 +70,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
@@ -84,6 +88,25 @@ private class WebGraph {
     val graph = AppGraph(library, player, helper, PageHealth, RealStudio(library, player, parts.recipes), Tunes(parts::piece, helper::tune))
     /** The browser has not let any sound out yet. */
     val shut = MutableStateFlow(false)
+    /**
+     * What the system shows about the music, and the name of the tab. Not from the screens: they stand still on a page that nobody sees, and the keys of the
+     * lock screen belong to just such a page.
+     */
+    init {
+        scope.launch {
+            combine(player.state, library.data) { s, d ->
+                val locale = d.settings.language.locale(); val he = locale.isHebrew; val piece = s.now?.title?.get(he); val source = s.sourceTitle?.get(he) ?: "StoreScore"
+                when (s.status) {
+                    PlayerStatus.PLAYING -> Shown(piece ?: source, source, true, piece ?: source)
+                    // Also while music waits for its recordings or is tried again: a page in the background that does not count as a player may be put to sleep.
+                    PlayerStatus.PREPARING -> Shown(piece ?: source, source, true, null)
+                    PlayerStatus.ERROR -> Shown(source, Words.text(locale, R.string.pb_retry), true, Words.text(locale, R.string.player_error))
+                    else -> Shown(piece, source, false, null)
+                }
+            }.distinctUntilChanged().collect { com.storescore.app.system.media(it.name, it.text, it.on); com.storescore.app.system.title(it.tab?.let { t -> "$t · StoreScore" } ?: "StoreScore") }
+        }
+    }
+    private data class Shown(val name: String?, val text: String, val on: Boolean, val tab: String?)
     /** The player is still on its way, but what it is going to find is here. */
     fun wake(session: String?) {
         val e = SessionEngine(parts, Instant::now, { steady().toLong() }, ZoneId::systemDefault, threaded = false)
@@ -116,9 +139,15 @@ fun main() {
         when (key) { "Escape" -> !somethingOpen() && Back.press(); " " -> { web.graph.togglePlay(); true }; else -> false }
     }
     com.storescore.app.system.mediaKeys { key ->
-        val playing = web.player.state.value.status == PlayerStatus.PLAYING
-        when (key) { "nexttrack" -> web.player.next(); "play" -> if (!playing) web.graph.togglePlay(); else -> if (playing) web.player.pause() }
+        val status = web.player.state.value.status; val on = status == PlayerStatus.PLAYING || status == PlayerStatus.PREPARING
+        when (key) {
+            "nexttrack" -> web.player.next()
+            "play" -> if (!on) web.graph.togglePlay()
+            // Where music could not be made there is nothing that could pause, only the tries to end.
+            else -> if (on) web.player.pause() else if (status == PlayerStatus.ERROR) web.player.stop()
+        }
     }
+    com.storescore.app.system.mediaSeek { s -> web.player.state.value.now?.let { web.player.seek(it.request, (s * 1000).toLong()) } }
     com.storescore.app.system.newer { web.player.stale.value = true }
     // Whoever comes from the landing page goes on in the language they read there.
     val wished = when (com.storescore.app.system.wished()) { "he" -> LanguageChoice.HEBREW; "en" -> LanguageChoice.ENGLISH; else -> LanguageChoice.SYSTEM }
@@ -134,10 +163,6 @@ private fun Shell(web: WebGraph) {
     CompositionLocalProvider(LocalUiLocale provides locale, LocalLayoutDirection provides if (he) LayoutDirection.Rtl else LayoutDirection.Ltr) {
         val state by web.player.state.collectAsState()
         val shut by web.shut.collectAsState(); val loading by web.player.loading.collectAsState(); val cutOff by web.player.cutOff.collectAsState(); val stale by web.player.stale.collectAsState()
-        val name = state.now?.title?.get(he)?.takeIf { state.status == PlayerStatus.PLAYING }
-        LaunchedEffect(name) { com.storescore.app.system.title(name?.let { "$it · StoreScore" } ?: "StoreScore") }
-        val piece = state.now?.title?.get(he); val source = state.sourceTitle?.get(he) ?: "StoreScore"
-        LaunchedEffect(piece, source, state.status) { com.storescore.app.system.media(piece, source, state.status == PlayerStatus.PLAYING) }
         LaunchedEffect(he) { com.storescore.app.system.setLanguage(if (he) "he" else "en", he) }
         LaunchedEffect(Unit) { com.storescore.app.system.ready() }
         Box(Modifier.fillMaxSize().drawWithContent { drawContent(); if (Counter.light < 1f) drawRect(Color.Black, alpha = 1f - Counter.light) }) {

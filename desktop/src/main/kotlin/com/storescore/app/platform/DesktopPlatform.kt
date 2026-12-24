@@ -83,6 +83,9 @@ fun CounterWindow(brightness: Float) {
     DisposableEffect(Unit) { Counter.open++; onDispose { Counter.open--; Counter.light = 1f } }
 }
 
+/** Nobody takes a movement away from the window halfway. */
+fun touchTaken(): Boolean = false
+
 /** For a dialog that covers everything. */
 val WholeWindow = DialogProperties(usePlatformDefaultWidth = false)
 

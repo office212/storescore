@@ -157,7 +157,8 @@ fun AppGraph.togglePlay() {
     when (s.status) {
         PlayerStatus.PLAYING, PlayerStatus.PREPARING -> player.pause()
         PlayerStatus.PAUSED -> player.resume()
-        else -> if (s.offerContinue) player.continueLast() else s.source.let { if (it != null) player.play(it, s.sourceTitle ?: L10n("", "")) else playPreset(Presets.firstFor(business())) }
+        // Where music could not be made, play tries at once what is tried later anyway. To play the source would begin with its first piece again.
+        else -> if (s.offerContinue || s.status == PlayerStatus.ERROR) player.continueLast() else s.source.let { if (it != null) player.play(it, s.sourceTitle ?: L10n("", "")) else playPreset(Presets.firstFor(business())) }
     }
 }
 
