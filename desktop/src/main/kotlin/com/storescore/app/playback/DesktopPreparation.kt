@@ -55,7 +55,7 @@ class Preparation(private val parts: EngineParts, private val library: () -> Lib
 
     @Synchronized private fun again(delay: Long, work: () -> Unit) { round?.cancel(false); round = queue.schedule(work, delay, TimeUnit.MILLISECONDS) }
 
-    private fun guarded(work: () -> Unit) { try { work() } catch (e: Exception) { Log.warn("nothing prepared", e) } }
+    private fun guarded(work: () -> Unit) { try { work() } catch (e: Throwable) { Log.error("nothing prepared", e) } }
 
     private companion object { const val MOST = 8 }
 }

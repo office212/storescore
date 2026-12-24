@@ -56,7 +56,7 @@ class SamplePlayer(private val auditions: Auditions, private val speakers: Speak
                 val s = speaker ?: return
                 val until = AudioOutput.now() + 2 * AudioOutput.BUFFER_MS
                 while (s.pending > 0 && AudioOutput.now() < until) { sleep(20); progress(this, (written - s.pending).toFloat() / sample.frames) }
-            } catch (e: Exception) { Log.error("sample ${what.styleId}${what.instrumentId.orEmpty()}", e) } finally {
+            } catch (e: Throwable) { Log.error("sample ${what.styleId}${what.instrumentId.orEmpty()}", e) } finally {
                 speaker?.close()
                 finished(this)
             }

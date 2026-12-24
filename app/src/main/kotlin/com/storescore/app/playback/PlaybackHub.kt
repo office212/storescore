@@ -25,7 +25,9 @@ import com.storescore.engine.play.SessionEngine
 import com.storescore.engine.play.shouldPlay
 import com.storescore.engine.session.AudioEvent
 import com.storescore.engine.session.RestartReason
+import com.storescore.engine.session.SessionSnapshot
 import com.storescore.engine.session.SessionSource
+import com.storescore.engine.session.SessionStatus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -172,7 +174,11 @@ class PlaybackHub(
         } else {
             // A phone that has just started is busy with itself for a minute.
             engine.calmStart = reason == RestartReason.BOOT
+            // Between two tries a call may hold the sound. Whoever begins has to ask for it.
+            if (before == EngineStatus.ERROR) around.end()
             restore(reason, safe)
+            // Killed while the music rested because its speaker was gone. It must not come out of the phone now.
+            if ((reason == RestartReason.CRASH || reason == RestartReason.SYSTEM_KILL) && engine.isSounding && saved?.snapshot?.lostOutput == true && !around.hasSpeaker) { around.awaitSpeaker(); engine.onAudio(AudioEvent.OUTPUT_LOST) }
             if (engine.isSounding && (reason == RestartReason.CRASH || reason == RestartReason.SYSTEM_KILL)) keeper.countRecovery()
             // Also where the first try failed: the next one is seconds away, and the service must not leave before it.
             done(engine.state().status.shouldPlay)
@@ -208,6 +214,8 @@ class PlaybackHub(
             Restart.Nothing -> Unit
         }
     }
+
+    private val SessionSnapshot.lostOutput get() = status == SessionStatus.PLAYING && ducking.paused && !ducking.resumesItself
 
     /** A command may come from the notification or the widget of a process that has just started. */
     private fun load() { if (!loaded) restore(RestartReason.USER_OPENED_APP, false) }

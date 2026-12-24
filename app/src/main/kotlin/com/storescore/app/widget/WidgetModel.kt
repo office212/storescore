@@ -24,6 +24,8 @@ import java.time.ZoneId
 data class WidgetModel(
     val title: String, val line: String, val next: String?, val styleId: String?,
     val playing: Boolean, val active: Boolean,
+    /** Nothing plays, and it is tried again and again. */
+    val stuck: Boolean,
     val blocks: List<BlockLine>, val canStartToday: Boolean, val quick: List<Quick>,
     /** The second line where there is room for two words. */
     val short: String,
@@ -64,9 +66,9 @@ fun widgetModel(context: Context, s: EngineState, d: LibraryData, now: LocalDate
         },
         next = if (active) words.next else null,
         styleId = if (active) s.now?.request?.styleId ?: s.next?.request?.styleId else quick.firstOrNull()?.styleId,
-        playing = playing, active = active, blocks = blocks, canStartToday = open && !scheduled, quick = quick,
+        playing = playing, active = active, stuck = s.status == EngineStatus.ERROR, blocks = blocks, canStartToday = open && !scheduled, quick = quick,
         short = when {
-            s.status == EngineStatus.ERROR -> context.getString(R.string.pb_widget_quiet_short)
+            s.status == EngineStatus.ERROR -> context.getString(R.string.pb_retry_short)
             active -> words.subtitle.substringBefore(" · ")
             opening != null && !open -> context.getString(R.string.pb_widget_opens_short, opening)
             week != null && !open -> context.getString(R.string.closed_now)

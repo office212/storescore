@@ -23,6 +23,8 @@ class Surroundings(
 ) {
     private val audio = context.getSystemService(AudioManager::class.java)
     private var hasFocus = false
+    /** A call or another app has the sound for a moment, and nobody has given it back yet. */
+    private var interrupted = false
     private var waiting = false
     private var watching = false
     private var lost: Speaker? = null
@@ -39,9 +41,9 @@ class Surroundings(
         .setAcceptsDelayedFocusGain(true)
         .setOnAudioFocusChangeListener({ change ->
             when (change) {
-                AudioManager.AUDIOFOCUS_GAIN -> { hasFocus = true; waiting = false; onEvent(AudioEvent.REGAINED) }
+                AudioManager.AUDIOFOCUS_GAIN -> { hasFocus = true; interrupted = false; waiting = false; onEvent(AudioEvent.REGAINED) }
                 AudioManager.AUDIOFOCUS_LOSS -> { hasFocus = false; waiting = false; onEvent(AudioEvent.TAKEN_OVER) }
-                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> onEvent(AudioEvent.INTERRUPT)
+                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> { interrupted = true; onEvent(AudioEvent.INTERRUPT) }
                 AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> onEvent(if (mayDuck()) AudioEvent.DUCK else AudioEvent.INTERRUPT)
             }
         }, control).build()
@@ -52,7 +54,8 @@ class Surroundings(
      */
     fun begin(): Boolean {
         watch(true)
-        if (hasFocus || waiting) return true
+        if (hasFocus && !interrupted || waiting) return true
+        interrupted = false
         when (audio.requestAudioFocus(request)) {
             AudioManager.AUDIOFOCUS_REQUEST_GRANTED -> hasFocus = true
             AudioManager.AUDIOFOCUS_REQUEST_DELAYED -> { waiting = true; onEvent(AudioEvent.INTERRUPT) }
@@ -65,8 +68,14 @@ class Surroundings(
         watch(false)
         lost = null
         if (hasFocus || waiting) audio.abandonAudioFocusRequest(request)
-        hasFocus = false; waiting = false
+        hasFocus = false; waiting = false; interrupted = false
     }
+
+    /** For a speaker to come back, without music that needs the focus. */
+    fun awaitSpeaker() = watch(true)
+
+    /** Whether the music would come out of something else than the phone itself. */
+    val hasSpeaker: Boolean get() = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any(::isExternal)
 
     private val noisy = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {

@@ -131,7 +131,8 @@ class MusicNotification(private val context: Context, private val art: Artwork) 
         if (s.status != EngineStatus.ERROR) b.addAction(R.drawable.pb_next, context.getString(R.string.pb_skip), command(context, PlaybackService.NEXT)) // else nothing plays that could be skipped
         b.addAction(R.drawable.pb_stop, context.getString(R.string.pb_stop), command(context, PlaybackService.STOP))
         if (styleId != null) b.setLargeIcon(art.bitmap(styleId)).setColor(art.colour(styleId)) else b.setColor(context.getColor(R.color.pb_brand))
-        if (session != null) b.setStyle(MediaStyleNotificationHelper.MediaStyle(session).setShowActionsInCompactView(0, 1))
+        // Android takes the card of a player that has not played for ten minutes off the lock screen. An ordinary notification stays, with its text and its buttons.
+        if (session != null && s.status != EngineStatus.ERROR) b.setStyle(MediaStyleNotificationHelper.MediaStyle(session).setShowActionsInCompactView(0, 1))
         return b.build()
     }
 

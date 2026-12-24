@@ -146,13 +146,16 @@ private fun Now(context: Context, m: WidgetModel, modifier: GlanceModifier) = Ro
     // One rule for "next": it is there whenever a piece plays or rests, because only then there is something to skip.
     // The tape runs from left to right in every language, so "next" stays on the right of "play" when the row is mirrored.
     val mirrored = Resources.getSystem().configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
-    if (mirrored && m.active) Next(context)
+    if (mirrored && m.active) Beside(context, m)
     PlayButton(context, m, 52.dp)
-    if (!mirrored && m.active) Next(context)
+    if (!mirrored && m.active) Beside(context, m)
 }
 
+/** Between two tries there is nothing to skip, but somebody may want silence. */
 @Composable
-private fun Next(context: Context) = Tap(R.drawable.pb_next, context.getString(R.string.pb_skip), 48.dp, false, ink, service(context, PlaybackService.NEXT))
+private fun Beside(context: Context, m: WidgetModel) =
+    if (m.stuck) Tap(R.drawable.pb_stop, context.getString(R.string.pb_stop), 48.dp, false, ink, service(context, PlaybackService.STOP))
+    else Tap(R.drawable.pb_next, context.getString(R.string.pb_skip), 48.dp, false, ink, service(context, PlaybackService.NEXT))
 
 /** Pixels per dp of the painted wall. Android limits what a widget may weigh, and light is soft. */
 private const val SHARP = 1.6f

@@ -92,11 +92,11 @@ class PlaybackService : MediaSessionService() {
 
                 /**
                  * Handled here because Media3 passes a stop key on under the same name as the stops that [mayStop] keeps out. And between two tries a speaker
-                 * believes that music plays, so its one button sends "pause": whoever presses it in the silence wants music.
+                 * believes that music plays, so its one button sends "pause": whoever presses it in the silence wants music, also the second time.
                  */
                 override fun onMediaButtonEvent(session: MediaSession, controllerInfo: MediaSession.ControllerInfo, intent: Intent): Boolean {
                     val key = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_KEY_EVENT, KeyEvent::class.java) ?: return false
-                    val again = key.keyCode in TOGGLES && hub.state.value.status == EngineStatus.ERROR
+                    val again = key.keyCode in TOGGLES && hub.state.value.status.let { it == EngineStatus.ERROR || it == EngineStatus.PREPARING && stuck }
                     if (!again && key.keyCode != KeyEvent.KEYCODE_MEDIA_STOP) return false
                     if (key.action == KeyEvent.ACTION_DOWN) { if (again) hub.resume() else hub.stop() }
                     return true
@@ -187,8 +187,12 @@ class PlaybackService : MediaSessionService() {
         true
     } catch (e: IllegalStateException) { Log.w(TAG, "foreground refused", e); false }
 
+    /** Music could not be made, and there has been none since. */
+    private var stuck = false
+
     private fun show(s: EngineState) {
         player.refresh()
+        if (s.status != EngineStatus.PREPARING) stuck = s.status == EngineStatus.ERROR
         // Everything visible, without the running position: the system moves the progress bar itself.
         val key = listOf(s.status, s.pause, s.now?.request?.seed, s.now?.title, s.now?.blockName, s.next?.title, s.next?.blockName, s.sourceTitle)
         if (key == shown) return

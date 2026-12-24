@@ -74,6 +74,8 @@ class AlarmReceiver : BroadcastReceiver() {
             reliability.alarms.watchdog(true)
             if (PlaybackService.alive && context.app.hub.state.value.source != null) return
         }
+        // Used up now. Where other music plays, and goes on, nobody else would set the one for the next opening.
+        if (kind == Alarms.Kind.OPENING) reliability.scheduleOpening()
         PlaybackService.recover(context, kind.reason)
     }
 }
