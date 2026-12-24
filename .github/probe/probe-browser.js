@@ -10,14 +10,7 @@ const DRIVERS = {
 const wait = ms => new Promise(f => setTimeout(f, ms));
 // What the page says and what goes wrong in it is picked up with the next question.
 const SAID = `window.said = []; for (const k of ['log', 'info', 'warn', 'error']) { const old = console[k]; console[k] = (...a) => { said.push([k === 'warn' ? 'warning' : k, a.map(String).join(' ')]); old.apply(console, a); }; }
-let seen = 0; addEventListener('error', e => said.push(['pageerror', e.message + (seen++ < 4 ? '\\n' + (e.error?.stack ?? 'no stack') : '')]));
-{ const old = HTMLCanvasElement.prototype.getContext; let n = 0; const t0 = performance.now();
-  HTMLCanvasElement.prototype.getContext = function (kind, attrs) {
-    const known = this.numbered, g = old.call(this, kind, attrs), at = Math.round(performance.now() - t0); if (known) return g;
-    const no = this.numbered = ++n; if (!/webgl/.test(kind)) return g;
-    console.log('GL', no, at, kind, JSON.stringify(attrs), this.width + 'x' + this.height, g ? 'given, lost: ' + g.isContextLost() + ' ' + g.getParameter(g.VERSION) + ' ' + g.getParameter(g.RENDERER) + ' error ' + g.getError() : 'nothing');
-    for (const e of ['webglcontextcreationerror', 'webglcontextlost', 'webglcontextrestored']) this.addEventListener(e, x => console.log('GL', no, Math.round(performance.now() - t0), e, x.statusMessage || ''));
-    return g; }; } addEventListener('unhandledrejection', e => said.push(['pageerror', String(e.reason?.stack ?? e.reason)]));`;
+addEventListener('error', e => said.push(['pageerror', e.message])); addEventListener('unhandledrejection', e => said.push(['pageerror', String(e.reason?.stack ?? e.reason)]));`;
 
 exports.launch = async name => {
   const port = 4600 + process.pid % 300, base = `http://127.0.0.1:${port}`, how = DRIVERS[name], [program, ...args] = how.start(String(port));
@@ -44,7 +37,7 @@ exports.launch = async name => {
     const folder = path.join(os.homedir(), 'Downloads'), files = () => { try { return fs.readdirSync(folder).filter(f => !f.endsWith('.download')); } catch (e) { return []; } }, old = new Set(files());
     const looking = setInterval(() => { for (const f of files()) if (!old.has(f)) { old.add(f); ears.download.forEach(e => e({ suggestedFilename: () => f, saveAs: async to => { await wait(500); await fs.promises.copyFile(path.join(folder, f), to); } })); } }, 300); looking.unref();
     const p = {
-      on, evaluate, mouse: { click }, title: () => call('GET', at + '/title'),
+      call: (m, x, b) => call(m, at + x, b), on, evaluate, mouse: { click }, title: () => call('GET', at + '/title'),
       async goto(url) {
         // Nothing can be put into a page before it starts, except by whoever serves it.
         await fetch(new URL('/inject', url), { method: 'POST', body: [SAID, ...scripts].join('\n') }); await call('POST', at + '/url', { url });

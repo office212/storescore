@@ -38,7 +38,7 @@ module.exports = async ({ folder, out, lang = 'en', phone, delay = 30, watch = t
     says: (p, text) => p.evaluate(`(() => { ${ALL} const t = ${JSON.stringify(text)}; return all.some(e => (e.getAttribute('aria-label') || '').includes(t) || [...e.childNodes].some(n => n.nodeType === 3 && n.data.includes(t))); })()`),
     async saysSoon(p, text, ms = 6000) { for (const t = Date.now(); ;) { const r = await v.says(p, text); if (r || Date.now() - t > ms) return r; await v.wait(100); } },
     async where(p, name, ms = 6000) { for (const t = Date.now(); ;) { const r = await v.look(p, name); if (r || Date.now() - t > ms) return r; await v.wait(100); } },
-    async press(p, name) { const r = await v.where(p, name); if (!r) { console.log('NOT FOUND', name); return false; } await v.touch(p, r.x + r.width / 2, r.y + r.height / 2); return true; },
+    async press(p, name) { const r = await v.where(p, name); if (!r) { console.log('NOT FOUND', name, '\n' + (await v.tree(p)).slice(0, 900)); return false; } await v.touch(p, r.x + r.width / 2, r.y + r.height / 2); return true; },
     // Nothing arrives in a real Firefox when Playwright taps on it.
     touch: (p, x, y) => phone && BROWSER !== 'firefox' ? p.touchscreen.tap(x, y) : p.mouse.click(x, y),
     tree: p => p.evaluate(`(() => { ${ALL} const label = ${label}; return all.filter(e => e.closest('#reader') && label(e)).map(e => (e.closest('[inert]') ? '(' : '') + (e.getAttribute('role') ?? e.localName) + ':' + label(e).replaceAll('\\n', ' / ') + ['checked', 'current', 'disabled', 'valuetext'].map(a => e.getAttribute('aria-' + a)).map((x, i) => x && x !== 'false' ? ' [' + ['on', 'current', 'disabled', x][i] + ']' : '').join('')).join('\\n').slice(0, 6000); })()`),

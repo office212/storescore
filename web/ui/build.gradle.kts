@@ -107,21 +107,29 @@ abstract class Site : DefaultTask() {
         val sha = MessageDigest.getInstance("SHA-256"); for ((name, f) in files) { sha.update(name.toByteArray()); sha.update(f.readBytes()) }
         val here = sha.digest().take(6).joinToString("") { b -> "%02x".format(b) }
         val out = into.get().asFile.apply { deleteRecursively(); mkdirs() }; val inside = files.filterKeys { it !in outside }
+        val calls = files.getValue("skiko.mjs").readLines().filter { "loadedWasm._[" in it }; check(calls.size > 900 && calls.all { "return r;" in it }) { "Skia is called in a new way: see notLast" }
         for ((name, f) in inside) f.copyTo(out.resolve("$here/$name"))
         for (name in outside) out.resolve(name).writeText(files.getValue(name).readText().replace("HERE", here).replace("FILES", inside.keys.joinToString(", ", "[", "]") { "'$it'" }))
     }
 }
+/**
+ * Between Kotlin and Skia stands a small function of JavaScript for each of Skia's functions, and calling it is the last thing that this one does. In such a
+ * place Safari 27.2 hands over "not a number" instead of 0 or 1 (WebKit bug 329421), and the page stays empty. So these functions do one thing more, and
+ * likewise those through which JavaScript calls Kotlin.
+ */
+val LAST = listOf(Regex("""^(export let \w+ = \(\.\.\.a\) =>) (\(\w+ = loadedWasm\._\["\w+"]\)\(\.\.\.a\))$"""), Regex("""(\([p0-9, ]*\) =>) (wasmExports\['[^']+']\(f, [p0-9, ]*\))"""))
+fun notLast(line: String) = LAST.fold(line) { l, r -> l.replace(r, "$1 { const r = $2; return r; }") }
 val fast = providers.gradleProperty("fast").isPresent
 val compiled = if (fast) "compileProductionExecutableKotlinWasmJs" to "kotlin" else "compileProductionExecutableKotlinWasmJsOptimize" to "optimized"
 if (fast) tasks.matching { it.name == compiled.first + "Optimize" }.configureEach { enabled = false }
 val siteParts by tasks.registering(Sync::class) {
-    dependsOn(":web:player:compileProductionExecutableKotlinWasmJsOptimize", compiled.first)
+    dependsOn(":web:player:compileProductionExecutableKotlinWasmJsOptimize", compiled.first); inputs.property("last", LAST.map { it.pattern })
     from("resources"); from(rootProject.file("desktop/icons/icon.png")); from(bundle)
-    from(layout.buildDirectory.dir("compileSync/wasmJs/main/productionExecutable/${compiled.second}")) { include("*.mjs", "*.wasm") }
-    from(skiko.elements.map { it.map { j -> zipTree(j) } }) { include("skiko.mjs", "skiko.wasm") }
+    from(layout.buildDirectory.dir("compileSync/wasmJs/main/productionExecutable/${compiled.second}")) { include("*.mjs", "*.wasm"); filesMatching("*.mjs") { filter(::notLast) } }
+    from(skiko.elements.map { it.map { j -> zipTree(j) } }) { include("skiko.mjs", "skiko.wasm"); filesMatching("skiko.mjs") { filter(::notLast) } }
     from(joda.elements.map { it.map { j -> tarTree(resources.gzip(j)) } }) { include("package/dist/js-joda.esm.js"); eachFile { path = "js-joda.mjs" }; includeEmptyDirs = false }
     from(rootProject.file("web/player/resources")) { into("player") }; from(heads) { into("player") }
-    from(rootProject.file("web/player/build/compileSync/wasmJs/main/productionExecutable/optimized")) { include("*.mjs", "*.wasm"); into("player") }
+    from(rootProject.file("web/player/build/compileSync/wasmJs/main/productionExecutable/optimized")) { include("*.mjs", "*.wasm"); into("player"); filesMatching("**/*.mjs") { filter(::notLast) } }
     into(layout.buildDirectory.dir("site-parts"))
 }
 val site by tasks.registering(Site::class) { dependsOn(siteParts); parts = layout.buildDirectory.dir("site-parts"); into = layout.buildDirectory.dir("site") }
