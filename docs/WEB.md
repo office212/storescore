@@ -58,6 +58,8 @@ By the tests above:
 - **Safari 27.2 on a Mac:** a visit in both languages from the first click to a saved file, and the player through every kind of change; the player also on the slowest Mac that GitHub lends. These Macs are virtual and show nothing on their screen of what Safari draws with WebGL, not even a single triangle. So the test reads the picture out of the drawing itself (`drawing.js`), and there every screen is right.
 - **The iPhone that Apple's tools imitate, with iOS 26.2:** a visit in both languages from the first touch to the finished file, and the player through every kind of change.
 
+How much memory it takes: in Chromium the page held 590 MB after an hour of music and no more after an hour and a quarter. It keeps what it has fetched of the recordings at hand, at most 96 MB of them.
+
 Not checked: a real phone, a real screen reader, a whole day in a shop, loudspeakers. A file takes about four seconds for a minute of music in Chromium and six in Safari's engine.
 
 Screen readers: the page is one drawing, so an unseen copy of it, made of plain elements, lies over it (`WebReader.kt`, `reader.mjs`). It says what is a button, a switch or a slider, whether it is on, and announces a new screen by its heading; a list that holds only what is on the screen gets a button "Show more". The tests press and read this copy. Nobody has used it with a real screen reader yet. Compose has such a copy too, but in version 1.9.3 it falls silent once a dialog has closed. Version 1.13 has mended that and needs a newer Kotlin; when the project moves there, ours can go.
