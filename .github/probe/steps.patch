@@ -84,7 +84,7 @@ index 7f614b6..4759db7 100644
          val w = WireState.of(s)
          val going = shown
 diff --git a/web/test/player.html b/web/test/player.html
-index 4066964..7987759 100644
+index 4066964..b613ced 100644
 --- a/web/test/player.html
 +++ b/web/test/player.html
 @@ -3,7 +3,7 @@ const here = (await (await fetch('../')).text()).match(/[0-9a-f]{12}/)[0], near
@@ -101,15 +101,17 @@ index 4066964..7987759 100644
  // Safari makes no sound before a click, not even in a test.
  for (const e of ['click', 'touchend', 'pointerdown']) addEventListener(e, () => window.ctx?.resume());
 +// Whether the whole machine stands still now and then: a thread that does nothing else than look at the clock.
-+{ const w = new Worker(URL.createObjectURL(new Blob(['let t = performance.now(); setInterval(() => { const n = performance.now(); if (n - t > 200) postMessage([Math.round(n - t), Math.round(performance.timeOrigin + n)]); t = n; }, 10);'], { type: 'text/javascript' }))); w.onmessage = e => console.log('CLOCK stood for ' + e.data[0] + ' ms, until ' + e.data[1]); }
++{ const w = new Worker(URL.createObjectURL(new Blob(['let t = performance.now(), k = 0, most = 0; setInterval(() => { const n = performance.now(); k++; most = Math.max(most, n - t); if (n - t > 200) postMessage([Math.round(n - t), Math.round(performance.timeOrigin + n)]); if (k % 1000 === 0) { postMessage([Math.round(most), "heartbeat"]); most = 0; } t = n; }, 10);'], { type: 'text/javascript' }))); w.onmessage = e => console.log('CLOCK stood for ' + e.data[0] + ' ms, until ' + e.data[1]); }
  window.loaded = true;
  </script>
 diff --git a/web/test/said.js b/web/test/said.js
-index 5210103..bd60685 100644
+index 5210103..62de8fc 100644
 --- a/web/test/said.js
 +++ b/web/test/said.js
-@@ -1,3 +1,3 @@
+@@ -1,3 +1,5 @@
  // Runs in the player's worker before the player. What a worker writes on the console does not get out of Safari, so the page is told as well.
  const warn = console.warn;
 -console.warn = (...a) => { if (a[0] === 'late') postMessage({ late: a.slice(1).join(' ') }); warn.apply(console, a); };
 +console.warn = (...a) => { if (a[0] === 'late') postMessage({ late: a.slice(1).join(' ') }); if (String(a[0]).startsWith('STEP')) postMessage({ step: a[0] }); else warn.apply(console, a); };
++for (const k of ['read', 'write', 'truncate', 'flush']) { const old = FileSystemSyncAccessHandle.prototype[k]; FileSystemSyncAccessHandle.prototype[k] = function (...a) { const t = performance.now(), r = old.apply(this, a), d = performance.now() - t; if (d > 50) postMessage({ step: `STEP disk ${k} ${Math.round(d)} ms until ${Math.round(t + d)}, ${a[0]?.byteLength} bytes` }); return r; }; }
++for (const k of ['set', 'slice']) { const old = Uint8Array.prototype[k]; Uint8Array.prototype[k] = function (...a) { const t = performance.now(), r = old.apply(this, a), d = performance.now() - t; if (d > 50) postMessage({ step: `STEP array ${k} ${Math.round(d)} ms until ${Math.round(t + d)}` }); return r; }; }

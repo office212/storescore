@@ -1,5 +1,5 @@
 name: Probe steps
-# Only to find out what the player waits for on the slowest Mac when its speaker runs dry. Goes away again.
+# Only to find out what the player waits for on the slowest Mac when its speaker runs dry, and whether it is the disk. Goes away again.
 on:
   push:
     paths: [".github/workflows/probe-steps.yml"]
