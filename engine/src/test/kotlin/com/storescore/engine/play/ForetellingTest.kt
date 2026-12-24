@@ -74,16 +74,18 @@ class ForetellingTest {
     @Test fun `another mixer makes anew what was foretold, also while the music before is still heard`() {
         val m = MixerState().with(Role.LEAD, PartMix(volume = .5f))
         // The last piece before a change of block has the length that is left, and must not get another one when it starts over.
-        for ((other, time) in listOf(null to "09:00", SessionSource.OfPlaylist(list) to "09:00", SessionSource.Day(day) to "09:11")) for (seconds in listOf(1, 2, 4, 20)) {
+        for ((other, time) in listOf(null to "09:00", SessionSource.OfPlaylist(list) to "09:00", SessionSource.Day(day) to "09:11")) for (seconds in listOf(0, 1, 2, 4, 20)) {
             val s = Sim(at("2026-05-04T$time")); s.engine.play(endless, null); s.sec(5)
             val promised = s.engine.ifPlayed(other ?: endless, s.now)!!.request
             if (other != null) { s.engine.play(other, null, s.now); assertTrue(s.engine.isChanging) }
-            s.sec(seconds); assertFalse(s.engine.isChanging)
+            // The speaker may not even have got to the new music, and stands still while a phone rings.
+            while (s.engine.isChanging) s.engine.buffer!!.pump()
+            s.sec(seconds)
             val told = s.engine.ifMixed()!!; val name = "after $seconds s, ${other?.javaClass?.simpleName ?: "the same"}"
             assertEquals(name, promised, told.request)
-            s.fake.rendered.clear(); s.engine.setMixer(m); s.sec(1)
+            s.fake.rendered.clear(); s.engine.setMixer(m); s.engine.buffer!!.pump()
             val (request, mixer, at) = s.fake.rendered.first()
-            assertEquals(name, told.request, request); assertEquals(name, m, mixer); assertTrue("$name: $at after ${told.position}", at - told.position in 0..SAMPLE_RATE.toLong())
+            assertEquals(name, told.request, request); assertEquals(name, m, mixer); assertEquals(name, told.position, at)
         }
     }
 

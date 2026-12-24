@@ -111,6 +111,8 @@ class RenderAhead(
     /** Next frame the consumer will get. Subtract the device latency for what is heard right now. */
     val playheadFrame: Long get() = read
     val bufferedFrames: Long get() = max(0, limit - read)
+    /** The frame that [replaceFrom] would give its factory now. */
+    val swapFrame: Long get() = read + LEAD
     /** Everything the source had to give was played. */
     val isEnded: Boolean get() = read >= end
     /** The source has ended; what is buffered is all there will be. */
@@ -263,7 +265,7 @@ class RenderAhead(
     }
 
     private fun doSwap(r: Request) {
-        val from = read + LEAD
+        val from = swapFrame
         val fresh = r.factory(from)
         var base = from // output frame of side[0]
         var have = 0

@@ -195,7 +195,7 @@ class SessionEngine(
 
     /** What [setMixer] would make anew, and from where on. Right after a command that is the new music already, although the old one is still heard. */
     fun ifMixed(): Start? {
-        val frame = ahead?.playheadFrame ?: return null
+        val frame = ahead?.swapFrame ?: return null
         val line = lineAt(frame) ?: lines.lastOrNull() ?: return null
         val h = line.heardAt(frame); val request = (h?.cue ?: line.first)?.request ?: return null
         // The length of the next one may still change by some seconds, in the last piece before a change of block.
