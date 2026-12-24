@@ -209,9 +209,14 @@ object FullMemory {
         val frames = AtomicLong(); val d = desk(speakers = SilentSpeakers { _, _, n -> frames.addAndGet(n.toLong()) }); d.start(false); val player = d.graph.player
         fun at() = player.state.value.now?.positionMs ?: 0
         player.play(SessionSource.Endless(PlayItem.Style("1", "bossa-cafe", 7)), L10n("Test", "בדיקה")); while (at() < 4000) Thread.sleep(50)
-        fill(2500); System.gc()
-        var well = 0
-        repeat(30) { val f = frames.get(); val p = at(); Thread.sleep(1000); if (frames.get() - f > 22050 && at() != p) well++ else well = 0; if (well == 3) exitProcess(0) }
-        println("${player.state.value.status} at ${at()}, ${frames.get()} frames were heard"); exitProcess(1)
+        // An error need not come at the same point each time.
+        repeat(2) { round ->
+            fill(2500); System.gc(); var well = 0; var seconds = 0
+            while (well < 3) {
+                val f = frames.get(); val p = at(); Thread.sleep(1000); if (frames.get() - f > 22050 && at() != p) well++ else well = 0
+                if (++seconds == 30) { println("${player.state.value.status} at ${at()}, ${frames.get()} frames were heard, round $round"); exitProcess(1) }
+            }
+        }
+        exitProcess(0)
     }
 }
