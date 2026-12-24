@@ -161,14 +161,9 @@ class Line internal constructor(
     /** Changes nothing, so it can be asked before the time has come. */
     private fun choose(track: PlannedTrack) = score.choose(track, track.request, 0, if (last == null) startFrame else sequence.nextBegins, zero, last == null, false)
 
-    private fun following(): PlannedTrack? {
-        val before = last
-        return when {
-            before == null -> score.plan.trackAt(startFrame - zero)
-            !inPlan(before) -> score.plan.trackAt(0)
-            else -> score.plan.next(before.planned)
-        }
-    }
+    private fun following(): PlannedTrack? = last.let { if (it == null) score.plan.trackAt(startFrame - zero) else after(it) }
+
+    internal fun after(cue: Cue): PlannedTrack? = if (inPlan(cue)) score.plan.next(cue.planned) else score.plan.trackAt(0)
 
     private fun item(choice: Score.Choice, position: Long, state: MasterState?): SequenceItem {
         val request = choice.request

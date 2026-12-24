@@ -73,15 +73,52 @@ class ForetellingTest {
 
     @Test fun `another mixer makes anew what was foretold, also while the music before is still heard`() {
         val m = MixerState().with(Role.LEAD, PartMix(volume = .5f))
-        for (other in listOf(null, SessionSource.OfPlaylist(list))) for (seconds in listOf(1, 2, 4, 20)) {
-            val s = Sim(at("2026-05-04T09:00")); s.engine.play(endless, null); s.sec(5)
-            if (other != null) { s.engine.play(other, null); assertTrue(s.engine.isChanging) }
+        // The last piece before a change of block has the length that is left, and must not get another one when it starts over.
+        for ((other, time) in listOf(null to "09:00", SessionSource.OfPlaylist(list) to "09:00", SessionSource.Day(day) to "09:11")) for (seconds in listOf(1, 2, 4, 20)) {
+            val s = Sim(at("2026-05-04T$time")); s.engine.play(endless, null); s.sec(5)
+            val promised = s.engine.ifPlayed(other ?: endless, s.now)!!.request
+            if (other != null) { s.engine.play(other, null, s.now); assertTrue(s.engine.isChanging) }
             s.sec(seconds); assertFalse(s.engine.isChanging)
-            val told = s.engine.ifMixed()!!; val name = "after $seconds s, ${if (other != null) "other music" else "the same"}"
-            assertEquals(name, other != null, told.request in list.items.map { (it as PlayItem.SavedTrack).request })
+            val told = s.engine.ifMixed()!!; val name = "after $seconds s, ${other?.javaClass?.simpleName ?: "the same"}"
+            assertEquals(name, promised, told.request)
             s.fake.rendered.clear(); s.engine.setMixer(m); s.sec(1)
             val (request, mixer, at) = s.fake.rendered.first()
             assertEquals(name, told.request, request); assertEquals(name, m, mixer); assertTrue("$name: $at after ${told.position}", at - told.position in 0..SAMPLE_RATE.toLong())
         }
+    }
+
+    @Test fun `music is made anew only when its owner is ready, and goes on meanwhile`() {
+        val s = Sim(at("2026-05-04T09:00")); s.engine.play(endless, null); s.sec(5); s.fake.rendered.clear()
+        val asked = ArrayList<SessionEngine.Start>(); s.may = { asked += it; asked.size > 3 }
+        val m = MixerState().with(Role.LEAD, PartMix(volume = .5f)); s.engine.setMixer(m); s.sec(3)
+        assertEquals(4, asked.size); assertTrue(asked.all { it.mixer == m }); assertTrue(asked.zipWithNext().all { (a, b) -> a.position < b.position })
+        val (_, mixer, at) = s.fake.rendered.single(); assertEquals(m, mixer); assertTrue(at - asked.last().position in 0..SAMPLE_RATE.toLong())
+        assertEquals(0, s.silent)
+    }
+
+    @Test fun `close to the end of a piece another mixer needs the next one as well`() {
+        val m = MixerState().with(Role.LEAD, PartMix(volume = .5f))
+        for (left in listOf(40, 19, 15, 9)) {
+            val s = Sim(at("2026-05-04T09:00")); s.engine.play(SessionSource.OfPlaylist(list), null); s.sec(60 - left); s.fake.rendered.clear()
+            var told: SessionEngine.Start? = null; s.may = { told = it; true }; s.engine.setMixer(m)
+            // The step itself, and nothing that is made after it.
+            s.engine.buffer!!.pump(); val made = s.fake.rendered.map { it.first }.distinct()
+            assertEquals("$left s", listOfNotNull(told!!.request, told!!.next?.request.takeIf { left < 18 }), made)
+            assertEquals("$left s", if (left < 20) (list.items[1] as PlayItem.SavedTrack).request else null, told!!.next?.request)
+            if (left < 20) assertEquals(m, told!!.next!!.mixer)
+        }
+    }
+
+    @Test fun `a program that comes late fades in whole, and only then goes by the clock`() {
+        val s = Sim(at("2026-05-04T09:10")); s.engine.play(endless, null); s.sec(5)
+        val asked = s.now; val told = s.engine.ifPlayed(SessionSource.Day(day), asked)!!.request
+        // Its recordings take three seconds to come.
+        s.sec(3); s.fake.rendered.clear(); s.engine.play(SessionSource.Day(day), null, asked); s.sec(6)
+        assertEquals("made once", listOf(0L), s.fake.rendered.filter { it.first == told }.map { it.third })
+        s.sec(4); val at = s.engine.state().now!!.positionMs / 1000.0
+        assertEquals(told, s.engine.state().now!!.request); assertEquals(9.7, at, 0.3); assertEquals("and then once more, from its place on", 2, s.fake.rendered.count { it.first == told })
+        assertEquals(0, s.silent)
+        while (s.engine.state().now!!.request == told) s.sec(1)
+        assertTrue("${s.now}", java.time.Duration.between(at("2026-05-04T09:12"), s.now).abs().seconds <= 5)
     }
 }

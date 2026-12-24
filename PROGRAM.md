@@ -342,3 +342,11 @@ Found while the page played for three quarters of an hour and its memory kept ri
 - **Why, twice:** `CrossfadingSequence` kept up to 64 pieces for questions about the past that nobody asks; it now lets go of what was heard three minutes ago. And `OfflineSession` kept every piece of a file until the file was finished, 100 MB for an hour, so that a long day had no room on a phone; it now keeps only what the certificate states.
 - **Measured on the JVM with the real sounds:** at the beginning of 14 pieces in a row 46, 53, 61, 68 and so on up to 146 MB before, 61 MB from the third piece on now. While a file of an hour is made 36 rising to 135 MB before, 45 MB now. `LongPlayHeavyTest` keeps both so. The music itself never looks at what was let go.
 - **Program and app get this with their next release.** The page has it.
+
+### After 1.1.0: music that plays is made anew only when it can be (24 December 2026)
+
+Found in Safari, where one recording came too late, once, in a day program joined in the middle.
+- **Why:** the page has to fetch recordings first, so a program is heard some seconds after the touch, while it was planned for the touch itself. The engine found it off the clock and made it anew, in one step that cannot wait for recordings. That fell into the first seconds, in which new music fades in over the old, and there the first piece started over.
+- **The page** now plans a program for the moment at which it will be heard.
+- **The engine** asks its owner before it makes playing music anew, for the clock or for another mixer (`mayRefresh` in `SessionEngine`). The page says no until the recordings are here; close to the end of a piece those of the next one belong to them, because that is begun in the same step. App and program have everything at hand and always say yes.
+- **What changed for app and program:** the clock is not looked at while new music fades in, six seconds, and a piece that starts over within them, because somebody moved a fader, stays the same piece. Before, the last one ahead of a change of block could become another. `ForetellingTest` has all of this.

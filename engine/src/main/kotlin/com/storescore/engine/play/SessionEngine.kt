@@ -61,6 +61,11 @@ class SessionEngine(
      * a slow device opens its instruments are long, and there are more of them to come.
      */
     private val patient: Boolean = false,
+    /**
+     * Asked before the music that plays is made anew from this place on, for the clock or for another mixer. That is one step, in which nothing can be waited for.
+     * An owner whose recordings are not here yet says no, and is asked again with the next [tick].
+     */
+    private val mayRefresh: (Start) -> Boolean = { true },
     private val onProblem: (Throwable) -> Unit = {},
 ) {
     private val planner = TrackPlanner(parts.presets)
@@ -158,8 +163,8 @@ class SessionEngine(
     // A player that has to fetch its recordings asks what a command would play first, fetches that, and gives the command "as of" the moment it asked
     // about. Programs depend on that moment, down to the choice of the piece.
 
-    /** The first piece after a command, and the frame of it at which the music begins. */
-    class Start internal constructor(val request: PieceRequest, val mixer: MixerState, val position: Long)
+    /** The first piece after a command, and the frame of it at which the music begins. [next]: the piece after it, where that is begun in the same step. */
+    class Start internal constructor(val request: PieceRequest, val mixer: MixerState, val position: Long, val next: Start? = null)
 
     fun ifPlayed(source: SessionSource, now: Instant): Start? {
         val score = newSession(source, null, now).score; val track = score.plan.trackAt(0) ?: return null
@@ -193,7 +198,9 @@ class SessionEngine(
         val frame = ahead?.playheadFrame ?: return null
         val line = lineAt(frame) ?: lines.lastOrNull() ?: return null
         val h = line.heardAt(frame); val request = (h?.cue ?: line.first)?.request ?: return null
-        return Start(request, mixer ?: request.mixer, h?.frame ?: 0)
+        // The length of the next one may still change by some seconds, in the last piece before a change of block.
+        val next = h?.takeIf { it.cue.endFrame - it.frame < frames(NEAR_END_SEC) }?.let { line.after(it.cue)?.request }
+        return Start(request, mixer ?: request.mixer, h?.frame ?: 1, next?.let { Start(it, mixer ?: it.mixer, 0) })
     }
 
     // ---- control thread ----
@@ -463,13 +470,14 @@ class SessionEngine(
         if (!s.clocked || !isSounding || !a.isReady || swapsAsked != swapsDone) return
         val line = lines.lastOrNull() ?: return
         val heard = heardFrame()
-        if (heard < line.startFrame) return
+        // New music that still fades in over the old one would start over.
+        if (heard < line.startFrame + frames(LEAD_SEC)) return
         val now = clock()
         val off = heard - line.zero - framesBetween(s.anchor, now)
         if (s.zone == zone() && abs(off) <= frames(2.0)) return
         if (s.zone == zone() && abs(off) <= framesOf(REBASE)) {
             // Same music, new timing: only the lengths of the coming tracks change.
-            refresh(shift = off)
+            if (isAllowed()) refresh(shift = off)
         } else {
             val snap = snapshot()!!.copy(savedAt = now)
             apply(Recovery.decide(snap, now, RestartReason.SYSTEM_KILL, zone()), snap, s.title)
@@ -536,9 +544,9 @@ class SessionEngine(
         switchTo(false) { frame, _ ->
             val line = lineAt(frame) ?: lines.last()
             val h = line.heardAt(frame)
-            // Without a position the line is still fading in; its first track then starts over.
+            // Without a position the line is still fading in; its first track then starts over, as the same piece: from frame 0 on the clock would give it another length.
             val cue = h?.cue ?: line.first
-            val position = h?.frame ?: 0
+            val position = h?.frame ?: 1
             val opening = cue?.let { Opening(it.planned, it.request, position, h?.cue?.mastering?.stateAt(position), line.inPlan(it)) }
             Line(parts, line.score, line.zero + shift, frame, opening, null, mixer, closing(s, frame, heardTime(frame)), tag = line.tag)
         }
@@ -552,9 +560,12 @@ class SessionEngine(
         // Every line holds some megabytes until the one after it is heard, so a dragged fader must not make too many.
         if (!a.isReady || a.isEnded || a.failure != null || steadyMs() - refreshedMs < REFRESH_MS) return
         prune()
+        if (!isAllowed()) return
         mixerDirty = false
         refresh()
     }
+
+    private fun isAllowed() = ifMixed()?.let(mayRefresh) != false
 
     /** The next seconds of what is playing, for the new music to fade in over. */
     private fun lead(a: RenderAhead, frame: Long, sec: Double): ShortArray? {
@@ -663,8 +674,7 @@ class SessionEngine(
             ),
             mixer = mixer ?: live,
             next = upcoming(cue) {
-                val t = if (line.inPlan(cue)) line.score.plan.next(cue.planned) else line.score.plan.trackAt(0)
-                t?.let { describe(owner, it, null) }
+                line.after(cue)?.let { describe(owner, it, null) }
             }?.copy(startsAt = now.plusMillis(ms(cue.endFrame - h.frame))),
             endsAt = if (owner === s) endsAt(s, cue, h.frame, now) else null,
         )
@@ -702,6 +712,8 @@ class SessionEngine(
         val REBASE: Duration = Duration.ofSeconds(60)
         const val REFILL = SAMPLE_RATE * 3L / 2
         const val LEAD_SEC = 6.0
+        /** Music made anew this close to the end of a piece already contains the change to the next one. */
+        const val NEAR_END_SEC = 20.0
         /** Somebody is comparing proposals and wants to hear the new one, not the old one leaving. */
         const val QUICK_LEAD_SEC = 1.2
         const val MIN_CLOSING_FADE_SEC = 3

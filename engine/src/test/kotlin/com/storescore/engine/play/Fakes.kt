@@ -75,7 +75,9 @@ class Sim(start: Instant, val fake: FakeEngine = FakeEngine(), val latency: Long
     var speed = Double.MAX_VALUE
     var fed = 0L
     val problems = ArrayList<Throwable>()
-    val engine = SessionEngine(fake.parts, { now }, { steady }, { zone }, { if (fed > 0) latency else 0 }, threaded = false, bufferSec = 20.0, patient = patient, onProblem = { problems += it })
+    /** Whether the owner lets the music be made anew from this place on. */
+    var may: (SessionEngine.Start) -> Boolean = { true }
+    val engine = SessionEngine(fake.parts, { now }, { steady }, { zone }, { if (fed > 0) latency else 0 }, threaded = false, bufferSec = 20.0, patient = patient, mayRefresh = { may(it) }, onProblem = { problems += it })
     val pcm = ShortArray(2 * STEP)
     /** Called with each 100 ms block that was played. */
     var listen: (ShortArray, Int) -> Unit = { _, _ -> }
