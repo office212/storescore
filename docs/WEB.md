@@ -24,7 +24,7 @@ sh web/test/build.sh full               # as it is published; takes several minu
 S=web/ui/build/site
 node web/test/journey.js $S <folder> en # a visit from the first click to a saved file, with pictures; "he phone": in Hebrew, on a phone
 node web/test/life.js $S <folder>       # what can happen to an open page: a second tab, no internet, a new version
-node web/test/changes.js $S             # every way in which one music turns into another: no silence, no recording that comes too late
+node web/test/changes.js $S             # every way in which one music turns into another: no silence, no recording that comes too late, no piece that starts over
 node web/test/player.js $S bossa-cafe   # the player without the screens
 node web/test/notes.js $S <style>...    # the same notes as on the JVM
 node web/test/same.js $S <style>...     # the same sound as on the JVM
