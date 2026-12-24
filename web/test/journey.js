@@ -19,7 +19,8 @@ const W = lang === 'he' ? { cafe: 'בית קפה', close: 'סגירת הנגן',
     const got = []; p.on('download', d => { const f = path.join(out, d.suggestedFilename()); got.push(d.saveAs(f).then(() => console.log('saved', path.basename(f), fs.statSync(f).size))); });
     await v.press(p, W.save); await v.wait(1200); await shot(p, '4-save'); const t = Date.now();
     if (!await v.press(p, W.make)) await fail('nothing to press', p);
-    else if (!await v.where(p, W.give, 120000)) await fail('NO FILE', p);
+    // An iPhone that was switched on a moment ago still sets itself up, and on a slow Mac that takes most of the machine for some minutes.
+    else if (!await v.where(p, W.give, BROWSER === 'iphone' ? 300000 : 120000)) await fail('NO FILE', p);
     else { console.log('file made in', Date.now() - t, 'ms'); await v.wait(600); await shot(p, '5-saved'); await v.press(p, W.give); await v.wait(3000); await Promise.all(got); if (!got.length && BROWSER !== 'iphone') await fail('nothing came down', p); }
     if (await p.evaluate(() => loud()) < .0005 && await v.sound(p, true, 3000) == null) await fail('the music has stopped', p);
   } catch (e) { bad++; console.log(e.message.slice(0, 600)); if (p) await v.shot(p, '9-stuck').catch(e => console.log(e.message.slice(0, 300))); } finally { await v.close(); }

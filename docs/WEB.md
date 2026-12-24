@@ -51,12 +51,12 @@ GitHub Pages allows a site of 1 GB; this one has about 670 MB. It asks projects 
 
 ## What was checked, and what was not
 
-By the tests above, with the first version that was published:
+By the tests above:
 
-- **Chromium:** the same notes and the same sound as the program; music without gaps through every kind of change with a slow server, and once more with a player that is two to three times slower; a visit in both languages from the first click to a saved file with its certificates; writing Hebrew, a second tab, the internet going away and coming back, opening without it, a new version.
+- **Chromium:** the same notes and the same sound as the program; music without gaps through every kind of change with a slow server, and once more with a player that is two to three times slower; a visit in both languages from the first click to a saved file with its certificates; writing Hebrew, a second tab, the internet going away and coming back, opening without it, a new version. The published page also played for three quarters of an hour by itself: eleven pieces, no gap, no recording too late.
 - **Firefox 162 as people have it, and Safari's engine as Playwright builds it,** both on Linux: all of this except the comparison with the program and the slower player.
 - **Safari 27.2 on a Mac:** a visit in both languages from the first click to a saved file, and the player through every kind of change; the player also on the slowest Mac that GitHub lends. These Macs are virtual and show nothing on their screen of what Safari draws with WebGL, not even a single triangle. So the test reads the picture out of the drawing itself (`drawing.js`), and there every screen is right.
-- **The iPhone that Apple's tools imitate, with iOS 26.2:** a visit in both languages from the first touch to the finished file.
+- **The iPhone that Apple's tools imitate, with iOS 26.2:** a visit in both languages from the first touch to the finished file, and the player through every kind of change.
 
 Not checked: a real phone, a real screen reader, a whole day in a shop, loudspeakers. A file takes about four seconds for a minute of music in Chromium and six in Safari's engine.
 
