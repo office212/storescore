@@ -337,7 +337,7 @@ The owner asked to merge the program for computers and to publish it as 1.1.0 wi
 
 ### 1.1.1 (24 December 2026)
 
-The owner asked to publish the repair of the next two sections as 1.1.1. The app and the program differ from 1.1.0 in nothing else that can be seen or heard: eleven styles, ninety seconds each, came out the same to the last bit.
+The owner asked to publish the repair of the next two sections as 1.1.1. The app and the program differ from 1.1.0 in nothing else that can be seen or heard: eleven styles, ninety seconds each, came out the same to the last bit. Published the same day; the six files were built by run 51581590148, and their sums are those that GitHub counted on its own.
 
 ### After 1.1.0: what has been heard is let go (24 December 2026)
 
