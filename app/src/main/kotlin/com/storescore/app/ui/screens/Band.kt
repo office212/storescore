@@ -78,7 +78,7 @@ fun BandScreen() {
             val sounding = audition.ofInstrument(i.id) != AuditionState.Idle
             InstrumentTile(i, i.name.text(), i.id in lit, { turn(i.id) }, sample = if (sounding) audition.progress else null, onAbout = { about = i })
         } } }
-        val hear = { graph.player.stopAudition(); nav.back(); graph.studio.state.value.feed?.let { f -> graph.studio.play(f.at(0)) }; Unit }
+        val hear = { graph.player.stopAudition(); nav.back(); graph.studio.state.value.feed?.let { f -> runCatching { f.at(0) }.getOrNull()?.let(graph.studio::play) }; Unit }
         if (windowDp().height < 480.dp) Row(Modifier.weight(1f)) { Column(Modifier.weight(1f)) { shelves(this) }; BandTray(chosen, ::turn, Modifier.width(232.dp).fillMaxHeight(), side = true, onHear = hear) }
         else { shelves(this); BandTray(chosen, ::turn, Modifier.fillMaxWidth(), onHear = hear) }
     }

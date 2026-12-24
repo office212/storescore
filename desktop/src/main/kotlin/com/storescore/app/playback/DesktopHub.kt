@@ -174,7 +174,7 @@ class PlaybackHub(
     private fun later(ms: Long) { dueMs = if (ms < 0) Long.MAX_VALUE else AudioOutput.now() + ms }
     private fun look() {
         later(1000L)
-        try { val before = engine.state().status; engine.tick(); settle(engine.state().status != before) } catch (t: Throwable) { Log.error("tick", t) }
+        try { val before = engine.state().status; engine.tick(); settle(engine.state().status != before) } catch (t: Throwable) { try { Log.error("tick", t) } catch (_: Throwable) { } }
     }
 
     private fun save(changed: Boolean) {

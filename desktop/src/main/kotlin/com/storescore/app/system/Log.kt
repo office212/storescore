@@ -13,7 +13,7 @@ object Log {
 
     fun info(text: String) = write(text)
     fun warn(text: String, e: Throwable? = null) = write("WARNING $text" + (e?.let { ": $it" } ?: ""))
-    /** Told where nothing more may go wrong. And to write about full memory needs memory too. */
+    /** Whoever calls this where nothing more may go wrong has to guard the call itself: where memory is full, not even its words may find room. */
     fun error(text: String, e: Throwable) { try { write("ERROR $text\n${e.stackTraceToString()}") } catch (_: Throwable) { } }
 
     @Synchronized private fun write(text: String) {

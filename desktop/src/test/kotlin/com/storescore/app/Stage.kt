@@ -20,6 +20,7 @@ import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.requireOwner
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsConfiguration
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsOwner
@@ -105,6 +106,12 @@ class Stage(private val desk: DesktopGraph, width: Int, height: Int, scale: Floa
 
     /** Where the element with this name is, as a screen reader finds it. */
     fun find(name: String): Rect = told { n -> n.boundsInRoot.takeIf { name in n.config.names() } }.firstOrNull() ?: error("no \"$name\" among ${names()}")
+    fun findAll(name: String): List<Rect> = told { n -> n.boundsInRoot.takeIf { name in n.config.names() } }
+    /** Does one of the further actions that a screen reader offers for an element, such as "Move up". */
+    fun act(name: String, action: String) {
+        val all = told { n -> n.config.getOrNull(SemanticsActions.CustomActions)?.takeIf { name in n.config.names() } }.flatten()
+        onScreen { (all.firstOrNull { it.label == action } ?: error("no \"$action\" at \"$name\", only ${all.map { it.label }}; ${names()}")).action() }
+    }
     /** Everything on the page that has a name or is written there. */
     fun names(): List<String> = told { it.config.names() }.flatten()
     fun isOn(name: String): Boolean = told { n -> n.config.getOrNull(SemanticsProperties.ToggleableState)?.takeIf { name in n.config.names() } }.also { check(it.isNotEmpty()) { "no switch \"$name\" among ${names()}" } }.first() == ToggleableState.On

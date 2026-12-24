@@ -70,9 +70,12 @@ interface TrackPlan {
 class TrackPlanner(private val presets: PresetSource) {
 
     /** [joinFrames] is the fade-in of the very first track, for when it takes over from music already playing. */
-    fun plan(source: SessionSource, anchor: Instant, zone: ZoneId, joinFrames: Long = 0): TrackPlan {
+    fun plan(source: SessionSource, anchor: Instant, zone: ZoneId, joinFrames: Long = 0): TrackPlan = plan(source, anchor, zone, joinFrames, null)
+
+    /** [after]: the item that was just left. The list of a program goes on behind it, instead of beginning again. */
+    internal fun plan(source: SessionSource, anchor: Instant, zone: ZoneId, joinFrames: Long, after: String?): TrackPlan {
         val schedule = Schedule.of(source, zone)
-        if (schedule != null) return ProgramPlan(schedule, anchor, joinFrames)
+        if (schedule != null) return ProgramPlan(schedule, anchor, joinFrames, after)
         val salt = (source as? SessionSource.OfPlaylist)?.salt ?: 0
         return SequencePlan(ItemSequence.of(source)!!, salt, null, joinFrames)
     }
@@ -91,7 +94,7 @@ class TrackPlanner(private val presets: PresetSource) {
         override fun trackAt(frame: Long) = fit(seq, salt, frame, length, 0, joinFrames, 0, null)
     }
 
-    private inner class ProgramPlan(private val schedule: Schedule, anchor: Instant, private val joinFrames: Long) : TrackPlan {
+    private inner class ProgramPlan(private val schedule: Schedule, anchor: Instant, private val joinFrames: Long, private val after: String? = null) : TrackPlan {
         private val anchor = Schedule.clamp(anchor)
         @Volatile private var last: Laid? = null
 
@@ -121,7 +124,7 @@ class TrackPlanner(private val presets: PresetSource) {
              * and restarting mid-morning does not replay the opening track.
              */
             private val salt = Rng.derive(Rng.derive(segment.date.toEpochDay(), joinedLateMs), segment.blockId ?: "closing")
-            private val seq = sequence(segment.content, salt)
+            private val seq = sequence(segment.content, salt, after.takeIf { joinedLateMs > 0 })
             private val followed = schedule.segmentAt(segment.end) != null
             val first = frameOf(segment.start)
             private val length = frameOf(segment.end) - first
@@ -130,11 +133,18 @@ class TrackPlanner(private val presets: PresetSource) {
                 fit(seq, salt, frame - first, length, if (followed) seq.fade.toLong() * SAMPLE_RATE else 0, joinFrames, first, segment.blockId)
         }
 
-        private fun sequence(content: BlockContent, salt: Long): ItemSequence = when (content) {
+        /** The item with which a list begins that was left at [after]: the one behind it, or in a shuffled list any other. */
+        private fun behind(p: Playlist, salt: Long, after: String?): String? {
+            val n = p.items.size; val at = p.items.indexOfFirst { it.id == after }
+            if (at < 0 || n < 2 || p.repeat == RepeatRule.ONE) return null
+            return p.items[(at + 1 + if (p.shuffle) ((Rng.derive(salt, "behind") ushr 1) % (n - 1)).toInt() else 0) % n].id
+        }
+
+        private fun sequence(content: BlockContent, salt: Long, after: String?): ItemSequence = when (content) {
             is BlockContent.OfItem -> ItemSequence.looped(content.item)
             is BlockContent.OfPlaylist ->
                 if (content.playlist.items.isEmpty()) ItemSequence.looped(PlayItem.Style("fallback", presets.fallbackStyleId, 0))
-                else ItemSequence.of(content.playlist, null, salt, neverEnds = true)
+                else ItemSequence.of(content.playlist, behind(content.playlist, salt, after), salt, neverEnds = true)
         }
 
         // Boundaries round up and lookups round down, so the frame of a boundary always falls into the new block.

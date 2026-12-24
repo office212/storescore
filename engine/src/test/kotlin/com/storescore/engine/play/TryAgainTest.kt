@@ -32,6 +32,19 @@ class TryAgainTest {
         }
     }
 
+    /** Where memory is full, dealing with an error ends in the next one. If the first were forgotten with that, there would be silence for ever, and the screen would say that music plays. */
+    @Test fun `an error while an error is dealt with is not the end of the music`() {
+        for (source in listOf(endless, day)) for (begun in listOf(true, false)) for (n in 0..59 step 2) {
+            val x = Trouble(); val s = Sim(nine, x.fake); var looks = -1; var errors = 0
+            x.fake.renderFails = { _, _ -> x.on.also { if (it && looks < 0) looks = 0 } }
+            if (begun) { s.engine.play(source, null); s.sec(5); x.on = true; s.until { looks >= 0 } } else { x.on = true; s.engine.play(source, null) }
+            // One look at a clock fails, or ten in a row.
+            s.onLook = { if (looks >= 0 && looks++ in n until n + (if (n % 4 == 0) 1 else 10)) { errors++; throw Sim.Full } }
+            s.sec(15); val name = "$source $begun $n: $errors errors, ${s.lost} looks lost, ${s.problems.size} problems"; assertTrue(name, errors > 0); x.on = false
+            s.until(100) { s.status == EngineStatus.PLAYING }; val heard = s.fed; s.sec(5); assertEquals(name, 5L * SAMPLE_RATE, s.fed - heard)
+        }
+    }
+
     @Test fun `it is tried soon, and then less and less often`() {
         val x = Trouble(true); val s = Sim(nine, x.fake); s.engine.play(endless, null); s.sec(3); assertEquals(EngineStatus.ERROR, s.status)
         val times = ArrayList<Long>(); var last = s.problems.size
@@ -232,6 +245,22 @@ class TryAgainTest {
     }
 
     /** Two hours are for music that nobody has planned. A shop with a program is tried for as long as it is open. */
+    /** On a slow phone each piece may take long before it fails, and that is no music. */
+    @Test fun `the tries end after two hours without music, however long each takes`() {
+        for (each in listOf(1L, 14L, 30L)) {
+            val f = FakeEngine(); val s = Sim(nine, f); f.renderFails = { _, _ -> s.now = s.now.plusSeconds(each); s.steady += each * 1000; true }
+            s.engine.play(endless, null); val began = s.steady; while (s.steady - began < 3 * 3600_000L && s.status != EngineStatus.IDLE) s.sec(2)
+            assertEquals("$each", EngineStatus.IDLE, s.status); assertTrue("${(s.steady - began) / 60000} minutes", s.steady - began > 7200_000L)
+        }
+    }
+
+    @Test fun `stop and then play begins the tries anew, as play alone does`() {
+        for (stop in listOf(false, true)) {
+            val x = Trouble(true); val s = Sim(nine, x.fake); s.engine.play(endless, null); s.sec(1500); assertEquals(EngineStatus.ERROR, s.status)
+            if (stop) { s.engine.stop(); s.sec(2) }; s.engine.resume(); s.sec(2); assertEquals(EngineStatus.ERROR, s.status); x.on = false; s.sec(10); assertEquals("$stop", EngineStatus.PLAYING, s.status)
+        }
+    }
+
     @Test fun `a program is tried all day long`() {
         val x = Trouble(true); val s = Sim(nine, x.fake); s.engine.play(day, null); s.sec(3)
         for (hour in 1..5) { s.sec(3600); assertEquals("after $hour hours", EngineStatus.ERROR, s.status) }

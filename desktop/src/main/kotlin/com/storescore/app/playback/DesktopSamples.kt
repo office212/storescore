@@ -32,6 +32,8 @@ class SamplePlayer(private val auditions: Auditions, private val speakers: Speak
 
     private inner class Job(val what: Audition, private val make: () -> Sample) : Thread("sample") {
         @Volatile var cancelled = false
+        /** When the speaker last took something. */
+        @Volatile private var alive = 0L
         init { isDaemon = true; priority = MAX_PRIORITY }
 
         override fun run() {
@@ -48,8 +50,9 @@ class SamplePlayer(private val auditions: Auditions, private val speakers: Speak
                     for (i in 0 until 2 * n) pcm[i] = (buf[i] * (fade + (to - fade) * (i / 2 + 1) / n) * 32767f).toInt().coerceIn(-32768, 32767).toShort()
                     fade = to
                     // The music goes on until the sample is ready to take over.
-                    val s = speaker ?: if (cancelled) return else speakers.open(AudioOutput.BUFFER_MS).also { speaker = it; rest(this) }
+                    val s = speaker ?: if (cancelled) return else speakers.open(AudioOutput.BUFFER_MS).also { speaker = it; alive = AudioOutput.now(); rest(this); watch(it) }
                     if (s.write(pcm, 0, n) < n) return
+                    alive = AudioOutput.now()
                     written += n
                     progress(this, (written - s.pending).toFloat() / sample.frames)
                 }
@@ -57,10 +60,15 @@ class SamplePlayer(private val auditions: Auditions, private val speakers: Speak
                 val until = AudioOutput.now() + 2 * AudioOutput.BUFFER_MS
                 while (s.pending > 0 && AudioOutput.now() < until) { sleep(20); progress(this, (written - s.pending).toFloat() / sample.frames) }
             } catch (e: Throwable) { Log.error("sample ${what.styleId}${what.instrumentId.orEmpty()}", e) } finally {
-                speaker?.close()
+                try { speaker?.close() } catch (_: Throwable) { }
                 finished(this)
             }
         }
+
+        /** As for the music: a speaker that takes nothing for seconds is dead without saying so, and closing it wakes the one who waits. The music rests for this. */
+        private fun watch(s: Speaker) = Thread({
+            while (isAlive) { sleep(500); if (AudioOutput.now() - alive > 3000) { try { s.close() } catch (_: Throwable) { }; break } }
+        }, "sample-watch").apply { isDaemon = true }.start()
     }
 
     private companion object { const val CHUNK = 1024 }

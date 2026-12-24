@@ -115,7 +115,8 @@ class CrossfadingSequence(
 
     /** Closing time: fades out from output frame [atFrame] over [frames] and ends the stream. Safe from any thread. */
     fun fadeOutAt(atFrame: Long, frames: Long) {
-        fadeOutFrames = max(1, frames)
+        // What begins in the middle of the fade ends with it.
+        fadeOutFrames = max(1, frames + min(atFrame, 0))
         fadeOutStart = max(atFrame, 0)
     }
 

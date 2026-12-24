@@ -125,7 +125,7 @@ class DesktopGraph(
             wall = w; steady = s
             due?.let { if (!now.isBefore(it)) hub.recover(RestartReason.SCHEDULED_OPENING, safe) }
             due = Restart.nextOpening(store.read(), library.data.value, now, ZoneId.systemDefault())
-        } catch (e: Throwable) { Log.error("opening", e) } // One error let through, full memory for example, and nobody would look at the clock again.
+        } catch (e: Throwable) { try { Log.error("opening", e) } catch (_: Throwable) { } } // One error let through, full memory for example, and nobody would look at the clock again.
     }
 
     companion object {

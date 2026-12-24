@@ -97,7 +97,9 @@ private fun rememberNotificationRequest(): () -> Unit {
 fun NotificationOffer(playing: Boolean, modifier: Modifier = Modifier) {
     if (Build.VERSION.SDK_INT < 33) return
     val context = LocalContext.current; val health = LocalGraph.current.health
-    val allowed by remember(health) { derivedStateOf { health.state.value.notifications } }
+    val state by health.state.collectAsStateWithLifecycle(); val allowed = state.notifications
+    // Somebody may come back from the phone's settings, where it was allowed.
+    LifecycleResumeEffect(health) { health.refresh(); onPauseOrDispose { } }
     val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     var asked by remember { mutableStateOf(prefs.getBoolean(ASKED, false)) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { health.refresh() }

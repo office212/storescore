@@ -259,6 +259,36 @@ class SessionEngineTest {
     }
 
     /** The old piece is still heard then. Together with the new plan it would be neither the one nor the other. */
+    @Test fun `next and then stop does not bring the old piece back`() {
+        for (latency in listOf(0L, 88200L)) for (ms in listOf(0L, 500L, 1500L, 3000L, 6000L)) {
+            val s = Sim(nine, latency = latency); s.engine.play(endless(), null); s.sec(20); val old = s.engine.state().now!!.request; val told = s.engine.state().next!!.request
+            s.engine.next(); s.run(Duration.ofMillis(ms)); s.engine.stop(); s.sec(60); s.engine.resume(); s.sec(4)
+            assertNotEquals("$latency $ms", old, s.engine.state().now!!.request); assertEquals("$latency $ms", told, s.engine.state().now!!.request)
+        }
+    }
+
+    /** Each of them holds a whole piece, and some 200 MB are all that a phone gives. */
+    @Test fun `many changes in a pause and many taps on next do not pile up music`() {
+        fun Sim.lines() = SessionEngine::class.java.getDeclaredField("lines").let { it.isAccessible = true; (it.get(engine) as List<*>).size }
+        for (latency in listOf(0L, 88200L)) {
+            val s = Sim(nine, latency = latency); s.engine.play(endless(), null); s.sec(20); s.engine.pause(); s.sec(1); val at = s.engine.state().now!!
+            repeat(30) { s.engine.setMixer(MixerState().with(Role.LEAD, PartMix(volume = .1f + it / 100f))); s.run(Duration.ofMillis(400)); assertTrue("${s.lines()}", s.lines() <= 3) }
+            assertEquals(at.request, s.engine.state().now!!.request); s.engine.resume(); s.sec(1); assertTrue(kotlin.math.abs(at.positionMs - s.engine.state().now!!.positionMs) < 1600)
+            repeat(30) { s.engine.next(); s.run(Duration.ofMillis(300)); assertTrue("${s.lines()}", s.lines() <= 3) }; s.sec(9); assertEquals(1, s.lines()); assertEquals(EngineStatus.PLAYING, s.engine.state().status)
+        }
+    }
+
+    /** The sound card runs a little faster than the clock, so the last piece ends a second before the hour. */
+    @Test fun `nothing begins once more for the last second before closing time`() {
+        for (drift in listOf(0L, 500L, 1800L)) for (every in listOf(2, 40)) {
+            val s = Sim(at("2026-05-04T17:56")); s.engine.play(prog("18:00", "Morning" to "09:00"), null); s.sec(60); s.now = s.now.minusMillis(drift); val close = at("2026-05-04T18:00"); var after = 0L
+            s.listen = { pcm, n -> if (s.now >= close) after += (0 until n).count { pcm[2 * it] != 0.toShort() } }
+            repeat(60) { s.run(Duration.ofMillis(4000), every) }; assertEquals("$drift $every", EngineStatus.WAITING, s.engine.state().status); assertTrue("$drift $every: $after", after <= SAMPLE_RATE / 5)
+        }
+        // And what somebody starts in the last seconds ends with the hour.
+        val s = Sim(at("2026-05-04T17:59:58")); s.engine.play(prog("18:00", "Morning" to "09:00"), null); s.sec(3); val heard = s.fed; s.sec(20); assertTrue("${s.fed - heard}", s.fed - heard <= SAMPLE_RATE)
+    }
+
     @Test fun `right after next in a program the new piece is what is saved`() {
         for (ms in listOf(0L, 200L, 1500L, 4000L)) {
             val s = Sim(at("2026-05-04T09:05")); s.engine.play(prog("18:00", "Morning" to "09:00"), null); s.sec(30); val old = s.engine.state().now!!.request

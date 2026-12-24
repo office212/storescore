@@ -106,6 +106,8 @@ class SessionEngine(
     /** A call has the sound, also while the speaker goes and comes back. */
     private var called = false
     private var held = false
+    /** Somebody or something wants silence for now. */
+    private val rests get() = pausedByUser || gains.duck.paused || held
     /** One piece after the other could not be made. It is tried again by itself: see [giveUp]. */
     private var gaveUp = false
     /** So it is until a try brings music, or somebody asks for something. */
@@ -115,10 +117,14 @@ class SessionEngine(
     /** By [steadyMs]: since when there has been no music, when it was tried last, and when it is again. */
     private var troubleMs = 0L
     private var triedMs = 0L
+    /** When something was last given to the output. */
+    private var musicMs = 0L
     private var dueMs = 0L
     private var tries = 0
     /** The moment for which the next try is planned. A program chooses its piece by it, so it stays the same while an owner fetches the recordings. */
     private var againAt: Instant? = null
+    /** The item of a program's list that failed last. The next try goes on behind it, or one bad piece at its beginning would silence the whole list. */
+    private var bad: String? = null
 
     /** Set when nothing is loaded but the last session could go on. */
     private var parked: SessionSnapshot? = null
@@ -143,6 +149,8 @@ class SessionEngine(
         var end = cue.piece.totalFrames
     }
     private var sought: Sought? = null
+    /** A place that something else was chosen after before it was heard. Only the screen still counts from it, so that it does not go back to the old one. */
+    private var passed: Sought? = null
 
     /** True while the output should pull audio. */
     @Volatile var isSounding = false; private set
@@ -193,8 +201,10 @@ class SessionEngine(
     /** The first piece after a command, and the frame of it at which the music begins. [next]: the piece after it, where that is begun in the same step. */
     class Start internal constructor(val request: PieceRequest, val mixer: MixerState, val position: Long, val next: Start? = null)
 
-    fun ifPlayed(source: SessionSource, now: Instant): Start? {
-        val score = newSession(source, null, now).score; val track = score.plan.trackAt(0) ?: return null
+    fun ifPlayed(source: SessionSource, now: Instant): Start? = ifPlayed(source, now, null)
+
+    private fun ifPlayed(source: SessionSource, now: Instant, after: String?): Start? {
+        val score = newSession(source, null, now, after).score; val track = score.plan.trackAt(0) ?: return null
         val request = score.choose(track, track.request, 0, 0, 0, true, false).request
         return Start(request, request.mixer, 0)
     }
@@ -208,13 +218,13 @@ class SessionEngine(
             val request = newSession(again.source, null, now).score.choose(d.track, d.track.request, d.positionFrames, -d.positionFrames, 0, true, d.continueAt != null).request
             return Start(request, again.liveMixer() ?: request.mixer, d.positionFrames)
         }
-        return ifPlayed(again.source, now)?.let { Start(it.request, again.liveMixer() ?: it.mixer, 0) }
+        return ifPlayed(again.source, now, bad.takeIf { failed })?.let { Start(it.request, again.liveMixer() ?: it.mixer, 0) }
     }
 
     fun ifSkipped(now: Instant): Start? {
         val s = session ?: return null
         if (failed) return ifResumed(now)
-        val r = (if (s.clocked) ifPlayed(s.source, now)?.request else following(s, null)?.request) ?: return null
+        val r = (if (s.clocked) ifPlayed(s.source, now, leaving(s))?.request else following(s, null)?.request) ?: return null
         return Start(r, mixer ?: r.mixer, 0)
     }
 
@@ -228,8 +238,24 @@ class SessionEngine(
         val line = lineAt(frame) ?: lines.lastOrNull() ?: return null
         val h = line.heardAt(frame); val request = (h?.cue ?: line.first)?.request ?: return null
         // The length of the next one may still change by some seconds, in the last piece before a change of block.
-        val next = h?.takeIf { it.cue.endFrame - it.frame < frames(NEAR_END_SEC) }?.let { line.after(it.cue)?.request }
+        val next = h?.takeIf { it.cue.endFrame - it.frame < frames(NEAR_END_SEC) }?.let { comesAfter(line, it.cue, frame + it.cue.endFrame - it.frame)?.request }
         return Start(request, mixer ?: request.mixer, h?.frame ?: line.begins, next?.let { Start(it, mixer ?: it.mixer, 0) })
+    }
+
+    /** What is really made after [cue], which ends at output frame [at]: close to its hour the next block begins some seconds early. */
+    private fun comesAfter(line: Line, cue: Cue, at: Long): PlannedTrack? =
+        line.after(cue)?.let { line.score.choose(it, it.request, 0, at - frames(line.score.crossfadeSec), line.zero, false, false).track }
+
+    /** The item of a program's list that "next" leaves: what was asked for last, if that is not heard yet. */
+    private fun leaving(s: Session): String? {
+        val heard = hearing(); val newest = lines.lastOrNull()
+        return (when {
+            sought != null -> heard?.second?.cue?.planned
+            // Not made yet, so only the plan knows it.
+            isChanging && !refreshing -> s.score.plan.trackAt(0)
+            heard?.first === newest -> heard?.second?.cue?.planned
+            else -> newest?.first?.planned ?: heard?.second?.cue?.planned
+        })?.itemId
     }
 
     private fun start(w: Sought) = Start(w.cue.request, mixer ?: w.cue.request.mixer, w.position)
@@ -274,20 +300,20 @@ class SessionEngine(
 
     private fun masterState(s: SessionSnapshot) = runCatching { SessionCodec.json.decodeFromString(MasterState.serializer(), s.levelerState) }.getOrNull()
 
-    /** Starts [source] now; keeps mixer and sleep timer. */
-    private fun begin(source: SessionSource, title: L10n?, asOf: Instant? = null) {
+    /** Starts [source] now; keeps mixer and sleep timer. [after]: see [TrackPlanner.plan]. */
+    private fun begin(source: SessionSource, title: L10n?, asOf: Instant? = null, after: String? = null) {
         val now = asOf ?: clock()
         free()
         pausedByUser = false; parked = null; offerContinue = false
         wakeUp()
-        val s = newSession(source, title, now)
+        val s = newSession(source, title, now, after)
         session = s
         target = if (s.clocked) null else s.score.plan.trackAt(0)
         if (s.clocked && Schedule.of(source, s.zone)!!.segmentAt(now) == null) return unload(waiting = true)
         waiting = false
         switchTo(true, if (source.proposal) QUICK_LEAD_SEC else LEAD_SEC) { frame, lead ->
             // The clock names the moment the first new frame is heard; a swap is prepared a little before that.
-            val fresh = if (lead == null && frame == 0L || !s.clocked || asOf != null) s else newSession(source, title, heardTime(frame))
+            val fresh = if (lead == null && frame == 0L || !s.clocked || asOf != null) s else newSession(source, title, heardTime(frame), after)
             if (fresh !== s) synchronized(this) { if (session === s) session = fresh }
             Line(parts, fresh.score, frame, frame, null, lead, mixer, closing(fresh, frame, heardTime(frame)), tag = fresh)
         }
@@ -304,7 +330,8 @@ class SessionEngine(
         val p = parked
         free()
         // Whoever stands there may just have removed the cause.
-        if (failed) { gaveUp = false; tries = 0; return again(asOf) }
+        tries = 0
+        if (failed) { gaveUp = false; return again(asOf) }
         gaveUp = false
         if (p != null) {
             val now = asOf ?: clock()
@@ -349,8 +376,10 @@ class SessionEngine(
         if (ahead == null) return
         gaveUp = false; wakeUp()
         if (s.clocked) {
-            pausedByUser = false; pausedAt = null
-            return begin(s.source, s.title, asOf)
+            val left = leaving(s)
+            // Of a place that was chosen in the pause nothing was heard, and nothing of the old one must be now.
+            pausedByUser = false; if (!isSeeking) pausedAt = null
+            return begin(s.source, s.title, asOf, left)
         }
         turnTo(s, following(s, after) ?: return)
     }
@@ -384,6 +413,7 @@ class SessionEngine(
         if (abs(to - h.frame) < SAMPLE_RATE) return
         val w = Sought(line, h.cue, to, clock(), steadyMs())
         if (s.clocked && onward(w, s, w.since) == null) return
+        if (sought?.waits == false) passed = sought
         sought = w
         if (isSounding) applySeek() else rest()
     }
@@ -429,7 +459,7 @@ class SessionEngine(
             w.from = frame
             Line(parts, s.score, frame, frame, Opening(w.cue.planned, w.cue.request, w.position, state, w.line.inPlan(w.cue)), lead, mixer, tag = s)
         } else {
-            val then = newSession(s.source, s.title, d.continueAt!!)
+            val then = newSession(s.source, s.title, d.continueAt!!, w.cue.planned.itemId)
             session = then
             switchTo(true, QUICK_LEAD_SEC, w) { frame, lead ->
                 w.from = frame; val at = heardTime(frame)
@@ -541,7 +571,7 @@ class SessionEngine(
             is RecoveryDecision.Resume -> {
                 gains.restoreDuck(DuckState(byUser = snap.ducking.byUser))
                 parked = null; offerContinue = false; waiting = false; target = d.track.takeIf { d.continueAt == null }
-                val s = newSession(snap.source, title, d.continueAt ?: snap.anchor)
+                val s = newSession(snap.source, title, d.continueAt ?: snap.anchor, d.track.itemId.takeIf { d.continueAt != null })
                 session = s
                 val state = masterState(snap)
                 // In a running buffer the playhead moves on until the swap; then the live position counts, not the saved one.
@@ -563,9 +593,10 @@ class SessionEngine(
     fun snapshot(): SessionSnapshot? {
         parked?.let { return if (failed) it.copy(sleepTimer = sleep, volume = gains.volume, autoStart = autoStart) else it }
         val s = session ?: return null
-        // Just after a switch the old session is still heard, but the new one is what has to survive.
-        val h = hearing()?.takeIf { it.first.tag === s || sought != null }?.second
-        val line = lines.lastOrNull()?.takeIf { it.tag === s }
+        // Just after a switch the old session is still heard, and after "next" the old piece, but the new one is what has to survive.
+        val t = target
+        val h = hearing()?.takeIf { (line, h) -> line.tag === s && (t == null || h.cue.planned == t) || sought != null }?.second
+        val line = lines.lastOrNull()?.takeIf { l -> l.tag === s && (t == null || l.first?.planned.let { it == null || it == t }) }
         val cue = h?.cue ?: line?.first
         // A place can lie behind the point at which its block would have ended the piece before.
         val track = cue?.let { it.planned.copy(request = it.request.copy(mixer = it.planned.request.mixer), playFrames = if (sought != null) it.piece.totalFrames else it.endFrame) }
@@ -595,15 +626,24 @@ class SessionEngine(
         }
         pausedAt?.let { if (!isSounding && s.clocked && isOver(s, it, now)) { parked = snapshot()?.copy(savedAt = it); unload(waiting = true) } }
         if (waiting) {
-            if (autoStart && Recovery.decide(snapshot()!!, now, RestartReason.SCHEDULED_OPENING, zone()) is RecoveryDecision.Rejoin) begin(s.source, s.title)
+            // Music that has just ended for the night, a second before the hour, does not begin once more.
+            val late = Schedule.of(s.source, zone())!!.openUntil(now)?.isAfter(now.plusSeconds(CLOSING_SEC)) == false
+            if (autoStart && !late && Recovery.decide(snapshot()!!, now, RestartReason.SCHEDULED_OPENING, zone()) is RecoveryDecision.Rejoin) begin(s.source, s.title)
             return
         }
         if (failed) return onTrouble(s, now)
-        val a = ahead ?: return
         // Trouble that follows once there was music is new.
         if (!stuck) gaveUp = false
-        // While the music rests, nobody notices, and what replaces it would start by itself.
-        problem?.let { if (!isSounding) return; problem = null; return onFailure(it) }
+        problem?.let {
+            // While the music rests, nobody notices, and what replaces it would start by itself.
+            if (rests) return
+            problem = null
+            // Where memory is full, dealing with an error may end in the next one. If it were forgotten with that, nobody would look at the silence again.
+            try { onFailure(it) } catch (t: Throwable) { if (problem == null) problem = it; throw t }
+            return
+        }
+        val a = ahead ?: return
+        if (isSounding && a.failure == null && a.playheadFrame > 0) musicMs = steadyMs()
         prune()
         // While something else is being made, the end of what was there is not the end.
         val over = a.isEnded && a.failure == null && !isChanging && !isSeeking
@@ -619,7 +659,7 @@ class SessionEngine(
     private fun finished(s: Session, now: Instant) {
         parked = if (s.clocked) SessionSnapshot(s.source, s.anchor, savedAt = now, volume = gains.volume, autoStart = autoStart, mixer = mixer ?: MixerState()) else null
         // Still open means something went wrong with the plan; join again instead of falling silent.
-        if (s.clocked && Schedule.of(s.source, zone())!!.let { it.segmentAt(now) != null && it.openUntil(now)?.isAfter(now.plusSeconds(20)) != false }) return begin(s.source, s.title)
+        if (s.clocked && Schedule.of(s.source, zone())!!.let { it.segmentAt(now) != null && it.openUntil(now)?.isAfter(now.plusSeconds(CLOSING_SEC)) != false }) return begin(s.source, s.title)
         offerContinue = false
         unload(waiting = s.clocked)
     }
@@ -648,13 +688,17 @@ class SessionEngine(
         }
     }
 
+    /** To write down that memory is full needs memory too, and nothing here may depend on it. */
+    private fun report(t: Throwable) { try { onProblem(t) } catch (_: Throwable) { } }
+
     private fun onFailure(t: Throwable) {
-        onProblem(t)
+        report(t)
         val s = session ?: return
         val ms = steadyMs()
-        val broken = ahead?.failure != null
+        val broken = ahead.let { it == null || it.failure != null }
         // A change failed, and with it the track that it was to bring.
         val unmade = isChanging
+        if (s.clocked) bad = if (broken && !unmade) lines.lastOrNull()?.tried?.itemId ?: leaving(s) else leaving(s)
         sought = null; swapsDone = swapsAsked
         // Only a change to the running music failed; it simply goes on as it was, with the mixer that it has.
         if (!broken && refreshing) {
@@ -669,7 +713,7 @@ class SessionEngine(
         when {
             problemTimes.size > MAX_PROBLEMS -> giveUp(following)
             following != null -> turnTo(s, following)
-            else -> begin(s.source, s.title)
+            else -> begin(s.source, s.title, after = bad)
         }
     }
 
@@ -681,7 +725,7 @@ class SessionEngine(
         val ms = steadyMs()
         if (ms - triedMs > HEALTHY_MS) tries = 0
         // A minute after a try there was music.
-        if (tries == 0 || ms - triedMs > 60_000) troubleMs = ms
+        if (tries == 0 || musicMs - triedMs > 60_000) troubleMs = ms
         dueMs = ms + AGAIN_SEC[minOf(tries++, AGAIN_SEC.size - 1)] * 1000L
         problemTimes.clear()
         parked = snapshot()?.copy(track = following, positionFrames = 0, levelerState = "", mixer = mixer ?: following?.request?.mixer ?: MixerState())
@@ -705,10 +749,11 @@ class SessionEngine(
     /** The program where it is now; else the piece after the one that failed last. Mixer and sleep timer stay. */
     private fun again(asOf: Instant?) {
         val s = session ?: return
-        val following = parked?.track
+        // An error in the middle of the last try has left only the target.
+        val following = parked?.track ?: target
         triedMs = steadyMs()
         parked = null; againAt = null
-        if (s.clocked || following == null) begin(s.source, s.title, asOf) else turnTo(s, following)
+        if (s.clocked || following == null) begin(s.source, s.title, asOf, bad) else turnTo(s, following)
     }
 
     // ---- plumbing ----
@@ -717,18 +762,22 @@ class SessionEngine(
      * Builds a line on the producer thread and moves to it: with a full crossfade out of the running music, or at the same spot when not [withLead]. [place] is
      * the one in the running music that it begins at.
      */
-    private fun switchTo(withLead: Boolean, leadSec: Double = LEAD_SEC, place: Sought? = null, make: (frame: Long, lead: ShortArray?) -> Line) {
+    private fun switchTo(withLead: Boolean, leadSec: Double = LEAD_SEC, place: Sought? = null, make: (frame: Long, lead: ShortArray?) -> Line) =
+        // An error on the way leaves things half done. The next look puts them right.
+        try { move(withLead, leadSec, place, make) } catch (t: Throwable) { problem = t; throw t }
+
+    private fun move(withLead: Boolean, leadSec: Double, place: Sought?, make: (frame: Long, lead: ShortArray?) -> Line) {
         val a = ahead
         mixerDirty = false
         refreshing = place != null
-        if (withLead) sought = place
+        if (withLead) { passed = if (place != null) null else sought?.takeIf { !it.waits } ?: passed; sought = place }
         if (a == null || a.isEnded || !a.isReady || pausedAt != null && withLead) {
             pausedAt = null
             refilling = false
             a?.close()
             // A change that the old buffer is just finishing belongs to nobody any more.
             synchronized(this) { ahead = null; lines = emptyList(); swapsDone = swapsAsked }
-            generation++
+            generation++; passed = null
             val began = steadyMs()
             val mine = generation
             problem = null
@@ -739,7 +788,7 @@ class SessionEngine(
                     enough = if (patient) { made -> ms(made) >= minOf(steadyMs() - began, PATIENCE_MS) } else null)
             } catch (t: Throwable) {
                 // These two are the largest things of all, and the first that find no room where memory is short.
-                onProblem(t)
+                report(t)
                 return giveUp(target ?: place?.cue?.planned?.takeIf { session?.clocked == false })
             }
             update()
@@ -747,7 +796,7 @@ class SessionEngine(
         }
         pausedAt = null
         // What went wrong before this was asked for says nothing about it.
-        problem?.let { problem = null; onProblem(it) }
+        problem?.let { problem = null; report(it) }
         val ticket = ++swapsAsked
         var line: Line? = null
         a.replaceFrom(onDone = {
@@ -813,11 +862,11 @@ class SessionEngine(
         return ClosingFade(frame + framesBetween(at, end), fade.toLong() * SAMPLE_RATE)
     }
 
-    private fun newSession(source: SessionSource, title: L10n?, anchor: Instant): Session {
+    private fun newSession(source: SessionSource, title: L10n?, anchor: Instant, after: String? = null): Session {
         val z = zone()
         val fade = (source as? SessionSource.OfPlaylist)?.let { safeFade(it.playlist.crossfadeSec) } ?: safeFade(crossfadeSec)
         val fixed = source.items().filterIsInstance<PlayItem.Fixed>().map { it.id }.toSet()
-        return Session(source, title, anchor, z, Score(planner.plan(source, anchor, z), source.scheduled, fade.toDouble(), fixed))
+        return Session(source, title, anchor, z, Score(planner.plan(source, anchor, z, 0, after), source.scheduled, fade.toDouble(), fixed))
     }
 
     private fun unload(waiting: Boolean) {
@@ -827,13 +876,13 @@ class SessionEngine(
         nextKey = null; nextTrack = null
         this.waiting = waiting
         gaveUp = false; problem = null
-        pausedAt = null; pausedByUser = false; target = null; mixerDirty = false; sought = null
+        pausedAt = null; pausedByUser = false; target = null; mixerDirty = false; sought = null; passed = null
         update()
     }
 
     private fun update() {
         val a = ahead
-        val on = a != null && !pausedByUser && !gains.duck.paused && !held
+        val on = a != null && !rests
         isSounding = on
         if (a != null) if (on) a.resume() else a.pause()
     }
@@ -843,7 +892,11 @@ class SessionEngine(
         hearing()
         val h = heardFrame()
         val keep = lines.indexOfLast { it.startFrame <= h && it.heardAt(h) != null }
-        if (keep > 0) synchronized(this) { lines = lines.drop(keep) }
+        // One whose successor begins before it was heard itself will never be. While the music rests, every change of a fader leaves one, and each holds a whole piece.
+        if (keep > 0 || lines.size > 2) synchronized(this) {
+            val l = lines.drop(maxOf(0, keep))
+            lines = l.filterIndexed { i, x -> i == 0 && keep >= 0 || i == l.lastIndex || x.heardAt(l[i + 1].startFrame - 1) != null }
+        }
         val t = target
         if (t != null && heard()?.cue?.planned == t) target = null
     }
@@ -860,6 +913,15 @@ class SessionEngine(
         val line = lines.lastOrNull { it.startFrame <= at && it.heardAt(at) != null }
         sought?.let { w -> if (line == null || line.startFrame < w.from) return w.line to Heard(w.cue, w.position + maxOf(0, at - w.from)); sought = null }
         return line?.heardAt(at)?.let { line to it }
+    }
+
+    /** What the screen shows: the same, but no way back to the old place when one that was chosen and never heard is left again. */
+    private fun shown(): Pair<Line, Heard>? {
+        val x = hearing(); val w = passed ?: return x
+        if (sought != null) return x
+        if (x != null && x.first.startFrame < w.from) return w.line to Heard(w.cue, w.position + maxOf(0, heardFrame() - w.from))
+        passed = null
+        return x
     }
 
     // ---- state ----
@@ -895,7 +957,7 @@ class SessionEngine(
             val opening = base.nextOpening ?: return base
             return base.copy(next = upcoming(opening) { planner.plan(s.source, opening, zone()).trackAt(0)?.let { describe(s, it, opening) } })
         }
-        val (line, h) = hearing() ?: return base
+        val (line, h) = shown() ?: return base
         val cue = h.cue
         val now = clock()
         val owner = line.tag as Session // during a change of session still the one before
@@ -914,7 +976,7 @@ class SessionEngine(
             ),
             mixer = mixer ?: live,
             next = upcoming(cue) {
-                line.after(cue)?.let { describe(owner, it, null) }
+                comesAfter(line, cue, heardFrame() + cue.endFrame - h.frame)?.let { describe(owner, it, null) }
             }?.copy(startsAt = now.plusMillis(ms((w?.end ?: cue.endFrame) - h.frame)).let { due ->
                 // However long the music rests, the next block comes on time.
                 if (cause != null && s.clocked) listOfNotNull(due, Schedule.of(s.source, zone())!!.segmentAt(now)?.end).min() else due
@@ -961,6 +1023,8 @@ class SessionEngine(
         const val QUICK_LEAD_SEC = 1.2
         const val NEVER = Long.MAX_VALUE
         const val MIN_CLOSING_FADE_SEC = 3
+        /** So shortly before closing time nothing new begins. */
+        const val CLOSING_SEC = 20L
         const val MAX_PROBLEMS = 4
         /** How long the first tries wait, and all after them. */
         val AGAIN_SEC = intArrayOf(5, 15, 60, 180, 600)

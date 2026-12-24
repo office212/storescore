@@ -5,7 +5,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
-import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -89,10 +89,11 @@ fun Fader(
                 // A tap jumps; a sideways drag follows; a vertical move is left for the scrolling list.
                 awaitEachGesture {
                     val down = awaitFirstDown()
-                    val drag = awaitHorizontalTouchSlopOrCancellation(down.id) { p, _ -> p.consume(); change(at(p.position.x)) }
-                    if (drag != null) {
+                    val start = awaitHorizontalTouchSlopOrCancellation(down.id) { p, _ -> p.consume(); change(at(p.position.x)) }
+                    if (start != null) {
                         held = true
-                        horizontalDrag(drag.id) { it.consume(); change(at(it.position.x)) }
+                        // Every movement, also straight up, or the list would take the finger away.
+                        drag(start.id) { it.consume(); change(at(it.position.x)) }
                         held = false
                         release()
                     } else currentEvent.changes.firstOrNull { it.id == down.id }?.takeIf { !it.pressed && !it.isConsumed }?.let {

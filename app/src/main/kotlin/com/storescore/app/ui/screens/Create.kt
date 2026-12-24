@@ -39,6 +39,7 @@ import com.storescore.app.R
 import com.storescore.app.core.ExportTarget
 import com.storescore.app.core.PlayerStatus
 import com.storescore.app.core.isFavorite
+import com.storescore.app.core.restored
 import com.storescore.app.core.save
 import com.storescore.app.core.saved
 import com.storescore.app.core.toggleFavorite
@@ -63,6 +64,7 @@ import com.storescore.engine.session.SeedCode
 import kotlin.math.abs
 import kotlin.math.roundToLong
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -103,7 +105,7 @@ private fun Head(feed: ProposalFeed, style: String, canGoBack: Boolean, modifier
             if (canGoBack) StoreIconButton(StoreIcons.Back, str(R.string.studio_back), graph.studio::back)
             Row(Modifier.weight(1f).clip(Shape.small).clickable(role = Role.Button) { nav.go(Route.BandStyle) }.heightIn(min = Space.touch).semantics(mergeDescendants = true) { contentDescription = chooseStyle }, Arrangement.spacedBy(Space.sm), Alignment.CenterVertically) {
                 Column(Modifier.weight(1f, false)) {
-                    val like = feed.likeness
+                    val like = remember(feed) { runCatching { feed.likeness }.getOrNull() }
                     if (like != null) Text(str(R.string.studio_like, like.title.text()), style = StoreTheme.type.caption, color = c.accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(style, style = StoreTheme.type.title, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -135,8 +137,8 @@ private fun Stream(feed: ProposalFeed, category: StyleCategory, head: Dp) {
     val peek = if (height < 480.dp) 0.dp else (height * 0.115f).coerceIn(72.dp, 116.dp)
     val sounding by player { it.now?.request }
     val fromRecipe by player { !it.active || it.now?.request?.recipe != null }
-    // Which card is heard. The stream runs on by itself, so look a little ahead.
-    val heard = remember(sounding, feed) { sounding?.let { r -> (0..pager.currentPage + 40).firstOrNull { feed.request(it).sameMusic(r) } } }
+    // Which card is heard. The stream runs on by itself, also for a day while somebody is on another page, so look far ahead.
+    val heard = remember(sounding, feed) { sounding?.let { r -> (0..pager.currentPage + 600).firstOrNull { feed.request(it).sameMusic(r) } } }
     val heardNow by rememberUpdatedState(heard); val free by rememberUpdatedState(fromRecipe)
     LaunchedEffect(feed) {
         studio.look(pager.currentPage)
@@ -146,17 +148,17 @@ private fun Stream(feed: ProposalFeed, category: StyleCategory, head: Dp) {
             if (free && heardNow != p) proposal(feed, p)?.let(studio::play)
         }
     }
-    // When a track ends and the next proposal begins, the page turns with it, if one was looking at the old one.
-    var last by remember(feed) { mutableStateOf(heard) }
-    LaunchedEffect(heard) { val h = heard; val l = last; if (h != null) { last = h; if (l != null && h == l + 1 && pager.settledPage == l) pager.animateScrollToPage(h) } }
+    // When a track ends and the next proposal begins, the page turns with it, if one was looking at the old one. The same for whoever comes back later.
+    var last by rememberSaveable(feed.seed) { mutableStateOf(heard) }
+    LaunchedEffect(heard) { val h = heard; val l = last; if (h != null) { last = h; if (l != null && h > l && pager.settledPage == l) { if (h == l + 1) pager.animateScrollToPage(h) else pager.scrollToPage(h) } } }
 
     VerticalPager(pager, Modifier.fillMaxSize().wheelTurnsPages(pager), contentPadding = PaddingValues(bottom = LocalBarSpace.current + peek), beyondViewportPageCount = 1) { page ->
-        val p by produceState(if (CoverCache.atOnce) feed.at(page) else null, feed, page) { value = proposal(feed, page) }
+        val p by produceState(if (CoverCache.atOnce) feed.at(page) else null, feed, page) { var made = proposal(feed, page); while (made == null) { value = null; delay(3000); made = proposal(feed, page) }; value = made }
         Card(p, feed, page, category, heard == page, pager, head, peek) { scope.launch { pager.animateScrollToPage(page) } }
     }
 }
 
-/** Null where it cannot be made, for example without memory: then this one card has no words, and the page lives on. */
+/** Null where it cannot be made, for example without memory: then this one card has no words for a while, and the page lives on. */
 private suspend fun proposal(feed: ProposalFeed, page: Int): Proposal? = withContext(Dispatchers.Default) { runCatching { feed.at(page) }.getOrNull() }
 
 /** One proposal in its own light. While it waits below, only its head is seen, and it says what a swipe will do. */
@@ -250,7 +252,7 @@ private fun Body(p: Proposal?, page: Int, heard: Boolean, modifier: Modifier) {
             Deed(if (kept) StoreIcons.Check else StoreIcons.Save, str(if (kept) R.string.studio_saved else R.string.studio_save), Modifier.weight(1f), kept) {
                 val before = graph.library.data.value.pieces
                 if (kept) graph.library.update { d -> d.copy(pieces = d.pieces.filterNot { it.request.sameMusic(request) }) } else graph.library.save(p, title)
-                nav.say(if (kept) removed else saved, undo) { graph.library.update { it.copy(pieces = before) } }
+                nav.say(if (kept) removed else saved, undo) { graph.library.update { d -> d.copy(pieces = d.pieces.restored(before) { it.request.sameMusic(request) }) } }
             }
             Deed(StoreIcons.Export, str(R.string.studio_export), Modifier.weight(1f)) { nav.export(ExportTarget.Piece(request, title)) }
             Deed(StoreIcons.Seed, str(R.string.studio_more), Modifier.weight(1f)) { graph.studio.moreLikeThis(p); nav.say(more, back, graph.studio::back) }

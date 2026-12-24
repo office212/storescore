@@ -113,7 +113,8 @@ fun <T> ReorderableColumn(
     row: @Composable ReorderScope.(index: Int, item: T) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val move by rememberUpdatedState(onMove)
+    // The rows keep what they were first given, and by then the page knows more.
+    val move by rememberUpdatedState(onMove); val settled by rememberUpdatedState(onSettled)
     val reorder = remember(state) { ReorderState(state, scope) { a, b -> move(a, b) } }
     val first = if (header != null) 1 else 0
     reorder.movable = first until first + items.size
@@ -123,7 +124,7 @@ fun <T> ReorderableColumn(
             val k = key(item); val dragging = reorder.key == k
             Box(placement(dragging, reorder)) {
                 val inner = remember(dragging, index, items.size) {
-                    ReorderScope(dragging) { name -> Grip(reorder, k, name, onSettled, { if (index > 0) { move(index, index - 1); onSettled() } }.takeIf { index > 0 }, { move(index, index + 1); onSettled() }.takeIf { index < items.lastIndex }) }
+                    ReorderScope(dragging) { name -> Grip(reorder, k, name, { settled() }, { if (index > 0) { move(index, index - 1); settled() } }.takeIf { index > 0 }, { move(index, index + 1); settled() }.takeIf { index < items.lastIndex }) }
                 }
                 inner.row(index, item)
             }

@@ -76,6 +76,12 @@ interface Library {
     fun update(change: (LibraryData) -> LibraryData)
 }
 
+/** For "undo": this one is as it was [before] again, at its old place. What was done to the others since then stays. */
+fun <T> List<T>.restored(before: List<T>, same: (T) -> Boolean): List<T> {
+    val at = before.indexOfFirst(same); val rest = filterNot(same)
+    return if (at < 0) rest else rest.take(at) + before[at] + rest.drop(at)
+}
+
 fun LibraryData.saved(request: PieceRequest): SavedPiece? = pieces.firstOrNull { it.request.sameMusic(request) }
 fun LibraryData.isFavorite(request: PieceRequest): Boolean = saved(request)?.favorite == true
 

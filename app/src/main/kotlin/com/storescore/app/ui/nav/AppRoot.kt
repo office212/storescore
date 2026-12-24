@@ -121,6 +121,8 @@ private fun Shell(graph: AppGraph, first: Route, open: Route?, openings: Int, on
     // Music that got stuck comes back by itself, so every page says it and offers silence instead. These do that in their own way.
     val says = at == null || at.hasRoute<Route.Welcome>() || at.hasRoute<Route.Home>() || at.hasRoute<Route.NowPlaying>() || at.hasRoute<Route.Counter>()
     val stuck by player { it.status == PlayerStatus.ERROR }
+    // On a phone that lies on its side Create fills only its first half, and a bar below would hide its play button. There the message takes the other half.
+    val beside = at?.hasRoute<Route.Create>() == true && windowDp().height < 480.dp
     val tab = TABS.indexOf(at.tab()).toString()
     val onTab = { id: String ->
         val route = TABS[id.toInt()]
@@ -137,11 +139,12 @@ private fun Shell(graph: AppGraph, first: Route, open: Route?, openings: Int, on
                 }
                 val sides = WindowInsets.safeDrawing.only(if (rail) WindowInsetsSides.End else WindowInsetsSides.Horizontal)
                 WithBars(Modifier.weight(1f).fillMaxHeight().then(if (at.full()) Modifier else Modifier.windowInsetsPadding(sides).imePadding()), bars = {
+                    if (stuck && !says && beside) Stuck(Modifier.align(Alignment.End).fillMaxWidth(0.5f).windowInsetsPadding(sides).padding(Space.sm))
                     StoreSnackbarHost(snack, Modifier.align(Alignment.CenterHorizontally).then(if (chrome == Chrome.NONE) Modifier.navigationBarsPadding() else Modifier))
                 }, covering = {
                     if (chrome != Chrome.NONE || stuck && !says) Column(if (at.full()) Modifier.windowInsetsPadding(sides) else Modifier) {
                         val low = Modifier.padding(horizontal = Space.sm).padding(bottom = Space.xs)
-                        if (stuck && !says) Banner(str(R.string.player_error), low, BannerKind.Warning, action = str(R.string.player_error_stop), onAction = graph.player::stop)
+                        if (stuck && !says && !beside) Stuck(low)
                         else if (chrome != Chrome.NONE && at?.hasRoute<Route.Home>() != true && at?.hasRoute<Route.Create>() != true) Mini(low)
                         if (chrome == Chrome.TABS && !wide) StoreNavBar(items, tab, onTab) else Spacer(Modifier.navigationBarsPadding())
                     }
@@ -154,6 +157,9 @@ private fun Shell(graph: AppGraph, first: Route, open: Route?, openings: Int, on
         LaunchedEffect(state is ExportState.Done) { (state as? ExportState.Done)?.let { d -> if (export == null) nav.say(ready, show) { export = d.target } } }
     }
 }
+
+@Composable
+private fun Stuck(modifier: Modifier) = Banner(str(R.string.player_error), modifier, BannerKind.Warning, action = str(R.string.player_error_stop), onAction = LocalGraph.current.player::stop)
 
 /** The page, the bars over its lower edge, and messages above them. The page learns how much is covered before it is laid out, so nothing jumps. */
 @Composable

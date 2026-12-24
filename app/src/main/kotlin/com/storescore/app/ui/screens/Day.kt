@@ -19,6 +19,7 @@ import com.storescore.app.R
 import com.storescore.app.core.AppGraph
 import com.storescore.app.core.ExportTarget
 import com.storescore.app.core.PlayerStatus
+import com.storescore.app.core.restored
 import com.storescore.app.ui.components.*
 import com.storescore.app.ui.nav.LocalClock
 import com.storescore.app.ui.nav.LocalGraph
@@ -414,7 +415,7 @@ internal fun ColumnScope.TemplateChooser(w: WeekProgram, at: Target, onDismiss: 
                     val before = graph.library.data.value.programs
                     graph.library.update { it.copy(programs = it.programs.filter { x -> x.id != p.id }) }
                     // Closed first, because a message with its undo would be hidden under the sheet.
-                    onDismiss(); nav.say(gone, undo) { graph.library.update { it.copy(programs = before) } }
+                    onDismiss(); nav.say(gone, undo) { graph.library.update { d -> d.copy(programs = d.programs.restored(before) { it.id == p.id }) } }
                 }, tint = StoreTheme.colors.inkMuted)
             }
             ProgramStrip(p, null)

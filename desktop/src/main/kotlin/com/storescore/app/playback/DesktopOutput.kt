@@ -47,7 +47,7 @@ class AudioOutput(private val speakers: Speakers, private val feed: PcmFeed, pri
     }
 
     /** Nothing may end this thread, least of all full memory, which is no Exception. The program would say that it plays, and nobody would hear it. */
-    private fun loop() { while (!quit) try { turns() } catch (t: Throwable) { Log.error("audio", t); speaker?.let(::drop); LockSupport.parkNanos(500_000_000) } }
+    private fun loop() { while (!quit) try { turns() } catch (t: Throwable) { try { Log.error("audio", t) } catch (_: Throwable) { }; speaker?.let(::drop); LockSupport.parkNanos(500_000_000) } }
 
     private fun turns() {
         // The last tenth of a second is always held back: when the music has to end at once, it is what the ending is made of.

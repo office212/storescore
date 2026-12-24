@@ -85,7 +85,14 @@ class Sim(start: Instant, val fake: FakeEngine = FakeEngine(), val latency: Long
     val problems = ArrayList<Throwable>()
     /** Whether the owner lets the music be made anew from this place on. */
     var may: (SessionEngine.Start) -> Boolean = { true }
-    val engine = SessionEngine(fake.parts, { now }, { steady }, { zone }, { if (fed > 0) latency else 0 }, threaded = false, bufferSec = 20.0, patient = patient, mayRefresh = { may(it) }, onProblem = { problems += it })
+    /** Called whenever the engine looks at a clock or tells of a problem. An error from here can come at almost any point, as one of full memory does. */
+    var onLook: () -> Unit = {}
+    /** The owner looks again later when a look ended with this one. */
+    object Full : OutOfMemoryError("no memory")
+    var lost = 0
+    private fun tick() { try { engine.tick() } catch (_: Full) { lost++ } }
+    val engine = SessionEngine(fake.parts, { onLook(); now }, { onLook(); steady }, { zone }, { if (fed > 0) latency else 0 }, threaded = false, bufferSec = 20.0, patient = patient, mayRefresh = { may(it) },
+        onProblem = { problems += it; onLook() })
     val pcm = ShortArray(2 * STEP)
     /** Called with each 100 ms block that was played. */
     var listen: (ShortArray, Int) -> Unit = { _, _ -> }
@@ -108,9 +115,9 @@ class Sim(start: Instant, val fake: FakeEngine = FakeEngine(), val latency: Long
             if (n < STEP) silent += STEP - n
             listen(pcm, n)
             now = now.plusMillis(100); steady += 100
-            if (i % tickEvery == 0) engine.tick()
+            if (i % tickEvery == 0) tick()
         }
-        engine.tick()
+        tick()
     }
     fun sec(s: Int) = run(Duration.ofSeconds(s.toLong()))
     /** Time passes, and nothing is played meanwhile. For music without a clock that is as good as playing it. */

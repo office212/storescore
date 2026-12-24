@@ -16,6 +16,7 @@ import com.storescore.app.R
 import com.storescore.app.core.AppGraph
 import com.storescore.app.core.ExportTarget
 import com.storescore.app.core.SavedPiece
+import com.storescore.app.core.restored
 import com.storescore.app.ui.components.*
 import com.storescore.app.ui.components.PlayState
 import com.storescore.app.ui.nav.*
@@ -71,7 +72,7 @@ fun LibraryScreen() {
                     MoreMenu(r.name, listOf(MenuAction(R.string.delete, StoreIcons.Delete, true) {
                         val before = graph.library.data.value.recipes
                         graph.library.removeRecipe(r.id)
-                        nav.say(gone, undo) { graph.library.update { it.copy(recipes = before) } }
+                        nav.say(gone, undo) { graph.library.update { d -> d.copy(recipes = d.recipes.restored(before) { it.id == r.id }) } }
                     }))
                 }
             }
@@ -92,7 +93,7 @@ fun LibraryScreen() {
                         MenuAction(R.string.delete, StoreIcons.Delete, true) {
                             val before = graph.library.data.value.playlists
                             graph.library.update { d -> d.copy(playlists = d.playlists.filter { it.id != p.id }) }
-                            nav.say(gone, undo) { graph.library.update { it.copy(playlists = before) } }
+                            nav.say(gone, undo) { graph.library.update { d -> d.copy(playlists = d.playlists.restored(before) { it.id == p.id }) } }
                         },
                     ))
                 }
@@ -104,7 +105,7 @@ fun LibraryScreen() {
                     MoreMenu(t.name, listOf(MenuAction(R.string.delete, StoreIcons.Delete, true) {
                         val before = graph.library.data.value.playlists
                         graph.library.update { d -> d.copy(playlists = d.playlists.filter { it.id != t.id }) }
-                        nav.say(gone, undo) { graph.library.update { it.copy(playlists = before) } }
+                        nav.say(gone, undo) { graph.library.update { d -> d.copy(playlists = d.playlists.restored(before) { it.id == t.id }) } }
                     }))
                 }
             }
@@ -130,7 +131,7 @@ private fun PieceRow(p: SavedPiece, playing: Boolean, undo: String) {
             MenuAction(R.string.delete, StoreIcons.Delete, true) {
                 val before = graph.library.data.value.pieces
                 graph.library.update { d -> d.copy(pieces = d.pieces.filter { it.id != p.id }) }
-                nav.say(gone, undo) { graph.library.update { it.copy(pieces = before) } }
+                nav.say(gone, undo) { graph.library.update { d -> d.copy(pieces = d.pieces.restored(before) { it.id == p.id }) } }
             },
         ))
     }
@@ -181,7 +182,7 @@ fun PlaylistScreen(id: String) {
                 val before = graph.library.data.value.playlists
                 // Without its playlist this page closes itself.
                 graph.library.update { d -> d.copy(playlists = d.playlists.filter { it.id != id }) }
-                nav.say(deleted, undo) { graph.library.update { it.copy(playlists = before) } }
+                nav.say(deleted, undo) { graph.library.update { d -> d.copy(playlists = d.playlists.restored(before) { it.id == id }) } }
             })
         })
     }) {

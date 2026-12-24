@@ -130,7 +130,7 @@ private fun Controls() {
                 if (now != null) StoreIconButton(if (saved) StoreIcons.Check else StoreIcons.Save, saveName, {
                     val before = graph.library.data.value.pieces
                     if (saved) graph.library.update { d -> d.copy(pieces = d.pieces.filterNot { it.request.sameMusic(now.request) }) } else graph.library.save(now.request, now.title.get(he))
-                    nav.say(if (saved) unsaved else savedText, undo) { graph.library.update { it.copy(pieces = before) } }
+                    nav.say(if (saved) unsaved else savedText, undo) { graph.library.update { d -> d.copy(pieces = d.pieces.restored(before) { it.request.sameMusic(now.request) }) } }
                 }, selected = saved, tint = c.ink) else Spacer(Modifier.size(Space.touch))
             }
         }

@@ -325,6 +325,31 @@ class SeekTest {
     }
 
     /** Where somebody plays the recordings to a browser, the place may still wait for some when the next piece is wanted. */
+    @Test fun `next after a place never leads back to the old one, not on the screen and not to the ear`() {
+        for (source in listOf(endless, day("20:00", "09:00"))) {
+            val s = Sim(nine); s.engine.play(source, null); s.sec(30); s.engine.pause(); s.sec(1); val r = s.engine.state().now!!.request; s.engine.seek(r, 120_000); s.sec(1); s.engine.next(); var old = 0L
+            s.listen = { pcm, n -> old += n }; repeat(20) { s.run(Duration.ofMillis(100)); s.engine.state().now?.let { if (it.request == r) assertTrue("${it.positionMs}", it.positionMs >= 119_000) } }
+            s.sec(8); assertNotEquals(r, s.engine.state().now!!.request)
+            // The music is heard two seconds late, as from a wireless speaker.
+            for (ms in listOf(100L, 1000L, 1900L)) {
+                val x = Sim(nine, latency = 88200); x.engine.play(source, null); x.sec(20); val p = x.engine.state().now!!.request; x.engine.seek(p, 100_000); x.run(Duration.ofMillis(ms)); x.engine.next()
+                repeat(120) { x.run(Duration.ofMillis(100)); x.engine.state().now!!.let { if (it.request == p) assertTrue("$ms: ${it.positionMs}", it.positionMs >= 100_000) } }
+                assertNotEquals(p, x.engine.state().now!!.request); assertEquals(0, x.silent)
+            }
+        }
+    }
+
+    /** Close to its hour the next block begins some seconds early, and what was announced for the time until then never comes. */
+    @Test fun `what is announced after a small step forward is what comes`() {
+        for (step in listOf(0L, 5_000L, 10_000L, 20_000L, 30_000L, 45_000L)) {
+            val s = Sim(nine); s.engine.play(day("20:00", "09:00", "09:08"), null); s.sec(2); s.until { s.engine.state().next?.blockName == "1" }; s.sec(20)
+            val now = s.engine.state().now!!; if (step > 0) s.engine.seek(now.request, now.positionMs + step); s.sec(8); val told = s.engine.state().next!!.request
+            s.until { s.engine.state().now!!.let { it.durationMs - it.positionMs < 14_000 } }; val mixed = s.engine.ifMixed()?.next?.request
+            s.until { s.engine.state().now!!.request.seed != now.request.seed }; val came = s.engine.state().now!!.request.seed
+            assertEquals("$step", came, told.seed); if (mixed != null) assertEquals("$step", came, mixed.seed)
+        }
+    }
+
     @Test fun `next after a place that was never reached is the piece that was announced`() {
         for (paused in listOf(false, true)) {
             val s = Sim(nine, patient = true); s.engine.play(endless, null); s.sec(20); val a = s.engine.state()
