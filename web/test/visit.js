@@ -1,5 +1,5 @@
 // A person in front of the page, for the other tests: looks, clicks, types, listens and takes pictures.
-const { visitor, phone: PHONE, name: BROWSER } = require('./browser.js'), { spawn } = require('child_process'), path = require('path');
+const { visitor, phone: PHONE, name: BROWSER } = require('./browser.js'), drawing = require('./drawing.js'), { spawn } = require('child_process'), path = require('path'), fs = require('fs');
 const ALL = 'const all = []; const walk = n => { for (const e of n.querySelectorAll("*")) { if (e.shadowRoot) walk(e.shadowRoot); all.push(e); } }; walk(document);';
 // A button with several texts has a line for each; the first is its name.
 const label = e => e.getAttribute('aria-label') ?? (e.children.length ? '' : e.textContent);
@@ -21,6 +21,7 @@ module.exports = async ({ folder, out, lang = 'en', phone, delay = 30, watch = t
     /** The longest silence since it was asked last, in milliseconds. */
     window.hush = () => new Promise(ok => { notes.port.onmessage = e => ok(e.data); notes.port.postMessage(0); });
   });
+  if (BROWSER === 'safari') await c.addInitScript(drawing.watch);
   await new Promise(f => setTimeout(f, 300)); const errors = [];
   const v = {
     b, c, port, errors, late: 0, url: `http://127.0.0.1:${port}/`, wait: ms => new Promise(f => setTimeout(f, ms)),
@@ -31,7 +32,7 @@ module.exports = async ({ folder, out, lang = 'en', phone, delay = 30, watch = t
       return p;
     },
     /** Loads the page and waits until the first screen stands. Milliseconds. */
-    async open(p, url = v.url) { const t = Date.now(); await p.goto(url); await p.waitForFunction(() => !document.getElementById('hello'), null, { timeout: 45000 }); return Date.now() - t; },
+    async open(p, url = v.url) { const t = Date.now(); await p.goto(url); await p.waitForFunction(() => document.getElementById('app')?.shadowRoot?.querySelector('canvas') && !document.getElementById('hello'), null, { timeout: 45000 }); return Date.now() - t; },
     // Everything is drawn on one canvas. What can be pressed is found through what a screen reader is told, which follows the picture a moment later.
     look: (p, name) => p.evaluate(`(() => { ${ALL} const label = ${label}; for (const e of all) if (label(e).split('\\n')[0] === ${JSON.stringify(name)} && !e.closest('[inert]')) { const r = e.getBoundingClientRect(), y = r.y + r.height / 2; if (r.width && y > 0 && y < innerHeight) return { x: r.x, y: r.y, width: r.width, height: r.height }; } return null; })()`),
     /** Whether a text stands anywhere on the page. */
@@ -42,7 +43,8 @@ module.exports = async ({ folder, out, lang = 'en', phone, delay = 30, watch = t
     // Nothing arrives in a real Firefox when Playwright taps on it.
     touch: (p, x, y) => phone && BROWSER !== 'firefox' ? p.touchscreen.tap(x, y) : p.mouse.click(x, y),
     tree: p => p.evaluate(`(() => { ${ALL} const label = ${label}; return all.filter(e => e.closest('#reader') && label(e)).map(e => (e.closest('[inert]') ? '(' : '') + (e.getAttribute('role') ?? e.localName) + ':' + label(e).replaceAll('\\n', ' / ') + ['checked', 'current', 'disabled', 'valuetext'].map(a => e.getAttribute('aria-' + a)).map((x, i) => x && x !== 'false' ? ' [' + ['on', 'current', 'disabled', x][i] + ']' : '').join('')).join('\\n').slice(0, 6000); })()`),
-    shot: (p, name) => p.screenshot({ path: path.join(out, `${name}-${lang}${phone ? '-phone' : ''}.png`) }),
+    /** Bytes. An empty page is a small file. */
+    async shot(p, name) { const b = BROWSER === 'safari' ? await drawing.read(p) : await p.screenshot(); fs.writeFileSync(path.join(out, `${name}-${lang}${phone ? '-phone' : ''}.png`), b); return b.length; },
     /** Until there is sound, or none for half a second. */
     sound: (p, on = true, ms = 25000) => p.evaluate(async ([on, ms]) => { const t = performance.now(); let since = null; while (performance.now() - t < ms) { const l = loud(); if (on ? l > .003 : l < .0005) { since ??= performance.now(); if (on || performance.now() - since > 500) return Math.round(performance.now() - t); } else since = null; await new Promise(f => setTimeout(f, 10)); } return null; }, [on, ms]),
     packs: on => fetch(v.url + (on ? 'on' : 'off')), hold: what => fetch(v.url + 'hold?' + encodeURIComponent(what)), go: () => fetch(v.url + 'go'),

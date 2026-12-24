@@ -9,7 +9,7 @@ exports.launch = (free = false) => playwright[name] ? playwright[name].launch({
   chromium: { args: [`--autoplay-policy=${free ? 'no-user-gesture-required' : 'user-gesture-required'}`, '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', ...(process.env.SLOW ? ['--js-flags=--liftoff-only'] : [])] },
   firefox: { ...(process.env.FIREFOX ? { channel: 'moz-firefox', executablePath: process.env.FIREFOX } : {}), headless: !process.env.DISPLAY, firefoxUserPrefs: { ...FIREFOX, 'media.autoplay.default': free ? 0 : 1 } },
   webkit: {},
-}[name]) : require('./webdriver.js').launch(name);
+}[name]) : require(name === 'iphone' ? './iphone.js' : './webdriver.js').launch(name);
 /** A browser and somebody who uses it. WebKit keeps files only for a person who has a place of their own on the disk. */
 exports.visitor = async options => {
   const b = await exports.launch(); if (name !== 'webkit') return { b, c: await b.newContext(options), close: () => b.close() };

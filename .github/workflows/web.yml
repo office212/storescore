@@ -57,7 +57,8 @@ jobs:
         if: always()
         with: { name: web-pictures, path: pictures }
   # Firefox as the machine has it, which is the one that people have; Playwright's build of Safari's engine; Safari itself; and the iPhone that Apple's tools
-  # imitate. The last one is the oldest and slowest Mac there is, without a graphics chip: only the player runs there.
+  # imitate. The last one is the oldest and slowest Mac there is, without a graphics chip: only the player runs there. What fails on the virtual Macs is shown,
+  # but does not count against a change: now and then it is the Mac.
   others:
     needs: build
     strategy:
@@ -71,7 +72,7 @@ jobs:
           - { browser: safari, os: macos-15-intel, only: player }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
-    continue-on-error: true
+    continue-on-error: ${{ matrix.os != 'ubuntu-latest' }}
     env: { BROWSER: "${{ matrix.browser }}" }
     steps:
       - uses: actions/checkout@v4
@@ -90,9 +91,9 @@ jobs:
           pulseaudio --start --exit-idle-time=-1; pactl load-module module-null-sink
           if [ $BROWSER = firefox ]; then firefox --version; echo "FIREFOX=$(readlink -f "$(which firefox)")" >> "$GITHUB_ENV"; Xvfb :7 -screen 0 1400x1000x24 & echo "DISPLAY=:7" >> "$GITHUB_ENV"; fi
       - name: Let Safari be driven
-        if: runner.os == 'macOS'
+        if: matrix.browser == 'safari'
         run: sudo safaridriver --enable; safaridriver --version
-      # Its Safari lets itself be driven only when it is told so, and the driver does not wait long for the simulator's window.
+      # The test clicks into the simulator's window, so that has to be there. See iphone.js.
       - name: Switch on an iPhone
         if: matrix.browser == 'iphone'
         run: |
@@ -100,9 +101,7 @@ jobs:
           id=$(xcrun simctl list devices available -j | node -e '
             const all = Object.entries(JSON.parse(require("fs").readFileSync(0)).devices).filter(([os, d]) => /iOS/.test(os) && d.some(x => /^iPhone/.test(x.name)));
             const [os, d] = all.sort((a, b) => a[0].localeCompare(b[0], "en", { numeric: true })).at(-1), one = d.find(x => /^iPhone/.test(x.name)); console.error(os, one.name); console.log(one.udid);')
-          echo "IPHONE=$id" >> "$GITHUB_ENV"; xcrun simctl bootstatus "$id" -b | tail -1
-          for what in com.apple.webinspectord com.apple.mobilesafari; do xcrun simctl spawn "$id" defaults write $what RemoteAutomationEnabled -bool true; done
-          open -a Simulator; xcrun simctl launch "$id" com.apple.mobilesafari; sleep 30
+          echo "IPHONE=$id" >> "$GITHUB_ENV"; xcrun simctl bootstatus "$id" -b | tail -1; open -a Simulator; sleep 20
       - name: A visit
         if: ${{ !matrix.only }}
         run: node web/test/journey.js page pictures en

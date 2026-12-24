@@ -2,7 +2,7 @@
 // place than where it put it down. For Safari that is no touch, and without one it lets no sound out. IPHONE names the device. It gives as much of
 // Playwright's way of speaking as journey.js and changes.js use.
 const { execFileSync } = require('child_process'), http = require('http'), fs = require('fs'), os = require('os'), path = require('path'), wait = ms => new Promise(f => setTimeout(f, ms));
-const SAFARI = 'com.apple.mobilesafari', simctl = (...a) => execFileSync('xcrun', ['simctl', ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+const simctl = (...a) => execFileSync('xcrun', ['simctl', ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 // Says where the simulator's window is, or clicks at a place on the Mac's screen.
 const HAND = `import CoreGraphics
 import Foundation
@@ -47,12 +47,13 @@ exports.launch = async () => {
   /** Another page takes the place of this one. */
   const go = async (url, first) => {
     const old = page; for (let n = 1; ; n++) {
-      if (first) simctl('openurl', id, url); else await evaluate(`setTimeout(() => { location.href = ${JSON.stringify(url)}; }, 50); 0`);
-      for (const t = Date.now(); page === old && Date.now() - t < 40000;) await wait(100); if (page !== old) return; if (n === 3) throw new Error('page.goto: nothing opens ' + url);
+      // A slow Mac needs so long to start Safari that the first try may fail.
+      try { if (first) simctl('openurl', id, url); else await evaluate(`setTimeout(() => { location.href = ${JSON.stringify(url)}; }, 50); 0`); } catch (e) { console.log(e.message.split('\n').slice(0, 2).join(' ')); }
+      for (const t = Date.now(); page === old && Date.now() - t < 40000;) await wait(100); if (page !== old) return; if (n === 5) throw new Error('page.goto: nothing opens ' + url);
     }
   };
   // Where is the page on the Mac's screen? Two touches tell.
-  try { simctl('terminate', id, SAFARI); } catch (e) { } await go(home + '/', true); await wait(2000);
+  await go(home + '/', true); await wait(2000);
   const windows = execFileSync(hand, { encoding: 'utf8' }).trim().split('\n').map(l => l.split(' ').map(Number)).sort((a, b) => b[2] * b[3] - a[2] * a[3]), [X, Y, W, H] = windows[0]; console.log('the window', X, Y, W, H);
   const touch = async (x, y) => { for (let n = 1; n < 8; n++) { await evaluate('touched = null'); execFileSync(hand, [String(x), String(y)]); await wait(700); const r = await evaluate('touched'); if (r) return r; console.log('nothing felt at', x, y); } throw new Error('the iPhone feels no touch'); };
   const p1 = [X + W * .35, Y + H * .4], p2 = [X + W * .65, Y + H * .65], q1 = await touch(...p1), q2 = await touch(...p2), scale = (p2[1] - p1[1]) / (q2[1] - q1[1]), left = p1[0] - q1[0] * scale, top = p1[1] - q1[1] * scale;
@@ -64,5 +65,5 @@ exports.launch = async () => {
     async waitForFunction(f, arg, { timeout = 30000, polling = 100 } = {}) { for (const t = Date.now(); ;) { if (await evaluate(f, arg, 20000).catch(() => false)) return; if (Date.now() - t > timeout) throw new Error(`page.waitForFunction: Timeout ${timeout}ms exceeded.`); await wait(polling); } },
     async screenshot({ path: to = path.join(box, 'shot.png') } = {}) { simctl('io', id, 'screenshot', to); return fs.readFileSync(to); },
   }) }; };
-  return { newContext, newPage: async () => (await newContext()).newPage(), close: async () => { try { simctl('terminate', id, SAFARI); } catch (e) { } server.close(); server.closeAllConnections(); fs.rmSync(box, { recursive: true, force: true }); } };
+  return { newContext, newPage: async () => (await newContext()).newPage(), close: async () => { await evaluate(`setTimeout(() => { location.href = 'about:blank'; }, 50); 0`, null, 10000).catch(() => { }); await wait(500); server.close(); server.closeAllConnections(); fs.rmSync(box, { recursive: true, force: true }); } };
 };
