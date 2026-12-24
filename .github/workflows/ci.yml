@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       rounds: { description: "Emulator rounds per Android version", type: choice, options: ["1", "2", "3"], default: "1" }
+      android: { description: "Android versions, as Google names their system images", type: string, default: '["34", "36"]' }
 # Minutes cost money in a private repository. Every push gets the build job (about 8 minutes). The audio proof (15) and the emulators (25 each)
 # run on main, and on any branch when started by hand: Actions, CI, "Run workflow".
 concurrency:
@@ -47,7 +48,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [34, 36]
+        api: ${{ fromJSON(inputs.android || '["34", "36"]') }}
         # Timing faults come and go: a change to playback should pass three rounds before it is merged.
         round: ${{ fromJSON(inputs.rounds == '3' && '[1, 2, 3]' || inputs.rounds == '2' && '[1, 2]' || '[1]') }}
     steps:

@@ -157,4 +157,35 @@ class PlaybackOnDeviceTest {
         Thread.sleep(2000); assertEquals("choosing a place does not start the music", EngineStatus.PAUSED, app.hub.state.value.status)
         system.transportControls.play(); waitFor("music from the place", 10) { position() in 31_000..40_000 }
     }
+
+    /**
+     * Memory that is full for a while. Newer versions of Android 16, and 17, take the service of a player that rests out of the foreground after ten minutes, here after
+     * twenty seconds; then nothing would try again.
+     */
+    @Test fun g_musicThatCannotBeMadeComesBackByItself() {
+        Device.shell("device_config put media $RESTING_MS 20000")
+        val composer = com.storescore.engine.play.EngineParts::class.java.getDeclaredField("composer").apply { isAccessible = true }; val real = composer.get(app.parts)
+        fun foreground() = Device.shell("dumpsys activity services ${app.packageName}/.playback.PlaybackService").contains("isForeground=true")
+        try {
+            app.graph.player.play(SessionSource.Endless(PlayItem.Preset("p", Presets.beginner[0].id, 5)), Presets.beginner[0].name)
+            waitFor("sound", 20) { position() > 1000 && PlaybackService.foreground }
+            app.hub.pause(); Thread.sleep(35_000)
+            note("API ${android.os.Build.VERSION.SDK_INT}: paused for 35 s with a limit of 20 s, in the foreground: ${foreground()}")
+            composer.set(app.parts, object : com.storescore.engine.model.Composer {
+                override fun compose(style: com.storescore.engine.model.StyleSpec, request: com.storescore.engine.model.PieceRequest): com.storescore.engine.model.Piece = throw OutOfMemoryError("test")
+            })
+            app.graph.player.play(SessionSource.Endless(PlayItem.Style("x", com.storescore.engine.catalog.Styles.all[77].id, 123)), Presets.beginner[1].name)
+            waitFor("the end of the first attempts", 30) { app.hub.state.value.status == EngineStatus.ERROR }
+            val t = SystemClock.elapsedRealtime()
+            ui.openNotification(); Thread.sleep(2500); picture("notification_trying"); ui.pressBack(); ui.pressHome(); ui.sleep()
+            while (SystemClock.elapsedRealtime() - t < 40_000) { assertEquals(EngineStatus.ERROR, app.hub.state.value.status); Thread.sleep(500) }
+            assertTrue("in the foreground after 40 s without music", foreground() && PlaybackService.foreground)
+            composer.set(app.parts, real)
+            waitFor("music by itself", 90) { position() > 1000 }
+            note("music that could not be made: back by itself after ${(SystemClock.elapsedRealtime() - t) / 1000} s, in the foreground: ${foreground()}")
+            assertTrue(foreground())
+        } finally { composer.set(app.parts, real); Device.shell("device_config delete media $RESTING_MS") }
+    }
+
+    private companion object { const val RESTING_MS = "media_session_temp_user_engaged_duration_ms" }
 }
