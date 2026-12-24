@@ -42,3 +42,42 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: web-pictures, path: pictures }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: web-page, path: web/ui/build/site, retention-days: 7 }
+  # The engines of Firefox and Safari. These are Playwright's builds of them, not the browsers that people have.
+  others:
+    needs: page
+    if: always()
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: firefox, os: ubuntu-latest }
+          - { browser: webkit, os: ubuntu-latest }
+          - { browser: webkit, os: macos-latest }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    continue-on-error: true
+    env: { BROWSER: "${{ matrix.browser }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: web-page, path: page }
+      - name: Get the browser, and a loudspeaker that nobody hears
+        run: |
+          npm install --no-save --prefix "$RUNNER_TEMP/browser" playwright@1.63.0
+          node "$RUNNER_TEMP/browser/node_modules/playwright/cli.js" install --with-deps ${{ matrix.browser }}
+          echo "NODE_PATH=$RUNNER_TEMP/browser/node_modules" >> "$GITHUB_ENV"
+          if [ "$RUNNER_OS" = Linux ]; then sudo apt-get install -y -q pulseaudio > /dev/null; pulseaudio --start --exit-idle-time=-1; pactl load-module module-null-sink; fi
+          mkdir -p pictures
+      - run: node web/test/journey.js page pictures en
+      - if: always()
+        run: node web/test/journey.js page pictures he phone
+      - if: always()
+        run: node web/test/changes.js page
+      - if: always()
+        run: node web/test/life.js page pictures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "web-pictures-${{ matrix.browser }}-${{ matrix.os }}", path: pictures }

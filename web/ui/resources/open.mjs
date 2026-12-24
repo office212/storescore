@@ -1,5 +1,5 @@
 // Opens the page: looks whether this browser can run StoreScore, brings its parts, and starts it.
-const he = (() => { try { const l = JSON.parse(localStorage.getItem('storescore.library') ?? '{}').data?.settings?.language; return l === 'HEBREW' || l !== 'ENGLISH' && /^(he|iw)/.test(navigator.language); } catch (e) { return false; } })();
+const he = (() => { try { const l = JSON.parse(localStorage.getItem('storescore.library') ?? '{}').data?.settings?.language; return l === 'HEBREW' || l !== 'ENGLISH' && /^(he|iw)/.test(new URLSearchParams(location.search).get('lang') ?? navigator.language); } catch (e) { return false; } })();
 const words = he ? {
   old: 'הדפדפן הזה ישן מדי בשביל StoreScore. צריך כרום, אדג׳ או פיירפוקס עדכני, או ספארי 18.2 ומעלה. אפשר גם להוריד את האפליקציה החינמית.', app: 'להורדה',
   twice: 'StoreScore כבר פתוח בכרטיסייה אחרת.', here: 'להמשיך כאן', broken: 'הדף לא נטען. כדאי לבדוק את החיבור לאינטרנט ולנסות שוב.', again: 'לנסות שוב', away: 'StoreScore ממשיך בכרטיסייה אחרת.',
@@ -33,7 +33,7 @@ const alone = () => new Promise(ok => {
   if (new URLSearchParams(location.search).has('away')) { history.replaceState(null, '', location.pathname); say(words.away, words.here, () => { talk.postMessage('away'); take(true); }); } else take(false);
 });
 
-if (!able()) say(words.old, words.app, () => { location.href = '../#get'; });
+if (!able()) say(words.old, words.app, () => { location.href = `../?lang=${he ? 'he' : 'en'}#get`; });
 else try {
   await alone();
   const page = await import('./page.mjs');

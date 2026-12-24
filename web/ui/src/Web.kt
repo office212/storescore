@@ -24,6 +24,7 @@ import androidx.compose.ui.window.ComposeViewport
 import com.storescore.app.core.AppGraph
 import com.storescore.app.core.DeviceHealth
 import com.storescore.app.core.Health
+import com.storescore.app.core.LanguageChoice
 import com.storescore.app.core.PlayerStatus
 import com.storescore.app.core.RealStudio
 import com.storescore.app.core.Tunes
@@ -34,7 +35,11 @@ import com.storescore.app.export.locale
 import com.storescore.app.platform.Back
 import com.storescore.app.platform.Counter
 import com.storescore.app.platform.LocalUiLocale
+import com.storescore.app.platform.Readable
+import com.storescore.app.platform.ReaderWords
 import com.storescore.app.platform.isHebrew
+import com.storescore.app.platform.somethingOpen
+import com.storescore.app.platform.startReader
 import com.storescore.app.playback.WebPlayer
 import com.storescore.app.ui.components.Banner
 import com.storescore.app.ui.components.BannerKind
@@ -94,14 +99,18 @@ fun main() {
     com.storescore.app.system.shut { web.shut.value = it }
     com.storescore.app.system.seen(web.player::seen)
     com.storescore.app.system.keys { key ->
-        when (key) { "Escape" -> Back.press(); " " -> { web.graph.togglePlay(); true }; else -> false }
+        when (key) { "Escape" -> !somethingOpen() && Back.press(); " " -> { web.graph.togglePlay(); true }; else -> false }
     }
     com.storescore.app.system.mediaKeys { key ->
         val playing = web.player.state.value.status == PlayerStatus.PLAYING
         when (key) { "nexttrack" -> web.player.next(); "play" -> if (!playing) web.graph.togglePlay(); else -> if (playing) web.player.pause() }
     }
     com.storescore.app.system.newer { web.player.stale.value = true }
-    ComposeViewport("app") { Shell(web) }
+    // Whoever comes from the landing page goes on in the language they read there.
+    val wished = when (com.storescore.app.system.wished()) { "he" -> LanguageChoice.HEBREW; "en" -> LanguageChoice.ENGLISH; else -> LanguageChoice.SYSTEM }
+    if (wished.locale().isHebrew != LanguageChoice.SYSTEM.locale().isHebrew && web.library.data.value.settings.language == LanguageChoice.SYSTEM) web.graph.setting { it.copy(language = wished) }
+    startReader()
+    ComposeViewport("app", { isA11YEnabled = false }) { Readable { Shell(web) } }
 }
 
 @Composable
@@ -120,6 +129,7 @@ private fun Shell(web: WebGraph) {
         Box(Modifier.fillMaxSize().drawWithContent { drawContent(); if (Counter.light < 1f) drawRect(Color.Black, alpha = 1f - Counter.light) }) {
             // A new language is a new app: dates, numbers and the reading direction all change with it.
             key(locale) { AppRoot(web.graph, { choice -> web.graph.setting { it.copy(language = choice) } }, null, 0) }
+            ReaderWords()
             // Only a wait that somebody notices is worth a word.
             val slow by produceState(false, loading != null) { value = false; if (loading != null) { delay(1200); value = true } }
             val at = Modifier.align(Alignment.TopCenter).padding(Space.lg).widthIn(max = 520.dp)

@@ -35,7 +35,7 @@
 
 <picture><source media="(max-width: 640px)" srcset="docs/readme/img/privacy-m.webp"><img src="docs/readme/img/privacy.webp" width="100%" alt="It cannot go online. StoreScore has no internet permission, no account, no ads and no tracking. What you play stays on your phone."></picture>
 
-<p align="center">This is a promise Android enforces and <a href="docs/HOW_IT_WORKS.md#what-the-tests-prove">a test guards</a>. <a href="docs/PERMISSIONS.md">Every permission, explained</a></p>
+<p align="center">This is a promise Android enforces and <a href="docs/HOW_IT_WORKS.md#what-the-tests-prove">a test guards</a>. <a href="docs/PERMISSIONS.md">Every permission, explained</a><br>The version in the browser fetches its page and its recordings from GitHub, and sends nothing that you make.</p>
 
 <picture><source media="(max-width: 640px)" srcset="docs/readme/img/yours-m.webp"><img src="docs/readme/img/yours.webp" width="100%" alt="Yours to play in the shop, in ads and in videos. No royalties to StoreScore, and a certificate with every file."></picture>
 
@@ -48,7 +48,7 @@
 <a href="https://github.com/office212/storescore/releases/latest"><img src="docs/readme/img/get-apk.webp" width="414" alt="On your Android: the whole app, free. One APK file, Android 8 or newer. Download the APK"></a>
 </p>
 
-<p align="center">Every file is 610 to 650 MB, because the recorded instruments are inside. Updates keep everything you saved.<br>Only want to hear it? <a href="https://office212.github.io/storescore/">Listen in the browser</a>, nothing to install.</p>
+<p align="center">Every file is 610 to 650 MB, because the recorded instruments are inside. Updates keep everything you saved.<br>Want to try it first? <a href="https://office212.github.io/storescore/app/?lang=en">Open StoreScore in the browser</a>, nothing to install. For all day in a shop, the app or the program is the better choice.</p>
 
 > [!WARNING]
 > **The Windows and Mac programs are not signed**, because a signature costs money and this project has none. Both systems will say that they do not know the maker.
@@ -86,10 +86,10 @@
 מוזיקה מזרחית במקאמים אמיתיים עם רבעי טונים, מוזיקה חסידית ויהודית, בית קפה, ג'אז ועוד: 3,584 סגנונות ו־343 כלים.<br>
 תוכנית ליום ולשבוע, עם שישי קצר וסגור בשבת ובחג. קבצים מדקה עד ארבע שעות, עם אישור מקור בעברית ובאנגלית.
 
-**הפרטיות:** אין חשבון, אין פרסומות ואין מעקב. לאפליקציה בטלפון אין הרשאת אינטרנט, והתוכנה במחשב לא מתחברת לרשת. מה שמתנגן אצלך נשאר אצלך.
+**הפרטיות:** אין חשבון, אין פרסומות ואין מעקב. לאפליקציה בטלפון אין הרשאת אינטרנט, והתוכנה במחשב לא מתחברת לרשת. בדפדפן, הדף וההקלטות מגיעים מ־GitHub, ומה שיצרת נשאר אצלך.
 
 **ההתקנה:** יש קובץ ל־Windows, למק, ללינוקס ולאנדרואיד, כל אחד 610 עד 650MB. [בוחרים כאן](https://office212.github.io/storescore/?lang=he#get).<br>
-בדפדפן אפשר להאזין, בלי להתקין.
+[אפשר גם לפתוח בדפדפן](https://office212.github.io/storescore/app/?lang=he), בלי להתקין כלום. ליום שלם בעסק עדיפות האפליקציה או התוכנה.
 
 **⚠️ התוכנות ל־Windows ולמק אינן חתומות**, כי חתימה עולה כסף, ולכן המחשב יציג אזהרה.<br>
 **Windows:** לוחצים על "מידע נוסף" (More info) ואז על "הפעלה בכל זאת" (Run anyway).<br>

@@ -1,5 +1,6 @@
 // What the screens ask of the browser. The names are those of WebPage.kt.
 
+export { reader, readerSoon } from './reader.mjs';
 let memory;
 export const start = m => { memory = m; };
 const bytes = (at, n) => new Uint8Array(memory.buffer, at, n);
@@ -18,6 +19,7 @@ export const read = (name, into) => { const f = files.get(name); bytes(into, f.l
 // ---- the person and the device ----
 
 export const language = () => navigator.language || 'en';
+export const wished = () => { const l = new URLSearchParams(location.search).get('lang'); if (l) history.replaceState(null, '', location.pathname + location.hash); return l ?? ''; };
 export const clock24 = () => { const h = new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hourCycle; return h !== 'h12' && h !== 'h11'; };
 export const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const place = 'storescore.';

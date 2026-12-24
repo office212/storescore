@@ -1,5 +1,8 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: #101522; overscroll-behavior: none; }
 #app { position: fixed; inset: 0; }
+/* For screen readers only: see reader.mjs. */
+#reader, #news { position: fixed; inset: 0; overflow: hidden; opacity: 0; pointer-events: none; }
+#reader * { position: fixed; overflow: hidden; white-space: pre-line; margin: 0; }
 #hello { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 20px; padding: 24px; background: #101522; color: #f4efe6; font: 400 18px/1.5 system-ui, sans-serif; text-align: center; }
 #hello p { margin: 0; max-width: 34em; }
 #hello a, #hello button { color: #101522; background: #f4efe6; border: 0; border-radius: 999px; padding: 12px 22px; font: inherit; text-decoration: none; cursor: pointer; }

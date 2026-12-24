@@ -37,8 +37,14 @@ node web/test/same.js $S <style>...     # the same sound as on the JVM
 - **`web/core`** compiles the sources of `:engine` for the browser. What they take from Java (`java.time`, `java.nio`, a few collections) stands in `web/core/src/java`, written again as far as the engine needs it.
 - **`web/player`** makes the music, in a worker, so that the screens never wait for it. An `AudioWorklet` plays what is finished. Files are made in a second worker while the music goes on.
 - **`web/ui`** compiles the screens of `:app`, the way `:desktop` does. What is different in a browser stands in `Web*.kt`; what the browser itself has to do, in `resources/*.mjs`.
-- **Recordings.** All of them are 622 MB, one style needs a small part. `Scouts` in the engine walks through a piece ahead of the music and names the bytes it is going to read; the page fetches those in pieces of 64 KB, ahead of time, and keeps them on the device. `SessionEngine.ifPlayed` and its neighbours and `coming()` say which piece comes next, before it is made. If a recording is missed all the same, the player fetches it on the spot; the tests count how often, and expect zero.
+- **Recordings.** All of them are 622 MB, one style needs a small part: 5 to 13 MB until the first sound and 8 to 20 MB for the first three minutes, in the four styles measured. The page itself is about 10 MB, once. `Scouts` in the engine walks through a piece ahead of the music and names the bytes it is going to read; the page fetches those in pieces of 64 KB, ahead of time, and keeps them on the device. `SessionEngine.ifPlayed` and its neighbours and `coming()` say which piece comes next, before it is made. If a recording is missed all the same, the player fetches it on the spot; the tests count how often, and expect zero.
 - **Versions.** Everything except `index.html`, `app.webmanifest` and `sw.js` lies in a folder named after its content, so a new version never mixes with an old one. An open page looks for a new version every three hours and offers it.
+
+## Publishing
+
+`.github/workflows/pages.yml` builds the landing page from `main`, and this page beside it under `app/` with the recordings under `app/packs/`. Before anything is published, a browser opens the finished page, plays, and saves a file. The landing page passes its language on: `app/?lang=he`.
+
+GitHub Pages allows a site of 1 GB; this one has about 660 MB. It asks projects to stay below 100 GB of traffic a month, which is some thousand visits. If more people come, the recordings have to move elsewhere: `packs` in `resources/page.mjs` is the only place that knows where they are.
 
 ## What was checked, and what was not
 
@@ -46,4 +52,4 @@ Checked in Chromium, by the tests above: the same notes and the same sound as th
 
 Not checked: a real phone, Safari on an iPhone or a Mac, a whole day in a shop, loudspeakers.
 
-Known: after a dialog on the page has closed, screen readers are told nothing more until the page is opened again. That is a fault of Compose 1.9.3, which newer versions have mended; the program for computers uses the same version, so the step to a newer one has to be tested for both.
+Screen readers: the page is one drawing, so an unseen copy of it, made of plain elements, lies over it (`WebReader.kt`, `reader.mjs`). It says what is a button, a switch or a slider, whether it is on, and announces a new screen by its heading; a list that holds only what is on the screen gets a button "Show more". The tests press and read this copy. Nobody has used it with a real screen reader yet. Compose has such a copy too, but in version 1.9.3 it falls silent once a dialog has closed. Version 1.13 has mended that and needs a newer Kotlin; when the project moves there, ours can go.

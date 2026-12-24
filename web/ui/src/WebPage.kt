@@ -8,6 +8,8 @@ external fun start(memory: JsAny)
 external fun size(name: String): Int
 external fun read(name: String, into: Int)
 external fun language(): String
+/** The language of the page that led here, if it said so. Only the first time. */
+external fun wished(): String
 external fun clock24(): Boolean
 external fun still(): Boolean
 /** Null when nothing was kept under this name. */
@@ -46,3 +48,7 @@ external fun forgetFiles()
 external fun deflate(from: Int, n: Int, then: (Int) -> Unit)
 external fun deflated(into: Int)
 external fun ready()
+
+/** Lays what [lines] says over the page for screen readers, and passes on what is pressed there: which element, what, and a number for sliders. */
+external fun reader(lines: () -> String, act: (Int, String, Double) -> Unit)
+external fun readerSoon()

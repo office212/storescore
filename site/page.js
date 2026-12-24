@@ -150,6 +150,7 @@ function show() {
   for (const r of rows) { const mine = playing && playing.id == r.t.id; r.li.className = mine ? 'on' : ''; r.play.innerHTML = SHAPES[mine && on ? 'pause' : 'play']; r.play.setAttribute('aria-label', `${say(mine && on)}: ${r.t.style[lang()]}`);
     r.a.setAttribute('aria-pressed', !!mine && playing.old); r.b.setAttribute('aria-pressed', !mine || !playing.old); r.line.style.visibility = mine && playing.old ? 'hidden' : ''; }
   for (const i of document.querySelectorAll('[data-shot]')) { const src = `img/${i.dataset.shot}-${lang()}.webp`; if (i.getAttribute('src') != src) i.src = src; }
+  for (const a of document.querySelectorAll('[href^="app/"]')) a.setAttribute('href', 'app/?lang=' + lang());
 }
 function progress() {
   if (!playing) return; const q = audio.duration ? audio.currentTime / audio.duration : 0, t = current();

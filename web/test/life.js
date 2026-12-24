@@ -16,12 +16,13 @@ const [, , folder, out] = process.argv, OFF = 'The recorded instruments cannot b
     await p.keyboard.press('Space'); check('and lets it go on', await v.sound(p, true, 4000) != null);
 
     await v.press(p, 'Close the player'); await v.wait(900); await v.press(p, 'Settings'); await v.wait(900); await v.press(p, 'Name of the business'); await v.wait(700); await v.press(p, 'Name'); await v.wait(500);
-    await p.keyboard.type('Dana’s café דנה 24', { delay: 40 }); for (let i = 0; i < 3; i++) await p.keyboard.press('Backspace', { delay: 40 }); await v.wait(300);
+    await p.keyboard.type('Dana’s café דנה 24', { delay: 40 }); for (let i = 0; i < 3; i++) { await v.wait(250); await p.keyboard.press('Backspace', { delay: 40 }); } await v.wait(300);
     const field = () => p.evaluate(() => { let e = document.activeElement; while (e?.shadowRoot?.activeElement) e = e.shadowRoot.activeElement; return e?.value; });
     const text = await field(); check('takes what is typed, spaces too', text === 'Dana’s café דנה', JSON.stringify(text)); check('while the music plays on', await v.sound(p, true, 1000) != null);
     await p.keyboard.press('Escape', { delay: 40 }); await v.wait(700); check('Escape closes the dialog', await field() === undefined); await v.shot(p, 'life-after-escape');
-    // Once a dialog has closed, Compose 1.9.3 no longer tells a screen reader anything, nor this test. See docs/WEB.md.
-    await v.open(p); await v.press(p, 'Play'); await v.sound(p);
+    check('and a screen reader finds the page again', await v.where(p, 'Name of the business') != null && !await v.look(p, 'Save'));
+    const onOff = () => p.evaluate(() => [...document.querySelectorAll('#reader [role=switch]')].find(e => e.textContent.startsWith('Open by itself')).ariaChecked);
+    const was = await onOff(); await p.evaluate(() => [...document.querySelectorAll('#reader [role=switch]')].find(e => e.textContent.startsWith('Open by itself')).click()); await v.wait(800); check('and can press a switch and hear that it moved', was === 'false' && await onOff() === 'true', `${was} ${await onOff()}`);
 
     const q = await v.page(); await q.goto(v.url); await q.waitForSelector('#act', { timeout: 20000 }).catch(() => { }); await v.shot(q, 'life-second-tab');
     check('a second tab asks', (await q.textContent('#say').catch(() => '')).includes('another tab')); check('and the first plays on', await p.evaluate(() => loud()) > 0);
@@ -29,7 +30,8 @@ const [, , folder, out] = process.argv, OFF = 'The recorded instruments cannot b
     check('the first says that it handed over', (await p.textContent('#say').catch(() => '')).includes('another tab')); await v.shot(q, 'life-took-over');
     check('and the second can go on', await v.press(q, 'Play') && await v.sound(q) != null); await p.close();
 
-    // The recordings of the first minute are here; what comes later is not.
+    // The player is some way ahead by now, and lives on that.
+    await v.wait(15000);
     await v.packs(false); await v.press(q, 'Next'); const seen = await v.where(q, OFF, 60000); check('without the internet it says so', !!seen); await v.shot(q, 'life-offline');
     check('the music plays on', await v.sound(q, true, 2000) != null);
     await v.packs(true); let gone = false; for (let i = 0; i < 150 && !gone; i++) { gone = !await v.look(q, OFF); await v.wait(200); } check('and forgets it when the internet is back', gone); check('still music', await v.sound(q, true, 3000) != null);
