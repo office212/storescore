@@ -42,6 +42,20 @@ class RestTest {
         s.engine.onOutputReturned(); s.sec(2); assertEquals(EngineStatus.PLAYING, s.status)
     }
 
+    /** Many speakers go and come back when the phone rings. */
+    @Test fun `a speaker that comes back during a call does not bring the music into the call`() {
+        for (order in listOf(listOf(AudioEvent.INTERRUPT, AudioEvent.OUTPUT_LOST), listOf(AudioEvent.OUTPUT_LOST, AudioEvent.INTERRUPT))) for (source in listOf(endless, day)) {
+            val s = Sim(at("2026-05-04T12:00")); s.engine.play(source, null); s.sec(5); order.forEach { s.engine.onAudio(it); s.sec(5) }; assertEquals("$order", PauseCause.OUTPUT_LOST, s.pause)
+            s.engine.onOutputReturned(); s.sec(5); assertFalse("$order", s.engine.isSounding); assertEquals("$order", PauseCause.INTERRUPTED, s.pause)
+            s.engine.onAudio(AudioEvent.REGAINED); s.sec(2); assertEquals("$order", EngineStatus.PLAYING, s.status)
+            // The other way round: the call ends first.
+            order.forEach { s.engine.onAudio(it); s.sec(5) }; s.engine.onAudio(AudioEvent.REGAINED); s.sec(5); assertEquals("$order", PauseCause.OUTPUT_LOST, s.pause)
+            s.engine.onOutputReturned(); s.sec(2); assertEquals("$order", EngineStatus.PLAYING, s.status)
+            // Whoever wants music in a call has it.
+            s.engine.onAudio(AudioEvent.INTERRUPT); s.sec(5); s.engine.resume(); s.sec(2); assertEquals(EngineStatus.PLAYING, s.status)
+        }
+    }
+
     @Test fun `a sleep timer that ran out during a pause does not end what is started after it`() {
         for (source in listOf(endless, day)) for (act in listOf<(SessionEngine) -> Unit>({ it.resume() }, { it.next() })) {
             val s = Sim(at("2026-05-04T12:00")); s.engine.play(source, null); s.engine.setSleepTimer(Duration.ofMinutes(30)); s.sec(5); s.engine.pause()

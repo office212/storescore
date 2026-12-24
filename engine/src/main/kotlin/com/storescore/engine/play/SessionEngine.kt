@@ -103,6 +103,8 @@ class SessionEngine(
     private var pausedByUser = false
     private var pausedAt: Instant? = null
     private var outputLost = false
+    /** A call has the sound, also while the speaker goes and comes back. */
+    private var called = false
     private var held = false
     /** One piece after the other could not be made. It is tried again by itself: see [giveUp]. */
     private var gaveUp = false
@@ -256,7 +258,7 @@ class SessionEngine(
         val now = clock()
         val prepared = if (ahead == null && source.scheduled) parts.readiness.program(source, now) else null
         val d = prepared?.let { Recovery.decide(it, now, RestartReason.SCHEDULED_OPENING, zone()) }
-        if (d is RecoveryDecision.Resume) { gains.onAudio(AudioEvent.USER_PLAY, steadyMs()); apply(d, prepared, title) }
+        if (d is RecoveryDecision.Resume) { free(); apply(d, prepared, title) }
         else begin(if (ahead == null) parts.readiness.adopt(source) else source, title, asOf)
     }
 
@@ -275,8 +277,8 @@ class SessionEngine(
     /** Starts [source] now; keeps mixer and sleep timer. */
     private fun begin(source: SessionSource, title: L10n?, asOf: Instant? = null) {
         val now = asOf ?: clock()
-        gains.onAudio(AudioEvent.USER_PLAY, steadyMs())
-        pausedByUser = false; outputLost = false; parked = null; offerContinue = false
+        free()
+        pausedByUser = false; parked = null; offerContinue = false
         wakeUp()
         val s = newSession(source, title, now)
         session = s
@@ -294,11 +296,13 @@ class SessionEngine(
     /** A sleep timer that has run out, during a pause for example, would silence at once what begins now, and a program every day anew. */
     private fun wakeUp() { if (sleep?.expired(clock()) == true) setSleepTimer(null) }
 
+    /** What begins now is wanted now, whatever held up the music before it. */
+    private fun free() { outputLost = false; called = false; gains.onAudio(AudioEvent.USER_PLAY, steadyMs()) }
+
     fun resume(asOf: Instant? = null) {
         wakeUp()
         val p = parked
-        gains.onAudio(AudioEvent.USER_PLAY, steadyMs())
-        outputLost = false
+        free()
         // Whoever stands there may just have removed the cause.
         if (failed) { gaveUp = false; tries = 0; return again(asOf) }
         gaveUp = false
@@ -353,8 +357,8 @@ class SessionEngine(
 
     private fun turnTo(s: Session, following: PlannedTrack) {
         target = following
-        pausedByUser = false; outputLost = false
-        gains.onAudio(AudioEvent.USER_PLAY, steadyMs())
+        pausedByUser = false
+        free()
         switchTo(true, if (s.source.proposal) QUICK_LEAD_SEC else LEAD_SEC) { frame, lead -> Line(parts, s.score, frame, frame, Opening(following), lead, mixer, tag = s) }
     }
 
@@ -455,15 +459,23 @@ class SessionEngine(
         // Another app that has taken over keeps the sound, whether the speaker goes before that or after it.
         val taken = gains.duck.paused && !gains.duck.resumesItself && !outputLost
         gains.onAudio(event, steadyMs())
-        if (event == AudioEvent.OUTPUT_LOST) outputLost = !taken else if (event == AudioEvent.TAKEN_OVER) outputLost = false
+        when (event) {
+            AudioEvent.OUTPUT_LOST -> outputLost = !taken
+            AudioEvent.INTERRUPT -> called = true
+            AudioEvent.REGAINED -> called = false
+            AudioEvent.TAKEN_OVER -> { outputLost = false; called = false }
+            else -> Unit
+        }
         if (gains.duck.paused) rest() else if (!pausedByUser && pausedAt != null) comeBack() else update()
     }
 
     /** The speaker that went away is back. */
     fun onOutputReturned() {
         if (!outputLost) return
-        outputLost = false
-        gains.onAudio(AudioEvent.USER_PLAY, steadyMs())
+        val call = called
+        free()
+        // Many speakers go and come back with a call. The music waits for its end.
+        if (call) return onAudio(AudioEvent.INTERRUPT)
         if (!pausedByUser) comeBack()
     }
 
@@ -512,7 +524,7 @@ class SessionEngine(
         mixer = snap.liveMixer()
         sleep = snap.sleepTimer?.takeIf { !it.expired(clock()) }
         armSleep()
-        pausedByUser = false; pausedAt = null; gaveUp = false; outputLost = false; sought = null
+        pausedByUser = false; pausedAt = null; gaveUp = false; outputLost = false; called = false; sought = null
         when (d) {
             is RecoveryDecision.Silent -> {
                 session = newSession(snap.source, title, snap.anchor)
