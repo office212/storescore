@@ -22,15 +22,21 @@ jobs:
       - run: sh web/test/build.sh
       - uses: actions/upload-artifact@v4
         with: { name: web-page, path: web/ui/build/site, retention-days: 7 }
+  # In two halves side by side: the player alone, and people in front of the page.
   page:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { half: [player, visits] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
+        if: matrix.half == 'player'
         with: { distribution: temurin, java-version: "21" }
       - uses: gradle/actions/setup-gradle@v4
+        if: matrix.half == 'player'
       - uses: actions/download-artifact@v4
         with: { name: web-page, path: page }
       - name: Get a browser
@@ -40,22 +46,36 @@ jobs:
           echo "NODE_PATH=$RUNNER_TEMP/browser/node_modules" >> "$GITHUB_ENV"
           mkdir -p pictures
       - name: The same notes and the same sound as on the JVM
+        if: matrix.half == 'player'
         run: |
           node web/test/notes.js page bossa-cafe gulf-evening_qanun_in-rast wedding-joy_two-step string-quartet_clarinet_staccato
           node web/test/same.js page bossa-cafe gulf-evening_qanun_in-rast
       - name: One music after another, without a gap, and once more on a slow device
+        if: ${{ !cancelled() && matrix.half == 'player' }}
         run: |
           node web/test/changes.js page
           SLOW=1 node web/test/changes.js page
+      - name: Another place in the piece, and music that gets stuck
+        if: ${{ !cancelled() && matrix.half == 'visits' }}
+        run: |
+          node web/test/place.js page
+          SLOW=1 node web/test/place.js page
       - name: A visit in both languages, on a computer and on a phone
+        if: ${{ !cancelled() && matrix.half == 'visits' }}
         run: |
           node web/test/journey.js page pictures en
           node web/test/journey.js page pictures he phone
+      - name: A hand on the melody
+        if: ${{ !cancelled() && matrix.half == 'visits' }}
+        run: |
+          node web/test/hand.js page pictures en
+          node web/test/hand.js page pictures he phone
       - name: What can happen to an open page
+        if: ${{ !cancelled() && matrix.half == 'visits' }}
         run: node web/test/life.js page pictures
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: web-pictures, path: pictures }
+        with: { name: "web-pictures-${{ matrix.half }}", path: pictures, if-no-files-found: ignore }
   # Firefox as the machine has it, which is the one that people have; Playwright's build of Safari's engine; Safari itself; and the iPhone that Apple's tools
   # imitate. The last one is the oldest and slowest Mac there is, without a graphics chip: only the player runs there. What fails on the virtual Macs is shown,
   # but does not count against a change: now and then it is the Mac.
@@ -114,6 +134,12 @@ jobs:
       - name: The same where the threads of a page share memory
         if: ${{ !cancelled() && matrix.browser != 'firefox' }}
         run: APART=1 node web/test/changes.js page
+      - name: Another place in the piece
+        if: ${{ !cancelled() }}
+        run: node web/test/place.js page
+      - name: A hand on the melody
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: node web/test/hand.js page pictures en
       - name: What can happen to an open page
         if: ${{ !cancelled() && runner.os == 'Linux' }}
         run: node web/test/life.js page pictures

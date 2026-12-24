@@ -14,12 +14,21 @@ window.boot = async (library, session) => {
   const w = window.w = worker(); const t0 = performance.now(); w.onerror = e => log.push('worker ' + e.message);
   const ear = window.ear = new AudioWorkletNode(c, 'ear', { outputChannelCount: [2] }), an = window.an = c.createAnalyser(); an.connect(ear); ear.connect(c.destination); await lay(c, w, an);
   let last = 0; window.stood = 0;
-  w.onmessage = e => { const d = JSON.parse(e.data); told[d.type] = d; if (d.type === 'levels') { const n = performance.now(); if (last) stood = Math.max(stood, n - last); last = n; } if (d.type === 'state') mixers.push(Object.values(d.state.mixer.parts).map(x => x.instrumentId).filter(Boolean).join('+')); if (d.type === 'state') states.push([Math.round(performance.now() - t0), d.state.status, d.state.now?.title?.en, d.state.now?.positionMs, d.state.now?.composed]); if (d.type === 'problem') log.push(d.text); };
+  w.onmessage = e => { const d = JSON.parse(e.data); told[d.type] = d; if (d.type === 'state') window.said = e.data; if (d.type === 'levels') { const n = performance.now(); if (last) stood = Math.max(stood, n - last); last = n; } if (d.type === 'state') mixers.push(Object.values(d.state.mixer.parts).map(x => x.instrumentId).filter(Boolean).join('+')); if (d.type === 'state') states.push([Math.round(performance.now() - t0), d.state.status, d.state.now?.title?.en, d.state.now?.positionMs, d.state.now?.composed, d.sought, d.state.now?.request.styleId]); if (d.type === 'problem') log.push(d.text); };
   w.postMessage(start(true, library, session));
 };
-window.ask = x => w.postMessage(JSON.stringify(x));
+window.ask = x => w.postMessage(typeof x === 'string' ? x : JSON.stringify(x));
 window.peak = () => { const b = new Float32Array(an.fftSize); an.getFloatTimeDomainData(b); return Math.max(...b.map(Math.abs)); };
 /** The longest silence since it was asked last, in milliseconds. */
 window.hush = () => new Promise(ok => { ear.port.onmessage = e => ok(e.data); ear.port.postMessage(0); });
+/** Another place in the piece that is heard: a share of it, but as the engine has it never less than 30 seconds before its end. As text, because the number of a piece has more digits than JavaScript keeps. */
+let wishes = 0; window.place = share => {
+  const t = told.state.state.now, piece = /"now":{"request":(.*?),"title":/.exec(said)[1]; window.goal = Math.round(Math.min(t.durationMs * share, t.durationMs - 30000)); window.wish = ++wishes;
+  return `{"type":"seek","piece":${piece},"positionMs":${goal},"n":${wish}}`;
+};
+/** The chosen place is heard, not only shown: the music has moved on from there. */
+window.there = () => { const s = states.at(-1); return !!s && s[5] === wish && s[1] === 'PLAYING' && s[3] > goal + 1000 && s[3] < goal + 15000; };
+/** What was told, since the worker knew of that place, that is neither the place nor music going on from it. */
+window.strayed = () => { const mine = states.filter(s => s[5] === wish); return mine.filter(s => !(s[3] >= goal - 2 && s[3] <= goal + s[0] - mine[0][0] + 500)); };
 window.loaded = true;
 </script>
