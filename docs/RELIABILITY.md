@@ -8,7 +8,7 @@ What StoreScore does so that a shop's music plays from opening to closing withou
 |---|---|---|
 | Which session returns after a crash, kill, boot, update, alarm | `RestartTest`, engine `RecoveryTest`, `SessionEngineTest` | computer |
 | Boot never starts the service directly; alarms, fallbacks, watchdog, crash loop, refused start | `AlarmsTest`, `CrashGuardTest` | Robolectric (simulated Android) |
-| Service, hub, engine and output thread together: play, pause, stop, call, take-over, sample, return after a kill | `PlaybackServiceTest` | Robolectric, with a simulated speaker |
+| Service, hub, engine and output thread together: play, pause, stop, call, take-over, sample, return after a kill, tries after a failure | `PlaybackServiceTest` | Robolectric, with a simulated speaker |
 | Real process death by `kill -9` and `am crash`, real restart of the phone, 45 s with the screen off, exact alarm at opening time, two-second start | `PlaybackOnDeviceTest`, `.github/emulator-test.sh` | CI job `emulator`, Android 14 and 16; figures below |
 | An hour of music that nobody touches, or of a file, holds no more memory than its beginning. New in 1.1.1; 1.1.0 kept every piece it had played | `LongPlayHeavyTest`, with the recorded instruments | computer |
 | 170 minutes of music that nobody touches, without a fault and with level memory. New in 1.1.1; the music of 1.1.0 ended after 96 minutes in the same measurement | one measurement, run 51545300332 | emulator, Android 14, 192 MB for an app |
@@ -36,7 +36,7 @@ An emulator is Android without a maker's battery manager, without Bluetooth and 
 ## How the music survives
 
 1. **Foreground service** (`PlaybackService`, type `mediaPlayback`). Swiping the app out of the recent apps does not stop it.
-2. **A wake lock** while music sounds, renewed every second and running out by itself after one minute if the app hangs.
+2. **A wake lock** while music sounds and between two tries to make it, renewed every second and running out by itself after one minute if the app hangs.
 3. **Audio is made far ahead** (up to 90 seconds in memory), and with the screen off the audio track holds 2.5 seconds. A busy or slow phone does not stutter at once.
 4. **The session is saved** every five seconds and at every change, as a file that is either old or new, never half. Track, position, levels, mixer and volume are in it. It lies in storage that is readable before the first unlock.
 5. **`START_STICKY`**: Android restarts a killed service by itself, usually within seconds.
@@ -47,7 +47,7 @@ An emulator is Android without a maker's battery manager, without Bluetooth and 
 10. **Restart of the phone, update of the app, change of clock or time zone**: a receiver sets an alarm a few seconds ahead; the alarm starts the music. Without the exact alarm permission, Android 14 and older start directly from the receiver; Android 15 and later show the notification of point 11. Android 15 and later forbid starting media playback from the boot receiver itself.
 11. **If Android refuses** every automatic way, the notification "Tap to start the music" appears. It never fails silently, as long as notifications are allowed.
 
-A person always wins: what was paused or stopped by hand is not started again by layers 5 to 8. Only the next opening time starts the music anew.
+A person always wins: what was paused or stopped by hand is not started again by layers 5 to 8, nor tried again after a failure. Only the next opening time starts the music anew.
 
 ### Speakers, calls and other apps
 
@@ -58,7 +58,8 @@ A person always wins: what was paused or stopped by hand is not started again by
 ### Known limits
 
 - **Up to version 1.1.0** music that nobody touches fills the memory that the phone gives to an app. Then it ends, and stays silent until somebody presses play: after 96 minutes on an emulator that gives 192 MB, later on a phone that gives more. Choosing "next" or another style empties the memory. Repaired in 1.1.1.
-- If music cannot be made five times within ten minutes, for whatever reason, the app stops trying and says so. It does not start again by itself.
+- If music cannot be made five times within ten minutes, for whatever reason, the app says so and tries again by itself: after 5 seconds, 15 seconds, 1 minute, 3 minutes, then every 10 minutes. Playing, stopping, another app that takes over and closing time end the tries; without a day program so do two hours, as after a restart.
+- Newer versions of Android 16 and Android 17 take a media service out of the foreground once its player has rested for ten minutes (known from Android's source, not tried on a phone). Between two tries the app therefore reports "loading". A call or a lost speaker of more than ten minutes counts as rest; the watchdog looks after 12 minutes.
 - "Force stop" in Android's settings cuts all alarms until the app is opened again. That is Android's rule for every app.
 - Without the exact alarm permission, opening time and recovery may come several minutes late, and Android may refuse the start. The notification then appears.
 - Before the first unlock after a restart, the music starts, but the widget and layer 8 wait for the unlock.

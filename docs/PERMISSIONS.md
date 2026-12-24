@@ -29,8 +29,8 @@ the music still plays and the player still appears in the system's media control
 
 ## `WAKE_LOCK`
 
-Keeps the processor awake while music sounds and while a file is being saved. Without it the phone may sleep between two refills of the audio buffer and the shop goes quiet. Held
-only during playback or saving, and it expires by itself if the app hangs. Granted automatically.
+Keeps the processor awake while music sounds, while the app waits to try again after a failure, and while a file is being saved. Without it the phone may sleep between two refills of
+the audio buffer and the shop goes quiet. Held only then, and it expires by itself if the app hangs. Granted automatically.
 
 ## `RECEIVE_BOOT_COMPLETED`
 

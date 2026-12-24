@@ -6,13 +6,14 @@
 
 | On a phone | On a computer |
 |---|---|
-| Foreground service, notification, widget | The icon beside the clock: play, next, open, quit. Closing the window while music plays, or while a day program waits for its hour, only hides it |
+| Foreground service, notification, widget | The icon beside the clock: play, next, open, quit. Closing the window while music plays, while it is tried again after a failure, or while a day program waits for its hour, only hides it |
 | Boot receiver and exact alarms | "Start together with the computer" in the settings; the program then waits without a window and opens the shop's day itself |
-| Battery exemption | While music plays, the computer is asked not to fall asleep. A closed laptop does anyway |
+| Battery exemption | While music plays, or is tried again after a failure, the computer is asked not to fall asleep. A closed laptop does anyway |
 | Audio focus and phone calls | None: programs on a computer do not tell each other when they speak |
 | Headphones pulled out, speaker lost | It keeps trying until there is an output again, and says so in the window meanwhile |
 | Share sheet | "Show in folder"; files are in `Music/StoreScore` |
 | Swiping between proposals | The mouse wheel. Escape goes back, the space bar plays and pauses |
+| A finger on the melody, for another place in the piece | The mouse, and the arrow keys once the line was clicked |
 
 Two programs never run at once; starting it again shows the first one's window. After three crashes within five minutes it starts with other music and without the mixer settings, as on Android.
 

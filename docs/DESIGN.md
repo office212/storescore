@@ -12,7 +12,8 @@ What follows from it:
 - **One light per moment.** The whole interface takes its colours from the light that is falling now. When the music changes genre, the room changes with it.
 - **Lamplight first.** The app opens in the dark theme. The light theme is another time of day, not a paler copy: afternoon sun on clean plaster.
 - **Ink for action.** What can be pressed is a pill or a disc in ink. Colour is left to the light, so nothing competes with it.
-- **The line is the tune.** Where other players draw decoration, StoreScore draws the leading voice of the piece as it was composed, rests included.
+- **The line is the tune.** Where other players draw decoration, StoreScore draws the leading voice of the piece as it was composed, rests included. It can be taken hold of: a tap or a
+  sideways drag leads to another place in the piece. The dot grows while it is held, and the time before the line is that of the finger; the music follows when it is let go.
 - **Nothing follows the beat.** See Motion.
 
 The mark is that window on the wall, with the shadow of a note in it.
@@ -106,7 +107,7 @@ Easing: `Settle` for arriving, `Leave` for going, `Drift` for light. Use `Motion
 ## Hebrew and right to left
 
 - Layout uses start and end only. Lists, navigation, volume faders, the length ruler and the day strip mirror: more is further along the reading direction, and morning is where reading starts.
-- **Tape direction does not mirror**: previous, play, next and track position run left to right in both languages (`TapeDirection`). The play triangle never flips.
+- **Tape direction does not mirror**: previous, play, next and track position run left to right in both languages (`TapeDirection`), also under a finger and for the arrow keys. The play triangle never flips.
 - Back, chevron and speaker icons mirror. Nothing else does.
 - Times and numbers are left-to-right runs. Always build them with `TimeText` or wrap them in `ltr()`, otherwise "09:00–12:00" is shown backwards.
 - The week starts on Sunday in Hebrew, and follows the region elsewhere.

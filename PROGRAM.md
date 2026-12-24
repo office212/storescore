@@ -346,7 +346,7 @@ Found while the page played for three quarters of an hour and its memory kept ri
 - **Why, twice:** `CrossfadingSequence` kept up to 64 pieces for questions about the past that nobody asks; it now lets go of what was heard three minutes ago. And `OfflineSession` kept every piece of a file until the file was finished, 100 MB for an hour, so that a long day had no room on a phone; it now keeps only what the certificate states.
 - **Measured on the JVM with the real sounds:** at the beginning of 14 pieces in a row 46, 53, 61, 68 and so on up to 146 MB before, 61 MB from the third piece on now. While a file of an hour is made 36 rising to 135 MB before, 45 MB now. `LongPlayHeavyTest` keeps both so. The music itself never looks at what was let go.
 - **Measured on Android** (run 51545300332: emulator, Android 14, Pixel 6, which gives an app 192 MB; one style, 170 minutes without a touch). 1.1.0 as published: its Java heap grew from 58 to 189 MB, and the music ended after an hour and 36 minutes. The engine tried five times within two seconds, gave up, and the phone was silent for the 74 minutes that were left. Repaired: 56 MB in the beginning, 67 to 82 MB from then on, music to the end, no fault. A phone that gives an app 256 MB comes to the same end later.
-- **Still open:** once the engine has given up, only a person starts the music again. The memory was free by the next measurement, two minutes later (38 MB), so another try by itself would most likely have brought the music back.
+- **Still open:** once the engine has given up, only a person starts the music again. The memory was free by the next measurement, two minutes later (38 MB), so another try by itself would most likely have brought the music back. The app now does so: see the end of this log.
 - **Program and app get this with 1.1.1.** The page has it since the same day.
 
 ### After 1.1.0: music that plays is made anew only when it can be (24 December 2026)
@@ -357,3 +357,31 @@ Found in Safari, where one recording came too late, once, in a day program joine
 - **The engine** asks its owner before it makes playing music anew, for the clock or for another mixer (`mayRefresh` in `SessionEngine`). The page says no until the recordings are here; close to the end of a piece those of the next one belong to them, because that is begun in the same step. App and program have everything at hand and always say yes.
 - **Measured in Chromium,** with a player two to three times slower than usual and a server that takes a quarter of a second for every answer: a program joined forty times over playing music, always with other music and a change of block close by, had two recordings too late before and none now. Another instrument in the last sixteen seconds of a piece had up to 17 too late, already on a fast machine, and none now.
 - **What changed for app and program:** the clock is not looked at while new music fades in, six seconds, and a piece that starts over within them, because somebody moved a fader, stays the same piece. Before, the last one ahead of a change of block could become another. `ForetellingTest` has all of this.
+
+### After 1.1.1: another place in the piece (asked by the owner, 24 December 2026)
+
+The owner asked whether the dot on the melody can be dragged to get further on in a piece. It could not. Now it can, by finger, mouse, arrow keys, screen reader, and on the bar that a phone, a watch or a computer shows for whatever plays. In the browser first, on phone and computer with the next version, as the owner decided.
+- **How it sounds:** the old place is heard until the new one is ready, then one passes into the other within a little more than a second, without a gap. What comes after the piece stays as planned. In a program the blocks still change on time, so the pieces after it may be others than announced.
+- **How far:** up to half a minute before the end. Measured with a simulated phone that needs as long for its work as a slow one: with ten seconds left, a phone four times faster than the music is silent for five seconds, because the next piece has to be made in the meantime; with thirty it is not. In the last half minute one only gets back; for what follows there is "next".
+- **The dot belongs to whoever holds it.** The music goes on until it is let go, and a finger that moves up or down still scrolls the page. Time runs from left to right in Hebrew too.
+- **While the music rests** the place is only remembered, saved, and used when it goes on.
+- **In a browser** the recordings of the new place come first. Where the connection is gone and they are not on the device, the music stays where it is.
+- **Contract:** none of `engine/.../model` changed. `SessionEngine.seek`, `placeFor` and `isSeeking` are new, and the player of the screens has `seek`.
+- **Open:** no real phone was measured, and nobody has used the line with a real screen reader. Moving a fader in the last twenty seconds of a piece can still silence a slow phone for some seconds, as before.
+
+### After 1.1.1: music that could not be made is tried again (asked by the owner, 24 December 2026)
+
+So that a fault does not leave a shop silent. Up to 1.1.1 the engine gave up for good after five failures in a row.
+- **Now** it lets go of everything that is loaded, which alone may help where memory was short, and tries again after 5 seconds, 15 seconds, a minute, three minutes, and then every ten minutes. A program goes on where its day is by then, other music with the next piece. Mixer, volume and sleep timer stay.
+- **What ends it:** somebody presses stop, the sleep timer runs out, another app takes the sound over, the shop closes, or two hours have passed for music without a program: nobody wants it to start at three in the morning. A call only holds it up. Whoever presses play has the try at once.
+- **The app stays alive for it.** Between two tries the service keeps its place in the foreground and the processor awake; the program for computers keeps the computer awake; the page counts as a player, also when nobody sees it. The screen, the notification, the widget and the icon beside the clock say that it is being tried, and offer to stop.
+- **Checked** by making music fail on purpose: in the engine (`TryAgainTest`), in the service (`PlaybackServiceTest`), in the program and in the page (`place.js`, `hand.js`). Not on a real phone.
+
+### Found on the way and repaired (24 December 2026)
+
+- **A sleep timer that had run out** silenced the program of the next day: the app opened the shop on time and stayed silent. This is in every version up to 1.1.1.
+- A program paused for more than ten minutes, in which somebody moved a fader meanwhile, went on where it was instead of going by the clock.
+- "Next" right after other music was started led on from the old music. A piece that its block cuts short did not follow a corrected clock.
+- After a crash right after "next" in a program, the old piece came back with the new plan. After a restart in the seconds in which a block had begun early, its first piece was cut off at the hour.
+- Music that ran out while other music was being made counted as over.
+- In the browser the lock screen went on saying what was true when somebody last saw the page: the piece of that moment, and "playing" after a pause. And in Firefox one key took a slider of the copy for screen readers to its very end.
