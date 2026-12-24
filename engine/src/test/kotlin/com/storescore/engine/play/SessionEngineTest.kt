@@ -245,6 +245,12 @@ class SessionEngineTest {
         assertEquals("the clock was set past closing", EngineStatus.WAITING, s.engine.state().status)
     }
 
+    @Test fun `two programs that wait for the same hour are not confused`() {
+        fun program(id: String, seed: Long) = SessionSource.Day(DayProgram(id, id, listOf(Block("b", t("10:00"), BlockContent.OfItem(PlayItem.Style("s", STYLES[2], seed)), name = id)), t("12:00")))
+        val s = Sim(at("2026-05-04T09:00")); val told = listOf(program("a", 1), program("b", 2)).map { s.engine.play(it, null); s.sec(2); assertEquals(EngineStatus.WAITING, s.engine.state().status); s.engine.state().next!!.title }
+        assertNotEquals(told[0], told[1])
+    }
+
     @Test fun `next in a program stays in its block`() {
         val s = Sim(at("2026-05-04T09:05")); s.engine.play(prog("18:00", "Morning" to "09:00"), null); s.sec(30)
         val a = s.engine.state().now!!; s.engine.next(); s.sec(8)

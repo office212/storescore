@@ -5,6 +5,8 @@ import com.storescore.engine.session.*
 import org.junit.Assert.*
 import org.junit.Test
 import java.time.Duration
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /** What happens when music cannot be made: a shop must not stay silent because of a trouble that is over. */
 class TryAgainTest {
@@ -22,7 +24,7 @@ class TryAgainTest {
             val m = MixerState().with(Role.BASS, PartMix(volume = .5f)); s.engine.setMixer(m); s.engine.setSleepTimer(Duration.ofHours(3)); s.sec(2)
             val before = s.engine.state()
             x.on = true; s.sec(30); assertEquals(EngineStatus.ERROR, s.status); assertEquals(before.sleepEndsAt, s.engine.state().sleepEndsAt)
-            s.sec(minutes * 60); assertEquals(if (minutes == 0) s.status else EngineStatus.ERROR, s.status)
+            if (minutes > 0) { s.sec(minutes * 60); assertEquals(EngineStatus.ERROR, s.status) }
             x.on = false; val tried = s.problems.size; s.sec(601)
             val after = s.engine.state()
             assertEquals(EngineStatus.PLAYING, after.status); assertEquals(tried, s.problems.size); assertEquals(m, after.mixer); assertEquals(before.sleepEndsAt, after.sleepEndsAt); assertEquals(before.sourceTitle, after.sourceTitle)
@@ -227,5 +229,47 @@ class TryAgainTest {
         s.engine.play(endless, null); s.sec(20); val a = s.engine.state(); s.engine.setMixer(bad); s.sec(1)
         assertEquals("what is shown is what is heard", a.mixer, s.engine.state().mixer); s.engine.next(); s.sec(8)
         assertEquals(EngineStatus.PLAYING, s.status); assertEquals(1, s.problems.size); assertEquals(0, s.silent); assertEquals(a.next!!.title, s.engine.state().now!!.title)
+    }
+
+    /** Two hours are for music that nobody has planned. A shop with a program is tried for as long as it is open. */
+    @Test fun `a program is tried all day long`() {
+        val x = Trouble(true); val s = Sim(nine, x.fake); s.engine.play(day, null); s.sec(3)
+        for (hour in 1..5) { s.sec(3600); assertEquals("after $hour hours", EngineStatus.ERROR, s.status) }
+        x.on = false; s.sec(601); assertEquals(EngineStatus.PLAYING, s.status)
+    }
+
+    /** Whoever pressed play, or chose other music, after half an hour of failures does not wait ten minutes for the next try. */
+    @Test fun `after a command that failed as well it is tried soon again`() {
+        for ((name, act) in listOf<Pair<String, (Sim) -> Unit>>("play" to { it.engine.resume() }, "next" to { it.engine.next() }, "other music" to { it.engine.play(day, null) })) {
+            val x = Trouble(true); val s = Sim(nine, x.fake); s.engine.play(endless, null); s.sec(35 * 60); assertEquals(EngineStatus.ERROR, s.status)
+            act(s); s.sec(1); assertEquals(name, EngineStatus.ERROR, s.status); x.on = false; s.sec(10); assertEquals(name, EngineStatus.PLAYING, s.status)
+        }
+    }
+
+    @Test fun `the volume that somebody chooses meanwhile is saved`() {
+        val x = Trouble(true); val s = Sim(nine, x.fake); s.engine.play(endless, null); s.sec(90); assertEquals(EngineStatus.ERROR, s.status)
+        s.engine.setVolume(.3f); s.sec(2); assertEquals(.3f, s.engine.snapshot()!!.volume, 1e-4f)
+    }
+
+    @Test fun `other music chosen after the old one broke in the pause begins with its first piece`() {
+        val f = FakeEngine(); var bad: Long? = null; f.renderFails = { p, at -> if (bad == null) bad = p.request.seed; p.request.seed == bad && at > 22L * SAMPLE_RATE }
+        val s = Sim(nine, f); s.speed = 3.0; s.engine.play(endless, null); s.sec(3); s.engine.pause(); s.sec(30); assertNotNull(s.engine.buffer!!.failure); s.speed = Double.MAX_VALUE
+        s.engine.play(SessionSource.OfPlaylist(Playlist("q", "Q", (0..2).map { PlayItem.SavedTrack("$it", PieceRequest(STYLES[it], 50L + it, 200), "$it") })), null); s.sec(12)
+        assertEquals("0", s.engine.state().now!!.title.en)
+    }
+
+    /** With a thread of its own the producer can fail at any moment, also when nobody wants its music any more. */
+    @Test fun `music that nobody wants any more may fail without harm to the one chosen after it`() {
+        val go = CountDownLatch(1); val gone = CountDownLatch(1); val f = FakeEngine()
+        f.broken = { r -> if (r.seed == 1L) { go.await(10, TimeUnit.SECONDS); gone.countDown() }; r.seed == 1L }
+        fun list(first: Long) = SessionSource.OfPlaylist(Playlist("q", "Q", (0L..2).map { PlayItem.SavedTrack("${first + it}", PieceRequest(STYLES[0], first + it, 200), "${first + it}") }))
+        val problems = ArrayList<Throwable>(); var steady = 1_000_000L; val began = System.nanoTime(); fun now() = nine.plusNanos(System.nanoTime() - began)
+        val engine = SessionEngine(f.parts, ::now, { steady + (System.nanoTime() - began) / 1_000_000 }, { JLM }, onProblem = { problems += it })
+        try {
+            engine.play(list(1), null); Thread.sleep(100); assertEquals(EngineStatus.PREPARING, engine.state().status)
+            engine.play(list(10), null); go.countDown(); assertTrue(gone.await(10, TimeUnit.SECONDS))
+            val out = ShortArray(2 * 4410); repeat(30) { Thread.sleep(20); engine.read(out, 0, 4410); engine.tick() }
+            assertEquals(emptyList<Throwable>(), problems); assertEquals("10", engine.state().now!!.title.en); assertEquals(EngineStatus.PLAYING, engine.state().status)
+        } finally { go.countDown(); engine.close() }
     }
 }

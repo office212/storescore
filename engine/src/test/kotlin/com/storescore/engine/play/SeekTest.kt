@@ -286,4 +286,41 @@ class SeekTest {
         val again = Sim(s.now.plusSeconds(3)); again.engine.restore(saved, RestartReason.CRASH, null); again.sec(2); assertEquals(a.now!!.title, again.engine.state().now!!.title); assertEquals(to + 2, again.at, 0.5)
         again.until { again.engine.state().now!!.blockName == "1" }; assertEquals("${again.now}", 0.0, Duration.between(at("2026-05-04T09:20"), again.now).toMillis() / 1000.0, 9.0)
     }
+
+    @Test fun `the hour told in a pause is the one at which the next block comes`() {
+        for (jump in listOf(false, true)) {
+            val s = Sim(at("2026-05-04T09:14")); s.engine.play(day("10:00", "09:00", "09:20"), null); s.until { s.now >= at("2026-05-04T09:16:30") }
+            fun told() = Duration.between(at("2026-05-04T09:20"), s.engine.state().next!!.also { assertEquals("1", it.blockName) }.startsAt!!).toMillis() / 1000.0
+            assertEquals(0.0, told(), 10.0); s.engine.pause(); if (jump) s.seek(3.0)
+            repeat(3) { assertEquals("jump $jump", 0.0, told(), 10.0); s.sec(60) }
+            s.engine.resume(); s.sec(3); assertEquals(0.0, told(), 10.0)
+        }
+    }
+
+    /** The first change leaves little in stock, and the second must not begin before there is enough again. */
+    @Test fun `a slow phone lasts through several places in a row`() {
+        for (speed in listOf(3.0, 4.0, 6.0)) for (wait in listOf(400L, 800L, 1500L, 3000L)) {
+            val s = Sim(nine); s.speed = speed; s.honest = true; s.engine.play(list(300), null); s.sec(40); s.silent = 0
+            for (to in listOf(100.0, 20.0, 200.0)) { s.seek(to); s.run(Duration.ofMillis(wait)) }
+            s.sec(20); assertEquals("$speed times real time, $wait ms apart", 0, s.silent)
+        }
+    }
+
+    @Test fun `a place in a program that cannot be made changes nothing later either`() {
+        val s = Sim(nine); s.engine.play(day("12:00", "09:00"), null); s.sec(20); val a = s.engine.state()
+        s.fake.renderFails = { _, at -> at in 109L * SAMPLE_RATE..130L * SAMPLE_RATE }; s.seek(110.0); s.sec(3); assertEquals(1, s.problems.size); s.fake.renderFails = { _, _ -> false }
+        assertEquals("when the shop closes", a.endsAt, s.engine.state().endsAt); assertEquals("what is saved", a.now!!.request, s.engine.snapshot()!!.track!!.request)
+        while (s.at < a.length - 20) { val before = s.at; s.sec(10); assertEquals(a.now!!.title, s.engine.state().now!!.title); assertEquals(before + 10, s.at, 0.5) }
+        assertEquals(0, s.silent)
+    }
+
+    @Test fun `who goes back in the last seconds of a list waits for the recordings`() {
+        val s = Sim(nine); s.engine.play(list(60), null); s.sec(57); s.may = { false }; s.seek(10.0); s.sec(6); assertEquals("not over", EngineStatus.PREPARING, s.engine.state().status)
+        s.may = { true }; s.sec(3); assertEquals(EngineStatus.PLAYING, s.engine.state().status); assertEquals(13.0, s.at, 1.5)
+    }
+
+    @Test fun `next after going back into the old piece is the piece after it`() {
+        val s = Sim(nine); s.engine.play(list(200, 210, 220, 230), null); s.sec(20); s.engine.next(); s.run(Duration.ofMillis(200)); s.seek(80.0); s.sec(5)
+        assertEquals("0", s.engine.state().now!!.title.en); s.engine.next(); s.sec(10); assertEquals("1", s.engine.state().now!!.title.en)
+    }
 }

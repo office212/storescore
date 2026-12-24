@@ -477,7 +477,7 @@ class SessionEngine(
     private fun rest() {
         if (pausedAt == null && ahead != null) pausedAt = clock()
         // A place of which nothing was heard yet is made when the music comes back, and nothing of the old one is heard then. What the producer makes of it meanwhile is not needed.
-        hearing(); sought?.let { sought = Sought(it.line, it.cue, it.position, it.since, it.sinceMs) }
+        hearing(); sought?.let { sought = Sought(it.line, it.cue, it.position, it.since, it.sinceMs).also { n -> n.end = it.end } }
         update()
     }
 
@@ -895,7 +895,10 @@ class SessionEngine(
             mixer = mixer ?: live,
             next = upcoming(cue) {
                 line.after(cue)?.let { describe(owner, it, null) }
-            }?.copy(startsAt = now.plusMillis(ms((w?.end ?: cue.endFrame) - h.frame))),
+            }?.copy(startsAt = now.plusMillis(ms((w?.end ?: cue.endFrame) - h.frame)).let { due ->
+                // However long the music rests, the next block comes on time.
+                if (cause != null && s.clocked) listOfNotNull(due, Schedule.of(s.source, zone())!!.segmentAt(now)?.end).min() else due
+            }),
             endsAt = if (owner === s || w != null) endsAt(s, cue, h.frame, now) else null,
         )
     }
