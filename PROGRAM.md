@@ -398,11 +398,12 @@ Five independent reviews looked at the two changes above: engine, phone, screens
 - Where the sound card runs a little faster than the clock, the last piece ended a second before closing time, and the program began once more for some seconds.
 
 **A list of the shop's own inside a program:**
-- "Next" always began it with its first piece again. It now goes on behind the piece that is left; in a shuffled list with any other.
+- "Next" always began it with its first piece again, and so did a pause of more than ten minutes and a restart of the phone. It now goes on behind the piece that is left; in a shuffled list with any other.
 - A first piece that could not be made silenced the whole list. The list now goes on behind it.
 
 **The rest of the player:**
 - "Next" and then stop within three seconds, and "continue" brought the old piece back.
+- "Pause" in the widget, pressed when Android had just ended the app, was forgotten, and the next start could bring the music back.
 - Every change of a fader in a pause and every quick tap on "next" kept a whole piece in memory.
 - "Next" right after other music was started led on from the old music. Music that ran out while other music was being made counted as over. A sleep timer that ran out in a pause ended the music that was started after it.
 - Full memory while a sample or the next proposals were made ended the app, and on a computer the moving light and the pictures. There even the note in the log needs memory, so memory that was really full for some seconds could leave the program silent.

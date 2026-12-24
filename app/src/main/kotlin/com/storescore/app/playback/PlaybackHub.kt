@@ -119,7 +119,7 @@ class PlaybackHub(
 
     fun play(source: SessionSource, title: L10n?) = act(true, "play") { engine.play(source, title) }
     fun resume() = act(true, "resume") { load(); engine.resume() }
-    fun pause() = act(name = "pause") { engine.pause() }
+    fun pause() = act(name = "pause") { load(); engine.pause() }
     fun stop() = act(name = "stop") { load(); engine.stop() }
     fun next() = act(true, "next") { load(); if (states.value.status == EngineStatus.IDLE) engine.resume() else engine.next() }
     /** Another place in the piece that is heard. Not a start: music that rests goes on resting, so neither focus nor service is asked for. */

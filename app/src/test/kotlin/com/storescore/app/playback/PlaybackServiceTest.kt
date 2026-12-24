@@ -147,6 +147,14 @@ class PlaybackServiceTest {
         assertEquals(1, app.reliability.guard.recoveriesThisWeek())
     }
 
+    @Test fun `a pause that reaches a process which has just started is kept for the next one`() {
+        // The widget still shows the button of the music that was killed with its process.
+        val store = SessionStore(File(Storage.dir(app), "session.json")); store.write(stored(ENDLESS, app.clock().minusSeconds(4)), true)
+        send(PlaybackService.PAUSE)
+        waitFor("the pause on the disk") { store.read()?.snapshot?.status == SessionStatus.PAUSED_BY_USER }
+        assertEquals(EngineStatus.PAUSED, app.hub.state.value.status); assertEquals("heard", 0, peak)
+    }
+
     @Test fun `music stopped by a person is not started by an alarm`() {
         SessionStore(File(Storage.dir(app), "session.json")).write(stored(ENDLESS, app.clock().minusSeconds(4), SessionStatus.STOPPED_BY_USER), true)
         send(PlaybackService.RECOVER, RestartReason.BOOT)

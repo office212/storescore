@@ -78,7 +78,7 @@ class SessionEngine(
      */
     var calmStart = false
 
-    private class Session(val source: SessionSource, val title: L10n?, val anchor: Instant, val zone: ZoneId, val score: Score) {
+    private class Session(val source: SessionSource, val title: L10n?, val anchor: Instant, val zone: ZoneId, val score: Score, val after: String?) {
         val clocked get() = score.clocked
         val fixedTitles: Map<String, String> = source.items().filterIsInstance<PlayItem.Fixed>().mapNotNull { i -> i.title?.let { i.id to it } }.toMap()
     }
@@ -218,7 +218,7 @@ class SessionEngine(
             val request = newSession(again.source, null, now).score.choose(d.track, d.track.request, d.positionFrames, -d.positionFrames, 0, true, d.continueAt != null).request
             return Start(request, again.liveMixer() ?: request.mixer, d.positionFrames)
         }
-        return ifPlayed(again.source, now, bad.takeIf { failed })?.let { Start(it.request, again.liveMixer() ?: it.mixer, 0) }
+        return ifPlayed(again.source, now, if (failed) bad else again.lastHeard(now))?.let { Start(it.request, again.liveMixer() ?: it.mixer, 0) }
     }
 
     fun ifSkipped(now: Instant): Start? {
@@ -257,6 +257,10 @@ class SessionEngine(
             else -> newest?.first?.planned ?: heard?.second?.cue?.planned
         })?.itemId
     }
+
+    /** What [leaving] was before a long pause or the end of the process. The next block and the next day begin their list anew. */
+    private fun SessionSnapshot.lastHeard(now: Instant): String? =
+        track?.itemId?.takeIf { Schedule.of(source, zone())?.let { x -> x.segmentAt(savedAt) == x.segmentAt(now) } == true }
 
     private fun start(w: Sought) = Start(w.cue.request, mixer ?: w.cue.request.mixer, w.position)
 
@@ -567,7 +571,7 @@ class SessionEngine(
                 offerContinue = d.offerResume && snap.track != null
                 unload(waiting = d.reason == SilentReason.CLOSED)
             }
-            is RecoveryDecision.Rejoin -> begin(snap.source, title, asOf)
+            is RecoveryDecision.Rejoin -> begin(snap.source, title, asOf, snap.lastHeard(asOf ?: clock()))
             is RecoveryDecision.Resume -> {
                 gains.restoreDuck(DuckState(byUser = snap.ducking.byUser))
                 parked = null; offerContinue = false; waiting = false; target = d.track.takeIf { d.continueAt == null }
@@ -789,6 +793,7 @@ class SessionEngine(
             } catch (t: Throwable) {
                 // These two are the largest things of all, and the first that find no room where memory is short.
                 report(t)
+                bad = session?.after
                 return giveUp(target ?: place?.cue?.planned?.takeIf { session?.clocked == false })
             }
             update()
@@ -866,7 +871,7 @@ class SessionEngine(
         val z = zone()
         val fade = (source as? SessionSource.OfPlaylist)?.let { safeFade(it.playlist.crossfadeSec) } ?: safeFade(crossfadeSec)
         val fixed = source.items().filterIsInstance<PlayItem.Fixed>().map { it.id }.toSet()
-        return Session(source, title, anchor, z, Score(planner.plan(source, anchor, z, 0, after), source.scheduled, fade.toDouble(), fixed))
+        return Session(source, title, anchor, z, Score(planner.plan(source, anchor, z, 0, after), source.scheduled, fade.toDouble(), fixed), after)
     }
 
     private fun unload(waiting: Boolean) {

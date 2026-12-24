@@ -14,13 +14,16 @@ const W = lang === 'he' ? { cafe: 'בית קפה', line: 'מיקום בקטע', 
     window.place = () => { const b = m ? { ...bar, on: m.playbackState === 'playing' } : window.heard; return b.position + (b.on ? (performance.now() - b.since) / 1000 : 0); };
     const Real = Worker; window.Worker = class extends Real { constructor(url, how) {
       super(URL.createObjectURL(new Blob([`import '${location.origin}/test/said.js'; import '${url}';`], { type: 'text/javascript' })), how); if (window.music) return; window.music = this; // The first one plays. The second makes files and melodies.
-      this.addEventListener('message', e => { const d = typeof e.data === 'string' && JSON.parse(e.data), now = d.type === 'state' && d.state.now; if (now) window.heard = { position: now.positionMs / 1000, duration: now.durationMs / 1000, on: d.state.status === 'PLAYING', since: performance.now() }; });
-    } };
+      this.addEventListener('message', e => { if (e.data?.late) return e.stopImmediatePropagation(); // Meant for a test, and not a word that the page knows.
+        const d = typeof e.data === 'string' && JSON.parse(e.data), now = d.type === 'state' && d.state.now; if (now) window.heard = { position: now.positionMs / 1000, duration: now.durationMs / 1000, on: d.state.status === 'PLAYING', since: performance.now() }; });
+    } postMessage(m, ...r) { if (typeof m === 'string' && JSON.parse(m).type === 'pause') window.calledOff = true; super.postMessage(m, ...r); } };
     const draw = requestAnimationFrame.bind(window); let kept = null; window.requestAnimationFrame = f => kept ? kept.push(f) : draw(f); window.unseen = yes => { if (yes) kept ??= []; else { const all = kept; kept = null; all?.forEach(f => draw(f)); } };
   });
   let p;
   try {
-    p = await v.page(); await v.open(p, `${v.url}?lang=${lang}`); await v.press(p, W.cafe); check('music', await v.sound(p) != null); await p.waitForFunction(() => (navigator.mediaSession ? window.bar : window.heard) && window.place() > 3, null, { timeout: 15000, polling: 100 }).catch(() => { });
+    // Whoever presses before the player is here gets music as well, and the page itself does not call it off again.
+    p = await v.page(); await v.hold('heads.bin'); await v.open(p, `${v.url}?lang=${lang}`); await v.press(p, W.cafe); await v.wait(800); await v.go();
+    check('music, though the player was not here yet', await v.sound(p) != null && !await p.evaluate(() => window.calledOff)); await p.waitForFunction(() => (navigator.mediaSession ? window.bar : window.heard) && window.place() > 3, null, { timeout: 15000, polling: 100 }).catch(() => { });
     const line = await v.where(p, W.line), of = await p.evaluate(() => (window.bar ?? heard).duration), x = share => line.x + line.width * share, y = line.y + 26, place = () => p.evaluate(() => window.place());
     /** Whether the music has gone on from [was], as told by [since], and nothing else has happened. Drawing takes long without a graphics chip, so the clock is asked how far it should be. */
     const since = async () => [await place(), Date.now()], goesOn = async ([was, t]) => { const at = await place(), off = at - was - (Date.now() - t) / 1000; return [Math.abs(off) < 3.5, `${at.toFixed(1)} s, ${off.toFixed(1)} s off`]; };

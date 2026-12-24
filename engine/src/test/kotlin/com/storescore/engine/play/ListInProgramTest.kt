@@ -30,6 +30,37 @@ class ListInProgramTest {
         }
     }
 
+    /** The piece itself is over by then, and the next one is due. */
+    @Test fun `after a long pause or a restart the list goes on with the next song, and a new day begins it anew`() {
+        val ways = linkedMapOf<String, (Sim, Int) -> Sim>(
+            "a long pause" to { s, sec -> s.engine.pause(); s.skip(sec); s.engine.resume(); s },
+            "stop and play" to { s, sec -> s.engine.stop(); s.skip(sec); s.engine.resume(); s },
+            "a restart" to { s, sec -> val saved = s.engine.snapshot()!!; Sim(s.now.plusSeconds(sec.toLong())).also { it.engine.restore(saved, RestartReason.BOOT, null) } },
+            // So little of the song is left that it is not worth coming back to.
+            "a kill near the end" to { s, _ -> s.until { s.engine.state().now!!.let { it.durationMs - it.positionMs < 24_000 } }; val saved = s.engine.snapshot()!!; Sim(s.now.plusSeconds(3)).also { it.engine.restore(saved, RestartReason.SYSTEM_KILL, null) } },
+        )
+        for ((what, act) in ways) {
+            var s = Sim(nine); s.engine.play(day(list(4)), null); s.sec(2); s.nextSong(); s.sec(10); assertEquals('B', s.song)
+            for (song in "CDA") {
+                if (what == "a long pause" || what == "stop and play") { s.engine.let { e -> val at = s.now.plusSeconds(1500); if (what == "a long pause") e.pause() else e.stop(); s.skip(1499); assertEquals(what, song, e.ifResumed(at)!!.request.song); e.resume() } } else s = act(s, 1500)
+                s.sec(8); assertEquals(what, song, s.song); s.sec(10)
+            }
+        }
+        val s = Sim(nine); s.engine.play(day(list(4)), null); s.sec(2); s.nextSong(); s.sec(10); val saved = s.engine.snapshot()!!
+        val next = Sim(at("2026-05-05T09:00:01")); next.engine.restore(saved, RestartReason.SCHEDULED_OPENING, null); next.sec(5); assertEquals('A', next.song)
+    }
+
+    /** The buffer is the largest thing of all, and the first that finds no room. */
+    @Test fun `where memory is short just at next, the next try has the right song`() {
+        var now = nine; var steady = 0L; var bad = false; lateinit var e: SessionEngine
+        e = SessionEngine(FakeEngine().parts, { now }, { steady }, { JLM }, latencyFrames = { if (bad && e.buffer == null) { bad = false; error("no room") }; 0 }, threaded = false, bufferSec = 20.0)
+        fun pass(sec: Int) = repeat(sec * 5) { now = now.plusMillis(200); steady += 200; e.tick(); while (e.buffer?.pump() == true) Unit }
+        e.play(day(list(4)), null); pass(2); e.next(); pass(1); e.pause(); pass(1); val song = e.state().now!!.request.song
+        // After a place chosen in a pause nothing of the old one is heard, so what follows begins a buffer of its own.
+        e.seek(e.state().now!!.request, 50_000); pass(1); bad = true; e.next(); assertEquals(EngineStatus.ERROR, e.state().status); val told = e.ifResumed(now)!!.request.song; pass(8); assertEquals(EngineStatus.PLAYING, e.state().status)
+        assertEquals(song + 1, told); assertEquals(told, e.state().now!!.request.song)
+    }
+
     @Test fun `next is the song that was announced, also after others were heard, and pressed again and again`() {
         val s = Sim(nine); s.engine.play(day(list(4)), null); s.sec(2); assertEquals('B', s.nextSong()); assertEquals('C', s.nextSong()); s.sec(5)
         for (song in "DABCD") { val told = s.told; val made = s.engine.ifSkipped(s.now)!!.request; s.engine.next(); s.sec(8); assertEquals(song, s.song); assertEquals(told, s.song); assertEquals(made.song, s.song) }
