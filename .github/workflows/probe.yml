@@ -1,0 +1,35 @@
+name: Probe
+# Only to find out why Safari shows nothing on the machines of the tests. Goes away again.
+on:
+  push:
+    paths: [".github/workflows/probe.yml"]
+permissions: { contents: read, actions: read }
+jobs:
+  probe:
+    strategy: { fail-fast: false, matrix: { include: [ { os: macos-15, browser: safari }, { os: macos-15, browser: iphone }, { os: macos-26, browser: safari }, { os: macos-26, browser: iphone }, { os: macos-15-intel, browser: safari } ] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env: { BROWSER: "${{ matrix.browser }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: web-page, path: page, run-id: 51513650605, github-token: "${{ github.token }}" }
+      - run: |
+          npm install --no-save --prefix "$RUNNER_TEMP/browser" playwright@1.63.0; echo "NODE_PATH=$RUNNER_TEMP/browser/node_modules" >> "$GITHUB_ENV"
+          sudo safaridriver --enable; mkdir -p pictures; cp -r web/test probe-test; cp .github/probe/webdriver.js probe-test/; mkdir -p x/y; cp .github/probe/index.html .github/probe/probe.js x/y/; mkdir -p web; sw_vers; system_profiler SPDisplaysDataType | head -30
+      - name: Switch on an iPhone
+        if: matrix.browser == 'iphone'
+        run: |
+          id=$(xcrun simctl list devices available -j | node -e '
+            const all = Object.entries(JSON.parse(require("fs").readFileSync(0)).devices).filter(([os, d]) => /iOS/.test(os) && d.some(x => /^iPhone/.test(x.name)));
+            const [os, d] = all.sort((a, b) => a[0].localeCompare(b[0], "en", { numeric: true })).at(-1), one = d.find(x => /^iPhone/.test(x.name)); console.error(os, one.name); console.log(one.udid);')
+          echo "IPHONE=$id" >> "$GITHUB_ENV"; xcrun simctl bootstatus "$id" -b | tail -1
+          for what in com.apple.webinspectord com.apple.mobilesafari; do xcrun simctl spawn "$id" defaults write $what RemoteAutomationEnabled -bool true; done
+          open -a Simulator; xcrun simctl launch "$id" com.apple.mobilesafari; sleep 30
+      - run: node x/y/probe.js
+      - run: node probe-test/journey.js page pictures en
+      - if: always()
+        run: screencapture pictures/screen.png || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "probe-${{ matrix.browser }}-${{ matrix.os }}", path: pictures }
