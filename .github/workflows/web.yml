@@ -55,6 +55,9 @@ jobs:
         run: |
           node web/test/changes.js page
           SLOW=1 node web/test/changes.js page
+      - name: A line that is hardly faster than the music, and one that is dead without saying so
+        if: ${{ !cancelled() && matrix.half == 'player' }}
+        run: node web/test/line.js page
       - name: Another place in the piece, and music that gets stuck
         if: ${{ !cancelled() && matrix.half == 'visits' }}
         run: |

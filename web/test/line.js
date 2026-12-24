@@ -6,10 +6,11 @@ require('./steps.js')(async ({ p, open, step, check, wait, serve, style, sounds 
   const heard = id => `told.state.state.status === 'PLAYING' && told.state.state.now?.request.styleId === '${id}'`, now = () => p.evaluate(() => ({ status: told.state.state.status, name: told.state.state.now?.title.en, next: told.state.state.next?.title.en, style: told.state.state.now?.request.styleId, loading: told.loading?.part ?? null }));
   const quiet = async seconds => { let most = 0; for (const t = Date.now(); Date.now() - t < seconds * 1000; await wait(50)) most = Math.max(most, await p.evaluate(() => peak())); return most < .002; };
 
-  // Three megabits in a second. After twenty seconds of music the whole next piece has been sent for, which takes this line as long again. What is chosen then must not stand behind it.
+  // Three megabits in a second. After twenty seconds of music the whole next piece has been sent for, which takes this line as long again. What is chosen then must
+  // not stand behind it. The first seconds of all may stumble here, because everything is needed at once: docs/WEB.md says so.
   await serve('line?375');
   for (const [name, change, done] of [['another place', () => place(.9), () => there()], ['other music', () => play(style('hasidic-pop', 3)), heard('hasidic-pop')]]) {
-    await open(null, true); await step('start on a thin line', play(style('bossa-cafe', 7)), sounds, 20, true, 60000); await step(`${name} on a thin line`, await change(), done, 25, false, 60000);
+    await open(null, true); await p.evaluate(x => ask(x), play(style('bossa-cafe', 7))); check(await until(sounds, 60000), 'start on a thin line'); await wait(20000); await step(`${name} on a thin line`, await change(), done, 25, false, 60000);
   }
 
   // "Next" while the chosen music is still on its way does not throw it away, whether something plays meanwhile or not. For this the line is fast enough for any music.

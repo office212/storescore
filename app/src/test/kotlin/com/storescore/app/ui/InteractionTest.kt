@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.VerticalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -113,6 +116,15 @@ class InteractionTest {
         // A quick flick arrives as one movement, and it is rarely straight.
         dot.performTouchInput { down(Offset(centerX, 20.dp.toPx())); moveBy(Offset(30.dp.toPx(), -70.dp.toPx())); up() }
         rule.waitForIdle(); assertTrue("${page.value}", page.value > far); r.asked()
+    }
+
+    /** On the pages that are turned upwards. A hand that looks for the exact place also moves straight up, without a hair to the side. */
+    @Test fun aFingerThatHoldsTheDotTurnsNoPage() {
+        val r = Ride(); lateinit var pages: PagerState
+        show { pages = rememberPagerState { 3 }; VerticalPager(pages, Modifier.width(360.dp).height(640.dp)) { page -> Column { Spacer(Modifier.height(400.dp)); if (page == 0) r.Line() } } }
+        dot.performTouchInput { down(Offset(width * .36f, centerY)); repeat(4) { moveBy(Offset(15.dp.toPx(), 0f)) } }
+        repeat(8) { dot.performTouchInput { moveBy(Offset(0f, -30.dp.toPx())) }; rule.waitForIdle(); assertEquals("$it", 0f, pages.currentPage + pages.currentPageOffsetFraction, 0f) }
+        dot.performTouchInput { up() }; pass(1500); assertEquals(0, pages.currentPage); r.asked(147.3f)
     }
 
     @Test fun aFingerThatIsTakenAwayHasChosenNothing() {

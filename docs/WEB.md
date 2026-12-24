@@ -63,6 +63,8 @@ By the tests above:
 
 How much memory it takes: in Chromium the page held 600 to 730 MB through three hours and a quarter of music, without a gap. What was left once the browser had cleaned up was 430 MB in the beginning, about 600 MB after an hour and 625 MB at the end. It keeps what it has fetched of the recordings at hand, at most 96 MB of them.
 
+On a thin line the first minute can stumble: with three megabits a second, on a device that had no recordings yet, there was a gap of up to two seconds in the three styles measured, in 1.1.1 as well. Afterwards the recordings are on the device.
+
 Not checked: a real phone, a real screen reader, a whole day in a shop, loudspeakers. A file takes about four seconds for a minute of music in Chromium and six in Safari's engine.
 
 Screen readers: the page is one drawing, so an unseen copy of it, made of plain elements, lies over it (`WebReader.kt`, `reader.mjs`). It says what is a button, a switch or a slider (the melody is one, in seconds), whether it is on, and announces a new screen by its heading; a list that holds only what is on the screen gets a button "Show more". The tests press and read this copy. Nobody has used it with a real screen reader yet. Compose has such a copy too, but in version 1.9.3 it falls silent once a dialog has closed. Version 1.13 has mended that and needs a newer Kotlin; when the project moves there, ours can go.
