@@ -12,7 +12,8 @@ require('./steps.js')(async ({ p, open, step, check, wait, serve, style, sounds 
     await open(null, true); await step('start on a thin line', play(style('bossa-cafe', 7)), sounds, 20, true, 60000); await step(`${name} on a thin line`, await change(), done, 25, false, 60000);
   }
 
-  // "Next" while the chosen music is still on its way does not throw it away, whether something plays meanwhile or not.
+  // "Next" while the chosen music is still on its way does not throw it away, whether something plays meanwhile or not. For this the line is fast enough for any music.
+  await serve('line?2000');
   await step('next, while other music is on its way', [play(style('wedding-joy_two-step', 4)), 300, { type: 'next' }], heard('wedding-joy_two-step'), 4, false, 60000);
   await p.evaluate(() => ask({ type: 'stop' })); await wait(1500); await step('and out of silence', [play(style('gulf-evening_qanun_in-rast', 5)), 300, { type: 'next' }], heard('gulf-evening_qanun_in-rast'), 4, true, 60000);
   // Whoever goes back into the piece that is still heard and then wants the next one means the one that is announced.

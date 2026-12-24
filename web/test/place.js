@@ -1,7 +1,7 @@
 // Another place in the piece that is heard, and music that cannot be made for a while: is the speaker ever silent without need, is a recording missed until the
 // moment it is played ("late"), does the page ever name another place than the chosen one, and does the music come back by itself?
 // Usage: place.js <site folder> [delay of the server in ms]
-require('./steps.js')(async ({ p, open, step, check, wait, packs, style, saved, day, clock, sounds, other }) => {
+require('./steps.js')(async ({ p, open, step, check, wait, packs, style, saved, day, clock, sounds, other, BROWSER }) => {
   const place = share => p.evaluate(share => window.place(share), share), plays = id => ({ type: 'mixer', mixer: { parts: { LEAD: { instrumentId: id } } } });
   const play = source => ({ type: 'play', source, title: null }), until = (what, ms = 15000) => p.waitForFunction(what, null, { timeout: ms, polling: 20 }).then(() => true, () => false);
   const here = () => there();
@@ -55,8 +55,8 @@ require('./steps.js')(async ({ p, open, step, check, wait, packs, style, saved, 
   await open(session); await p.evaluate(at => { window.goal = at; }, chosenAt);
   await step('the place that was chosen in a pause, after opening the page again', { type: 'resume' }, () => { const s = states.at(-1); return s?.[1] === 'PLAYING' && s[3] > goal + 1000 && s[3] < goal + 15000; }, 5, true);
 
-  // Music that cannot be made. Only where the program can catch what JavaScript throws may the test break something.
-  if (!await p.evaluate(() => typeof WebAssembly.JSTag === 'object')) return console.log('left out: music that gets stuck. In this browser nothing can be broken from outside.');
+  // Music that cannot be made. Only where the program can catch what JavaScript throws may the test break something. Chromium can, and this must not be left out in silence everywhere.
+  if (!await p.evaluate(() => typeof WebAssembly.JSTag === 'object')) return check(BROWSER !== 'chromium', 'left out: music that gets stuck. In this browser nothing can be broken from outside.');
   const broken = on => p.evaluate(on => { w.postMessage({ broken: on }); log.length = 0; }, on), state = () => p.evaluate(() => told.state.state);
   const stick = async source => { await broken(true); await p.evaluate(x => ask(x), play(source)); const r = await until(() => told.state.state.status === 'ERROR', 90000); const s = await state(); check(r && !s.now && s.source && !s.offerContinue, `music that cannot be made: ${s.status}, ${await p.evaluate(() => log.length)} problems`); };
   await stick(style('gulf-evening_qanun_in-rast', 21)); await broken(false); await step('it comes back by itself', { type: 'volume', volume: 1 }, sounds, 5, true, 30000);

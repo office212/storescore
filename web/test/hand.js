@@ -8,8 +8,8 @@ const W = lang === 'he' ? { cafe: 'בית קפה', line: 'מיקום בקטע', 
   const check = (what, ok, more = '') => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'BAD '} ${Math.round((Date.now() - t0) / 1000)} s: ${what} ${typeof more === 'string' ? more : JSON.stringify(more)}`); return ok; };
   // What the system is told of the music, and the keys that it gets for it. The worker can be broken from here, and the screens can be stopped as on a page that nobody sees.
   await v.c.addInitScript(() => {
-    const m = navigator.mediaSession, on = m?.setActionHandler.bind(m), say = m?.setPositionState?.bind(m); window.keys = {};
-    if (m) { m.setActionHandler = (k, f) => { on(k, f); keys[k] = f; }; m.setPositionState = s => { window.bar = s && { ...s, on: m.playbackState === 'playing', since: performance.now() }; say?.(s); }; }
+    const m = navigator.mediaSession, on = m?.setActionHandler.bind(m), say = m?.setPositionState?.bind(m); window.keys = {}; window.bars = [];
+    if (m) { m.setActionHandler = (k, f) => { on(k, f); keys[k] = f; }; m.setPositionState = s => { window.bar = s && { ...s, on: m.playbackState === 'playing', since: performance.now() }; if (s) bars.push(Math.round(s.position * 10) / 10); say?.(s); }; }
     // Where the system believes the music is. A browser that tells the system nothing is asked for the player's own word.
     window.place = () => { const b = m ? { ...bar, on: m.playbackState === 'playing' } : window.heard; return b.position + (b.on ? (performance.now() - b.since) / 1000 : 0); };
     const Real = Worker; window.Worker = class extends Real { constructor(url, how) {
@@ -26,13 +26,19 @@ const W = lang === 'he' ? { cafe: 'בית קפה', line: 'מיקום בקטע', 
     const since = async () => [await place(), Date.now()], goesOn = async ([was, t]) => { const at = await place(), off = at - was - (Date.now() - t) / 1000; return [Math.abs(off) < 3.5, `${at.toFixed(1)} s, ${off.toFixed(1)} s off`]; };
     /** The music is at [to], a share of the piece, a moment after [from]. */
     const near = async (what, to, from = Date.now()) => { let at; for (; Date.now() - from < 4000;) { at = await place(); if (Math.abs(at - to * of) < 6) break; await v.wait(50); } return check(what, Math.abs(at - to * of) < 6, `${at.toFixed(1)} s of ${of.toFixed(1)}, asked for ${(to * of).toFixed(1)}`); };
+    /**
+     * Once the new place, a share [to] of the piece, was told, the old one is never told again. The player in its worker goes on naming that until it has heard
+     * of the wish, and the dot would jump back and forth. A browser that tells the system nothing has no such list.
+     */
+    const straight = async (what, to) => { const told = await p.evaluate(() => navigator.mediaSession ? bars : null); if (!told) return; const at = to * of, first = told.findIndex(b => Math.abs(b - at) < 2), after = told.slice(first); check(what, first >= 0 && after.every(b => b > at - 2 && b < at + 15), told.slice(-12)); };
+    const forget = () => p.evaluate(() => { bars.length = 0; });
     const finger = phone && BROWSER === 'chromium' && await v.c.newCDPSession(p), touch = (type, x, y) => finger.send('Input.dispatchTouchEvent', { type, touchPoints: x == null ? [] : [{ x, y }] });
     const hold = async (from, to) => { for (let i = 0; i <= 12; i++) { const at = x(from + (to - from) * i / 12); if (finger) await touch(i ? 'touchMove' : 'touchStart', at, y); else { await p.mouse.move(at, y); if (!i) await p.mouse.down(); } await v.wait(25); } };
     const leave = () => finger ? touch('touchEnd') : p.mouse.up();
 
     await p.evaluate(() => hush()); let was = await since(); await hold(.05, .6); await v.wait(600); check('the music goes on while the dot is held', ...await goesOn(was)); await v.shot(p, 'hand-holds');
-    await leave(); await near('it follows when the dot is let go', .6);
-    await v.wait(6000); const there = await place(), gap = await p.evaluate(() => hush()); check('it goes on from there, without a gap', there > .6 * of + 1.5 && there < .6 * of + 12 && gap < 60 && !v.late, `${(there - .6 * of).toFixed(1)} s later, ${gap} ms silent, ${v.late} late`);
+    await forget(); await leave(); await near('it follows when the dot is let go', .6);
+    await v.wait(6000); const there = await place(), gap = await p.evaluate(() => hush()); check('it goes on from there, without a gap', there > .6 * of + 1.5 && there < .6 * of + 12 && gap < 60 && !v.late, `${(there - .6 * of).toFixed(1)} s later, ${gap} ms silent, ${v.late} late`); await straight('and the old place was never told again', .6);
     await v.touch(p, x(.2), y); await near('a tap is enough', .2);
     if (finger) {
       was = await since(); await hold(.2, .8); await touch('touchCancel'); await v.wait(1200); check('a finger that the system takes away has chosen nothing', ...await goesOn(was));
@@ -59,7 +65,7 @@ const W = lang === 'he' ? { cafe: 'בית קפה', line: 'מיקום בקטע', 
     if (await p.evaluate(() => !!navigator.mediaSession)) {
       const media = () => p.evaluate(() => ({ state: navigator.mediaSession.playbackState, name: navigator.mediaSession.metadata?.title, text: navigator.mediaSession.metadata?.artist, tab: document.title })), key = (k, more) => p.evaluate(([k, more]) => keys[k]({ action: k, ...more }), [k, more]);
       check('the system gets the keys it needs, and none that would take the place of the next piece', await p.evaluate(() => ['play', 'pause', 'nexttrack', 'seekto'].every(k => keys[k]) && !['seekbackward', 'seekforward', 'previoustrack'].some(k => keys[k])));
-      await p.evaluate(() => unseen(true)); await key('seekto', { seekTime: of * .4 }); await near('the bar on the lock screen moves the music', .4); was = await since(); await key('seekto', { seekTime: of * .8, fastSeek: true }); await v.wait(800); check('but not while a finger is still on it', ...await goesOn(was));
+      await p.evaluate(() => unseen(true)); await forget(); await key('seekto', { seekTime: of * .4 }); await near('the bar on the lock screen moves the music', .4); await v.wait(1500); await straight('and does not jump back', .4); was = await since(); await key('seekto', { seekTime: of * .8, fastSeek: true }); await v.wait(800); check('but not while a finger is still on it', ...await goesOn(was));
       await key('pause'); check('pause on the lock screen', await v.sound(p, false, 4000) != null && (await media()).state === 'paused', await media()); await key('seekto', { seekTime: of * .3 }); await near('its bar in a pause', .3);
       await key('play'); check('and play after it', await v.sound(p, true, 6000) != null && (await media()).state === 'playing', await media()); await near('from the chosen place', .3);
       const old = (await media()).name; await key('nexttrack'); check('the next piece has its name there and on the tab', await p.waitForFunction(old => { const name = navigator.mediaSession.metadata?.title; return name && name !== old && document.title.startsWith(name); }, old, { timeout: 15000, polling: 100 }).then(() => true, () => false), await media());
@@ -75,7 +81,7 @@ const W = lang === 'he' ? { cafe: 'בית קפה', line: 'מיקום בקטע', 
         await broken(false); check('it comes back by itself', await v.sound(p, true, 30000) != null); await v.wait(1500); check('and the tab has the name of the piece', !(await media()).tab.startsWith(W.stuck), await media());
         check('stuck again', await stick('wedding-joy_two-step')); await key('pause'); await broken(false); await v.wait(9000); check('pause on the lock screen ends the tries', await p.evaluate(() => loud()) < .001 && (await media()).state !== 'playing', await media());
         await key('play'); check('and play makes music again', await v.sound(p, true, 15000) != null); await v.shot(p, 'hand-after'); v.errors.splice(errors, v.errors.length, ...v.errors.slice(errors).filter(e => !e.includes('broken by the test')));
-      } else console.log('left out: music that gets stuck. In this browser nothing can be broken from outside.');
+      } else check('left out: music that gets stuck. In this browser nothing can be broken from outside.', BROWSER !== 'chromium');
     } else console.log('left out: the lock screen. This browser tells the system nothing of its music.');
   } catch (e) { bad++; console.log(e.stack.slice(0, 900)); if (p) await v.shot(p, 'hand-lost').catch(() => { }); } finally { await v.close(); }
   console.log('errors on the page:', v.errors.length ? v.errors.map(e => e.slice(0, 400)) : 'none'); process.exit(bad || v.errors.length ? 1 : 0);

@@ -10,6 +10,7 @@ What StoreScore does so that a shop's music plays from opening to closing withou
 | Boot never starts the service directly; alarms, fallbacks, watchdog, crash loop, refused start | `AlarmsTest`, `CrashGuardTest` | Robolectric (simulated Android) |
 | Service, hub, engine and output thread together: play, pause, stop, call, take-over, sample, return after a kill, tries after a failure | `PlaybackServiceTest` | Robolectric, with a simulated speaker |
 | Real process death by `kill -9` and `am crash`, real restart of the phone, 45 s with the screen off, exact alarm at opening time, two-second start | `PlaybackOnDeviceTest`, `.github/emulator-test.sh` | CI job `emulator`, Android 14 and 16; figures below |
+| After 1.1.1: another place in the piece from the bar on the lock screen; music that cannot be made keeps the app's place in the foreground and comes back by itself | `PlaybackOnDeviceTest` | CI job `emulator`, Android 14 and 16 |
 | An hour of music that nobody touches, or of a file, holds no more memory than its beginning. New in 1.1.1; 1.1.0 kept every piece it had played | `LongPlayHeavyTest`, with the recorded instruments | computer |
 | 170 minutes of music that nobody touches, without a fault and with level memory. New in 1.1.1; the music of 1.1.0 ended after 96 minutes in the same measurement | one measurement, run 51545300332 | emulator, Android 14, 192 MB for an app |
 | A real phone: installs, opens, plays, sounds right | the owner, on their own phone, 0.10.0, 23 December 2026 | real phone, model not recorded |
@@ -52,15 +53,17 @@ A person always wins: what was paused or stopped by hand is not started again by
 ### Speakers, calls and other apps
 
 - A phone call, alarm or voice message rests the music, or lowers it if the owner prefers. It returns by itself.
-- If a Bluetooth speaker or cable drops, the music pauses instead of coming out of the phone. When the same speaker returns, it goes on. Another device does not start it.
+- If a Bluetooth speaker or cable drops, the music pauses instead of coming out of the phone. When the same speaker returns, it goes on. Another device does not start it. After version 1.1.1 this also holds when Android has ended the app meanwhile, and a speaker that returns during a call waits for its end.
 - If another app starts its own music, StoreScore stays quiet until somebody presses play.
 
 ### Known limits
 
 - **Up to version 1.1.0** music that nobody touches fills the memory that the phone gives to an app. Then it ends, and stays silent until somebody presses play: after 96 minutes on an emulator that gives 192 MB, later on a phone that gives more. Choosing "next" or another style empties the memory. Repaired in 1.1.1.
-- If music cannot be made five times within ten minutes, for whatever reason, the app says so and tries again by itself: after 5 seconds, 15 seconds, 1 minute, 3 minutes, then every 10 minutes. Playing, stopping, another app that takes over and closing time end the tries; without a day program so do two hours, as after a restart.
+- **Up to version 1.1.1** the app gives up when music could not be made five times within ten minutes, for whatever reason, and stays silent until somebody presses play. After it, the app says so and tries again by itself: after 5 seconds, 15 seconds, 1 minute, 3 minutes, then every 10 minutes. Where there is no memory for the music at all, one failure is enough. Playing, pausing, stopping, the sleep timer, another app that takes over and closing time end the tries; without a day program so do two hours, as after a restart.
+- **Up to version 1.1.1** a program that was paused in the evening, or silenced by a sleep timer or another app, may stay silent the next morning. Opening the app and pressing play ends that.
 - Newer versions of Android 16 and Android 17 take a media service out of the foreground once its player has rested for ten minutes (known from Android's source, not tried on a phone). Between two tries the app therefore reports "loading". A call or a lost speaker of more than ten minutes counts as rest; the watchdog looks after 12 minutes.
 - "Force stop" in Android's settings cuts all alarms until the app is opened again. That is Android's rule for every app.
+- "Stop" beside StoreScore in Android's list of active apps (Android 13 and later) ends the app without telling it, but leaves its alarms alone. So the watchdog brings the music back within 12 minutes (known from Android's documentation, not tried on a phone). To stop the music, press pause or stop in the app or its notification.
 - Without the exact alarm permission, opening time and recovery may come several minutes late, and Android may refuse the start. The notification then appears.
 - Before the first unlock after a restart, the music starts, but the widget and layer 8 wait for the unlock.
 - The widget's layout direction follows the phone's language, not the language chosen inside the app.

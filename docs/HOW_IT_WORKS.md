@@ -17,6 +17,8 @@ The details behind the [README](../README.md): how a piece is made, what is test
 | -14 LUFS ±0.5, true peak at or below -1 dBTP, exact length to the sample | `RealMusicHeavyTest`, `MasteringTest` |
 | Four hours of store mode with no shared tunes between tracks | `RealMusicHeavyTest` |
 | Crossfades of 4 to 8 seconds without a level jump | `CrossfadingSequenceTest` |
+| Another place in the piece: no gap, no jump in loudness, and everything after it as planned | `SeekTest`, `HeardTest`; in the browser `place.js` and `hand.js` |
+| Music that cannot be made is tried again until it comes, somebody stops it, or the shop closes | `TryAgainTest`, `PlaybackServiceTest`; in the browser `place.js` |
 | Same seed, same piece; the notes stay those of 1.0 | composer and synth tests, `MusicStaysTest` |
 | No near-silence inside a piece, and chosen players keep the tune | `DropoutHeavyTest`, `RecipeTest` |
 | No internet permission | `MergedManifestTest` |

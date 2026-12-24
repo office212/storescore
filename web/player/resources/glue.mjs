@@ -87,17 +87,29 @@ const insist = async ask => {
     await wait(Math.min(5000, 300 * 3 ** go));
   }
 };
-/** Some lines swallow everything and never say that they failed. After so many milliseconds without a single byte an answer counts as one that will not come. */
-const QUIET = 10000;
+/** Bytes that the line brings in a millisecond while something is under way, as far as that matters for [fits]. Not known in the beginning. */
+let rate = 0, came = 0, since = 0;
+const arrived = n => {
+  const now = performance.now(), ms = now - since; came += n; if (ms < 200) return;
+  const at = Math.min(came / ms, 3000); rate = rate ? rate + (at - rate) * (1 - Math.exp(-ms / 2000)) : at; came = 0; since = now;
+};
+/**
+ * Some lines swallow everything and never say that they failed. After ten seconds without a single byte an answer counts as one that will not come, or after
+ * thirty if others do bring some, because on a slow line they come one after the other. Only seconds count in which this worker had time to read what came.
+ */
+const QUIET = 10, flights = new Set(); let second = 0, heard = 0, beat = 0;
+const look = () => { second++; for (const f of flights) { const all = second - Math.max(f.heard, heard); if (all >= QUIET || second - f.heard >= 3 * QUIET) { f.quiet = 1000 * all + 1; f.stop.abort(); } } };
 /** An answer and all of its bytes, if it is the one that was hoped for. On a slow line it may take its time. */
 const load = async (url, headers) => {
-  const stop = new AbortController(); let t, quiet = 0; const heard = () => { clearTimeout(t); t = setTimeout(() => { quiet = QUIET; stop.abort(); }, QUIET); };
+  const f = { heard: second, quiet: 0, stop: new AbortController() };
+  if (!flights.size) { came = 0; since = performance.now(); beat = setInterval(look, 1000); }
+  flights.add(f);
   try {
-    heard(); const r = await fetch(url, { headers, signal: stop.signal }), parts = []; let n = 0;
-    if (r.status === (headers ? 206 : 200)) for (const from = r.body.getReader(); ;) { heard(); const { done, value } = await from.read(); if (done) break; parts.push(value); n += value.length; }
+    const r = await fetch(url, { headers, signal: f.stop.signal }), parts = []; let n = 0;
+    if (r.status === (headers ? 206 : 200)) for (const from = r.body.getReader(); ;) { const { done, value } = await from.read(); if (done) break; f.heard = heard = second; parts.push(value); n += value.length; arrived(value.length); }
     const all = new Uint8Array(n); n = 0; for (const x of parts) { all.set(x, n); n += x.length; }
     return [r, all];
-  } catch (e) { throw quiet ? Object.assign(new Error('quiet ' + url), { quiet }) : e; } finally { clearTimeout(t); }
+  } catch (e) { throw f.quiet ? Object.assign(new Error('quiet ' + url), { quiet: f.quiet }) : e; } finally { flights.delete(f); if (!flights.size) clearInterval(beat); }
 };
 /** What the server has now is not what this page was made with. Its bytes would be noise. */
 const GONE = new Error('other recordings');
@@ -131,7 +143,7 @@ const fetchNow = (name, i) => {
   onWait();
   const from = i * PIECE, to = Math.min(sizes[name], from + PIECE) - 1; console.warn('late', name, i);
   for (let go = 0; go < 3; go++) try {
-    const x = new XMLHttpRequest(); x.open('GET', base + name + '.ssp', false); x.setRequestHeader('Range', `bytes=${from}-${to}`); x.responseType = 'arraybuffer'; x.send();
+    const x = new XMLHttpRequest(); x.open('GET', base + name + '.ssp', false); x.setRequestHeader('Range', `bytes=${from}-${to}`); x.responseType = 'arraybuffer'; x.timeout = 5000; x.send();
     if (x.status !== 206) continue;
     whole(name, x.getResponseHeader('content-range')); const b = new Uint8Array(x.response); keep(name, i, b); disk?.put(name, i, b); return b;
   } catch (e) { }
@@ -150,13 +162,15 @@ export const read = (name, at, into, n) => {
   return ok;
 };
 
-const queue = [], asked = new Map(); let busy = 0;
-const pull = () => { while (busy < LINES && queue.length) { busy++; const job = queue.shift(); job().finally(() => { busy--; pull(); }); } };
+const queue = [], asked = new Map(); let busy = 0, under = 0;
+/** What is under way shares the line with whatever is wanted at once, and cannot be overtaken. So on a slow line there is no more of it than comes in two seconds. */
+const fits = job => busy < LINES && (busy < 2 || !rate || under + job.size <= rate * 2000);
+const pull = () => { while (queue.length && fits(queue[0])) { const job = queue.shift(); busy++; under += job.size; job().finally(() => { busy--; under -= job.size; pull(); }); } };
 /** Puts what these have asked for in front. What is under way stays under way. */
 export const sooner = ids => { const first = new Set(ids.split('|').flatMap(id => asked.get(+id) ?? [])); queue.sort((a, b) => first.has(b) - first.has(a)); };
 const fetchRun = (name, from, to) => { let job; const p = new Promise(ok => { // pieces from..to
+  const a = from * PIECE, z = Math.min(sizes[name], (to + 1) * PIECE);
   queue.push(job = async () => {
-    const a = from * PIECE, z = Math.min(sizes[name], (to + 1) * PIECE);
     const all = await insist(async () => {
       const [r, b] = await load(base + name + '.ssp', { Range: `bytes=${a}-${z - 1}` });
       if (r.status === 404 || r.status === 416) throw GONE;
@@ -168,6 +182,7 @@ const fetchRun = (name, from, to) => { let job; const p = new Promise(ok => { //
     for (let i = from; i <= to; i++) { const b = all.slice((i - from) * PIECE, (i - from + 1) * PIECE); keep(name, i, b); disk?.put(name, i, b); }
     ok(true);
   });
+  job.size = z - a;
 }); p.job = job; pull(); return p; };
 
 /** [list] is name, position, bytes, name, ... Answers with [id] once all of it is here. */

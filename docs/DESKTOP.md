@@ -6,7 +6,7 @@
 
 | On a phone | On a computer |
 |---|---|
-| Foreground service, notification, widget | The icon beside the clock: play, next, open, quit. Closing the window while music plays, while it is tried again after a failure, or while a day program waits for its hour, only hides it |
+| Foreground service, notification, widget | The icon beside the clock: play, next, open, quit, and "stop trying" while music cannot be made. Closing the window while music plays, while it is tried again after a failure, or while a day program waits for its hour, only hides it |
 | Boot receiver and exact alarms | "Start together with the computer" in the settings; the program then waits without a window and opens the shop's day itself |
 | Battery exemption | While music plays, or is tried again after a failure, the computer is asked not to fall asleep. A closed laptop does anyway |
 | Audio focus and phone calls | None: programs on a computer do not tell each other when they speak |
