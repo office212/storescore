@@ -366,8 +366,8 @@ class Hub(private val scope: CoroutineScope) {
         while (true) {
             topUp(0.0)
             val until = steady() + stint; var worked = false; var missing: Job? = null
-            Fetching.hurry = engine.bufferedFrames < 10L * SAMPLE_RATE && (engine.coming()?.inFrames ?: Long.MAX_VALUE) > 3L * SAMPLE_RATE
             try {
+                Fetching.hurry = engine.bufferedFrames < 10L * SAMPLE_RATE && (engine.coming()?.inFrames ?: Long.MAX_VALUE) > 3L * SAMPLE_RATE
                 var look = true
                 while (steady() < until) {
                     missing = (if (look || engine.isTurning) follow() else null) ?: Fetching.missing()?.done; if (missing != null) break
