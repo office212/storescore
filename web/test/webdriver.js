@@ -1,9 +1,10 @@
 // Browsers that Playwright does not drive, through the protocol that every browser has: Safari as people have it, on a Mac and in the iPhone that Apple's
 // tools imitate there, and WebKitGTK. They get as much of Playwright's way of speaking as journey.js and changes.js use.
-const { spawn } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
+const { spawn, execFileSync } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
 const DRIVERS = {
   safari: { start: port => ['safaridriver', '-p', port], wish: { browserName: 'safari' } },
-  iphone: { start: port => ['safaridriver', '-p', port], wish: { browserName: 'safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceType': 'iPhone', ...(process.env.IPHONE ? { 'safari:deviceUDID': process.env.IPHONE } : {}) }, finger: true },
+  // Its Safari has to be there already, or the driver waits for it until it gives up.
+  iphone: { start: port => ['safaridriver', '-p', port], wish: { browserName: 'safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceUDID': process.env.IPHONE }, finger: true, before: () => execFileSync('xcrun', ['simctl', 'launch', process.env.IPHONE, 'com.apple.mobilesafari'], { stdio: 'ignore' }) },
   gtk: { start: port => ['WebKitWebDriver', '--port=' + port], wish: { 'webkitgtk:browserOptions': { binary: process.env.MINIBROWSER || '/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/MiniBrowser', args: ['--automation'] } } },
 };
 const wait = ms => new Promise(f => setTimeout(f, ms));
@@ -19,7 +20,8 @@ exports.launch = async name => {
     if (j.value?.error) throw new Error(`${j.value.error}: ${j.value.message}`); return j.value;
   };
   for (let i = 0; ; i++) try { await call('GET', '/status'); break; } catch (e) { if (i > 50) throw e; await wait(200); }
-  const s = await call('POST', '/session', { capabilities: { alwaysMatch: how.wish } }), at = '/session/' + s.sessionId; console.log(s.capabilities.browserName, s.capabilities.browserVersion);
+  let s; for (let i = 1; !s; i++) try { how.before?.(); s = await call('POST', '/session', { capabilities: { alwaysMatch: how.wish } }); } catch (e) { if (i === 3) throw e; console.log(e.message.slice(0, 300)); await wait(3000); }
+  const at = '/session/' + s.sessionId; console.log(s.capabilities.browserName, s.capabilities.browserVersion);
   await call('POST', at + '/timeouts', { script: 120000, pageLoad: 60000 });
   const page = async (scripts, size) => {
     const ears = { console: [], pageerror: [], download: [] }, on = (what, f) => ears[what]?.push(f);

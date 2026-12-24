@@ -3,12 +3,10 @@ const visit = require('./visit.js'), { name: BROWSER } = require('./browser.js')
 const [, , folder, out, lang = 'en', phone] = process.argv;
 const W = lang === 'he' ? { cafe: 'בית קפה', close: 'סגירת הנגן', tabs: ['סגנונות', 'יצירה', 'היום', 'שלי'], save: 'שמירה כקובץ', make: 'שמירת הקובץ', give: 'שמירה במכשיר' }
   : { cafe: 'Cafe', close: 'Close the player', tabs: ['Styles', 'Create', 'Day', 'Mine'], save: 'Save as a file', make: 'Save the file', give: 'Save to this device' };
-// Safari's engine needs about three times as long for a file.
-const patience = /webkit|gtk|safari|iphone/.test(BROWSER) ? 180000 : 40000;
 (async () => {
   const v = await visit({ folder, out, lang, phone }); let bad = 0; const fail = async (what, p) => { bad++; console.log(what); console.log(await v.tree(p)); };
   try {
-    const p = await v.page(); console.log('ready after', await v.open(p), 'ms'); await v.wait(1200); await v.shot(p, '1-first');
+    const p = await v.page(); console.log('ready after', await v.open(p, `${v.url}?lang=${lang}`), 'ms'); await v.wait(1200); await v.shot(p, '1-first');
     if (await v.press(p, W.cafe)) { const ms = await v.sound(p); if (ms == null) await fail('NO SOUND', p); else console.log('first sound', ms, 'ms after the click'); } else await fail('no cafe', p);
     await v.shot(p, '2-playing'); await v.wait(6000); await v.shot(p, '3-playing-later'); console.log('title:', await p.title());
     // Every screen that opens keeps the page from everything else for a moment. The speaker must not notice.
@@ -18,7 +16,7 @@ const patience = /webkit|gtk|safari|iphone/.test(BROWSER) ? 180000 : 40000;
     const got = []; p.on('download', d => { const f = path.join(out, d.suggestedFilename()); got.push(d.saveAs(f).then(() => console.log('saved', path.basename(f), fs.statSync(f).size))); });
     await v.press(p, W.save); await v.wait(1200); await v.shot(p, '4-save'); const t = Date.now();
     if (!await v.press(p, W.make)) await fail('nothing to press', p);
-    else if (!await v.where(p, W.give, patience)) await fail('NO FILE', p);
+    else if (!await v.where(p, W.give, 120000)) await fail('NO FILE', p);
     else { console.log('file made in', Date.now() - t, 'ms'); await v.wait(600); await v.shot(p, '5-saved'); await v.press(p, W.give); await v.wait(3000); await Promise.all(got); if (!got.length && BROWSER !== 'iphone') await fail('nothing came down', p); }
     if (await p.evaluate(() => loud()) < .0005 && await v.sound(p, true, 3000) == null) await fail('the music has stopped', p);
   } catch (e) { bad++; console.log(e.message.slice(0, 600)); } finally { await v.close(); }

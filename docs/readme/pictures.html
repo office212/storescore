@@ -56,7 +56,7 @@ for (const [id, name] of [['east-0', 'Cairo Cafe'], ['cafe-0', 'Corner Piano'], 
   const short = { 'east-0': 'oud, qanun, darbuka', 'cafe-0': 'piano, violin, cello', wedding: 'brass, strings, drums', lounge: 'vibraphone, piano, bass', quartet: 'violin, viola, cello', ballad: 'saxophone, piano, brushes' }[id];
   add('play-' + id, 'w tile', t.light, `<div class="d">${PLAY}</div><b>${name}</b><small>${short}</small>`, { view: small, veil: shade }); }
 const over = 'linear-gradient(90deg,#07111fe8 10%,#07111fa0 60%,#07111f30)', card = (id, world, h, p, go) => add(id, 'w card', world, `<h3>${h}</h3><p>${p}</p><em>${go}</em>`, { view: small, veil: over });
-card('get-web', 'ELECTRONIC', 'In the browser', 'Hear what it composes. Nothing to install, on any computer or phone.', 'Listen now');
+card('get-web', 'ELECTRONIC', 'In the browser', 'The whole app as a page. Nothing to install, starts right away.', 'Open it now');
 card('get-computer', 'CAFE', 'On your computer', 'Windows, Mac and Linux. The whole app in a window, free.', 'Choose your file');
 card('get-apk', 'ACOUSTIC', 'On your Android', 'The whole app, free. One APK file, Android 8 or newer.', 'Download the APK');
 card('help-record', 'MIDDLE_EASTERN', 'Play the oud, qanun or ney?', 'Record it for everybody. We found no good free recordings.', 'Offer a recording');
@@ -64,7 +64,7 @@ card('help-listen', 'JAZZ', 'Know the tradition?', 'Tell us which style sounds w
 card('help-translate', 'WORLD', 'Speak another language?', 'Bring StoreScore to shops where you live.', 'How to translate');
 card('help-code', 'OFFICE', 'Write Kotlin?', 'The composers, the instruments and the app are all here.', 'Start here');
 
-for (const [id, cls, html] of [['btn-listen', 'btn', PLAY + 'Listen now'], ['btn-get', 'btn n', DOWN + 'Get it free'], ['btn-he', 'btn n', 'עברית'], ['btn-listen-he', 'btn', PLAY + 'להאזנה'], ['btn-get-he', 'btn n', DOWN + 'להורדה חינם']]) add(id, cls, 0, html, { he: / he|-he/.test(id) });
+for (const [id, cls, html] of [['btn-open', 'btn', PLAY + 'Open in the browser'], ['btn-get', 'btn n', DOWN + 'Get it free'], ['btn-he', 'btn n', 'עברית'], ['btn-open-he', 'btn', PLAY + 'פתיחה בדפדפן'], ['btn-get-he', 'btn n', DOWN + 'להורדה חינם']]) add(id, cls, 0, html, { he: / he|-he/.test(id) });
 
 for (const x of LIST) { const e = document.createElement('div'); e.id = x.id; e.className = x.cls; e.innerHTML = x.html; e.style.cssText = x.css || ''; if (x.he) e.dir = 'rtl'; if (x.veil) e.style.setProperty('--veil', x.veil);
   if (x.world) { const w = DATA.worlds[x.world]; for (const c of ['shade', 'light', 'glow', 'bounce']) e.style.setProperty('--' + c, w[c]); const c = document.createElement('canvas'); c.dataset.w = x.world; c.view = x.view; e.prepend(c); } document.body.append(e); }

@@ -26,6 +26,7 @@
     <a href="#get"><span lang="en">Download</span><span lang="he">הורדה</span></a>
     <a href="https://github.com/office212/storescore">GitHub</a>
   </nav>
+  <a class="open" href="app/"><span lang="en">Open<i> in the browser</i></span><span lang="he">פתיחה<i> בדפדפן</i></span></a>
   <button id="lang" type="button"><span lang="en">עברית</span><span lang="he">English</span></button>
 </header>
 
@@ -35,10 +36,9 @@
     <h1><span lang="en">Music for your shop, composed on the spot</span><span lang="he">מוזיקה לעסק, שמולחנת במקום</span></h1>
     <p><span lang="en">Choose a style and who plays. New pieces keep coming, composed on your own computer or phone. No subscription, no royalties, and once installed, no internet.</span><span lang="he">בוחרים סגנון ומי מנגן, וקטעים חדשים ממשיכים להגיע. הכול מולחן במחשב או בטלפון שלך: בלי מנוי ובלי תמלוגים, ואחרי ההתקנה גם בלי אינטרנט.</span></p>
     <div class="pills">
-      <a class="pill" href="#get"><span lang="en">Download free</span><span lang="he">הורדה חינם</span></a>
-      <a class="pill quiet" href="app/"><span lang="en">Open in the browser</span><span lang="he">פתיחה בדפדפן</span></a>
+      <a class="pill" href="app/"><span lang="en">Open in the browser</span><span lang="he">פתיחה בדפדפן</span><small><span lang="en">Now, nothing to install</span><span lang="he">עכשיו, בלי להתקין כלום</span></small></a>
+      <a class="pill quiet" href="#get"><span lang="en">Download free</span><span lang="he">הורדה חינם</span><small><span lang="en">Windows, Mac, Linux, Android</span><span lang="he">Windows, מק, לינוקס, אנדרואיד</span></small></a>
     </div>
-    <small class="on"><span lang="en">For Windows, Mac, Linux and Android</span><span lang="he">ל־Windows, למק, ללינוקס ולאנדרואיד</span></small>
   </div>
   <div class="player" id="feed">
     <div class="choices" role="group" id="choices"></div>
@@ -95,14 +95,21 @@
   <h2><span lang="en">Open the shop. Press play.</span><span lang="he">פותחים את העסק, לוחצים נגן</span></h2>
   <p class="lead"><span lang="en">Free and open source, on your computer and on your phone. Every file is 610 to 650 MB, because the recorded instruments are inside. In the browser they arrive as they are needed.</span><span lang="he">חינם ובקוד פתוח, במחשב ובטלפון. כל קובץ שוקל 610 עד 650MB, כי הקלטות הכלים בפנים. בדפדפן הן מגיעות לפי הצורך.</span></p>
   <div class="take">
+    <div>
+    <div class="web">
+      <h3><span lang="en">Right now, in the browser</span><span lang="he">עכשיו, בדפדפן</span></h3>
+      <p><span lang="en">On a computer or a phone, with nothing to install. In Chrome, Edge, Firefox, or Safari 18.2 and later.</span><span lang="he">במחשב או בטלפון, בלי להתקין כלום. ב־Chrome, ב־Edge, ב־Firefox, או ב־Safari 18.2 ומעלה.</span></p>
+      <a class="pill" href="app/"><span lang="en">Open in the browser</span><span lang="he">פתיחה בדפדפן</span></a>
+    </div>
+    <h3><span lang="en">For all day in a shop, better installed</span><span lang="he">ליום שלם בעסק, עדיף להתקין</span></h3>
     <ul class="files">
-      <li><a href="app/"><b><span lang="en">In the browser</span><span lang="he">בדפדפן</span></b><small><span lang="en">Nothing to install. For all day in a shop, better one of these:</span><span lang="he">בלי להתקין כלום. ליום שלם בעסק עדיף אחד מאלה:</span></small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h11v11M19 5 5 19"/></svg></a></li>
       <li><a href="https://github.com/office212/storescore/releases/download/v{{RELEASE}}/StoreScore-v{{RELEASE}}-windows.exe"><b><span lang="en">Windows</span><span lang="he">Windows</span></b><small><span lang="en">Windows 10 or 11, 64-bit. Not signed</span><span lang="he">Windows 10 או 11, 64 ביט. לא חתום</span></small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg></a></li>
       <li><a href="https://github.com/office212/storescore/releases/download/v{{RELEASE}}/StoreScore-v{{RELEASE}}-mac-apple-silicon.dmg"><b><span lang="en">Mac with Apple silicon</span><span lang="he">מק עם שבב אפל</span></b><small><span lang="en">M1 or later. Not signed</span><span lang="he">M1 ומעלה. לא חתום</span></small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg></a></li>
       <li><a href="https://github.com/office212/storescore/releases/download/v{{RELEASE}}/StoreScore-v{{RELEASE}}-mac-intel.dmg"><b><span lang="en">Mac with Intel</span><span lang="he">מק עם אינטל</span></b><small><span lang="en">Older Macs. Not signed</span><span lang="he">מחשבי מק ישנים יותר. לא חתום</span></small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg></a></li>
       <li><a href="https://github.com/office212/storescore/releases/download/v{{RELEASE}}/StoreScore-v{{RELEASE}}-linux.deb"><b><span lang="en">Linux</span><span lang="he">לינוקס</span></b><small><span lang="en">Ubuntu, Debian and Mint, 64-bit</span><span lang="he">Ubuntu, ‏Debian ו־Mint, ‏64 ביט</span></small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg></a></li>
       <li><a href="https://github.com/office212/storescore/releases/download/v{{RELEASE}}/StoreScore-v{{RELEASE}}.apk"><b><span lang="en">Android</span><span lang="he">אנדרואיד</span></b><small><span lang="en">Android 8 or newer</span><span lang="he">אנדרואיד 8 ומעלה</span></small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg></a></li>
     </ul>
+    </div>
     <figure><img data-shot="computer" alt="" loading="lazy" width="1180" height="800"></figure>
   </div>
   <div class="warn" id="warning">

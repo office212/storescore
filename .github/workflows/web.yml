@@ -92,6 +92,7 @@ jobs:
       - name: Let Safari be driven
         if: runner.os == 'macOS'
         run: sudo safaridriver --enable; safaridriver --version
+      # Its Safari lets itself be driven only when it is told so, and the driver does not wait long for the simulator's window.
       - name: Switch on an iPhone
         if: matrix.browser == 'iphone'
         run: |
@@ -99,7 +100,9 @@ jobs:
           id=$(xcrun simctl list devices available -j | node -e '
             const all = Object.entries(JSON.parse(require("fs").readFileSync(0)).devices).filter(([os, d]) => /iOS/.test(os) && d.some(x => /^iPhone/.test(x.name)));
             const [os, d] = all.sort((a, b) => a[0].localeCompare(b[0], "en", { numeric: true })).at(-1), one = d.find(x => /^iPhone/.test(x.name)); console.error(os, one.name); console.log(one.udid);')
-          echo "IPHONE=$id" >> "$GITHUB_ENV"; xcrun simctl bootstatus "$id" -b
+          echo "IPHONE=$id" >> "$GITHUB_ENV"; xcrun simctl bootstatus "$id" -b | tail -1
+          for what in com.apple.webinspectord com.apple.mobilesafari; do xcrun simctl spawn "$id" defaults write $what RemoteAutomationEnabled -bool true; done
+          open -a Simulator; xcrun simctl launch "$id" com.apple.mobilesafari; sleep 30
       - name: A visit
         if: ${{ !matrix.only }}
         run: node web/test/journey.js page pictures en

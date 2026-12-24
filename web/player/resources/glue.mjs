@@ -19,8 +19,8 @@ export const tell = t => postMessage(t);
 // The places in a ring: see speaker.mjs. Without one the music is sent in blocks.
 const WRITTEN = 0, PLAYED = 1, FROM = 2, FLUSHES = 3, ON = 4, WORDS = 5, GAIN = 6;
 const SAFARI = /AppleWebKit/.test(navigator.userAgent) && !/Chrom|Android/.test(navigator.userAgent);
-/** Seconds of music that the speaker should have at least. In Safari whatever is sent waits for the thread that draws the page. */
-export const least = () => SAFARI && !lines.music.ring ? 1.5 : .5;
+/** Seconds of music that the speaker should have at least. In Safari whatever is sent waits for the thread that draws the page, and now and then the worker does. */
+export const least = () => !SAFARI ? .5 : lines.music.ring ? 1 : 1.5;
 
 export const pcm = (name, at, frames) => {
   const l = lines[name], b = new Int16Array(memory.buffer, at, 2 * frames);
@@ -200,6 +200,7 @@ const openDisk = async writes => {
     if (map.getSize() === 16 + 8 * total && map.read(was, { at: 0 }) === 16 && was.every((x, i) => x === stamp[i])) { map.read(have, { at: 16 }); for (let i = 0; i < have.length; i += 2) used = Math.max(used, have[i]); }
     else if (writes) { map.truncate(0); data.truncate(0); map.write(have, { at: 16 }); map.write(stamp, { at: 0 }); }
     else return null;
+    if (SAFARI && writes) roomy(data);
     return {
       get(name, i) {
         const at = 2 * (first[name] + i); if (!have[at] && !writes) map.read(have.subarray(at, at + 2), { at: 16 + 4 * at });
@@ -218,6 +219,11 @@ const openDisk = async writes => {
     };
   } catch (e) { return null; }
 };
+/**
+ * When a file outgrows the room that Safari has given it, the next write waits until the thread that draws the page has asked for more, and the music waits
+ * with it. So the file gets much more than it needs before there is any music.
+ */
+const roomy = f => { const n = f.getSize(); for (const more of [256, 64, 16]) try { f.truncate(n + more * 2 ** 20); return f.truncate(n); } catch (e) { } };
 const sum = b => { const w = new Uint32Array(b.buffer, b.byteOffset, b.length >> 2); let h = 2166136261; for (let i = 0; i < w.length; i++) h = Math.imul(h ^ w[i], 16777619); return h >>> 0; };
 export const hasDisk = () => !!disk;
 

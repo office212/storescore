@@ -1,7 +1,7 @@
 <a href="https://office212.github.io/storescore/"><picture><source media="(max-width: 640px)" srcset="docs/readme/img/hero-m.webp"><img src="docs/readme/img/hero.webp" width="100%" alt="StoreScore. Music for your shop, composed on the spot. Pick a style and who plays; your phone composes, and new pieces keep coming."></picture></a>
 
 <p align="center">
-<a href="https://office212.github.io/storescore/"><img src="docs/readme/img/btn-listen.webp" height="44" alt="Listen now"></a>
+<a href="https://office212.github.io/storescore/app/?lang=en"><img src="docs/readme/img/btn-open.webp" height="44" alt="Open in the browser, nothing to install"></a>
 <a href="https://github.com/office212/storescore/releases/latest"><img src="docs/readme/img/btn-get.webp" height="44" alt="Get it free, for Windows, Mac, Linux and Android"></a>
 <a href="#user-content-hebrew"><img src="docs/readme/img/btn-he.webp" height="44" alt="עברית"></a>
 </p>
@@ -44,11 +44,12 @@
 <h2 align="center">Get it</h2>
 
 <p align="center">
+<a href="https://office212.github.io/storescore/app/?lang=en"><img src="docs/readme/img/get-web.webp" width="414" alt="In the browser: the whole app as a page. Nothing to install, starts right away. Open it now"></a>
 <a href="https://office212.github.io/storescore/#get"><img src="docs/readme/img/get-computer.webp" width="414" alt="On your computer: Windows, Mac and Linux, the whole app in a window, free. Choose your file"></a>
 <a href="https://github.com/office212/storescore/releases/latest"><img src="docs/readme/img/get-apk.webp" width="414" alt="On your Android: the whole app, free. One APK file, Android 8 or newer. Download the APK"></a>
 </p>
 
-<p align="center">Every file is 610 to 650 MB, because the recorded instruments are inside. Updates keep everything you saved.<br>Want to try it first? <a href="https://office212.github.io/storescore/app/?lang=en">Open StoreScore in the browser</a>, nothing to install. For all day in a shop, the app or the program is the better choice.</p>
+<p align="center">Every file is 610 to 650 MB, because the recorded instruments are inside. Updates keep everything you saved.<br>The browser is the quickest way to try StoreScore. For all day in a shop, the app or the program is the better choice.</p>
 
 > [!WARNING]
 > **The Windows and Mac programs are not signed**, because a signature costs money and this project has none. Both systems will say that they do not know the maker.
@@ -76,7 +77,7 @@
 
 <p align="center">
 <a href="https://github.com/office212/storescore/releases/latest"><img src="docs/readme/img/btn-get-he.webp" height="44" alt="להורדה חינם"></a>
-<a href="https://office212.github.io/storescore/?lang=he"><img src="docs/readme/img/btn-listen-he.webp" height="44" alt="להאזנה"></a>
+<a href="https://office212.github.io/storescore/app/?lang=he"><img src="docs/readme/img/btn-open-he.webp" height="44" alt="פתיחה בדפדפן, בלי להתקין כלום"></a>
 </p>
 
 <div dir="rtl" align="center">
