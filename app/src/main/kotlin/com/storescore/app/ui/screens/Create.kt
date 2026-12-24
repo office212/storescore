@@ -143,7 +143,7 @@ private fun Stream(feed: ProposalFeed, category: StyleCategory, head: Dp) {
         snapshotFlow { pager.settledPage }.drop(1).collect { p ->
             studio.look(p)
             // One swipe brings the next and plays it. Only a shop that hears its program or another list is not interrupted by looking around.
-            if (free && heardNow != p) studio.play(withContext(Dispatchers.Default) { feed.at(p) })
+            if (free && heardNow != p) proposal(feed, p)?.let(studio::play)
         }
     }
     // When a track ends and the next proposal begins, the page turns with it, if one was looking at the old one.
@@ -151,10 +151,13 @@ private fun Stream(feed: ProposalFeed, category: StyleCategory, head: Dp) {
     LaunchedEffect(heard) { val h = heard; val l = last; if (h != null) { last = h; if (l != null && h == l + 1 && pager.settledPage == l) pager.animateScrollToPage(h) } }
 
     VerticalPager(pager, Modifier.fillMaxSize().wheelTurnsPages(pager), contentPadding = PaddingValues(bottom = LocalBarSpace.current + peek), beyondViewportPageCount = 1) { page ->
-        val p by produceState(if (CoverCache.atOnce) feed.at(page) else null, feed, page) { value = withContext(Dispatchers.Default) { feed.at(page) } }
+        val p by produceState(if (CoverCache.atOnce) feed.at(page) else null, feed, page) { value = proposal(feed, page) }
         Card(p, feed, page, category, heard == page, pager, head, peek) { scope.launch { pager.animateScrollToPage(page) } }
     }
 }
+
+/** Null where it cannot be made, for example without memory: then this one card has no words, and the page lives on. */
+private suspend fun proposal(feed: ProposalFeed, page: Int): Proposal? = withContext(Dispatchers.Default) { runCatching { feed.at(page) }.getOrNull() }
 
 /** One proposal in its own light. While it waits below, only its head is seen, and it says what a swipe will do. */
 @Composable

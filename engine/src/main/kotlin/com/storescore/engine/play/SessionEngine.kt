@@ -104,8 +104,12 @@ class SessionEngine(
     private var pausedAt: Instant? = null
     private var outputLost = false
     private var held = false
-    /** One piece after the other could not be made, and nothing plays. It is tried again by itself: see [giveUp]. */
-    private var failed = false
+    /** One piece after the other could not be made. It is tried again by itself: see [giveUp]. */
+    private var gaveUp = false
+    /** So it is until a try brings music, or somebody asks for something. */
+    private val stuck get() = gaveUp && ahead.let { it == null || !it.isReady || it.failure != null }
+    /** Between two tries nothing is loaded. */
+    private val failed get() = stuck && ahead == null
     /** By [steadyMs]: since when there has been no music, when it was tried last, and when it is again. */
     private var troubleMs = 0L
     private var triedMs = 0L
@@ -246,7 +250,7 @@ class SessionEngine(
 
     fun play(source: SessionSource, title: L10n?, asOf: Instant? = null) {
         mixer = null; mixerDirty = false
-        tries = 0; problemTimes.clear()
+        gaveUp = false; tries = 0; problemTimes.clear()
         // Trying one proposal after the other is still the same evening.
         if (!(source.proposal && session?.source?.proposal == true)) { sleep = null; gains.setSleep(null) }
         val now = clock()
@@ -272,7 +276,7 @@ class SessionEngine(
     private fun begin(source: SessionSource, title: L10n?, asOf: Instant? = null) {
         val now = asOf ?: clock()
         gains.onAudio(AudioEvent.USER_PLAY, steadyMs())
-        pausedByUser = false; outputLost = false; failed = false; parked = null; offerContinue = false
+        pausedByUser = false; outputLost = false; parked = null; offerContinue = false
         // One that has run out would silence what begins now, a program every day anew.
         if (sleep?.expired(clock()) == true) setSleepTimer(null)
         val s = newSession(source, title, now)
@@ -293,7 +297,8 @@ class SessionEngine(
         gains.onAudio(AudioEvent.USER_PLAY, steadyMs())
         outputLost = false
         // Whoever stands there may just have removed the cause.
-        if (failed) { tries = 0; return again(asOf) }
+        if (failed) { gaveUp = false; tries = 0; return again(asOf) }
+        gaveUp = false
         if (p != null) {
             val now = asOf ?: clock()
             val again = asked(p, now)
@@ -315,7 +320,7 @@ class SessionEngine(
 
     fun pause() {
         // There is nothing to pause, but somebody wants silence.
-        if (failed) return stop()
+        if (stuck) return stop()
         if (ahead == null) return
         pausedByUser = true
         rest()
@@ -325,7 +330,7 @@ class SessionEngine(
     fun stop() {
         val s = snapshot() ?: return
         parked = s.copy(status = SessionStatus.STOPPED_BY_USER)
-        offerContinue = s.track != null || failed
+        offerContinue = s.track != null || stuck
         unload(waiting = false)
     }
 
@@ -335,6 +340,7 @@ class SessionEngine(
         val s = session ?: return
         if (failed) return resume(asOf)
         if (ahead == null) return
+        gaveUp = false
         if (s.clocked) {
             pausedByUser = false; pausedAt = null
             return begin(s.source, s.title, asOf)
@@ -344,7 +350,7 @@ class SessionEngine(
 
     private fun turnTo(s: Session, following: PlannedTrack) {
         target = following
-        pausedByUser = false; outputLost = false; failed = false
+        pausedByUser = false; outputLost = false
         gains.onAudio(AudioEvent.USER_PLAY, steadyMs())
         switchTo(true, if (s.source.proposal) QUICK_LEAD_SEC else LEAD_SEC) { frame, lead -> Line(parts, s.score, frame, frame, Opening(following), lead, mixer, tag = s) }
     }
@@ -442,7 +448,7 @@ class SessionEngine(
 
     /** Focus changes, calls, a lost speaker. */
     fun onAudio(event: AudioEvent) {
-        if (failed && event == AudioEvent.TAKEN_OVER) stop()
+        if (stuck && event == AudioEvent.TAKEN_OVER) stop()
         gains.onAudio(event, steadyMs())
         if (event == AudioEvent.OUTPUT_LOST) outputLost = true
         if (gains.duck.paused) rest() else if (!pausedByUser && pausedAt != null) comeBack() else update()
@@ -501,7 +507,7 @@ class SessionEngine(
         mixer = snap.liveMixer()
         sleep = snap.sleepTimer?.takeIf { !it.expired(clock()) }
         armSleep()
-        pausedByUser = false; pausedAt = null; failed = false; outputLost = false; sought = null
+        pausedByUser = false; pausedAt = null; gaveUp = false; outputLost = false; sought = null
         when (d) {
             is RecoveryDecision.Silent -> {
                 session = newSession(snap.source, title, snap.anchor)
@@ -571,6 +577,8 @@ class SessionEngine(
         }
         if (failed) return onTrouble(s, now)
         val a = ahead ?: return
+        // Trouble that follows once there was music is new.
+        if (!stuck) gaveUp = false
         // While the music rests, nobody notices, and what replaces it would start by itself.
         problem?.let { if (!isSounding) return; problem = null; return onFailure(it) }
         prune()
@@ -649,7 +657,7 @@ class SessionEngine(
         problemTimes.clear()
         parked = snapshot()?.copy(track = following, positionFrames = 0, levelerState = "", mixer = mixer ?: following?.request?.mixer ?: MixerState())
         unload(waiting = false)
-        failed = true
+        gaveUp = true
     }
 
     private fun onTrouble(s: Session, now: Instant) {
@@ -789,7 +797,7 @@ class SessionEngine(
         generation++
         nextKey = null; nextTrack = null
         this.waiting = waiting
-        failed = false; problem = null
+        gaveUp = false; problem = null
         pausedAt = null; pausedByUser = false; target = null; mixerDirty = false; sought = null
         update()
     }
@@ -841,10 +849,11 @@ class SessionEngine(
             else -> null
         }
         val status = when {
-            failed -> EngineStatus.ERROR
+            // A try can take long on a slow phone, and come to nothing. Until there is music, nothing has changed for whoever waits.
+            stuck -> EngineStatus.ERROR
             a == null -> if (waiting) EngineStatus.WAITING else EngineStatus.IDLE
             cause != null -> EngineStatus.PAUSED
-            !a.isReady || refilling || a.isEnded && (isChanging || isSeeking) -> EngineStatus.PREPARING
+            !a.isReady || refilling || a.isEnded && (isChanging || isSeeking || a.failure != null) -> EngineStatus.PREPARING
             else -> EngineStatus.PLAYING
         }
         val base = EngineState(
@@ -852,9 +861,9 @@ class SessionEngine(
             mixer = mixer ?: MixerState(), offerContinue = offerContinue, underruns = a?.underruns ?: 0,
             nextOpening = s?.takeIf { it.clocked }?.let { Schedule.of(it.source, zone())!!.nextOpening(clock()) },
         )
-        if (s == null) return base
+        if (s == null || status == EngineStatus.ERROR) return base
         if (a == null) {
-            val opening = base.nextOpening?.takeIf { !failed } ?: return base
+            val opening = base.nextOpening ?: return base
             return base.copy(next = upcoming(opening) { planner.plan(s.source, opening, zone()).trackAt(0)?.let { describe(s, it, opening) } })
         }
         val (line, h) = hearing() ?: return base

@@ -30,11 +30,13 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.io.PrintWriter
 import java.nio.file.Files
 import java.time.Instant
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.abs
 
@@ -98,13 +100,6 @@ class ProgramTest {
 
     // ---- music that cannot be made ----
 
-    /** Makes no music as long as it [fails], the way it is when memory is full. */
-    private class Broken : Composer {
-        @Volatile var fails = true; @Volatile var last: PieceRequest? = null
-        override fun compose(style: StyleSpec, request: PieceRequest) = if (fails) { last = request; throw OutOfMemoryError("test") } else ProceduralComposer.compose(style, request)
-        val parts = EngineParts(Styles, this, SynthRendererFactory, CatalogPresets)
-    }
-
     @Test fun `music that got stuck comes back by itself, and the computer stays awake for it`() {
         val broken = Broken(); val awake = CopyOnWriteArrayList<Boolean>(); val d = desk(parts = broken.parts, awake = { awake += it }); d.start(false)
         d.graph.player.play(source, title); until("stuck") { d.status() == PlayerStatus.ERROR }
@@ -128,16 +123,27 @@ class ProgramTest {
         b.graph.player.state.value.let { assertEquals(title, it.sourceTitle); assertTrue(it.now!!.request.seed != broken.last!!.seed); assertTrue("${it.now}", it.now!!.positionMs < 5000) }; b.close()
     }
 
-    /** Each look at the music makes the next one. Without them the picture stands still, no opening comes, and no trouble is ever noticed. */
+    /** Memory so full that not even the error can be written down. */
+    private class Full : OutOfMemoryError("test") { override fun printStackTrace(s: PrintWriter) = throw OutOfMemoryError("test, while it was written down") }
+
+    /** Without the looks the picture stands still, no opening comes, and no trouble is ever noticed. */
     @Test fun `an error in one look does not end the looking`() {
         val dir = Files.createTempDirectory("looks").toFile(); val bad = AtomicBoolean()
-        val clock = { if (bad.getAndSet(false)) throw OutOfMemoryError("test"); Instant.now() }
-        val first = AtomicBoolean(true); val keeper = object : Keeper { override fun guard(shouldPlay: Boolean) { if (first.getAndSet(false)) throw OutOfMemoryError("test") } }
+        val clock = { if (bad.getAndSet(false)) throw Full(); Instant.now() }
+        val asked = CopyOnWriteArrayList<Boolean>(); val keeper = object : Keeper { override fun guard(shouldPlay: Boolean) { asked += shouldPlay; if (asked.size == 1) throw Full() } }
         val hub = PlaybackHub(EngineParts(Styles, ProceduralComposer, SynthRendererFactory, CatalogPresets), FileLibrary(File(dir, "library.json")), SessionStore(File(dir, "session.json")), keeper, SilentSpeakers(), clock)
         fun at() = hub.state.value.now?.positionMs ?: 0
         hub.play(source, title); until("music after an error in the command") { at() > 1000 }
+        assertEquals("the computer has to be kept awake after all", listOf(true, true), asked)
         bad.set(true); until("the error") { !bad.get() }; val then = at(); until("the music is still looked after", 5) { at() > then + 2000 }
         hub.close()
+    }
+
+    /** The program would say that it plays, and nobody would hear anything until it was started again. */
+    @Test fun `an error at the speaker does not end the sound`() {
+        val frames = AtomicLong(); val real = SilentSpeakers { _, _, n -> frames.addAndGet(n.toLong()) }; val tries = AtomicInteger()
+        val d = desk(speakers = { ms -> if (tries.getAndIncrement() < 2) throw Full() else real.open(ms) }); d.start(false)
+        d.graph.player.play(source, title); until("sound", 20) { frames.get() > 2 * 44100 }; d.close()
     }
 
     @Test fun `an export makes the music, the certificates and nothing else`() {

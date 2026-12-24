@@ -21,7 +21,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
-import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.ScheduledThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 
@@ -71,7 +70,7 @@ class PlaybackHub(
     private var guarded = false
     private var loaded = false
     private var dirty = false
-    private var tick: ScheduledFuture<*>? = null
+    private var dueMs = Long.MAX_VALUE
 
     // ---- commands, any thread ----
 
@@ -115,14 +114,14 @@ class PlaybackHub(
 
     /** Saves and falls silent. Waits, because the program ends right after this. */
     fun close() {
-        try { control.submit { if (loaded) { dirty = true; save(true) }; tick?.cancel(false) }.get(3, TimeUnit.SECONDS) } catch (e: Exception) { Log.warn("not saved at the end", e) }
+        try { control.submit { if (loaded) { dirty = true; save(true) }; row.cancel(false) }.get(3, TimeUnit.SECONDS) } catch (e: Exception) { Log.warn("not saved at the end", e) }
         control.shutdown(); output.release(); engine.close()
     }
 
     // ---- control thread ----
 
     /** Whatever goes wrong here, somebody has to look after the music again in a moment. */
-    private fun post(what: () -> Unit) { if (!control.isShutdown) control.execute { try { what() } catch (t: Throwable) { Log.error("control", t); later(1000L) } } }
+    private fun post(what: () -> Unit) { if (!control.isShutdown) control.execute { try { what() } catch (t: Throwable) { later(1000L); Log.error("control", t) } } }
 
     private fun act(starts: Boolean = false, name: String? = null, what: () -> Unit) {
         if (name != null) Log.info("command $name")
@@ -160,23 +159,22 @@ class PlaybackHub(
         states.value = s
         val on = engine.isSounding
         if (on != sounding) {
-            sounding = on
             if (on) { preparation.end(); output.start() } else output.stop()
+            sounding = on
         }
         val shouldPlay = s.status.shouldPlay
-        if (shouldPlay != guarded) { guarded = shouldPlay; keeper.guard(shouldPlay) }
+        if (shouldPlay != guarded) { keeper.guard(shouldPlay); guarded = shouldPlay }
         save(changed)
         output.check(AudioOutput.now())
-        later(when { on -> 250L; s.status == EngineStatus.WAITING -> 15_000L; s.status == EngineStatus.ERROR || dirty -> 1000L; else -> -1L })
+        later(when { on -> LOOK_EVERY; s.status == EngineStatus.WAITING -> 15_000L; s.status == EngineStatus.ERROR || dirty -> 1000L; else -> -1L })
     }
 
-    /** Each look makes the next one. So nothing may end the row, least of all full memory, which is no Exception. */
-    private fun later(ms: Long) {
-        tick?.cancel(false)
-        if (ms < 0 || control.isShutdown) return
-        tick = control.schedule({
-            try { val before = engine.state().status; engine.tick(); settle(engine.state().status != before) } catch (t: Throwable) { Log.error("tick", t); later(1000L) }
-        }, ms, TimeUnit.MILLISECONDS)
+    /** One task that comes back by itself, because to plan the next look needs memory. Nothing may end the row, least of all full memory, which is no Exception. */
+    private val row = control.scheduleWithFixedDelay({ if (AudioOutput.now() >= dueMs) look() }, LOOK_EVERY, LOOK_EVERY, TimeUnit.MILLISECONDS)
+    private fun later(ms: Long) { dueMs = if (ms < 0) Long.MAX_VALUE else AudioOutput.now() + ms }
+    private fun look() {
+        later(1000L)
+        try { val before = engine.state().status; engine.tick(); settle(engine.state().status != before) } catch (t: Throwable) { Log.error("tick", t) }
     }
 
     private fun save(changed: Boolean) {
@@ -192,5 +190,5 @@ class PlaybackHub(
         store.write(session, durable = changed)
     }
 
-    private companion object { const val SAVE_EVERY = 5000L }
+    private companion object { const val SAVE_EVERY = 5000L; const val LOOK_EVERY = 250L }
 }

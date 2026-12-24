@@ -468,7 +468,7 @@ class Hub(private val scope: CoroutineScope) {
     private fun settle(changed: Boolean) {
         val s = engine.state(); told = s.status
         // What the music that could not be made still lacks must not hold up the next.
-        if (told == EngineStatus.ERROR) Fetching.step()
+        if (told == EngineStatus.ERROR && !engine.isSounding) Fetching.step()
         // The screen shows an instrument as chosen from the first moment, not only once it is heard.
         val w = WireState.of(s).let { w -> wanted()?.let { w.copy(mixer = it) } ?: w }
         val going = shown

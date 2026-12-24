@@ -36,6 +36,7 @@
     <string name="desk_open">Open StoreScore</string>
     <string name="desk_quit">Quit</string>
     <string name="desk_hidden">The music goes on. Click here to open StoreScore again.</string>
+    <string name="desk_hidden_stuck">StoreScore keeps trying by itself. Click here to open it again.</string>
     <string name="desk_no_speaker">The computer has no sound output</string>
     <string name="desk_no_speaker_text">Connect a speaker or switch it on, and the music goes on by itself.</string>
 </resources>

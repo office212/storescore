@@ -178,7 +178,8 @@ class PlaybackOnDeviceTest {
             waitFor("the end of the first attempts", 30) { app.hub.state.value.status == EngineStatus.ERROR }
             val t = SystemClock.elapsedRealtime()
             ui.openNotification(); Thread.sleep(2500); picture("notification_trying"); ui.pressBack(); ui.pressHome(); ui.sleep()
-            while (SystemClock.elapsedRealtime() - t < 40_000) { assertEquals(EngineStatus.ERROR, app.hub.state.value.status); Thread.sleep(500) }
+            // Each try takes a second, and counts as preparing.
+            while (SystemClock.elapsedRealtime() - t < 40_000) { val now = app.hub.state.value.status; assertTrue("$now", now == EngineStatus.ERROR || now == EngineStatus.PREPARING); Thread.sleep(500) }
             assertTrue("in the foreground after 40 s without music", foreground() && PlaybackService.foreground)
             composer.set(app.parts, real)
             waitFor("music by itself", 90) { position() > 1000 }

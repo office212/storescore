@@ -35,6 +35,7 @@
     <string name="desk_open">פתיחת StoreScore</string>
     <string name="desk_quit">יציאה</string>
     <string name="desk_hidden">המוזיקה ממשיכה. לחיצה כאן פותחת שוב את StoreScore.</string>
+    <string name="desk_hidden_stuck">StoreScore ממשיכה לנסות לבד. לחיצה כאן פותחת אותה שוב.</string>
     <string name="desk_no_speaker">אין במחשב יציאת שמע</string>
     <string name="desk_no_speaker_text">כדאי לחבר רמקול או להדליק אותו, והמוזיקה תמשיך לבד.</string>
 </resources>

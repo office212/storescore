@@ -134,7 +134,7 @@ private fun ApplicationScope.Shell(p: Program, exit: () -> Unit) {
             onCloseRequest = {
                 if (p.tray && p.desk.hasDuty()) {
                     p.visible = false
-                    if (!p.told) { p.told = true; tray.sendNotification(Notification("StoreScore", Words.text(locale, if (stuck) R.string.player_error_text else R.string.desk_hidden), Notification.Type.None)) }
+                    if (!p.told) { p.told = !stuck; tray.sendNotification(Notification("StoreScore", Words.text(locale, if (stuck) R.string.desk_hidden_stuck else R.string.desk_hidden), Notification.Type.None)) }
                 } else exit()
             },
             state = size, visible = p.visible, title = "StoreScore", icon = icon, onKeyEvent = { shortcut(it, p.desk.graph) },

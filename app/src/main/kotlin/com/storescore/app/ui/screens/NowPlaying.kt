@@ -101,9 +101,11 @@ private fun Name(large: Boolean) {
 @Composable
 private fun Controls() {
     val graph = LocalGraph.current; val nav = LocalNav.current; val c = StoreTheme.colors; val he = isHebrew()
-    val s by player { p -> p.copy(now = p.now?.copy(positionMs = p.now.positionMs / 1000 * 1000, composed = (p.now.composed * 100).toInt() / 100f), audition = null) }
+    val s by player { p -> p.copy(now = p.now?.copy(positionMs = p.now.positionMs / 1000 * 1000, composed = 0f), audition = null) }
     val played = player { p -> p.now?.let { if (it.durationMs > 0) it.positionMs.toFloat() / it.durationMs else 0f } ?: 0f }
     val rendered = player { it.now?.composed ?: 0f }
+    // Only a long piece is heard before all of it has been made. In steps of ten seconds, and never a time that is already over.
+    val ready by player { p -> p.now?.takeIf { it.durationMs > 600_000 && it.composed < 1f }?.let { maxOf((it.composed * it.durationMs).toInt() / 10_000 * 10, (it.positionMs / 1000).toInt()) } }
     val now = s.now
     val favorites by library { it.favoriteStyles }
     val saved by library { d -> now != null && d.saved(now.request)?.kept == true }
@@ -118,7 +120,7 @@ private fun Controls() {
                 tune, { played.value }, (now.positionMs / 1000).toInt(), (now.durationMs / 1000).toInt(), Modifier.padding(top = Space.sm), if (windowDp().height < 480.dp) 40.dp else 56.dp, { rendered.value },
                 piece = now.styleId to now.request.seed, last = now.lastMs.toFloat() / now.durationMs.coerceAtLeast(1), onSeek = seek.takeIf { s.active },
             )
-            if (now.durationMs > 600_000 && now.composed < 1f) Text(str(R.string.ready_up_to, TimeText.elapsed((now.composed * now.durationMs / 1000).toInt())), Modifier.padding(top = Space.xxs), style = StoreTheme.type.bodySmall, color = c.inkMuted)
+            ready?.let { Text(str(R.string.ready_up_to, TimeText.elapsed(it)), Modifier.padding(top = Space.xxs), style = StoreTheme.type.bodySmall, color = c.inkMuted) }
         }
         val saveName = str(R.string.save_track); val savedText = str(R.string.track_saved); val unsaved = str(R.string.track_removed); val undo = str(R.string.undo)
         TapeDirection {

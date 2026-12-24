@@ -8,7 +8,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
-import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -189,10 +189,11 @@ fun MelodyLine(
                             currentEvent.changes.firstOrNull { it.id == down.id }?.takeIf { it.taps() }?.let { it.consume(); take(it.position.x); ask() }
                             return@awaitEachGesture
                         }
-                        // Not lifted means taken away, by the system or because another piece began. Then nobody has chosen anything.
+                        // Not lifted means taken away, by the system or because another piece began. Then nobody has chosen anything. Movements straight up or
+                        // down are taken too, or the page would turn under the finger that holds the dot.
                         var lifted = false
                         choice.held = true
-                        try { lifted = horizontalDrag(start.id) { it.consume(); take(it.position.x) } && !touchTaken() } finally { choice.held = false; if (!lifted) choice.at = Float.NaN }
+                        try { lifted = drag(start.id) { it.consume(); take(it.position.x) } && !touchTaken() } finally { choice.held = false; if (!lifted) choice.at = Float.NaN }
                         if (lifted) ask()
                     }
                 },

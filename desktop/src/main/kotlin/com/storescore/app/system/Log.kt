@@ -13,7 +13,8 @@ object Log {
 
     fun info(text: String) = write(text)
     fun warn(text: String, e: Throwable? = null) = write("WARNING $text" + (e?.let { ": $it" } ?: ""))
-    fun error(text: String, e: Throwable) = write("ERROR $text\n${e.stackTraceToString()}")
+    /** Told where nothing more may go wrong. And to write about full memory needs memory too. */
+    fun error(text: String, e: Throwable) { try { write("ERROR $text\n${e.stackTraceToString()}") } catch (_: Throwable) { } }
 
     @Synchronized private fun write(text: String) {
         val line = "${LocalDateTime.now().truncatedTo(ChronoUnit.MILLIS)} $text\n"

@@ -118,6 +118,9 @@ private fun Shell(graph: AppGraph, first: Route, open: Route?, openings: Int, on
         NavItem("0", str(R.string.tab_home), StoreIcons.Home), NavItem("1", str(R.string.tab_create), StoreIcons.Create), NavItem("2", str(R.string.tab_styles), StoreIcons.Window),
         NavItem("3", str(R.string.tab_day), StoreIcons.Clock), NavItem("4", str(R.string.tab_library), StoreIcons.Library),
     )
+    // Music that got stuck comes back by itself, so every page says it and offers silence instead. These do that in their own way.
+    val says = at == null || at.hasRoute<Route.Welcome>() || at.hasRoute<Route.Home>() || at.hasRoute<Route.NowPlaying>() || at.hasRoute<Route.Counter>()
+    val stuck by player { it.status == PlayerStatus.ERROR }
     val tab = TABS.indexOf(at.tab()).toString()
     val onTab = { id: String ->
         val route = TABS[id.toInt()]
@@ -136,8 +139,10 @@ private fun Shell(graph: AppGraph, first: Route, open: Route?, openings: Int, on
                 WithBars(Modifier.weight(1f).fillMaxHeight().then(if (at.full()) Modifier else Modifier.windowInsetsPadding(sides).imePadding()), bars = {
                     StoreSnackbarHost(snack, Modifier.align(Alignment.CenterHorizontally).then(if (chrome == Chrome.NONE) Modifier.navigationBarsPadding() else Modifier))
                 }, covering = {
-                    if (chrome != Chrome.NONE) Column(if (at.full()) Modifier.windowInsetsPadding(sides) else Modifier) {
-                        if (at?.hasRoute<Route.Home>() != true && at?.hasRoute<Route.Create>() != true) Mini(Modifier.padding(horizontal = Space.sm).padding(bottom = Space.xs))
+                    if (chrome != Chrome.NONE || stuck && !says) Column(if (at.full()) Modifier.windowInsetsPadding(sides) else Modifier) {
+                        val low = Modifier.padding(horizontal = Space.sm).padding(bottom = Space.xs)
+                        if (stuck && !says) Banner(str(R.string.player_error), low, BannerKind.Warning, action = str(R.string.player_error_stop), onAction = graph.player::stop)
+                        else if (chrome != Chrome.NONE && at?.hasRoute<Route.Home>() != true && at?.hasRoute<Route.Create>() != true) Mini(low)
                         if (chrome == Chrome.TABS && !wide) StoreNavBar(items, tab, onTab) else Spacer(Modifier.navigationBarsPadding())
                     }
                 }) { Pages(controller, first, onLanguage) }

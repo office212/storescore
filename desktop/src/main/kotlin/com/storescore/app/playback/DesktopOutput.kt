@@ -46,7 +46,10 @@ class AudioOutput(private val speakers: Speakers, private val feed: PcmFeed, pri
         if (active && now - alive > STUCK_MS) { Log.warn("the speaker takes nothing, opened again"); alive = now; restarts++; try { s.close() } catch (_: RuntimeException) { } }
     }
 
-    private fun loop() {
+    /** Nothing may end this thread, least of all full memory, which is no Exception. The program would say that it plays, and nobody would hear it. */
+    private fun loop() { while (!quit) try { turns() } catch (t: Throwable) { Log.error("audio", t); speaker?.let(::drop); LockSupport.parkNanos(500_000_000) } }
+
+    private fun turns() {
         // The last tenth of a second is always held back: when the music has to end at once, it is what the ending is made of.
         val held = ShortArray(2 * (HOLD + CHUNK)); var have = 0
         var gate = 0f; var level = 0f; var failures = 0; var generation = 0
@@ -100,7 +103,7 @@ class AudioOutput(private val speakers: Speakers, private val feed: PcmFeed, pri
         drop(s)
     }
 
-    private fun drop(s: Speaker) { speaker = null; try { s.close() } catch (_: RuntimeException) { } }
+    private fun drop(s: Speaker) { speaker = null; try { s.close() } catch (_: Throwable) { } }
 
     companion object {
         private const val CHUNK = SAMPLE_RATE / 50

@@ -20,10 +20,13 @@ import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.requireOwner
+import androidx.compose.ui.semantics.SemanticsConfiguration
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsOwner
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleRegistry
@@ -44,6 +47,9 @@ import com.storescore.app.ui.screens.Catalog
 import com.storescore.app.ui.visual.Graphics
 import com.storescore.engine.catalog.Styles
 import com.storescore.engine.compose.ProceduralComposer
+import com.storescore.engine.model.Composer
+import com.storescore.engine.model.PieceRequest
+import com.storescore.engine.model.StyleSpec
 import com.storescore.engine.play.EngineParts
 import com.storescore.engine.synth.SynthRendererFactory
 import org.jetbrains.skia.EncodedImageFormat
@@ -60,6 +66,13 @@ fun desk(
     settings: Settings = Settings(businessType = "CAFE", businessName = "Café Noga"), dir: File = Files.createTempDirectory("storescore").toFile(), speakers: Speakers = SilentSpeakers(), autostart: Autostart = Autostart(Computer.Kind.LINUX, dir, null),
     awake: (Boolean) -> Unit = {}, parts: EngineParts = EngineParts(Styles, ProceduralComposer, SynthRendererFactory, CatalogPresets),
 ) = DesktopGraph(File(dir, "data"), speakers, autostart, File(dir, "Music"), awake, parts).also { g -> g.library.update { it.copy(settings = settings) } }
+
+/** Makes no music as long as it [fails], the way it is when memory is full. */
+class Broken : Composer {
+    @Volatile var fails = true; @Volatile var last: PieceRequest? = null
+    override fun compose(style: StyleSpec, request: PieceRequest) = if (fails) { last = request; throw OutOfMemoryError("test") } else ProceduralComposer.compose(style, request)
+    val parts = EngineParts(Styles, this, SynthRendererFactory, CatalogPresets)
+}
 
 /** Draws the inside of the window into pictures, on the thread that also draws the real one. Time goes as fast as the pictures are drawn. */
 fun stage(desk: DesktopGraph, width: Int = 1180, height: Int = 800, scale: Float = 1f, start: Route? = null, act: Stage.() -> Unit) {
@@ -87,10 +100,19 @@ class Stage(private val desk: DesktopGraph, width: Int, height: Int, scale: Floa
     /** Music runs in real time, pictures do not. */
     fun until(what: String, sec: Int = 60, ok: () -> Boolean) { val end = System.nanoTime() + sec * 1_000_000_000L; while (!ok()) { check(System.nanoTime() < end) { "$what: not after $sec s" }; settle(40) } }
 
+    private fun <T> told(look: (SemanticsNode) -> T?): List<T> = onScreen { trees.flatMap { it.getAllSemanticsNodes(true) }.mapNotNull(look) }
+    private fun SemanticsConfiguration.names() = getOrNull(SemanticsProperties.ContentDescription).orEmpty() + getOrNull(SemanticsProperties.Text).orEmpty().map { it.text.replace("\u200E", "") }
+
     /** Where the element with this name is, as a screen reader finds it. */
-    fun find(name: String): Rect = onScreen { trees.flatMap { it.getAllSemanticsNodes(true) }.first { name in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }.boundsInRoot }
+    fun find(name: String): Rect = told { n -> n.boundsInRoot.takeIf { name in n.config.names() } }.firstOrNull() ?: error("no \"$name\" among ${names()}")
+    /** Everything on the page that has a name or is written there. */
+    fun names(): List<String> = told { it.config.names() }.flatten()
+    fun isOn(name: String): Boolean = told { n -> n.config.getOrNull(SemanticsProperties.ToggleableState)?.takeIf { name in n.config.names() } }.also { check(it.isNotEmpty()) { "no switch \"$name\" among ${names()}" } }.first() == ToggleableState.On
+    /** What is said of an element besides its name, such as the time on the melody. */
+    fun state(name: String): String? = told { n -> n.config.getOrNull(SemanticsProperties.StateDescription)?.takeIf { name in n.config.names() } }.firstOrNull()?.replace("\u200E", "")
 
     fun click(x: Float, y: Float, button: PointerButton = PointerButton.Primary) { drag(Offset(x, y), Offset(x, y), button); settle() }
+    fun click(name: String) = find(name).center.let { click(it.x, it.y) }
 
     /** [held] looks while the button is still down. */
     fun drag(from: Offset, to: Offset, button: PointerButton = PointerButton.Primary, held: () -> Unit = {}) {

@@ -38,6 +38,26 @@ class TryAgainTest {
         assertTrue("${s.problems.size} problems in an hour", s.problems.size <= 50)
     }
 
+    /** The pages offer to end the tries, and a button that comes and goes with every try cannot be pressed. */
+    @Test fun `it says that it is stuck until there is music, however long a try takes`() {
+        for (source in listOf(endless, day)) for (slow in listOf(false, true)) {
+            // On a weak phone the trouble shows only after some seconds of work, and before the first note is heard.
+            val f = FakeEngine(); var on = true; f.renderFails = { p, at -> on && (!slow || at >= 10_000) }; val s = Sim(nine, f); if (slow) { s.honest = true; s.speed = .05 }
+            s.engine.play(source, null); val before = HashSet<EngineStatus>(); while (s.status != EngineStatus.ERROR) { before += s.status; s.run(Duration.ofMillis(100), 5) }
+            assertEquals("nothing is heard yet", setOf(EngineStatus.PREPARING), before)
+            val tried = s.problems.size; var under = 0
+            repeat(1200) { s.run(Duration.ofMillis(100), 5); assertEquals(EngineStatus.ERROR, s.status); assertNull(s.engine.state().now); if (s.engine.isSounding) under++ }
+            assertTrue("${s.problems.size - tried} problems, $under", s.problems.size > tried + 3 && (!slow || under > 200))
+            if (slow) {
+                // Whoever presses play sees that something is being done, and whoever presses pause has silence.
+                s.until { s.engine.isSounding }; s.engine.resume(); assertEquals(EngineStatus.PREPARING, s.status); s.until { s.status == EngineStatus.ERROR && s.engine.isSounding }
+                s.engine.pause(); assertEquals(EngineStatus.IDLE, s.status); assertTrue(s.engine.state().offerContinue); s.engine.resume(); s.until { s.status == EngineStatus.ERROR }
+            }
+            on = false; s.speed = Double.MAX_VALUE; val seen = ArrayList<EngineStatus>(); while (seen.lastOrNull() != EngineStatus.PLAYING) { s.run(Duration.ofMillis(100), 5); if (seen.lastOrNull() != s.status) seen += s.status }
+            assertEquals(listOf(EngineStatus.ERROR, EngineStatus.PLAYING), seen.takeLast(2)); assertEquals(seen.toString(), 2, seen.size)
+        }
+    }
+
     @Test fun `music that played well for a while is tried soon again after another trouble`() {
         val x = Trouble(true); val s = Sim(nine, x.fake); s.engine.play(endless, null); s.sec(400); x.on = false; s.sec(601); assertEquals(EngineStatus.PLAYING, s.status)
         s.sec(700); x.on = true; s.until { s.status == EngineStatus.ERROR }; x.on = false; s.sec(7); assertEquals(EngineStatus.PLAYING, s.status)

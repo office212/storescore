@@ -69,7 +69,7 @@
     <string name="starts_by_itself_at">המוזיקה תתחיל לבד בשעה %1$s</string>
     <string name="no_opening">לא נקבעו שעות פתיחה</string>
     <string name="player_error">המוזיקה נתקעה</string>
-    <string name="player_error_text">StoreScore ממשיכה לנסות לבד. לחיצה על ניגון תנסה מיד, ואפשר גם לבחור מוזיקה אחרת.</string>
+    <string name="player_error_text">StoreScore ממשיכה לנסות לבד. אפשר ללחוץ על ניגון כדי לנסות מיד, או לבחור מוזיקה אחרת.</string>
     <string name="player_error_stop">להפסיק לנסות</string>
     <string name="open_player">פתיחת הנגן</string>
     <string name="day_offer_title">מוזיקה לכל היום</string>
@@ -161,7 +161,7 @@
     <string name="ends_at">מתנגן עד %1$s</string>
     <string name="ends_never">מתנגן עד שעוצרים</string>
     <string name="ends_sleep">טיימר שינה: נעצר בשעה %1$s</string>
-    <string name="ready_up_to">המוזיקה מוכנה עד %1$s</string>
+    <string name="ready_up_to">הקטע מוכן עד הנקודה %1$s</string>
     <string name="save_track">שמירת הקטע הזה</string>
     <string name="track_saved">נשמר במוזיקה שלי</string>
     <string name="track_removed">הקטע כבר לא שמור</string>

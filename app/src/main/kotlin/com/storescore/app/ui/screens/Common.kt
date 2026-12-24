@@ -45,8 +45,7 @@ import java.time.ZonedDateTime
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 
 // --- Words ---
@@ -87,15 +86,16 @@ fun rememberNow(): State<ZonedDateTime> {
 
 /** One aspect of the player. A screen that asks only for the title is left alone while the position runs. */
 @Composable
-fun <T> player(select: (PlayerState) -> T): State<T> {
-    val flow = LocalGraph.current.player.state
-    return remember(flow) { flow.map(select).distinctUntilChanged() }.collectAsStateWithLifecycle(remember(flow) { select(flow.value) })
-}
+fun <T> player(select: (PlayerState) -> T): State<T> = aspect(LocalGraph.current.player.state, select)
 
 @Composable
-fun <T> library(select: (LibraryData) -> T): State<T> {
-    val flow = LocalGraph.current.library.data
-    return remember(flow) { flow.map(select).distinctUntilChanged() }.collectAsStateWithLifecycle(remember(flow) { select(flow.value) })
+fun <T> library(select: (LibraryData) -> T): State<T> = aspect(LocalGraph.current.library.data, select)
+
+/** A question can speak of something that changes, such as "is the piece that is heard now a favorite?". So the newest one counts, not the first. */
+@Composable
+private fun <S, T> aspect(flow: StateFlow<S>, select: (S) -> T): State<T> {
+    val all = flow.collectAsStateWithLifecycle(); val question by rememberUpdatedState(select)
+    return remember(all) { derivedStateOf { question(all.value) } }
 }
 
 /**
