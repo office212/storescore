@@ -10,7 +10,7 @@ What StoreScore does so that a shop's music plays from opening to closing withou
 | Boot never starts the service directly; alarms, fallbacks, watchdog, crash loop, refused start | `AlarmsTest`, `CrashGuardTest` | Robolectric (simulated Android) |
 | Service, hub, engine and output thread together: play, pause, stop, call, take-over, sample, return after a kill, tries after a failure | `PlaybackServiceTest` | Robolectric, with a simulated speaker |
 | Real process death by `kill -9` and `am crash`, real restart of the phone, 45 s with the screen off, exact alarm at opening time, two-second start | `PlaybackOnDeviceTest`, `.github/emulator-test.sh` | CI job `emulator`, Android 14 and 16; figures below |
-| After 1.1.1: another place in the piece from the bar on the lock screen; music that cannot be made keeps the app's place in the foreground and comes back by itself | `PlaybackOnDeviceTest` | CI job `emulator`, Android 14 and 16 |
+| Since 1.2.0: another place in the piece from the bar on the lock screen; music that cannot be made keeps the app's place in the foreground and comes back by itself | `PlaybackOnDeviceTest` | CI job `emulator`, Android 14 and 16 |
 | An hour of music that nobody touches, or of a file, holds no more memory than its beginning. New in 1.1.1; 1.1.0 kept every piece it had played | `LongPlayHeavyTest`, with the recorded instruments | computer |
 | 170 minutes of music that nobody touches, without a fault and with level memory. New in 1.1.1; the music of 1.1.0 ended after 96 minutes in the same measurement | one measurement, run 51545300332 | emulator, Android 14, 192 MB for an app |
 | A real phone: installs, opens, plays, sounds right | the owner, on their own phone, 0.10.0, 23 December 2026 | real phone, model not recorded |
@@ -53,7 +53,7 @@ A person always wins: what was paused or stopped by hand is not started again by
 ### Speakers, calls and other apps
 
 - A phone call, alarm or voice message rests the music, or lowers it if the owner prefers. It returns by itself.
-- If a Bluetooth speaker or cable drops, the music pauses instead of coming out of the phone. When the same speaker returns, it goes on. Another device does not start it. After version 1.1.1 a speaker that returns during a call waits for the end of the call, and where Android has ended the app meanwhile the music still waits for a speaker. It no longer knows which one it was, so then any speaker starts it.
+- If a Bluetooth speaker or cable drops, the music pauses instead of coming out of the phone. When the same speaker returns, it goes on. Another device does not start it. Since 1.2.0 a speaker that returns during a call waits for the end of the call, and where Android has ended the app meanwhile the music still waits for a speaker. It no longer knows which one it was, so then any speaker starts it.
 - If another app starts its own music, StoreScore stays quiet until somebody presses play.
 
 ### Known limits

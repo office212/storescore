@@ -74,7 +74,7 @@ By the tests above:
 
 How much memory it takes: in Chromium the page held 600 to 730 MB through three hours and a quarter of music, without a gap. What was left once the browser had cleaned up was 430 MB in the beginning, about 600 MB after an hour and 625 MB at the end. It keeps what it has fetched of the recordings at hand, at most 96 MB of them.
 
-On a thin line the first minute can stumble: with three megabits a second, on a device that had no recordings yet, there was a gap of up to two seconds in the three styles measured, in 1.1.1 as well. Afterwards the recordings are on the device.
+On a thin line the first minute can stumble: with three megabits a second, on a device that had no recordings yet, there was a gap of up to two seconds in the three styles measured, in 1.1.1 as well. Afterwards the recordings are on the device. And once in some twenty runs on GitHub's machines there was a tenth of a second of silence where an instrument was changed and the music sent to another place in the same moment.
 
 Not checked: a real phone, a real screen reader, a whole day in a shop, loudspeakers. A file takes about four seconds for a minute of music in Chromium and six in Safari's engine.
 

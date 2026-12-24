@@ -358,6 +358,10 @@ Found in Safari, where one recording came too late, once, in a day program joine
 - **Measured in Chromium,** with a player two to three times slower than usual and a server that takes a quarter of a second for every answer: a program joined forty times over playing music, always with other music and a change of block close by, had two recordings too late before and none now. Another instrument in the last sixteen seconds of a piece had up to 17 too late, already on a fast machine, and none now.
 - **What changed for app and program:** the clock is not looked at while new music fades in, six seconds, and a piece that starts over within them, because somebody moved a fader, stays the same piece. Before, the last one ahead of a change of block could become another. `ForetellingTest` has all of this.
 
+### 1.2.0 (24 December 2026)
+
+The dot on the melody, the new tries and the repairs of the next three sections, for phone and computer. The page had them an hour before, and the counter of the fourth is only there. The owner published it the same day; the six files were built by run 51670055160, and their sums are those that GitHub counted on its own.
+
 ### After 1.1.1: another place in the piece (asked by the owner, 24 December 2026)
 
 The owner asked whether the dot on the melody can be dragged to get further on in a piece. It could not. Now it can, by finger, mouse, arrow keys and screen reader, and on the bar that a phone shows for whatever plays, and a computer for the page in the browser. In the browser first, on phone and computer with the next version, as the owner decided.
@@ -435,5 +439,5 @@ Five independent reviews looked at the two changes above: engine, phone, screens
 GitHub Pages says nowhere how often a page is opened, and asks its projects to stay below 100 GB a month. A short visit takes about 20 MB and twenty minutes of listening about 100, so that is five thousand of the one or a thousand of the other. The owner wanted to hear of it when some thousands come, and said yes to a counter that sees nothing of the visitors and needs no service outside GitHub.
 
 - **How:** for about every ten megabytes the page asks for a tiny file of the release `counter`, and GitHub counts how often that happens. Once a day a workflow writes the sum into the notes of that release, and opens an issue at 50 and at 80 GB, which reaches the owner by mail. More in [docs/WEB.md](docs/WEB.md#how-much-is-loaded).
-- **Checked:** GitHub counts a file that a page asks for in this way, some minutes later. What the page asks for, and when, is tested by `web/test/count.js`, the workflow with a pretended GitHub.
+- **Checked:** GitHub counts a file that a page asks for in this way, some minutes later. On the published page two visits, 57 MB together, asked eight times, and a quarter of an hour later GitHub showed ten. What the page asks for, and when, is tested by `web/test/count.js`, the workflow with a pretended GitHub.
 - **Open:** it is an estimate. Whether Safari's requests are counted was not seen on a real one.

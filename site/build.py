@@ -63,7 +63,7 @@ for f in ('style.css', 'page.js'): shutil.copy(HERE / f, OUT)
 shutil.copy(ROOT / 'web/player/resources/count.mjs', OUT)
 page = (HERE / 'index.html').read_text()
 # The newest release whose files can be downloaded. Change it only after they are published.
-RELEASE = '1.1.1'
+RELEASE = '1.2.0'
 for k, v in {'RELEASE': RELEASE, 'STYLES': f'{styles:,}', 'SOUNDS': str(total), 'RECORDED': str(total - by_code), 'COMPUTED': str(by_code), 'PERCENT': str(round(100 * (total - by_code) / total))}.items(): page = page.replace('{{' + k + '}}', v)
 assert '{{' not in page
 (OUT / 'index.html').write_text(page)
