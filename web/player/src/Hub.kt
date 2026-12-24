@@ -5,6 +5,7 @@ import com.storescore.app.data.StoredSession
 import com.storescore.app.data.parseLibrary
 import com.storescore.app.di.CatalogPresets
 import com.storescore.app.playback.likely
+import com.storescore.app.reliability.Restart
 import com.storescore.engine.catalog.Styles
 import com.storescore.engine.compose.ProceduralComposer
 import com.storescore.engine.model.AudioSource
@@ -22,6 +23,7 @@ import com.storescore.engine.play.EngineStatus
 import com.storescore.engine.play.Readiness
 import com.storescore.engine.play.SessionEngine
 import com.storescore.engine.play.proposal
+import com.storescore.engine.session.Resolver
 import com.storescore.engine.session.SessionCodec
 import com.storescore.engine.session.SessionSource
 import com.storescore.engine.synth.SynthBank
@@ -226,11 +228,13 @@ class Hub(private val scope: CoroutineScope) {
     private var opening: Instant? = null
     /** Opens a program on time, with its recordings already here. True while that is under way: then the engine must not do it on its own. */
     private fun opens(): Boolean {
-        val s = engine.state(); val source = s.source; val now = Instant.now()
-        if (s.status != EngineStatus.WAITING || !engine.autoStart || source == null) { opening = null; return false }
-        if (opening.let { it == null || it > now }) opening = s.nextOpening
-        val at = opening ?: return false; val left = Duration.between(now, at).seconds
-        if (left > 20) return false
+        val s = engine.state(); val now = Instant.now()
+        if (s.status != EngineStatus.WAITING || !engine.autoStart || s.source == null) { opening = null; return false }
+        // The engine knows it as it was in the evening. Nothing opens if it was taken away since.
+        val source = Restart.present(s.source!!, library) ?: return true
+        if (opening.let { it == null || it > now }) opening = if (source == s.source) s.nextOpening else ZoneId.systemDefault().let { Resolver.resolve(source, now, now, it).nextOpening }
+        val at = opening; val left = at?.let { Duration.between(now, it).seconds }
+        if (at == null || left == null || left > 20) return source != s.source
         // A computer that slept through the hour joins the program where it is now.
         if (coming == null) if (left < -60) begin(source, s.sourceTitle) else gather({ engine.ifPlayed(source, at) }, notBefore = at) { engine.play(source, s.sourceTitle, at) }
         return true
@@ -471,6 +475,8 @@ class Hub(private val scope: CoroutineScope) {
                 val before = engine.state().status
                 // What somebody has asked for comes first, and it is on its way.
                 if (!opens() && (coming == null || engine.isSounding)) engine.tick()
+                // A pause ended together with the night in which the computer slept, and the program began as it was the evening before.
+                val s = engine.state(); if (before == EngineStatus.PAUSED && engine.isSounding && Restart.isOld(s.source, library)) { engine.stop(); Restart.present(s.source!!, library)?.let { begin(it, s.sourceTitle) } }
                 settle(engine.state().status != before)
             } catch (t: Throwable) { problem("tick", t) }
         }

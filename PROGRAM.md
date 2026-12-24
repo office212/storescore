@@ -380,12 +380,17 @@ So that a fault does not leave a shop silent. Up to 1.1.1 the engine gave up for
 
 ### Found on the way and repaired (24 December 2026)
 
-Five independent reviews looked at the two changes above: engine, phone, screens and computer, browser, and whether the tests would notice a fault. Most of what they found was older. Each repair has a test that failed with the old code.
+Five independent reviews looked at the two changes above: engine, phone, screens and computer, browser, and whether the tests would notice a fault. Three of them then looked at the repairs as well. Most of what they found was older. The repairs have tests that failed with the old code; where one has none, it says so. After that the owner asked for fewer checks where nothing points to a fault, because StoreScore is not a product for sale, so there was no third round.
 
 **A shop that stayed silent, up to 1.1.1:**
 - **A sleep timer that had run out** silenced the program of the next day: the app opened the shop on time and stayed silent.
 - **A pause of yesterday did the same.** Whoever paused a program in the evening, or let another app take over, had no music the next morning, nor on any morning after, as long as the app stayed in memory. A pause now ends when the shop closes.
 - **The alarm of an opening** was used up where other music played at that hour, and no later opening came. It is now set again as soon as it goes off.
+- **Other music that somebody had paused** kept the week's program silent, however long ago that was. By the next opening a pause of more than two hours is over.
+- **An opening in the middle of a new try** began without asking the phone for the sound, so a call did not rest it.
+- A program that was not to start by itself for a day stayed silent in the program for computers and in the browser after that was switched on again.
+
+**A program as it was the evening before, up to 1.1.1:** whoever changed the week, closed a day or switched off starting by itself while the program was paused or closed found the old program the next morning, as long as the app stayed in memory. It now opens as it is by then, on the phone, on a computer and in the browser.
 
 **Sound at the wrong place:**
 - A program whose process was killed while its speaker was gone came back out of the phone. It now rests until a speaker is there.
@@ -398,7 +403,7 @@ Five independent reviews looked at the two changes above: engine, phone, screens
 - Where the sound card runs a little faster than the clock, the last piece ended a second before closing time, and the program began once more for some seconds.
 
 **A list of the shop's own inside a program:**
-- "Next" always began it with its first piece again, and so did a pause of more than ten minutes and a restart of the phone. It now goes on behind the piece that is left; in a shuffled list with any other.
+- "Next" always began it with its first piece again, and so did a pause of more than ten minutes and a restart of the phone. It now goes on behind the piece that is left; in a shuffled list with any other. A style that was given an hour of the list goes on after "next" as well, and its hour begins anew.
 - A first piece that could not be made silenced the whole list. The list now goes on behind it.
 
 **The rest of the player:**
@@ -411,13 +416,24 @@ Five independent reviews looked at the two changes above: engine, phone, screens
 - A heart and the word "Saved" stayed as they were for the first piece, and a second tap on the heart in "Create" deleted a favourite.
 
 **On the screens:**
+- **"Fine tuning" broke as soon as one recipe had been saved,** in 1.1.1 and before. On a computer the window did not react any more. That the app on the phone closes is known from reading its code.
 - Whoever came back to "Create" while a later proposal played found the first one, and could not reach the one that was heard. A proposal that could not be made stayed an empty card.
-- "Undo" put a whole list back as it had been, and so took back what had been changed since. It now brings back the one thing that it names, at its old place.
+- "Undo" put a whole list back as it had been, and so took back what had been changed since. It now brings back the one thing that it names, at its old place, also a day of the week, and a piece of a list in the day program that uses the list.
+- With large letters on a small phone the page of the counter had no room left for "Play" where music could not be made.
 - Of several moves in a list with a screen reader only the last was kept.
 - A finger that held a fader and moved up a little let the list scroll away under it.
 
 **In the browser:**
+- A recording that the server refused again and again held up all others. Tried with the real code and a pretended server; no test of the project does so.
 - The lock screen went on saying what was true when somebody last saw the page: the piece of that moment, and "playing" after a pause. In Firefox one key took a slider of the copy for screen readers to its very end.
 - "Next" while other music was still loading threw that music away. A start that was called off could go ahead all the same.
 - A line that swallows everything and never says so held up a start for as long as the browser waits, minutes. After ten seconds without a single byte it now counts as cut.
 - What is under way shares the line with what is needed at once. On a slow line little of it is sent for ahead of time, about two seconds of what the line brings.
+
+### How many come to the page? (asked by the owner, 24 December 2026)
+
+GitHub Pages says nowhere how often a page is opened, and asks its projects to stay below 100 GB a month. A short visit takes about 20 MB and twenty minutes of listening about 100, so that is five thousand of the one or a thousand of the other. The owner wanted to hear of it when some thousands come, and said yes to a counter that sees nothing of the visitors and needs no service outside GitHub.
+
+- **How:** for about every ten megabytes the page asks for a tiny file of the release `counter`, and GitHub counts how often that happens. Once a day a workflow writes the sum into the notes of that release, and opens an issue at 50 and at 80 GB, which reaches the owner by mail. More in [docs/WEB.md](docs/WEB.md#how-much-is-loaded).
+- **Checked:** GitHub counts a file that a page asks for in this way, some minutes later. What the page asks for, and when, is tested by `web/test/count.js`, the workflow with a pretended GitHub.
+- **Open:** it is an estimate. Whether Safari's requests are counted was not seen on a real one.

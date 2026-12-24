@@ -53,14 +53,14 @@ A person always wins: what was paused or stopped by hand is not started again by
 ### Speakers, calls and other apps
 
 - A phone call, alarm or voice message rests the music, or lowers it if the owner prefers. It returns by itself.
-- If a Bluetooth speaker or cable drops, the music pauses instead of coming out of the phone. When the same speaker returns, it goes on. Another device does not start it. After version 1.1.1 this also holds when Android has ended the app meanwhile, and a speaker that returns during a call waits for its end.
+- If a Bluetooth speaker or cable drops, the music pauses instead of coming out of the phone. When the same speaker returns, it goes on. Another device does not start it. After version 1.1.1 a speaker that returns during a call waits for the end of the call, and where Android has ended the app meanwhile the music still waits for a speaker. It no longer knows which one it was, so then any speaker starts it.
 - If another app starts its own music, StoreScore stays quiet until somebody presses play.
 
 ### Known limits
 
 - **Up to version 1.1.0** music that nobody touches fills the memory that the phone gives to an app. Then it ends, and stays silent until somebody presses play: after 96 minutes on an emulator that gives 192 MB, later on a phone that gives more. Choosing "next" or another style empties the memory. Repaired in 1.1.1.
 - **Up to version 1.1.1** the app gives up when music could not be made five times within ten minutes, for whatever reason, and stays silent until somebody presses play. After it, the app says so and tries again by itself: after 5 seconds, 15 seconds, 1 minute, 3 minutes, then every 10 minutes. Where there is no memory for the music at all, one failure is enough. Playing, pausing, stopping, the sleep timer, another app that takes over and closing time end the tries; without a day program so do two hours, as after a restart.
-- **Up to version 1.1.1** a program that was paused in the evening, or silenced by a sleep timer or another app, may stay silent the next morning. Opening the app and pressing play ends that.
+- **Up to version 1.1.1** a program that was paused in the evening, or silenced by a sleep timer or another app, may stay silent the next morning. So does the week's program where other music was paused the day before. Opening the app and pressing play ends that. And a program that was changed in the evening may open the next day as it was before.
 - Newer versions of Android 16 and Android 17 take a media service out of the foreground once its player has rested for ten minutes (known from Android's source, not tried on a phone). Between two tries the app therefore reports "loading". A call or a lost speaker of more than ten minutes counts as rest; the watchdog looks after 12 minutes.
 - "Force stop" in Android's settings cuts all alarms until the app is opened again. That is Android's rule for every app.
 - "Stop" beside StoreScore in Android's list of active apps (Android 13 and later) ends the app without telling it, but leaves its alarms alone. So the watchdog brings the music back within 12 minutes (known from Android's documentation, not tried on a phone). To stop the music, press pause or stop in the app or its notification.

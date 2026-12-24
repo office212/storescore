@@ -61,12 +61,13 @@ sealed interface Restart {
             else -> false
         }
 
-        /** Whether [source] was changed or taken away since it was started. */
-        fun isOld(source: SessionSource?, library: LibraryData) = when (source) {
-            is SessionSource.Week -> source.program != library.week
-            is SessionSource.Day -> library.programs.firstOrNull { it.id == source.program.id }.let { it != null && it != source.program }
-            else -> false
+        /** [source] as it is by now, because a program may have been edited since it began. Null if the program of the week was taken away. */
+        fun present(source: SessionSource, library: LibraryData): SessionSource? = when (source) {
+            is SessionSource.Week -> library.week?.let { SessionSource.Week(it) }
+            is SessionSource.Day -> library.programs.firstOrNull { it.id == source.program.id }?.let { SessionSource.Day(it) } ?: source
+            else -> source
         }
+        fun isOld(source: SessionSource?, library: LibraryData) = source != null && present(source, library) != source
 
         /** The program or week that opens next, and when. Null if nothing is armed. */
         fun nextOpening(stored: StoredSession?, library: LibraryData, now: Instant, zone: ZoneId): Instant? {
@@ -79,11 +80,7 @@ sealed interface Restart {
 
         /** A program edited since the session began plays in its new form. */
         private fun latest(s: StoredSession, library: LibraryData): StoredSession? {
-            val source = when (val old = s.snapshot.source) {
-                is SessionSource.Week -> SessionSource.Week(library.week ?: return null)
-                is SessionSource.Day -> library.programs.firstOrNull { it.id == old.program.id }?.let { SessionSource.Day(it) } ?: old
-                else -> return s
-            }
+            val source = present(s.snapshot.source, library) ?: return null
             return if (source == s.snapshot.source) s else s.copy(snapshot = s.snapshot.copy(source = source, track = null, positionFrames = 0, levelerState = ""))
         }
 

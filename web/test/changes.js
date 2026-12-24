@@ -21,10 +21,11 @@ require('./steps.js')(async ({ p, open, step, check, wait, style, saved, day, cl
   await step('continue the day', { type: 'resume' }, sounds, 5, true);
   await p.evaluate(s => ask({ type: 'play', source: s, title: null }), style('string-quartet_clarinet_staccato', 9)); await wait(9000); const session = await p.evaluate(() => told.session.text);
   await open(session); await step('continue after opening the page again', { type: 'resume' }, sounds, 5, true);
-  // A shop that opens in some seconds.
-  await p.evaluate(s => ask({ type: 'play', source: s, title: null }), { type: 'day', program: { id: 'e', name: 'Early', closesAt: clock(600), blocks: [{ id: 'a', start: clock(12), content: { type: 'item', item: { type: 'style', id: 'a', styleId: 'bossa-cafe', seed: 4 } } }] } });
+  // A shop that opens in some seconds, with a program that is changed while it is closed.
+  const early = styleId => ({ id: 'e', name: 'Early', closesAt: clock(600), blocks: [{ id: 'a', start: clock(12), content: { type: 'item', item: { type: 'style', id: 'a', styleId, seed: 4 } } }] });
+  await p.evaluate(s => ask({ type: 'play', source: s, title: null }), { type: 'day', program: early('bossa-cafe') });
   await p.waitForFunction(() => told.state.state.status === 'WAITING', null, { timeout: 5000 }).catch(() => console.log('does not wait'));
-  await step('opening time', { type: 'volume', volume: 1 }, sounds, 4, true);
+  await step('opening time', { type: 'library', library: JSON.stringify({ data: { programs: [early('string-quartet_clarinet_staccato')] } }) }, () => told.state.state.status === 'PLAYING' && peak() > .002 && JSON.stringify(told.state.state.source).includes('string-quartet'), 4, true);
   // Files: a list, and the rest of a day with a change of block in it.
   for (const [name, source] of [['a list as a file', { type: 'playlist', playlist: { id: 'p', name: 'p', items: [saved('1', 'bossa-cafe', 13), saved('2', 'gulf-evening_qanun_in-rast', 14), saved('3', 'wedding-joy_two-step', 15)] } }],
     ['a day as a file', { type: 'day', program: { id: 'd', name: 'Day', closesAt: '09:05', blocks: [{ id: 'a', start: '09:00', content: day().program.blocks[0].content }, { id: 'b', start: '09:02:30', content: day().program.blocks[1].content }] } }]]) {
