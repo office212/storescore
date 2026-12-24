@@ -19,11 +19,15 @@ const [, , folder, out] = process.argv, OFF = 'The recorded instruments cannot b
     await p.keyboard.press('Space'); check('the space bar pauses', await v.sound(p, false, 4000) != null); await v.wait(500); m = await media(); check('the system knows that too', m.state === 'paused');
     await p.keyboard.press('Space'); check('and lets it go on', await v.sound(p, true, 4000) != null);
 
-    await v.press(p, 'Close the player'); await v.wait(900); await v.press(p, 'Settings'); await v.wait(900); await v.press(p, 'Name of the business'); await v.wait(700); await v.press(p, 'Name'); await v.wait(500);
+    // Every screen that opens keeps the page from everything else for a moment. The speaker must not notice.
+    await p.evaluate(() => hush()); await v.press(p, 'Close the player'); for (const name of ['Styles', 'Create', 'Day', 'Mine', 'Home']) { await v.press(p, name); await v.wait(1200); }
+    await p.evaluate(() => { const t = performance.now(); while (performance.now() - t < 1000); }); await v.wait(500); const silent = await p.evaluate(() => hush()); check('no gap while screens open, nor in a page that is busy for a second', silent < 60, `${silent} ms`); check('every recording was here before it was played', v.late === 0, v.late);
+
+    await v.press(p, 'Settings'); await v.wait(900); await v.press(p, 'Name of the business'); await v.wait(700); await v.press(p, 'Name'); await v.wait(500);
     // Playwright cannot press keys in a Firefox that are not on an American keyboard.
     const word = name === 'firefox' ? 'Danas cafe' : 'Dana’s café דנה'; await p.keyboard.type(word + ' 24', { delay: 40 }); for (let i = 0; i < 3; i++) { await v.wait(250); await p.keyboard.press('Backspace', { delay: 40 }); } await v.wait(300);
     const field = () => p.evaluate(() => { let e = document.activeElement; while (e?.shadowRoot?.activeElement) e = e.shadowRoot.activeElement; return e?.value; });
-    const text = await field(); check('takes what is typed, spaces too', text === word, JSON.stringify(text)); check('while the music plays on', await v.sound(p, true, 1000) != null);
+    let text = await field(); for (let i = 0; i < 20 && text !== word; i++) { await v.wait(200); text = await field(); } check('takes what is typed, spaces too', text === word, JSON.stringify(text)); check('while the music plays on', await v.sound(p, true, 1000) != null);
     await p.keyboard.press('Escape', { delay: 40 }); await v.wait(700); check('Escape closes the dialog', await field() === undefined); await v.shot(p, 'life-after-escape');
     check('and a screen reader finds the page again', await v.where(p, 'Name of the business') != null && !await v.look(p, 'Save'));
     const onOff = () => p.evaluate(() => [...document.querySelectorAll('#reader [role=switch]')].find(e => e.textContent.startsWith('Open by itself')).ariaChecked);
@@ -54,7 +58,7 @@ const [, , folder, out] = process.argv, OFF = 'The recorded instruments cannot b
     check('the music plays on', await v.sound(q, true, 2000) != null);
     await v.packs(true); let gone = false; for (let i = 0; i < 150 && !gone; i++) { gone = !await v.look(q, OFF); await v.wait(200); } check('and forgets it when the internet is back', gone); check('still music', await v.sound(q, true, 3000) != null);
 
-    await v.wait(10000); await q.waitForFunction(() => navigator.serviceWorker.ready.then(() => true), null, { timeout: 10000 });
+    await v.wait(10000); await q.waitForFunction(async () => !!await caches.match('./'), null, { timeout: 60000 });
     console.log('     on the disk:', await q.evaluate(async () => { try { const all = []; for await (const [n, h] of (await navigator.storage.getDirectory()).entries()) all.push(h.kind === 'file' ? `${n} ${(await h.getFile()).size}` : n + '/'); return all.join(', '); } catch (e) { return String(e); } })); v.serverAway(); await v.wait(300);
     const again = await v.open(q).catch(e => null); check('opens without any server', again != null, `${again} ms`); await v.shot(q, 'life-no-server');
     let offers = false, wrong = false; for (let i = 0; i < 25 && !offers; i++) { offers = await v.says(q, 'Press play to carry on.'); wrong ||= await v.says(q, 'Ready to play'); await v.wait(200); } check('offers to continue, and nothing else before', offers && !wrong); check('and plays what it has kept', await v.press(q, 'Play') && await v.sound(q) != null); await v.wait(5000); check('five seconds later as well', await v.sound(q, true, 1000) != null);

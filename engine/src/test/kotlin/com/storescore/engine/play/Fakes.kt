@@ -67,7 +67,7 @@ class FakeEngine(var broken: (PieceRequest) -> Boolean = { false }) {
 }
 
 /** The engine with simulated time: nothing runs unless [run] advances the clock. */
-class Sim(start: Instant, val fake: FakeEngine = FakeEngine(), val latency: Long = 0) {
+class Sim(start: Instant, val fake: FakeEngine = FakeEngine(), val latency: Long = 0, patient: Boolean = false) {
     var now: Instant = start
     var steady = 1_000_000L
     var zone = JLM
@@ -75,7 +75,7 @@ class Sim(start: Instant, val fake: FakeEngine = FakeEngine(), val latency: Long
     var speed = Double.MAX_VALUE
     var fed = 0L
     val problems = ArrayList<Throwable>()
-    val engine = SessionEngine(fake.parts, { now }, { steady }, { zone }, { if (fed > 0) latency else 0 }, threaded = false, bufferSec = 20.0, onProblem = { problems += it })
+    val engine = SessionEngine(fake.parts, { now }, { steady }, { zone }, { if (fed > 0) latency else 0 }, threaded = false, bufferSec = 20.0, patient = patient, onProblem = { problems += it })
     val pcm = ShortArray(2 * STEP)
     /** Called with each 100 ms block that was played. */
     var listen: (ShortArray, Int) -> Unit = { _, _ -> }

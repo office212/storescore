@@ -26,8 +26,23 @@ const able = () => {
   } catch (e) { return false; }
 };
 
-/** Compose draws with WebGL 2 and nothing else. */
-const draws = () => { try { const g = document.createElement('canvas').getContext('webgl2'); g?.getExtension('WEBGL_lose_context')?.loseContext(); return !!g; } catch (e) { return false; } };
+/** Compose draws with WebGL 2 and nothing else. Without a graphics chip Safari hands out a context all the same, but one that is lost from the beginning. */
+const draws = () => { try { const g = document.createElement('canvas').getContext('webgl2'), ok = !!g?.getParameter(g.VERSION); g?.getExtension('WEBGL_lose_context')?.loseContext(); return ok; } catch (e) { return false; } };
+
+/**
+ * Safari needs two lines before the page that GitHub does not send, so that music gets to the speaker while the page is busy: see player/speaker.mjs. Our
+ * service worker adds them, and that is why the very first visit starts twice. Where that does not work, the page goes on without, and tries again another time.
+ */
+const apart = async () => {
+  if (crossOriginIsolated || !/AppleWebKit/.test(navigator.userAgent) || /Chrom|Android/.test(navigator.userAgent)) return;
+  try {
+    const tried = localStorage.getItem('storescore.apart') ?? 0; if (!navigator.serviceWorker || Date.now() - tried < 3600e3) return;
+    localStorage.setItem('storescore.apart', Date.now());
+    const r = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }), w = r.installing ?? r.waiting ?? r.active;
+    const ready = new Promise(ok => { const look = () => { if (/activated|redundant/.test(w.state)) ok(w.state === 'activated'); }; w.addEventListener('statechange', look); look(); });
+    if (await Promise.race([ready, new Promise(ok => setTimeout(ok, 4000))])) { location.reload(); await new Promise(() => { }); }
+  } catch (e) { console.warn('apart', e.message); }
+};
 
 /** Two pages would play over each other and overwrite what the other has saved. */
 const alone = () => new Promise(ok => {
@@ -40,7 +55,7 @@ const alone = () => new Promise(ok => {
 
 if (!able() || !draws()) say(able() ? words.blind : words.old, words.app, () => { location.href = `../?lang=${he ? 'he' : 'en'}#get`; });
 else try {
-  await alone();
+  await apart(); await alone();
   const page = await import('./page.mjs');
   $('part') && ($('part').value = .1);
   await page.load(new URL('app.bin', import.meta.url)); $('part') && ($('part').value = .4);
@@ -48,5 +63,6 @@ else try {
   // Whatever goes wrong before the first picture is not thrown here. In a tab that nobody looks at there is no picture, and nothing wrong.
   let waited = 0; const t = setInterval(() => { if (!$('hello')) clearInterval(t); else if (!document.hidden && ++waited > 30) { clearInterval(t); say(words.broken, words.again, again); } }, 1000);
   // From now on the page also opens without the internet.
-  navigator.serviceWorker?.register('sw.js', { updateViaCache: 'none' }).catch(e => console.warn('offline', e.message));
+  const offline = navigator.serviceWorker, keep = () => offline.controller?.postMessage('keep');
+  if (offline) { offline.addEventListener('controllerchange', keep); offline.register('sw.js', { updateViaCache: 'none' }).then(keep, e => console.warn('offline', e.message)); }
 } catch (e) { console.error(e); say(words.broken, words.again, again); }

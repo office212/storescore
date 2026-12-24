@@ -2,10 +2,11 @@
 
 let memory, onText, onArrived, onWait = () => {}, onReach = () => {}, onStale = () => {}, early = [];
 export const start = (m, text, arrived, wait, reach, stale) => { memory = m; onText = text; onArrived = arrived; onWait = wait; onReach = reach; onStale = stale; const e = early; early = null; e.forEach(take); };
-const RATE = 44100, line = () => ({ port: null, on: false, sent: 0, played: 0, going: false, at: 0, flushes: 0, unheard: 0 }), lines = { music: line(), sample: line() };
+const RATE = 44100, line = () => ({ port: null, ring: null, on: false, sent: 0, played: 0, going: false, at: 0, flushes: 0, unheard: 0 }), lines = { music: line(), sample: line() };
 const take = d => {
   if (typeof d === 'string') return onText(d);
   const l = lines[d.name]; if (!l) return;
+  if (d.ring) return void Object.assign(l, line(), { state: new Int32Array(d.ring, 0, 8), gains: new Float32Array(d.ring, 0, 8), ring: new Int16Array(d.ring, 32) });
   Object.assign(l, line(), { port: d.port });
   // A count from before the last flush says nothing about what was sent since.
   d.port.onmessage = ({ data }) => { l.unheard = 0; if (data.flushes === l.flushes) { l.played = data.played; l.going = data.going; l.at = data.at; } };
@@ -15,13 +16,26 @@ export const tell = t => postMessage(t);
 
 // ---- sound ----
 
-export const pcm = (name, at, frames) => { const l = lines[name], b = new Int16Array(memory.buffer, at, 2 * frames).slice(); l.sent += frames; l.port?.postMessage(b, [b.buffer]); };
+// The places in a ring: see speaker.mjs. Without one the music is sent in blocks.
+const WRITTEN = 0, PLAYED = 1, FROM = 2, FLUSHES = 3, ON = 4, WORDS = 5, GAIN = 6;
+const SAFARI = /AppleWebKit/.test(navigator.userAgent) && !/Chrom|Android/.test(navigator.userAgent);
+/** Seconds of music that the speaker should have at least. In Safari whatever is sent waits for the thread that draws the page. */
+export const least = () => SAFARI && !lines.music.ring ? 1.5 : .5;
+
+export const pcm = (name, at, frames) => {
+  const l = lines[name], b = new Int16Array(memory.buffer, at, 2 * frames);
+  if (l.ring) {
+    const to = 2 * (l.sent & (l.ring.length / 2 - 1)), n = Math.min(b.length, l.ring.length - to);
+    l.ring.set(b.subarray(0, n), to); l.ring.set(b.subarray(n)); l.sent += frames; Atomics.store(l.state, WRITTEN, l.sent);
+  } else { const c = b.slice(); l.sent += frames; l.port?.postMessage(c, [c.buffer]); }
+};
 /**
  * What the speaker still has. Its last word about that may be old: none gets in here during a long step, and Firefox then hands them on one at a time. So
  * each says when it was spoken, and the time since counts as played. A speaker that has been shut says nothing at all, however often we listen.
  */
 let turn = false;
 export const pending = name => {
+  if (lines[name].ring) { const l = lines[name]; return Math.min(l.sent - l.from, (l.sent - Atomics.load(l.state, PLAYED)) | 0); }
   if (!turn) { turn = true; for (const n in lines) lines[n].unheard++; setTimeout(() => { turn = false; }); }
   const l = lines[name], now = Date.now();
   if (l.on && l.going && l.unheard < 10) l.played = Math.min(l.sent, l.played + Math.max(0, now - l.at) * RATE / 1000);
@@ -29,14 +43,23 @@ export const pending = name => {
 };
 /** on, gain, flush, and nothing else: see worklet.js. */
 export const control = (name, what, x) => {
-  const l = lines[name]; if (what === 'flush') { l.sent = l.played = 0; l.flushes++; l.at = Date.now(); } if (what === 'on') { l.on = l.going = x; l.at = Date.now(); }
+  const l = lines[name];
+  if (l.ring) {
+    if (what === 'flush') { l.from = l.sent; Atomics.store(l.state, FROM, l.sent); Atomics.add(l.state, FLUSHES, 1); }
+    if (what === 'on') { Atomics.store(l.state, ON, x ? 1 : 0); Atomics.add(l.state, WORDS, 1); }
+    if (what === 'gain') l.gains[GAIN] = x;
+    return;
+  }
+  if (what === 'flush') { l.sent = l.played = 0; l.flushes++; l.at = Date.now(); } if (what === 'on') { l.on = l.going = x; l.at = Date.now(); }
   l.port?.postMessage({ [what]: x });
 };
 
 const bell = new MessageChannel(), waiting = [];
 bell.port1.onmessage = () => waiting.shift()();
-/** Lets messages in without the four milliseconds that a timer costs. */
-export const breathe = f => { waiting.push(f); bell.port2.postMessage(0); };
+/** Lets messages in. A timer costs four milliseconds, a message to oneself nothing; but in Safari even that one waits for the thread that draws the page. */
+export const breathe = SAFARI ? f => { setTimeout(f); } : f => { waiting.push(f); bell.port2.postMessage(0); };
+/** Milliseconds of work between two breaths. */
+export const stint = () => SAFARI ? 24 : 12;
 
 // ---- recordings: in memory, else on this device, else from the server, in pieces ----
 

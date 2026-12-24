@@ -1,21 +1,23 @@
 <!doctype html><meta charset="utf-8"><title>player</title><script type="module">
-const here = (await (await fetch('../')).text()).match(/[0-9a-f]{12}/)[0], near = f => new URL(`../${here}/player/${f}`, location.href).href;
-window.worker = () => new Worker(near('worker.mjs'), { type: 'module' });
+const here = (await (await fetch('../')).text()).match(/[0-9a-f]{12}/)[0], near = f => new URL(`../${here}/player/${f}`, location.href).href, { lay } = await import(near('speaker.mjs'));
+// Every recording that was missed until the moment it was to be played.
+window.late = [];
+const both = URL.createObjectURL(new Blob([`import '${new URL('said.js', location.href)}'; import '${near('worker.mjs')}';`], { type: 'text/javascript' }));
+window.worker = () => { const w = new Worker(both, { type: 'module' }); w.addEventListener('message', e => { if (e.data.late) { late.push(e.data.late); e.stopImmediatePropagation(); } }); return w; };
 window.start = (play, library, session) => JSON.stringify({ type: 'start', library: library || '{}', session: session || null, packs: new URL('../packs/', location.href).href, safe: false, play });
 window.log = []; window.told = {}; window.states = [];
 window.boot = async (library, session) => {
-  const c = window.ctx = new AudioContext({ sampleRate: 44100, latencyHint: 'playback' }); await c.audioWorklet.addModule(near('worklet.js'));
+  const c = window.ctx = new AudioContext({ sampleRate: 44100, latencyHint: 'playback' }); await c.audioWorklet.addModule('ear.js');
   const w = window.w = worker(); const t0 = performance.now(); w.onerror = e => log.push('worker ' + e.message);
-  const an = window.an = c.createAnalyser(); an.connect(c.destination);
-  for (const name of ['music', 'sample']) { const n = new AudioWorkletNode(c, 'storescore-line', { numberOfInputs: 0, outputChannelCount: [2] }); n.connect(an); const m = new MessageChannel(); n.port.postMessage({ port: m.port1 }, [m.port1]); w.postMessage({ name, port: m.port2 }, [m.port2]); }
+  const ear = window.ear = new AudioWorkletNode(c, 'ear', { outputChannelCount: [2] }), an = window.an = c.createAnalyser(); an.connect(ear); ear.connect(c.destination); await lay(c, w, an);
   let last = 0; window.stood = 0;
-  w.onmessage = e => { if (typeof e.data !== 'string') { window.file = e.data; return; } const d = JSON.parse(e.data); told[d.type] = d; if (d.type === 'levels') { const n = performance.now(); if (last) stood = Math.max(stood, n - last); last = n; } if (d.type === 'state') states.push([Math.round(performance.now() - t0), d.state.status, d.state.now?.title?.en, d.state.now?.positionMs, d.state.now?.composed]); if (d.type === 'problem') log.push(d.text); };
+  w.onmessage = e => { const d = JSON.parse(e.data); told[d.type] = d; if (d.type === 'levels') { const n = performance.now(); if (last) stood = Math.max(stood, n - last); last = n; } if (d.type === 'state') states.push([Math.round(performance.now() - t0), d.state.status, d.state.now?.title?.en, d.state.now?.positionMs, d.state.now?.composed]); if (d.type === 'problem') log.push(d.text); };
   w.postMessage(start(true, library, session));
 };
 window.ask = x => w.postMessage(JSON.stringify(x));
 window.peak = () => { const b = new Float32Array(an.fftSize); an.getFloatTimeDomainData(b); return Math.max(...b.map(Math.abs)); };
-/** From now on notes the longest silence; [hush] tells it in milliseconds and begins anew. */
-window.listen = () => { let quiet = 0, since = null; setInterval(() => { const n = performance.now(); if (peak() < .0003) { since ??= n; quiet = Math.max(quiet, n - since); } else since = null; }, 10); window.hush = () => { const q = quiet; quiet = 0; since = null; return Math.round(q); }; };
+/** The longest silence since it was asked last, in milliseconds. */
+window.hush = () => new Promise(ok => { ear.port.onmessage = e => ok(e.data); ear.port.postMessage(0); });
 // Safari makes no sound before a click, not even in a test.
 addEventListener('click', () => window.ctx?.resume());
 window.loaded = true;

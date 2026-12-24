@@ -33,6 +33,8 @@ class RenderAhead(
     private val onError: ((Throwable) -> Unit)? = null,
     /** How much of a new source is finished when it takes over, besides the crossfade into it. The longer that takes, the less is insisted on. */
     cushionMs: Int = 200,
+    /** Asked with each step once [readyMs] are there: whether so many frames are enough to begin with. */
+    private val enough: ((frames: Long) -> Boolean)? = null,
 ) : AutoCloseable {
     private val capacity = max((capacitySec * SAMPLE_RATE).toInt(), 4 * SAMPLE_RATE)
     private val ring = ShortArray(2 * capacity)
@@ -221,7 +223,7 @@ class RenderAhead(
     private fun finish() { sourceEnded = true; end = write }
 
     private fun ready() {
-        if (!isReady && (limit >= readyAt || sourceEnded)) isReady = true
+        if (!isReady && (sourceEnded || limit >= readyAt && enough?.invoke(limit - read) != false)) isReady = true
     }
 
     private fun store(buf: FloatArray, from: Int, frames: Int) {

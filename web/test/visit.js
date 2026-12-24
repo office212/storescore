@@ -7,22 +7,26 @@ const label = e => e.getAttribute('aria-label') ?? (e.children.length ? '' : e.t
 module.exports = async ({ folder, out, lang = 'en', phone, delay = 30, watch = true }) => {
   const port = 8200 + process.pid % 700, serve = () => spawn('node', [path.join(__dirname, 'server.js'), folder, port, String(delay)], { stdio: 'inherit' }); let server = serve();
   const { b, c, close } = await visitor({ ...(phone ? PHONE : { viewport: { width: 1280, height: 800 } }), locale: lang === 'he' ? 'he-IL' : 'en-US' });
-  // An ear right in front of the speaker.
+  // Two ears right in front of the speaker: one for how loud it is now, one that notes every silence. See ear.js.
   await c.addInitScript(() => {
-    const old = AudioNode.prototype.connect;
+    if (!window.AudioWorklet) return; // The empty page before ours.
+    const connect = AudioNode.prototype.connect, add = AudioWorklet.prototype.addModule; let now, notes;
+    AudioWorklet.prototype.addModule = async function (...r) { await add.call(this, '/test/ear.js'); return add.apply(this, r); };
     AudioNode.prototype.connect = function (to, ...r) {
-      if (to !== this.context.destination || this instanceof AnalyserNode) return old.call(this, to, ...r);
-      if (!window.ear) { window.ear = this.context.createAnalyser(); old.call(ear, this.context.destination); }
-      return old.call(this, ear);
+      const c = this.context; if (to !== c.destination) return connect.call(this, to, ...r);
+      if (!now) { now = c.createAnalyser(); notes = new AudioWorkletNode(c, 'ear', { outputChannelCount: [2] }); connect.call(now, notes); connect.call(notes, to); }
+      return connect.call(this, now);
     };
-    window.loud = () => { if (!window.ear) return 0; const x = new Float32Array(ear.fftSize); ear.getFloatTimeDomainData(x); return Math.max(...x.map(Math.abs)); };
+    window.loud = () => { if (!now) return 0; const x = new Float32Array(now.fftSize); now.getFloatTimeDomainData(x); return Math.max(...x.map(Math.abs)); };
+    /** The longest silence since it was asked last, in milliseconds. */
+    window.hush = () => new Promise(ok => { notes.port.onmessage = e => ok(e.data); notes.port.postMessage(0); });
   });
   await new Promise(f => setTimeout(f, 300)); const errors = [];
   const v = {
-    b, c, port, errors, url: `http://127.0.0.1:${port}/`, wait: ms => new Promise(f => setTimeout(f, ms)),
+    b, c, port, errors, late: 0, url: `http://127.0.0.1:${port}/`, wait: ms => new Promise(f => setTimeout(f, ms)),
     async page() {
       const p = await c.newPage();
-      p.on('console', m => { if (/GPU stall|WEBGL_debug|swiftshader|ERR_/i.test(m.text())) return; if (m.type() === 'error') errors.push(m.text()); if (watch) console.log('console', m.type(), m.text().slice(0, 900)); });
+      p.on('console', m => { if (/^late /.test(m.text())) v.late++; if (/GPU stall|WEBGL_debug|swiftshader|ERR_/i.test(m.text())) return; if (m.type() === 'error') errors.push(m.text()); if (watch) console.log('console', m.type(), m.text().slice(0, 900)); });
       p.on('pageerror', e => { errors.push(e.message); console.log('error', (e.stack || e.message).slice(0, 1500)); });
       return p;
     },

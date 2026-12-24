@@ -61,7 +61,7 @@ suspend fun breath() = suspendCoroutine { c -> breathe { c.resume(Unit) } }
 class Hub(private val scope: CoroutineScope) {
     val parts = EngineParts(Styles, Careful { topUp(1.5) }, Fetching, CatalogPresets)
     private var library = LibraryData()
-    private val engine = SessionEngine(parts, Instant::now, { steady().toLong() }, ZoneId::systemDefault, latencyFrames = { pending(MUSIC).toLong() }, threaded = false, cushionMs = 1500, onProblem = { problem("music", it) })
+    private val engine = SessionEngine(parts, Instant::now, { steady().toLong() }, ZoneId::systemDefault, latencyFrames = { pending(MUSIC).toLong() }, threaded = false, cushionMs = 1500, patient = true, onProblem = { problem("music", it) })
     private val auditions = Auditions(parts, SynthBank)
 
     private var generation = 0
@@ -106,6 +106,7 @@ class Hub(private val scope: CoroutineScope) {
 
     fun open(a: Ask.Start, data: LibraryData) {
         library = data; settings()
+        least = least()
         stored = a.session?.let { SessionCodec.decode(StoredSession.serializer(), it) }
         load(a.safe)
         settle(false)
@@ -134,7 +135,7 @@ class Hub(private val scope: CoroutineScope) {
         gather({ engine.ifPlayed(source, now) }, quick = source.proposal) { engine.play(source, title, now) }
     }
 
-    private fun act(what: () -> Unit) { endSample(); settings(); engine.calmStart = false; what(); shown = null; settle(true) }
+    private fun act(what: () -> Unit) { endSample(); settings(); engine.calmStart = false; val now = steady(); val silent = !engine.isSounding; what(); if (silent) beganMs = now; shown = null; settle(true) }
 
     private fun drop() { coming?.cancel(); coming = null; if (shown != null) shown = null; tell(Tell.Loading(null)) }
 
@@ -197,10 +198,13 @@ class Hub(private val scope: CoroutineScope) {
     /** Until the music that plays has plenty. */
     private suspend fun calm() { while (coming != null || engine.isSounding && !plenty) delay(100) }
 
+    /** How far one has to see into a piece to make its first [seconds]: the master listens two seconds ahead, and further with every second. */
+    private fun reach(seconds: Double) = 2.3 + 1.5 * seconds
+
     private suspend fun hint(source: SessionSource) {
         val now = Instant.now(); val zone = ZoneId.systemDefault(); if (parts.readiness.has(source, now)) return
         val r = parts.first(source, now, zone) ?: return
-        if (await(parts.order(r, r.mixer, 0, 5.0))) { calm(); if (!engine.isSounding) parts.readiness.hint(source, now, zone, 2.0) }
+        if (await(parts.order(r, r.mixer, 0, reach(2.0)))) { calm(); if (!engine.isSounding) parts.readiness.hint(source, now, zone, 2.0) }
     }
 
     private var ordered: Pair<PieceRequest, MixerState>? = null
@@ -229,7 +233,7 @@ class Hub(private val scope: CoroutineScope) {
         if (now.isEmpty()) return parts.readiness.clearProposals()
         for (i in now.indices) {
             if (latest !== now) return
-            calm(); if (!await(parts.order(now[i], now[i].mixer, 0, 4.0))) return
+            calm(); if (!await(parts.order(now[i], now[i].mixer, 0, reach(1.5)))) return
             breath(); parts.readiness.propose(now.take(i + 1), 1.5) { topUp(1.0); latest === now }
         }
     }
@@ -274,25 +278,31 @@ class Hub(private val scope: CoroutineScope) {
 
     private val out = ShortArray(2 * 2048)
     private var gain = -1f
+    private var least = 0.0
     private var plenty = false
 
     /**
-     * How many seconds the speaker has in stock. Little is enough where each step of the work is short, and lets a hand on a fader be heard at once. A slow
-     * device needs more than its longest step takes; when it has got faster, the stock goes down again.
+     * How many seconds the speaker has in stock while somebody looks. Little is enough where each step of the work is short, and lets a hand on a fader be
+     * heard soon. A slow device needs more than its longest step takes; when it has got faster, the stock goes down again. While nobody looks there is no
+     * hand on a fader, and the speaker gets all it may have.
      */
-    private var stock = QUEUE; private var toppedMs = 0.0
+    private var stock = 0.0; private var toppedMs = 0.0
+    /** When something new was begun of which the speaker has nothing yet. */
+    private var beganMs = 0.0
 
     /** Hands finished music on until the speaker has its stock, or [seconds] if that is more. */
     private fun topUp(seconds: Double) {
         if (!engine.isSounding) { toppedMs = 0.0; return }
-        val now = steady(); if (toppedMs > 0) { val step = (now - toppedMs) / 1000; stock = maxOf(stock - step * SHRINK, step * 2).coerceIn(QUEUE, MOST) }; toppedMs = now
+        val now = steady(); if (toppedMs > 0) { val step = (now - toppedMs) / 1000; stock = maxOf(stock - step * SHRINK, step * 2) }; toppedMs = now
         if (engine.generation != generation) { generation = engine.generation; control(MUSIC, "flush", yes(true)) }
-        val target = (maxOf(seconds, stock) * SAMPLE_RATE).toInt()
         while (true) {
-            val has = pending(MUSIC); if (has >= target) break
+            stock = stock.coerceIn(least, MOST)
+            val has = pending(MUSIC); if (has >= maxOf(seconds, if (visible) stock else MOST) * SAMPLE_RATE) break
             // An engine that is read empty believes that it ran dry, and gives nothing until it has a second and a half again. The speaker still has enough.
             if (engine.bufferedFrames < 2048 && has > SAMPLE_RATE / 10) break
             val n = engine.read(out, 0, 2048); if (n == 0) break
+            // On a slow device what follows a beginning takes about as long as the beginning.
+            if (beganMs > 0) { stock = maxOf(stock, (now - beganMs) / 1000); beganMs = 0.0 }
             remember(n); play(MUSIC, out, n)
         }
         val g = engine.gains.at(steady().toLong()); if (abs(g - gain) > 0.001f) { gain = g; control(MUSIC, "gain", num(g)) }
@@ -319,10 +329,12 @@ class Hub(private val scope: CoroutineScope) {
     /** Called right before everything stands still for a request that nobody foresaw. */
     fun beforeWaiting() = topUp(4.0)
 
+    /** Milliseconds of work before messages are heard again. */
+    private val stint = stint()
     private suspend fun work() {
         while (true) {
             topUp(0.0)
-            val until = steady() + SLICE; var worked = false; var missing: Job? = null
+            val until = steady() + stint; var worked = false; var missing: Job? = null
             Fetching.hurry = engine.bufferedFrames < 10L * SAMPLE_RATE
             try {
                 var look = true
@@ -378,11 +390,8 @@ class Hub(private val scope: CoroutineScope) {
         private const val SAMPLE = "sample"
         /** Six seconds: more than the speaker ever has in stock. */
         private const val SENT = 1 shl 18
-        /** The least and the most of [stock], and what it loses in a second. */
-        private const val QUEUE = 0.35
+        /** The most of [stock], and what it loses in a second. */
         private const val MOST = 2.5
         private const val SHRINK = 0.03
-        /** Milliseconds of work before messages are heard again. */
-        private const val SLICE = 12.0
     }
 }

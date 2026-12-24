@@ -1,4 +1,4 @@
-// The browser that the tests use: Chromium, or what BROWSER names: firefox, webkit, safari (on a Mac), gtk (WebKitGTK). SLOW=1 keeps Chromium from optimising
+// The browser that the tests use: Chromium, or what BROWSER names: firefox, webkit, safari and iphone (on a Mac), gtk (WebKitGTK). SLOW=1 keeps Chromium from optimising
 // what it runs, and the player then needs two to three times as long for everything. FIREFOX is the program of a Firefox as people have it; it needs a screen,
 // for example that of xvfb-run.
 const playwright = require('playwright'), fs = require('fs'), os = require('os'), path = require('path'), name = process.env.BROWSER || 'chromium';

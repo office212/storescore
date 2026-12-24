@@ -14,8 +14,8 @@ const folder = process.argv[2], style = process.argv[3] || 'bossa-cafe', seconds
       ask({ type: 'play', source: items.length > 1 ? { type: 'playlist', playlist: { id: 'p', name: 'p', items } } : { type: 'endless', item: { type: 'style', id: 'x', styleId: style, seed: 7 } }, title: null });
       while (peak() < .002 && performance.now() - t < 20000) await new Promise(f => setTimeout(f, 5)); return Math.round(performance.now() - t);
     }, style);
-    console.log(style, 'first sound after', t, 'ms'); await p.evaluate(() => { listen(); stood = 0; }); await p.waitForTimeout(seconds * 1000);
-    console.log(JSON.stringify(await p.evaluate(() => ({ silence: hush(), stood: Math.round(stood), log, last: states.at(-1), levels: told.levels?.levels?.slice(0, 4), peak: peak() }))));
+    console.log(style, 'first sound after', t, 'ms'); await p.evaluate(async () => { await hush(); stood = 0; }); await p.waitForTimeout(seconds * 1000);
+    console.log(JSON.stringify(await p.evaluate(async () => ({ silence: await hush(), stood: Math.round(stood), log, last: states.at(-1), levels: told.levels?.levels?.slice(0, 4), peak: peak() }))));
     const k = await p.evaluate(async () => { const t = performance.now(); ask({ type: 'pause' }); while (told.state.state.status !== 'PAUSED') await new Promise(f => setTimeout(f, 5)); const said = performance.now() - t; while (peak() > .0005 && performance.now() - t < 5000) await new Promise(f => setTimeout(f, 5)); return [Math.round(said), Math.round(performance.now() - t)]; });
     console.log('pause: told after', k[0], 'ms, silent after', k[1], 'ms');
   } finally { await b.close(); server.kill(); }

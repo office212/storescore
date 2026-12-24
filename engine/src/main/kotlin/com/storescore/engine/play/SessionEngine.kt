@@ -56,6 +56,11 @@ class SessionEngine(
     private val onRenderPace: ((urgent: Boolean) -> Unit)? = null,
     /** See [RenderAhead]. More where one thread does everything: right after a change there is little music in stock, and other work goes on. */
     private val cushionMs: Int = 200,
+    /**
+     * Begins only with as much music as it took time to make, up to [PATIENCE_MS]. For an owner whose one thread also feeds the speaker: the steps in which
+     * a slow device opens its instruments are long, and there are more of them to come.
+     */
+    private val patient: Boolean = false,
     private val onProblem: (Throwable) -> Unit = {},
 ) {
     private val planner = TrackPlanner(parts.presets)
@@ -492,10 +497,12 @@ class SessionEngine(
             lines = emptyList()
             ahead = null
             generation++
+            val began = steadyMs()
             val line = make(0, null)
             lines = listOf(line)
             swapsDone = swapsAsked
-            ahead = RenderAhead(line, 0, bufferSec, readyMs = if (calmStart) CALM_MS else QUICK_MS, threaded = threaded, onPace = onRenderPace, onError = { problem = it }, cushionMs = cushionMs)
+            ahead = RenderAhead(line, 0, bufferSec, readyMs = if (calmStart) CALM_MS else QUICK_MS, threaded = threaded, onPace = onRenderPace, onError = { problem = it }, cushionMs = cushionMs,
+                enough = if (patient) { made -> ms(made) >= minOf(steadyMs() - began, PATIENCE_MS) } else null)
             update()
             return
         }
@@ -679,6 +686,7 @@ class SessionEngine(
     private companion object {
         const val QUICK_MS = 400
         const val CALM_MS = 15_000
+        const val PATIENCE_MS = 5_000L
         /** Up to this much off the clock is corrected by the lengths of the coming tracks, without touching the current one. */
         val REBASE: Duration = Duration.ofSeconds(60)
         const val REFILL = SAMPLE_RATE * 3L / 2

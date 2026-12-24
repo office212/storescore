@@ -56,7 +56,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: web-pictures, path: pictures }
-  # Firefox as the machine has it, which is the one that people have; Playwright's build of Safari's engine; and Safari itself.
+  # Firefox as the machine has it, which is the one that people have; Playwright's build of Safari's engine; Safari itself; and the iPhone that Apple's tools
+  # imitate. The last one is the oldest and slowest Mac there is, without a graphics chip: only the player runs there.
   others:
     needs: build
     strategy:
@@ -65,9 +66,11 @@ jobs:
         include:
           - { browser: firefox, os: ubuntu-latest }
           - { browser: webkit, os: ubuntu-latest }
-          - { browser: safari, os: macos-15-intel }
+          - { browser: safari, os: macos-15 }
+          - { browser: iphone, os: macos-15 }
+          - { browser: safari, os: macos-15-intel, only: player }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 40
     continue-on-error: true
     env: { BROWSER: "${{ matrix.browser }}" }
     steps:
@@ -86,18 +89,32 @@ jobs:
           sudo apt-get update -q > /dev/null; sudo apt-get install -y -q pulseaudio xvfb libegl1 libgles2 libgl1-mesa-dri libglx-mesa0 > /dev/null
           pulseaudio --start --exit-idle-time=-1; pactl load-module module-null-sink
           if [ $BROWSER = firefox ]; then firefox --version; echo "FIREFOX=$(readlink -f "$(which firefox)")" >> "$GITHUB_ENV"; Xvfb :7 -screen 0 1400x1000x24 & echo "DISPLAY=:7" >> "$GITHUB_ENV"; fi
-      - name: Let Safari be driven, and give it a loudspeaker
+      - name: Let Safari be driven
         if: runner.os == 'macOS'
+        run: sudo safaridriver --enable; safaridriver --version
+      - name: Switch on an iPhone
+        if: matrix.browser == 'iphone'
         run: |
-          sudo safaridriver --enable; safaridriver --version
-          brew install --cask blackhole-2ch || true; sudo killall coreaudiod || true; sleep 3; system_profiler SPAudioDataType || true
-      - run: node web/test/journey.js page pictures en
-      - if: always()
-        run: node web/test/journey.js page pictures he ${{ matrix.browser != 'safari' && 'phone' || '' }}
-      - if: always()
+          xcrun simctl list devices available
+          id=$(xcrun simctl list devices available -j | node -e '
+            const all = Object.entries(JSON.parse(require("fs").readFileSync(0)).devices).filter(([os, d]) => /iOS/.test(os) && d.some(x => /^iPhone/.test(x.name)));
+            const [os, d] = all.sort((a, b) => a[0].localeCompare(b[0], "en", { numeric: true })).at(-1), one = d.find(x => /^iPhone/.test(x.name)); console.error(os, one.name); console.log(one.udid);')
+          echo "IPHONE=$id" >> "$GITHUB_ENV"; xcrun simctl bootstatus "$id" -b
+      - name: A visit
+        if: ${{ !matrix.only }}
+        run: node web/test/journey.js page pictures en
+      - name: A visit in Hebrew
+        if: ${{ !cancelled() && !matrix.only }}
+        run: node web/test/journey.js page pictures he ${{ runner.os == 'Linux' && 'phone' || '' }}
+      - name: One music after another, without a gap
+        if: ${{ !cancelled() }}
         run: node web/test/changes.js page
-      - if: always() && matrix.browser != 'safari'
+      - name: The same where the threads of a page share memory
+        if: ${{ !cancelled() && matrix.browser != 'firefox' }}
+        run: APART=1 node web/test/changes.js page
+      - name: What can happen to an open page
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
         run: node web/test/life.js page pictures
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "web-pictures-${{ matrix.browser }}", path: pictures }
+        with: { name: "web-pictures-${{ matrix.browser }}-${{ matrix.os }}", path: pictures }

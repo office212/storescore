@@ -62,6 +62,25 @@ class SessionEngineTest {
         assertEquals(0L, calm.second)
     }
 
+    @Test fun `a slow device that has one thread begins with enough to last through its next long step`() {
+        /** Tenths of a second until the first sound, and without one after it. Two seconds go by before anything is made, and two more right after the first sound. */
+        fun start(patient: Boolean): Pair<Int, Int> {
+            val s = Sim(nine, patient = patient); s.engine.play(endless(), null)
+            var waited = 0; var gap = 0; var sounded = false
+            s.listen = { _, n -> if (n > 0) sounded = true else if (sounded) gap++ else waited++ }
+            s.speed = 0.0; s.sec(2); s.speed = 4.0; while (!sounded) s.run(Duration.ofMillis(100)); s.speed = 0.0; s.sec(2); s.speed = 4.0; s.sec(5)
+            return waited to gap
+        }
+        val hasty = start(false); val patient = start(true)
+        assertTrue("$hasty $patient", hasty.second >= 10 && patient.second == 0 && patient.first - hasty.first in 1..8)
+
+        // Where nothing ever gets better, waiting has an end. This one makes a step of 2048 frames in a tenth of a second, less than half of what it takes.
+        val s = Sim(nine, patient = true).apply { speed = 0.4 }; var waited = 0
+        s.engine.play(endless(), null); s.listen = { _, n -> if (n == 0) waited++ }
+        s.sec(10); assertEquals(EngineStatus.PREPARING, s.engine.state().status); s.sec(2)
+        assertTrue("$waited", waited in 105..110)
+    }
+
     @Test fun `a mixer change is heard at once and moves nothing`() {
         val s = Sim(nine, latency = 4410)
         s.engine.play(endless(), null); s.sec(30)

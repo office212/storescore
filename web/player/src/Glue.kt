@@ -6,8 +6,11 @@ external fun start(memory: JsAny, text: (String) -> Unit, arrived: (Int, Boolean
 external fun tell(text: String)
 external fun pcm(line: String, at: Int, frames: Int)
 external fun pending(line: String): Int
+/** Seconds of music that the speaker should have at least. */
+external fun least(): Double
 external fun control(line: String, what: String, x: JsAny?)
 external fun breathe(then: () -> Unit)
+external fun stint(): Double
 external fun packs(url: String)
 external fun size(name: String): Int
 external fun headSize(name: String): Int

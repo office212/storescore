@@ -1,5 +1,6 @@
 // What the screens ask of the browser. The names are those of WebPage.kt.
 
+import { lay } from './player/speaker.mjs';
 export { reader, readerSoon } from './reader.mjs';
 let memory;
 export const start = m => { memory = m; };
@@ -18,7 +19,8 @@ export const read = (name, into) => { const f = files.get(name); bytes(into, f.l
 
 // ---- the person and the device ----
 
-export const language = () => navigator.language || 'en';
+/** On a Linux that was given no language, some browsers say "C", which dates and numbers cannot live with. */
+export const language = () => { try { return new Intl.Locale(navigator.language).toString(); } catch (e) { return 'en'; } };
 export const wished = () => { const l = new URLSearchParams(location.search).get('lang'); if (l) history.replaceState(null, '', location.pathname + location.hash); return l ?? ''; };
 export const clock24 = () => { const h = new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hourCycle; return h !== 'h12' && h !== 'h11'; };
 export const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -50,14 +52,10 @@ const first = (library, session, safe, play) => JSON.stringify({ type: 'start', 
 
 export const music = async (library, session, safe, hear) => {
   speaker = context(); speaker.onstatechange = told; told();
-  await speaker.audioWorklet.addModule(near('player/worklet.js'));
   const w = new Worker(near('player/worker.mjs'), { type: 'module' });
   w.onmessage = e => hear(e.data);
   w.onerror = e => console.error('player', e.message);
-  for (const name of ['music', 'sample']) {
-    const n = new AudioWorkletNode(speaker, 'storescore-line', { numberOfInputs: 0, outputChannelCount: [2] }), c = new MessageChannel();
-    n.connect(speaker.destination); if (name === 'music') line = n; n.port.postMessage({ port: c.port1 }, [c.port1]); w.postMessage({ name, port: c.port2 }, [c.port2]);
-  }
+  line = (await lay(speaker, w)).music;
   w.postMessage(first(library, session ?? null, safe, true));
   worker = w; for (const t of early.splice(0)) w.postMessage(t);
   // Asks the browser not to throw the recordings away when space gets short. Firefox would put that question to the person, the others decide by themselves.

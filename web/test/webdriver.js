@@ -1,8 +1,9 @@
-// Browsers that Playwright does not drive, through the protocol that every browser has: Safari as people have it, on a Mac, and WebKitGTK. They get as much
-// of Playwright's way of speaking as journey.js and changes.js use.
+// Browsers that Playwright does not drive, through the protocol that every browser has: Safari as people have it, on a Mac and in the iPhone that Apple's
+// tools imitate there, and WebKitGTK. They get as much of Playwright's way of speaking as journey.js and changes.js use.
 const { spawn } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
 const DRIVERS = {
   safari: { start: port => ['safaridriver', '-p', port], wish: { browserName: 'safari' } },
+  iphone: { start: port => ['safaridriver', '-p', port], wish: { browserName: 'safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceType': 'iPhone', ...(process.env.IPHONE ? { 'safari:deviceUDID': process.env.IPHONE } : {}) }, finger: true },
   gtk: { start: port => ['WebKitWebDriver', '--port=' + port], wish: { 'webkitgtk:browserOptions': { binary: process.env.MINIBROWSER || '/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/MiniBrowser', args: ['--automation'] } } },
 };
 const wait = ms => new Promise(f => setTimeout(f, ms));
@@ -28,7 +29,7 @@ exports.launch = async name => {
       for (const [k, text] of r.said) if (k === 'pageerror') ears.pageerror.forEach(e => e({ message: text })); else ears.console.forEach(e => e({ type: () => k, text: () => text }));
       if (r.bad) throw new Error('page.evaluate: ' + r.bad); return r.ok;
     };
-    const click = (x, y) => call('POST', at + '/actions', { actions: [{ type: 'pointer', id: 'mouse', parameters: { pointerType: 'mouse' }, actions: [
+    const click = (x, y) => call('POST', at + '/actions', { actions: [{ type: 'pointer', id: 'hand', parameters: { pointerType: how.finger ? 'touch' : 'mouse' }, actions: [
       { type: 'pointerMove', duration: 0, x: Math.round(x), y: Math.round(y) }, { type: 'pointerDown', button: 0 }, { type: 'pause', duration: 60 }, { type: 'pointerUp', button: 0 }] }] });
     // Safari puts files where a person would find them.
     const folder = path.join(os.homedir(), 'Downloads'), files = () => { try { return fs.readdirSync(folder).filter(f => !f.endsWith('.download')); } catch (e) { return []; } }, old = new Set(files());
