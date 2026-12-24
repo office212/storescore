@@ -202,7 +202,8 @@ class Hub(private val scope: CoroutineScope) {
         anew = null
         // What cannot be had must not hold up the music for ever.
         if (before?.getCompleted() == false) return true
-        val all = parts.missing(at.request, at.mixer, at.position, 8.0, false) + at.next?.let { parts.missing(it.request, it.mixer, 0, HEAD, true) }.orEmpty()
+        // Where the next piece is begun in the same step, so is all that is left of this one.
+        val all = parts.missing(at.request, at.mixer, at.position, if (at.next == null) 8.0 else 30.0, false) + at.next?.let { parts.missing(it.request, it.mixer, 0, HEAD, true) }.orEmpty()
         if (all.isEmpty()) return true
         anew = scope.async { await(all) }
         return false
