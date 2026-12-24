@@ -25,6 +25,12 @@ import org.robolectric.shadows.ShadowAlarmManager
 class AlarmsTest {
     private val app = ApplicationProvider.getApplicationContext<StoreScoreApp>()
     private val manager = shadowOf(app.getSystemService(AlarmManager::class.java))
+    /** The hub sets it only when the program changes. While other music plays nothing does, and after that no opening ever came. */
+    @Test fun `the alarm of one opening sets that of the next`() {
+        app.library.update { it.copy(week = week()) }; AlarmReceiver().onReceive(app, Intent(Alarms.Kind.OPENING.name))
+        assertTrue(alarm(Alarms.Kind.OPENING)!!.triggerAtTime > System.currentTimeMillis())
+    }
+
     private fun alarm(kind: Alarms.Kind) = manager.scheduledAlarms.firstOrNull { shadowOf(it.operation).savedIntent.action == kind.name }
     private fun boot(action: String) = BootReceiver().onReceive(app, Intent(action))
     private fun nextService(): Intent? = shadowOf(app as Application).nextStartedService

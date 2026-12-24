@@ -101,7 +101,7 @@ class WidgetTest {
         assertEquals("No music right now", at(22).line); assertEquals("Closed now", at(22).short); assertEquals("Opens at 08:00", at(6).short)
         assertFalse(at(10, playing(SessionSource.Week(week()), "Morning")).canStartToday)
         assertTrue("other music plays, the program can still be started", at(10, playing(ENDLESS, null)).canStartToday)
-        at(10, failed).let { assertEquals(listOf("Shop day", "Trying to play again", "Quiet now"), listOf(it.title, it.line, it.short)); assertFalse(it.playing); assertFalse(it.canStartToday) }
+        at(10, failed).let { assertEquals(listOf("Shop day", "Trying to play again", "Trying again"), listOf(it.title, it.line, it.short)); assertFalse(it.playing); assertFalse(it.canStartToday) }
         assertTrue("other music cannot be made, the program can still be started", at(10, failed.copy(source = ENDLESS)).canStartToday)
         assertNull(at(10).next); assertEquals(3, widgetModel(context, EngineState(), plain, ten, zone).quick.size)
     }

@@ -43,6 +43,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.io.File
+import java.time.Instant
 
 /** Builds and owns everything that lives as long as the process. Also created by alarms, the widget and Android itself, long before or without any activity. */
 open class StoreScoreApp : Application(), HasGraph, Configuration.Provider {
@@ -55,7 +56,7 @@ open class StoreScoreApp : Application(), HasGraph, Configuration.Provider {
     val parts by lazy { makeParts() }
     val artwork by lazy { Artwork({ isHebrew }) { Styles } }
     val reliability by lazy { Reliability(this, Storage.dir(this), library, store) }
-    val hub by lazy { PlaybackHub(this, parts, library, store, reliability).also { WidgetUpdates.follow(this, it) } }
+    val hub by lazy { PlaybackHub(this, parts, library, store, reliability, clock).also { WidgetUpdates.follow(this, it) } }
     val samples by lazy { SamplePlayer(Auditions(parts, SynthBank)) { hub.hold(it) } }
     /** Made anew each time, because the language may have changed. */
     val notices get() = Notices(this)
@@ -67,6 +68,8 @@ open class StoreScoreApp : Application(), HasGraph, Configuration.Provider {
         }
     }
 
+    /** Tests turn it on by a day. */
+    protected open val clock: () -> Instant = Instant::now
     protected open fun makeParts() = EngineParts(Styles, ProceduralComposer, SynthRendererFactory, CatalogPresets)
 
     override fun onCreate() {

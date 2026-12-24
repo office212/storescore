@@ -58,6 +58,7 @@ class PlaybackHub(
     private val library: Library,
     private val store: SessionStore,
     private val keeper: Keeper,
+    private val now: () -> Instant = Instant::now,
 ) {
     private val thread = HandlerThread("playback-control", Process.THREAD_PRIORITY_FOREGROUND).apply { start() }
     private val control = Handler(thread.looper)
@@ -67,7 +68,7 @@ class PlaybackHub(
     private val wake = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "StoreScore:playback").apply { setReferenceCounted(false) }
 
     private val engine: SessionEngine = SessionEngine(
-        parts, Instant::now, SystemClock::elapsedRealtime, ZoneId::systemDefault, latencyFrames = { output.latencyFrames() },
+        parts, now, SystemClock::elapsedRealtime, ZoneId::systemDefault, latencyFrames = { output.latencyFrames() },
         // Not as low as BACKGROUND: Android puts such threads on a small share of the processor, too little for a weak phone.
         onRenderPace = { urgent -> renderUrgent = urgent; Process.setThreadPriority(if (urgent) Process.THREAD_PRIORITY_FOREGROUND else 5) },
         onProblem = { Log.e(TAG, "music could not be made", it) },
@@ -204,7 +205,7 @@ class PlaybackHub(
 
     private fun restore(reason: RestartReason, safe: Boolean) {
         loaded = true
-        when (val r = Restart.decide(store.read(), library.data.value, reason, Instant.now(), ZoneId.systemDefault(), safe)) {
+        when (val r = Restart.decide(store.read(), library.data.value, reason, now(), ZoneId.systemDefault(), safe)) {
             is Restart.Restore -> {
                 saved = r.session
                 engine.restore(r.session.snapshot, r.reason, r.session.title)
