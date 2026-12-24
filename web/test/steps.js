@@ -18,7 +18,8 @@ module.exports = async test => {
   const check = (ok, what) => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'BAD '} ${what}`); return ok; };
   try {
     const p = await b.newPage(); p.on('console', m => { if (!m.text().startsWith('late')) console.log('console', m.text().slice(0, 900)); }); p.on('pageerror', e => console.log('error', e.message));
-    const open = async session => { await p.goto(url + 'test/player.html'); await p.waitForFunction(() => window.loaded); await p.evaluate(s => boot(null, s), session); await p.waitForFunction(() => states.length || log.length, null, { timeout: 20000 });
+    /** [fresh]: as if nobody had ever been here. */
+    const open = async (session, fresh) => { await p.goto(url + 'test/player.html'); await p.waitForFunction(() => window.loaded); if (fresh) await p.evaluate(() => forget()); await p.evaluate(s => boot(null, s), session); await p.waitForFunction(() => states.length || log.length, null, { timeout: 20000 });
       for (let n = 1; n < 6; n++) {
         await p.mouse.click(200, 300); if (await p.waitForFunction(() => ctx.state === 'running', null, { timeout: 3000 }).then(() => true, () => false)) return;
         console.log(`touch ${n} brings no sound: ${await p.evaluate(() => ctx.state + ', felt: ' + felt.join(' '))}`);
@@ -39,9 +40,9 @@ module.exports = async test => {
       return check(fine, `${name}: ${ok ? `took effect after ${after} ms` : 'NEVER HAPPENED'}, silent for ${r.silence} ms, worker busy for ${r.stood} ms, ${r.late} late${r.late ? ` (${r.missed})` : ''}${over ? ', STARTED OVER' : ''}; ${r.status} "${r.title}"${r.log.length ? ' ' + JSON.stringify(r.log) : ''}`);
     };
     /** The recordings go away, and come back. */
-    const packs = on => fetch(url + (on ? 'on' : 'off'));
+    const packs = on => fetch(url + (on ? 'on' : 'off')), serve = what => fetch(url + what);
     await wait(300); await open(); zone = await p.evaluate(() => new Date().getTimezoneOffset());
-    await test({ p, open, step, check, wait, packs, style, saved, day, clock, sounds, other, BROWSER });
+    await test({ p, open, step, check, wait, packs, serve, style, saved, day, clock, sounds, other, BROWSER });
   } catch (e) { check(false, e.message.slice(0, 600)); } finally { await b.close(); server.kill(); }
   process.exit(bad ? 1 : 0);
 };

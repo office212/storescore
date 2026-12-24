@@ -83,9 +83,21 @@ const insist = async ask => {
   } catch (e) {
     if (e === GONE) { onStale(); return null; }
     // One slow answer is not worth a word; a line that has been dead for some seconds is.
-    failing ||= Date.now(); if (told && Date.now() - failing > 4000) { told = false; onReach(false); }
+    failing ||= Date.now() - (e.quiet ?? 0); if (told && Date.now() - failing > 4000) { told = false; onReach(false); }
     await wait(Math.min(5000, 300 * 3 ** go));
   }
+};
+/** Some lines swallow everything and never say that they failed. After so many milliseconds without a single byte an answer counts as one that will not come. */
+const QUIET = 10000;
+/** An answer and all of its bytes, if it is the one that was hoped for. On a slow line it may take its time. */
+const load = async (url, headers) => {
+  const stop = new AbortController(); let t, quiet = 0; const heard = () => { clearTimeout(t); t = setTimeout(() => { quiet = QUIET; stop.abort(); }, QUIET); };
+  try {
+    heard(); const r = await fetch(url, { headers, signal: stop.signal }), parts = []; let n = 0;
+    if (r.status === (headers ? 206 : 200)) for (const from = r.body.getReader(); ;) { heard(); const { done, value } = await from.read(); if (done) break; parts.push(value); n += value.length; }
+    const all = new Uint8Array(n); n = 0; for (const x of parts) { all.set(x, n); n += x.length; }
+    return [r, all];
+  } catch (e) { throw quiet ? Object.assign(new Error('quiet ' + url), { quiet }) : e; } finally { clearTimeout(t); }
 };
 /** What the server has now is not what this page was made with. Its bytes would be noise. */
 const GONE = new Error('other recordings');
@@ -93,7 +105,7 @@ const whole = (name, range) => { if (+range?.split('/')[1] !== sizes[name]) thro
 
 /** All directories of all packs in one file, so that no instrument has to be asked for on its own: name, length of the directory, length of the pack. */
 export const loadHeads = async (writes, done) => {
-  const all = await insist(async () => { const r = await fetch(new URL('heads.bin', import.meta.url)); if (r.status === 404) throw GONE; if (!r.ok) throw new Error(r.status); return new Uint8Array(await r.arrayBuffer()); });
+  const all = await insist(async () => { const [r, b] = await load(new URL('heads.bin', import.meta.url)); if (r.status === 404) throw GONE; if (r.status !== 200) throw new Error(r.status); return b; });
   if (!all) return;
   let at = 4 + new DataView(all.buffer).getUint32(0, true);
   for (const [name, n, size] of JSON.parse(new TextDecoder().decode(all.subarray(4, at)))) { heads.set(name, all.subarray(at, at + n)); sizes[name] = size; at += n; }
@@ -146,11 +158,11 @@ const fetchRun = (name, from, to) => { let job; const p = new Promise(ok => { //
   queue.push(job = async () => {
     const a = from * PIECE, z = Math.min(sizes[name], (to + 1) * PIECE);
     const all = await insist(async () => {
-      const r = await fetch(base + name + '.ssp', { headers: { Range: `bytes=${a}-${z - 1}` } });
+      const [r, b] = await load(base + name + '.ssp', { Range: `bytes=${a}-${z - 1}` });
       if (r.status === 404 || r.status === 416) throw GONE;
       if (r.status !== 206) throw new Error(name + ' ' + r.status);
       whole(name, r.headers.get('content-range'));
-      const b = new Uint8Array(await r.arrayBuffer()); if (b.length !== z - a) throw new Error('short ' + name); return b;
+      if (b.length !== z - a) throw new Error('short ' + name); return b;
     });
     if (!all) return ok(false);
     for (let i = from; i <= to; i++) { const b = all.slice((i - from) * PIECE, (i - from + 1) * PIECE); keep(name, i, b); disk?.put(name, i, b); }

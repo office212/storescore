@@ -42,12 +42,12 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import kotlin.coroutines.resume
-import kotlin.coroutines.suspendCoroutine
 import kotlin.math.abs
 
 /** Composing takes a moment in which nothing else can happen here, so the speaker first gets enough to live on. */
@@ -55,7 +55,8 @@ private class Careful(private val before: () -> Unit) : Composer {
     override fun compose(style: com.storescore.engine.model.StyleSpec, request: PieceRequest) = run { before(); ProceduralComposer.compose(style, request) }
 }
 
-suspend fun breath() = suspendCoroutine { c -> breathe { c.resume(Unit) } }
+/** Whoever is called off meanwhile goes no further. */
+suspend fun breath() = suspendCancellableCoroutine { c -> breathe { c.resume(Unit) } }
 
 /**
  * The one player of the page, the counterpart of the classes of the same name on Android and on a computer. It lives in a worker: there is one thread, on which
@@ -103,7 +104,12 @@ class Hub(private val scope: CoroutineScope) {
                 }
                 Ask.Pause -> { drop(); engine.pause(); settle(true) }
                 Ask.Stop -> { drop(); load(); engine.stop(); settle(true) }
-                Ask.Next -> { load(); if (engine.state().isOver) hear(Ask.Resume) else { engine.unseek(); val at = soon(); gather({ engine.ifSkipped(at) }) { engine.next(at) } } }
+                Ask.Next -> {
+                    load()
+                    // Other music is on its way, and the engine does not know it yet. The one after it is not wanted before it was heard, and the old one not at all.
+                    if (shown != null) settle(false) else if (engine.state().isOver) hear(Ask.Resume)
+                    else { engine.unseek(turn = true); val at = soon(); gather({ engine.ifSkipped(at) }) { engine.next(at) } }
+                }
                 is Ask.Seek -> { sought = a.n; seek(a.piece, a.positionMs) }
                 is Ask.Mixer -> mix(a.mixer)
                 is Ask.Volume -> { engine.setVolume(a.volume); dirty = true; settle(false) }
@@ -194,6 +200,11 @@ class Hub(private val scope: CoroutineScope) {
 
     /** Somebody waits for these. They go first, unless the music that plays is short of its own. */
     private fun hurry(all: List<Delivery>) { if (!engine.isSounding || engine.bufferedFrames > 20L * SAMPLE_RATE) Delivery.sooner(all) }
+    /**
+     * The music itself lacks this one. It goes first while there is little in stock: after a change the line is still busy with what the music before it would
+     * have needed, and on a slow one that takes longer than the first seconds of the new music last.
+     */
+    private fun short(d: Delivery) { if (engine.bufferedFrames < 20L * SAMPLE_RATE) Delivery.sooner(listOf(d)) }
 
     /**
      * Goes on at another place of [piece]. In music that plays the engine waits until [mayRefresh] finds the recordings here, and the old place goes on
@@ -434,7 +445,7 @@ class Hub(private val scope: CoroutineScope) {
                 Fetching.hurry = engine.isChanging || engine.bufferedFrames < 10L * SAMPLE_RATE && (engine.coming()?.inFrames ?: Long.MAX_VALUE) > 3L * SAMPLE_RATE
                 var look = true
                 while (steady() < until) {
-                    missing = (if (!engine.isChanging && (look || engine.isTurning)) follow() else null) ?: Fetching.missing()?.done; if (missing != null) break
+                    missing = (if (!engine.isChanging && (look || engine.isTurning)) follow() else null) ?: Fetching.missing()?.let { short(it); it.done }; if (missing != null) break
                     look = false
                     Fetching.step()
                     if (!engine.pump()) break

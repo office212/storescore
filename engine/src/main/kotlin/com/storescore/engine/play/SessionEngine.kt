@@ -391,8 +391,13 @@ class SessionEngine(
     /** A place was chosen from which nothing is heard yet: its recordings are on their way, or the music rests. */
     val isSeeking: Boolean get() = sought?.waits == true
 
-    /** That place cannot be had. The music goes on where it is. */
-    fun unseek() { if (isSeeking) sought = null }
+    /** That place cannot be had. The music goes on where it is. With [turn] it is not wanted any more, because the next piece is: the one after this. */
+    fun unseek(turn: Boolean = false) {
+        val w = sought?.takeIf { it.waits } ?: return
+        // Whoever chose a place in what was still heard has taken back an earlier wish for the next piece.
+        if (turn) target = w.cue.planned
+        sought = null
+    }
 
     /** [asOf]: the moment about which an owner has asked [ifResumed]. */
     private fun applySeek(asOf: Instant? = null) {
@@ -632,6 +637,9 @@ class SessionEngine(
         val off = heard - line.zero - framesBetween(s.anchor, now)
         if (s.zone == zone() && abs(off) <= frames(2.0)) return
         if (s.zone == zone() && abs(off) <= framesOf(REBASE)) {
+            // On a slow device every start comes some seconds late. Here the next piece is about to be made or was just made, and to do that twice takes longer than
+            // the music in stock lasts. In the next piece there is time for it.
+            if (abs(off) < frames(10.0) && heard()?.let { it.cue.endFrame - it.frame < frames(45.0) && line.after(it.cue) != null } == true) return
             // Same music, new timing: only the lengths of the coming tracks change.
             if (isAllowed()) refresh(shift = off)
         } else {

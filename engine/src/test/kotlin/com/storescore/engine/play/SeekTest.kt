@@ -323,4 +323,23 @@ class SeekTest {
         val s = Sim(nine); s.engine.play(list(200, 210, 220, 230), null); s.sec(20); s.engine.next(); s.run(Duration.ofMillis(200)); s.seek(80.0); s.sec(5)
         assertEquals("0", s.engine.state().now!!.title.en); s.engine.next(); s.sec(10); assertEquals("1", s.engine.state().now!!.title.en)
     }
+
+    /** Where somebody plays the recordings to a browser, the place may still wait for some when the next piece is wanted. */
+    @Test fun `next after a place that was never reached is the piece that was announced`() {
+        for (paused in listOf(false, true)) {
+            val s = Sim(nine, patient = true); s.engine.play(endless, null); s.sec(20); val a = s.engine.state()
+            s.engine.next(); s.run(Duration.ofMillis(200)); if (paused) s.engine.pause() else s.may = { false }
+            s.engine.seek(a.now!!.request, 80_000); s.run(Duration.ofMillis(300)); assertEquals(a.next!!.title, s.engine.state().next!!.title)
+            s.engine.unseek(turn = true); s.may = { true }; s.engine.next(); s.sec(8); assertEquals("paused $paused", a.next!!.title, s.engine.state().now!!.title)
+        }
+    }
+
+    /** There every start comes some seconds late, and near the end of a piece there is no time to put the clock right as well. */
+    @Test fun `a program on a slow device goes on without a gap at a place that was chosen in a pause`() {
+        for (speed in listOf(4.0, 5.0, 6.5, 8.0, 12.0)) for (left in listOf(30.0, 33.0, 36.0, 40.0, 45.0, 60.0)) {
+            val s = Sim(nine, patient = true); s.speed = speed; s.honest = true; s.engine.play(day("20:00", "08:00", "12:00"), null); s.sec(40)
+            s.engine.pause(); s.sec(2); s.seek(s.engine.state().length - left); s.sec(3); s.engine.resume(s.now); s.until { s.engine.state().status == EngineStatus.PLAYING }
+            s.silent = 0; s.sec(60); assertEquals("$speed times real time, $left s before the end", 0, s.silent)
+        }
+    }
 }
