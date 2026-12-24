@@ -71,6 +71,9 @@ object Recovery {
     /** Longer than this, a program goes back to its schedule instead of the interrupted track. */
     val SHORT: Duration = Duration.ofMinutes(10)
 
+    /** The first track of a block can begin up to 20 seconds before its hour. */
+    private val EARLY: Duration = Duration.ofSeconds(25)
+
     /** An unscheduled session does not come back by itself after this: nobody wants music at 3 am because a flat phone was plugged in. */
     val UNSCHEDULED_LIMIT: Duration = Duration.ofHours(2)
 
@@ -112,7 +115,13 @@ object Recovery {
 
         val away = Duration.between(saved, now).abs()
         if (away >= SHORT || schedule.segmentAt(saved) != here) return RecoveryDecision.Rejoin(now)
-        return resume(s, schedule, here, now) ?: RecoveryDecision.Rejoin(now)
+        return own(s.track, schedule, now)?.let { resume(s, schedule, it, now) } ?: RecoveryDecision.Rejoin(now)
+    }
+
+    /** The hours of the block that a track belongs to which is heard at [at]. Null once they are over: the last track of a block goes on for some seconds. */
+    internal fun own(track: PlannedTrack?, schedule: Schedule, at: Instant): Segment? {
+        val here = schedule.segmentAt(at) ?: return null
+        return if (track?.blockId == here.blockId) here else schedule.segmentAt(here.end)?.takeIf { it.blockId == track?.blockId && Duration.between(at, here.end) < EARLY }
     }
 
     /** Null when too little of the track is left to be worth it. */

@@ -252,6 +252,18 @@ class SessionEngineTest {
         assertNotEquals(a.request.seed, b.request.seed); assertEquals("Morning", b.blockName); assertEquals(0, s.silent)
     }
 
+    /** The old piece is still heard then. Together with the new plan it would be neither the one nor the other. */
+    @Test fun `right after next in a program the new piece is what is saved`() {
+        for (ms in listOf(0L, 200L, 1500L, 4000L)) {
+            val s = Sim(at("2026-05-04T09:05")); s.engine.play(prog("18:00", "Morning" to "09:00"), null); s.sec(30); val old = s.engine.state().now!!.request
+            s.engine.next(); s.run(Duration.ofMillis(ms)); val saved = s.engine.snapshot()!!; assertNotEquals("$ms", old.seed, saved.track?.request?.seed)
+            val r = Sim(s.now); r.engine.restore(saved, RestartReason.CRASH, null); s.sec(9); r.sec(9)
+            // Before anything of it is made there is only the plan, and a program chooses its piece by the moment at which it begins.
+            if (ms == 0L) assertNull(saved.track) else assertEquals("$ms", s.engine.state().now!!.title, r.engine.state().now!!.title)
+            assertEquals("Morning", r.engine.state().now!!.blockName); assertEquals(0, r.silent)
+        }
+    }
+
     @Test fun `a program before opening waits, and a new day starts by itself`() {
         val s = Sim(at("2026-05-04T07:00")); s.engine.play(prog("18:00", "Morning" to "09:00"), null)
         assertEquals(EngineStatus.WAITING, s.engine.state().status); assertEquals(at("2026-05-04T09:00"), s.engine.state().nextOpening)
@@ -270,9 +282,34 @@ class SessionEngineTest {
         assertEquals(1, t.problems.size); assertEquals(0, t.silent); assertEquals(EngineStatus.PLAYING, t.engine.state().status)
         // Nothing works at all: an honest error instead of an endless loop.
         val h = FakeEngine(); h.renderFails = { _, _ -> true }
-        val u = Sim(nine, h); u.engine.play(endless(), null); u.sec(10)
+        val u = Sim(nine, h); u.engine.play(endless(), null); u.sec(4)
         assertEquals(EngineStatus.ERROR, u.engine.state().status); assertTrue(u.problems.size in 2..6)
         h.renderFails = { _, _ -> false }; u.engine.resume(); u.sec(2); assertEquals(EngineStatus.PLAYING, u.engine.state().status)
+    }
+
+    @Test fun `a sleep timer that has run out does not silence the program of the next day`() {
+        // The second one ends after closing time.
+        for (minutes in listOf(1L, 5L)) {
+            val s = Sim(at("2026-05-04T17:57")); s.engine.play(prog("18:00", "Day" to "09:00"), null); s.sec(5); s.engine.setSleepTimer(Duration.ofMinutes(minutes)); s.run(Duration.ofMinutes(6))
+            assertEquals(EngineStatus.WAITING, s.engine.state().status)
+            s.now = at("2026-05-05T08:59:58"); s.steady += 14 * 3_600_000L; s.sec(10)
+            assertEquals("$minutes", EngineStatus.PLAYING, s.engine.state().status); assertEquals(1f, s.engine.gains.at(s.steady), 0f); assertNull(s.engine.state().sleepEndsAt)
+        }
+    }
+
+    @Test fun `next leads on from what was asked for last, not from what is still heard`() {
+        val list = SessionSource.OfPlaylist(Playlist("p", "P", listOf(fixed("1", 60, 1), fixed("2", 70, 2), fixed("3", 80, 3))))
+        val s = Sim(nine); s.engine.play(list, null); s.sec(70); assertEquals(2L, s.engine.state().now!!.request.seed); s.engine.next(); s.sec(8); assertEquals(3L, s.engine.state().now!!.request.seed)
+        val o = Sim(nine); o.engine.play(endless(), null); o.sec(30); o.engine.play(list, null); o.engine.next(); o.sec(8); assertEquals(2L, o.engine.state().now!!.request.seed)
+    }
+
+    @Test fun `a program that was paused goes by the clock again, whoever moved a fader meanwhile`() {
+        for (fader in listOf(false, true)) {
+            val s = Sim(at("2026-05-04T10:00")); s.engine.play(prog("20:00", "Morning" to "09:00", "Noon" to "14:00"), null); s.sec(20); s.engine.pause()
+            if (fader) { s.engine.setMixer(MixerState().with(Role.LEAD, PartMix(volume = .5f))); s.sec(2) }
+            s.now = at("2026-05-04T15:00"); s.steady += 5 * 3_600_000L; s.fake.rendered.clear(); s.engine.resume(); s.sec(10)
+            assertEquals("fader: $fader", "Noon", s.engine.state().now!!.blockName); assertEquals("nothing of the morning any more", 1, s.fake.rendered.map { it.first.seed }.toSet().size)
+        }
     }
 
     @Test fun `a sample rests the music`() {

@@ -190,21 +190,26 @@ class RenderAhead(
 
     /** One unit of work: a swap, a seek or one chunk. Returns false when there is nothing to do. */
     fun pump(): Boolean {
+        val r = pending.get()
         try {
-            val r = pending.get()
             if (r != null) { if (r.seekTo >= 0) doSeek(r) else trySwap(r); return true }
             return fillChunk()
         } catch (t: Throwable) {
-            pending.set(null)
             failure = t
             source = null; sourceEnded = true
             end = write
             limit = write
             halted = false
             isReady = true
-            onError?.invoke(t)
+            tell(r, t)
             return true
         }
+    }
+
+    /** Only the latest request counts. Where one has arrived meanwhile it decides how it goes on, and tells for itself if it cannot be made either. */
+    private fun tell(r: Request?, t: Throwable) {
+        pending.compareAndSet(r, null)
+        if (pending.get() == null) onError?.invoke(t)
     }
 
     private fun fillChunk(): Boolean {
@@ -257,12 +262,7 @@ class RenderAhead(
     }
 
     /** A new source that fails must not take the music down: the old one simply goes on. */
-    private fun trySwap(r: Request) {
-        try { doSwap(r) } catch (t: Throwable) {
-            pending.compareAndSet(r, null)
-            onError?.invoke(t)
-        }
-    }
+    private fun trySwap(r: Request) { try { doSwap(r) } catch (t: Throwable) { tell(r, t) } }
 
     private fun doSwap(r: Request) {
         val from = swapFrame

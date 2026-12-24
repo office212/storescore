@@ -71,6 +71,20 @@ class ForetellingTest {
         }
     }
 
+    @Test fun `a program that rested for long plays what was foretold`() {
+        // Still the same piece, too long for it, and in another block. Also when a place was chosen meanwhile.
+        for ((time, minutes) in listOf("09:01" to 2, "09:00" to 11, "09:10" to 4, "09:20" to 30)) for (seek in listOf(false, true)) {
+            val s = Sim(at("2026-05-04T$time")); s.engine.play(SessionSource.Day(day), null); s.sec(20); s.engine.pause()
+            if (seek) s.engine.seek(s.engine.state().now!!.request, 40_000)
+            s.now = s.now.plusSeconds(60L * minutes); s.steady += 60_000L * minutes
+            val now = s.now; val told = s.engine.ifResumed(now); val name = "$time, $minutes minutes, ${if (seek) "another place" else "as it was"}"
+            s.sec(3); s.fake.rendered.clear(); s.engine.resume(now); s.sec(1)
+            if (time == "09:20") { assertNull(name, told); assertEquals(name, EngineStatus.WAITING, s.engine.state().status); continue }
+            val (request, _, at) = s.fake.rendered.first(); assertEquals(name, told!!.request, request); assertTrue("$name: ${told.position} $at", at - told.position in 0..SAMPLE_RATE.toLong())
+            assertEquals(name, EngineStatus.PLAYING, s.engine.state().status)
+        }
+    }
+
     @Test fun `another mixer makes anew what was foretold, also while the music before is still heard`() {
         val m = MixerState().with(Role.LEAD, PartMix(volume = .5f))
         // The last piece before a change of block has the length that is left, and must not get another one when it starts over.

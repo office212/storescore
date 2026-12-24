@@ -34,6 +34,9 @@ class FakeEngine(var broken: (PieceRequest) -> Boolean = { false }) {
     val composed = ArrayList<PieceRequest>()
     val rendered = ArrayList<Triple<PieceRequest, MixerState, Long>>()
     var renderFails: (Piece, Long) -> Boolean = { _, _ -> false }
+    var mixerFails: (MixerState) -> Boolean = { false }
+    /** Frames that the renderers have made so far. */
+    var made = 0L
 
     /** A tone whose pitch tells the seed, with a three second ring-out. The melody part's volume is its level. */
     val parts = EngineParts(
@@ -48,10 +51,12 @@ class FakeEngine(var broken: (PieceRequest) -> Boolean = { false }) {
         object : ScoreRendererFactory {
             override fun create(piece: Piece, mixer: MixerState, startFrame: Long): AudioSource {
                 synchronized(rendered) { rendered += Triple(piece.request, mixer, startFrame) }
+                if (mixerFails(mixer)) error("cannot render with $mixer")
                 val f = freq(piece.request.seed); val g = 0.2f * mixer.gain(Role.LEAD)
                 val ring = piece.totalFrames - 3L * SAMPLE_RATE
                 return TestSource(piece.totalFrames, startFrame) { o, off, n, p ->
                     if (renderFails(piece, p)) error("cannot render at $p")
+                    made += n
                     for (i in 0 until n) {
                         val t = p + i
                         val env = if (t < ring) 1f else exp(-(t - ring) / (0.35f * SAMPLE_RATE))
@@ -73,6 +78,9 @@ class Sim(start: Instant, val fake: FakeEngine = FakeEngine(), val latency: Long
     var zone = JLM
     /** Seconds of rendering allowed per simulated second. */
     var speed = Double.MAX_VALUE
+    /** Counts every frame that is rendered. Otherwise a step of the producer costs the same whether it makes a twentieth of a second or the end of one piece and the beginning of the next. */
+    var honest = false
+    private var debt = 0.0
     var fed = 0L
     val problems = ArrayList<Throwable>()
     /** Whether the owner lets the music be made anew from this place on. */
@@ -86,8 +94,15 @@ class Sim(start: Instant, val fake: FakeEngine = FakeEngine(), val latency: Long
     fun run(d: Duration, tickEvery: Int = 2) {
         repeat((d.toMillis() / 100).toInt()) { i ->
             val a = engine.buffer
-            var budget = speed / 10 * SAMPLE_RATE
-            while (budget > 0 && a != null && a.pump()) budget -= 2048
+            var budget = speed / 10 * SAMPLE_RATE - debt
+            while (budget > 0 && a != null) {
+                val before = fake.made; val ready = a.bufferedFrames; val change = engine.isChanging
+                if (!a.pump()) break
+                val cost = if (honest) maxOf(2048L, fake.made - before).toDouble() else 2048.0
+                // While a change is being made the old music plays on. It only has to last as long as that takes.
+                if (honest && change) silent += maxOf(0.0, cost / speed - ready).toLong() else budget -= cost
+            }
+            debt = if (honest) maxOf(0.0, -budget) else 0.0
             val n = if (engine.isSounding) engine.read(pcm, 0, STEP) else 0
             fed += n
             if (n < STEP) silent += STEP - n
@@ -98,6 +113,10 @@ class Sim(start: Instant, val fake: FakeEngine = FakeEngine(), val latency: Long
         engine.tick()
     }
     fun sec(s: Int) = run(Duration.ofSeconds(s.toLong()))
+    /** Time passes, and nothing is played meanwhile. For music without a clock that is as good as playing it. */
+    fun skip(s: Int) { now = now.plusSeconds(s.toLong()); steady += s * 1000L; sec(1) }
+    /** Second by second, until it has come to that. */
+    fun until(atMost: Int = 3600, done: () -> Boolean) { var n = 0; while (!done()) { if (n++ == atMost) throw AssertionError("never happened: ${engine.state().status}, $now"); sec(1) } }
 
     companion object { const val STEP = SAMPLE_RATE / 10 }
 }

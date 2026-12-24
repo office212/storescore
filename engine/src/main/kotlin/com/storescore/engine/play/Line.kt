@@ -21,7 +21,10 @@ class Cue internal constructor(
     val planned: PlannedTrack, val request: PieceRequest, val piece: Piece, internal val mastering: Mastering,
     /** Where the track is left, counted from its start. */
     val endFrame: Long,
-)
+) {
+    /** How the master stood at frame [at], if that was made lately. From another place it would do harm: a chorus asks for a level up to 10 dB off that of an intro. */
+    internal fun stateAt(at: Long): MasterState? = mastering.stateAt(at)?.takeIf { at - it.frame in 0L..2L * SAMPLE_RATE }
+}
 
 /** A piece that is not composed yet, and the frames that will be rendered before it is. In a program its length may change until that is 0, to meet the clock. */
 class Coming internal constructor(val request: PieceRequest, val mixer: MixerState, val inFrames: Long)
@@ -115,6 +118,9 @@ class Line internal constructor(
     /** The newest track, composed ahead of what is heard. */
     @Volatile internal var last: Cue? = null; private set
 
+    /** The track that was turned to last, whether it could be made or not. */
+    @Volatile internal var tried: PlannedTrack? = null; private set
+
     /** The first real track of this line; null until it is composed. */
     @Volatile var first: Cue? = null; private set
 
@@ -124,6 +130,12 @@ class Line internal constructor(
     })
 
     init { closing?.let { sequence.fadeOutAt(it.end - it.frames, it.frames) } }
+
+    /** The place in its first track from which this line plays. */
+    internal val opens: Long get() = opening?.position ?: 0
+    /** The same, but never 0, which would leave the length of the track open again. */
+    internal val begins: Long get() = maxOf(1, opens)
+    internal val state: MasterState? get() = opening?.state
 
     override fun render(out: FloatArray, offset: Int, frames: Int) = sequence.render(out, offset, frames)
 
@@ -137,8 +149,8 @@ class Line internal constructor(
 
     internal val isTurning: Boolean get() = last != null && sequence.untilNext == 0L
 
-    /** What is heard at an output frame, null before the first track has taken over. Any thread. */
-    fun heardAt(frame: Long): Heard? = positionOf(frame)
+    /** What is heard at an output frame, null before the first track has taken over. A place chosen by hand counts from the first moment on. Any thread. */
+    fun heardAt(frame: Long): Heard? = positionOf(frame) ?: opening?.takeIf { it.position > 0 && frame >= startFrame }?.let { o -> first?.let { Heard(it, o.position + frame - startFrame) } }
 
     /** Whether the plan knows this track, as opposed to one resumed after an interruption. */
     internal fun inPlan(cue: Cue) = opening == null || opening.inPlan || cue.planned !== opening.track
@@ -166,6 +178,7 @@ class Line internal constructor(
     internal fun after(cue: Cue): PlannedTrack? = if (inPlan(cue)) score.plan.next(cue.planned) else score.plan.trackAt(0)
 
     private fun item(choice: Score.Choice, position: Long, state: MasterState?): SequenceItem {
+        tried = choice.track
         val request = choice.request
         val live = mixer ?: request.mixer
         // Files have their own ceiling and never wait for a tap.

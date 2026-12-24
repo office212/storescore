@@ -55,6 +55,11 @@ class RecipePlaybackTest {
         s.engine.play(SessionSource.Endless(PlayItem.Style("t", STYLES[0], 1)), null); assertNull(s.engine.state().sleepEndsAt)
     }
 
+    @Test fun `once the sleep timer has run out the next proposal is heard again`() {
+        val s = Sim(nine); s.engine.play(stream(0), null); s.engine.setSleepTimer(Duration.ofMinutes(1)); s.sec(65); assertEquals(EngineStatus.IDLE, s.engine.state().status)
+        s.engine.play(stream(1), null); s.sec(3); assertEquals(EngineStatus.PLAYING, s.engine.state().status); assertEquals(1f, s.engine.gains.at(s.steady), 0f)
+    }
+
     @Test fun `browsing far keeps only what is in view, and stops when nobody needs it any more`() {
         val r = FakeEngine().parts.readiness
         for (i in 0..40 step 2) r.propose((i..i + 2).map { request(it) }) { true }

@@ -130,6 +130,21 @@ class RenderAheadTest {
         assertNotNull(b.failure); assertEquals(20 * 2048, b.read(out, 0, 44100)); assertTrue(b.isEnded)
     }
 
+    @Test fun `a failure that something newer has overtaken is told to nobody`() {
+        var told = 0; lateinit var r: RenderAhead; lateinit var b: RenderAhead
+        r = RenderAhead(wave(300.0, 0.5, 0), capacitySec = 5.0, threaded = false, onError = { told++ }); r.fill()
+        // The change fails while a newer one waits.
+        r.replaceFrom { r.replaceFrom { f -> wave(300.0, 0.3, f) }; error("too late") }
+        r.pump(); assertEquals(0, told); r.pump(); assertEquals(0, told); assertEquals(1, r.swaps)
+        // The running music breaks while a change waits.
+        var n = 0
+        b = RenderAhead(wave(300.0, 0.5, 0) { if (++n == 20) { b.replaceFrom { f -> wave(300.0, 0.3, f) }; error("broken") } }, capacitySec = 5.0, threaded = false, onError = { told++ }); b.fill()
+        assertEquals(0, told); assertEquals(1, b.swaps); assertEquals(null, b.failure); assertFalse(b.isComplete)
+        // And when the newer one fails too, that is told.
+        r.replaceFrom { r.replaceFrom { error("this one as well") }; error("too late") }
+        r.pump(); assertEquals(0, told); r.pump(); assertEquals(1, told); assertEquals(1, r.swaps)
+    }
+
     @Test fun `seek and pause`() {
         val r = manual(wave(300.0, 0.5, 0)); r.fill()
         val out = ShortArray(2 * 4410); r.read(out, 0, 4410)

@@ -44,6 +44,21 @@ class RecoveryTest {
         }
     }
 
+    /** Where the piece before has nothing left to play, the player begins a block up to 20 seconds before its hour. And the last piece of a block goes on for some after it. */
+    @Test fun `a block that began early is not cut off at its hour, and one that is over is not taken up again`() {
+        val anchor = at("2026-01-05T09:00"); val noon = at("2026-01-05T12:00"); val plan = planner.plan(week, anchor, JLM); val hour = Duration.between(anchor, noon).seconds * SR
+        val first = plan.trackAt(hour)!!; val last = plan.trackAt(hour - 1)!!; assertEquals("noon" to "morning", first.blockId to last.blockId)
+        for (early in listOf(4L, 11L, 20L)) {
+            val s = SessionSnapshot(week, anchor, first, SR, noon.minusSeconds(early)); val now = noon.minusSeconds(early - 2)
+            val d = Recovery.decide(s, now, RestartReason.CRASH, JLM) as RecoveryDecision.Resume
+            assertEquals(first.playFrames, d.track.playFrames); assertEquals(SR, d.positionFrames)
+            assertEquals(now.plusSeconds((first.playFrames - first.crossfadeOutFrames) / SR - 1), d.continueAt)
+        }
+        assertTrue(last.startFrame + last.playFrames > hour + 2 * SR)
+        val over = SessionSnapshot(week, anchor, last, hour + SR - last.startFrame, noon.plusSeconds(1))
+        assertEquals(RecoveryDecision.Rejoin(noon.plusSeconds(2)), decide(over, "2026-01-05T12:00:02"))
+    }
+
     @Test fun `long interruption rejoins the schedule`() {
         val s = snapshot(week, "2026-01-05T09:00", "2026-01-05T10:00")
         assertEquals(RecoveryDecision.Rejoin(at("2026-01-05T10:10")), decide(s, "2026-01-05T10:10"))
