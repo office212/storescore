@@ -85,6 +85,21 @@ class RenderAheadTest {
         assertEquals(6553.0, (pos - 441 until pos).maxOf { out[2 * it].toInt() }.toDouble(), 5.0)
     }
 
+    @Test fun `waits for a cushion, and for less of it the longer it takes`() {
+        /** What is in stock right after the change, when [played] frames are heard while the new source renders 2048. */
+        fun stock(played: Int, cushionMs: Int): Double {
+            val r = RenderAhead(wave(300.0, 0.5, 0), capacitySec = 10.0, threaded = false, cushionMs = cushionMs); r.fill()
+            val out = ShortArray(2 * 10 * 44100); var pos = r.read(out, 0, 44100)
+            r.replaceFrom { f -> wave(300.0, 0.2, f) { if (played > 0) pos += r.read(out, pos, played) } }
+            r.pump()
+            assertEquals(1, r.swaps); assertEquals(0L, r.underruns)
+            return r.bufferedFrames / 44100.0
+        }
+        assertTrue(stock(0, 1500) in 1.8..2.0)
+        assertTrue(stock(1000, 1500) in 0.9..1.4)
+        assertEquals(stock(1900, 200), stock(1900, 1500), 0.0)
+    }
+
     @Test fun `rapid requests coalesce`() {
         val r = manual(wave(300.0, 0.5, 0)); r.fill()
         val made = ArrayList<Int>()

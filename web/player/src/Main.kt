@@ -31,7 +31,7 @@ fun main() {
         val a = Wire.decodeFromString(Ask.serializer(), text)
         if (a !is Ask.Start) { if (open) act(a) else early += a; return }
         packs(a.packs)
-        loadHeads {
+        loadHeads(a.play) {
             SoundPacks.source = ServerPacks
             library = parseLibrary(a.library) ?: library
             if (a.play) hub.open(a, library)

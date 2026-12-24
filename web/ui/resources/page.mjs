@@ -60,6 +60,8 @@ export const music = async (library, session, safe, hear) => {
   }
   w.postMessage(first(library, session ?? null, safe, true));
   worker = w; for (const t of early.splice(0)) w.postMessage(t);
+  // Asks the browser not to throw the recordings away when space gets short. Firefox would put that question to the person, the others decide by themselves.
+  if (!/firefox/i.test(navigator.userAgent)) navigator.storage?.persist?.().catch(() => { });
 };
 
 let helper = null;
@@ -120,7 +122,17 @@ export const keys = f => addEventListener('keydown', e => {
   const writing = /^(INPUT|TEXTAREA)$/.test(e.composedPath()[0].tagName);
   if (!e.defaultPrevented && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && (!writing || e.key === 'Escape') && f(e.key)) e.preventDefault();
 });
-export const ready = () => requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById('hello')?.remove()));
+export const ready = () => { mend(); requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById('hello')?.remove())); };
+/**
+ * A phone takes the graphics memory away from pages in the background. The browser gives it back to those that ask, and the screens start anew on it when
+ * they are told a size. In between no new size may reach them.
+ */
+const mend = () => {
+  const c = document.getElementById('app').shadowRoot.querySelector('canvas'); let lost = false;
+  c.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; });
+  c.addEventListener('webglcontextrestored', () => { lost = false; dispatchEvent(new Event('resize')); });
+  addEventListener('resize', e => { if (lost) e.stopImmediatePropagation(); }, { capture: true });
+};
 
 // ---- files ----
 

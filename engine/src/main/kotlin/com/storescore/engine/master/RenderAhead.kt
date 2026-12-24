@@ -31,6 +31,8 @@ class RenderAhead(
      */
     private val onPace: ((urgent: Boolean) -> Unit)? = null,
     private val onError: ((Throwable) -> Unit)? = null,
+    /** How much of a new source is finished when it takes over, besides the crossfade into it. The longer that takes, the less is insisted on. */
+    cushionMs: Int = 200,
 ) : AutoCloseable {
     private val capacity = max((capacitySec * SAMPLE_RATE).toInt(), 4 * SAMPLE_RATE)
     private val ring = ShortArray(2 * capacity)
@@ -38,6 +40,7 @@ class RenderAhead(
     private val history = 8192
     private val room = capacity - history
     private val lowWater = (room * 0.7).toLong()
+    private val cushion = min(SAMPLE_RATE / 100L * (cushionMs / 10), SIDE - FADE - CHUNK.toLong())
 
     private var source: AudioSource? = source
     private var write = startFrame
@@ -272,7 +275,7 @@ class RenderAhead(
                 System.arraycopy(side, 2 * drop, side, 0, 2 * (have - drop))
                 base += drop; have -= drop
             }
-            if (base == at && (have >= FADE + CUSHION || freshEnded)) {
+            if (base == at && (have >= FADE + max(CUSHION, cushion - (at - from)) || freshEnded)) {
                 if (!splice(at, have, r)) continue
                 source = fresh
                 sourceEnded = freshEnded
@@ -332,7 +335,7 @@ class RenderAhead(
         const val LEAD = SAMPLE_RATE / 4L
         /** Closest a splice may get to the playhead. */
         const val MARGIN = SAMPLE_RATE * 100 / 1000L
-        const val CUSHION = SAMPLE_RATE * 200 / 1000
+        const val CUSHION = SAMPLE_RATE * 200L / 1000
         const val SIDE = 2 * SAMPLE_RATE
         const val PLENTY = 20L * SAMPLE_RATE
         const val SCARCE = 8L * SAMPLE_RATE

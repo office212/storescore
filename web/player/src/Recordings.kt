@@ -23,6 +23,7 @@ object ServerPacks : PackSource {
         val size = size(name); if (size < 0) return null
         return ByteBuffer(object : Bytes {
             override val size get() = size
+            override val here = headSize(name)
             override fun read(at: Int, into: ByteArray, offset: Int, length: Int) { if (!readInto(name, at, into, offset, length) && strict) throw IOException("recordings") }
         })
     }
@@ -58,15 +59,15 @@ object Fetching : ScoreRendererFactory {
     /** Little finished music is left. Then only what the very next step needs is waited for, else everything ahead: a piece is left in one long step. */
     var hurry = false
 
-    /** Called between small steps of rendering. Some steps of the engine take seconds, and the speaker must not wait for them. */
+    /** Called between small steps of rendering and of walking ahead. Some steps of the engine take seconds, and the speaker must not wait for them. */
     var between: () -> Unit = {}
 
     private val scratch = FloatArray(2 * STEP)
     private val need = ArrayList<String>()
-    private val scouts = Scouts { pack, at, n -> need += pack; need += at.toString(); need += n.toString() }
+    private val scouts = Scouts({ between() }) { pack, at, n -> need += pack; need += at.toString(); need += n.toString() }
 
     class Source(piece: Piece, mixer: MixerState, start: Long) : AudioSource {
-        private val sound by lazy { SynthRendererFactory.create(piece, mixer, start) }
+        private val sound by lazy { SynthRendererFactory.create(piece, mixer, start) { between() } }
         private val scout = scouts.create(piece, mixer, start)
         private val total = piece.totalFrames
         private var walked = start
@@ -76,7 +77,7 @@ object Fetching : ScoreRendererFactory {
 
         private fun walk(to: Long) {
             while (walked < minOf(to, total)) {
-                need.clear(); val n = scout.render(scratch, 0, STEP); if (n == 0) { walked = total; break }
+                between(); need.clear(); val n = scout.render(scratch, 0, STEP); if (n == 0) { walked = total; break }
                 val from = walked; walked += n
                 Delivery.of(need)?.let { coming.addLast(from to it) }
             }

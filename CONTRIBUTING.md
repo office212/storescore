@@ -29,6 +29,7 @@ Read [PROGRAM.md](PROGRAM.md) for the plan and the decisions, and [CLAUDE.md](CL
 ./gradlew :engine:test
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ./gradlew :desktop:test         # the same screens as a program for computers, see docs/DESKTOP.md
+sh web/test/build.sh            # the same screens as a page in a browser, and how to test it: docs/WEB.md
 ./gradlew :engine:heavyTest     # catalog and long audio, when sound or composers change
 ```
 

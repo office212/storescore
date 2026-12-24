@@ -12,12 +12,12 @@ external fun hasLine(line: String): Boolean
 external fun breathe(then: () -> Unit)
 external fun packs(url: String)
 external fun size(name: String): Int
+external fun headSize(name: String): Int
 external fun fetchedBytes(): Double
 external fun lateFetches(): Int
-external fun loadHeads(done: () -> Unit)
+external fun loadHeads(writes: Boolean, done: () -> Unit)
 external fun read(name: String, at: Int, into: Int, n: Int): Boolean
 external fun want(id: Int, list: String): Boolean
-external fun saveDisk()
 external fun hasDisk(): Boolean
 external fun fileOpen(id: Int, name: String)
 external fun fileWrite(id: Int, at: Double, from: Int, n: Int): Boolean

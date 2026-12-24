@@ -16,6 +16,7 @@ The plan, the standards, and the running log. Newest log entries are at the bott
   export   WAV and MP3
 :app     Compose UI, playback service, widget, notification, storage, certificate PDF
 :desktop the same screens as a program for Windows, macOS and Linux; compiled from the sources of :app (docs/DESKTOP.md)
+:web     the same engine and screens as a page in a browser, compiled from the sources of :engine and :app (docs/WEB.md)
 ```
 
 Rules that keep the promises true:
@@ -23,7 +24,7 @@ Rules that keep the promises true:
 2. `Piece.events(i)` is a pure function. Any section can be composed without the ones before it. Resume after process
    death, seek and live instrument swap all rest on this.
 3. Playback only reads a buffer. A producer thread renders ahead. A mixer change re-renders from just ahead of the playhead and crossfades in.
-4. No INTERNET permission.
+4. No INTERNET permission. The page in a browser fetches itself and its recordings from where it is published, and sends nothing that a person makes or sets.
 
 ## Waves
 

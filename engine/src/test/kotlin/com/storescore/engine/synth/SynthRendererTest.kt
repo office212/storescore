@@ -51,6 +51,17 @@ class SynthRendererTest {
         }
     }
 
+    @Test fun pausesOnTheWayToTheMiddleChangeNothing() {
+        fun render(between: (() -> Unit)?): FloatArray {
+            val r = if (between == null) SynthRendererFactory.create(band, MixerState(), Lab.sec(13.0)) else SynthRendererFactory.create(band, MixerState(), Lab.sec(13.0), between)
+            return FloatArray(2 * 44100).also { r.render(it, 0, 44100) }
+        }
+        var calls = 0; val a = render(null)
+        assertArrayEquals(a, render { calls++ }, 0f)
+        // One for every part, and one for every three quarters of a second on the way.
+        assertTrue("$calls", calls > band.parts.size + 3)
+    }
+
     @Test fun reportsLengthAndEnd() {
         val r = SynthRendererFactory.create(band, MixerState(), band.totalFrames - 100)
         val x = FloatArray(1000) { 9f }

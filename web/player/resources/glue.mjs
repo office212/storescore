@@ -44,6 +44,8 @@ const kept = new Map(), flying = new Map();
 
 export const packs = url => { base = url; };
 export const size = name => sizes[name] ?? -1;
+/** The directory of a pack, which is always here. */
+export const headSize = name => heads.get(name)?.length ?? 0;
 export const fetchedBytes = () => fetched;
 
 // ---- the way to the server ----
@@ -66,13 +68,13 @@ const GONE = new Error('other recordings');
 const whole = (name, range) => { if (+range?.split('/')[1] !== sizes[name]) throw GONE; };
 
 /** All directories of all packs in one file, so that no instrument has to be asked for on its own: name, length of the directory, length of the pack. */
-export const loadHeads = async done => {
+export const loadHeads = async (writes, done) => {
   const all = await insist(async () => { const r = await fetch(new URL('heads.bin', import.meta.url)); if (r.status === 404) throw GONE; if (!r.ok) throw new Error(r.status); return new Uint8Array(await r.arrayBuffer()); });
   if (!all) return;
   fetched += all.length; let at = 4 + new DataView(all.buffer).getUint32(0, true);
   for (const [name, n, size] of JSON.parse(new TextDecoder().decode(all.subarray(4, at)))) { heads.set(name, all.subarray(at, at + n)); sizes[name] = size; at += n; }
   for (const b of all) made = Math.imul(made ^ b, 16777619);
-  disk = await openDisk(); done();
+  disk = await openDisk(writes); done();
 };
 
 const key = (name, i) => name + '/' + i;
@@ -159,39 +161,43 @@ export const want = (id, list) => {
 
 // ---- this device ----
 
-/** One file per pack, as large as the pack but only filled where something was played, and a map of the pieces that are there. */
-const openDisk = async () => {
+/**
+ * One file with all pieces in the order in which they came, and a map that says for each piece its place in that file, counted from 1, and its checksum.
+ * Both are written at once, without waiting for the disk: what an empty battery leaves half written does not match its checksum and is fetched again.
+ * Only the player [writes]. The worker that makes files reads along, in browsers that let two have a file open.
+ */
+const openDisk = async writes => {
   try {
     if (!navigator.storage?.getDirectory) return null;
     const root = await (await navigator.storage.getDirectory()).getDirectoryHandle('packs', { create: true });
-    // The first window or tab gets the files; others make do without.
-    const map = await (await root.getFileHandle('map', { create: true })).createSyncAccessHandle();
-    const names = Object.keys(sizes).sort(), first = {}, total = names.reduce((n, x) => { first[x] = n; return n + Math.ceil(sizes[x] / PIECE); }, 0);
+    // A tab that has just handed over may still hold the files for a moment.
+    const file = async name => { const f = await root.getFileHandle(name, { create: true }); for (let go = 0; ; go++) try { return await f.createSyncAccessHandle({ mode: 'readwrite-unsafe' }); } catch (e) { if (!writes || go === 5) throw e; await wait(200); } };
+    const map = await file('map'), data = await file('pieces'), first = {};
+    const total = Object.keys(sizes).sort().reduce((n, x) => { first[x] = n; return n + Math.ceil(sizes[x] / PIECE); }, 0), have = new Uint32Array(2 * total);
     // A new set of recordings makes the old ones worthless.
-    const stamp = new Uint8Array(32); new DataView(stamp.buffer).setUint32(0, 1); new DataView(stamp.buffer).setInt32(4, made);
-    const was = new Uint8Array(32), have = new Uint8Array(total);
-    if (map.getSize() === 32 + total && map.read(was, { at: 0 }) === 32 && was.every((x, i) => x === stamp[i])) map.read(have, { at: 32 });
-    else { map.truncate(0); map.write(stamp, { at: 0 }); map.write(have, { at: 32 }); map.flush(); }
-    const files = {}; let full = false, dirty = 0;
-    for (const x of names) if (have.subarray(first[x], first[x] + Math.ceil(sizes[x] / PIECE)).some(Boolean)) files[x] = await (await root.getFileHandle(x, { create: true })).createSyncAccessHandle();
-    const opening = new Map();
+    const stamp = new Uint32Array([1, made, total, PIECE]), was = new Uint32Array(4); let used = 0, full = false;
+    if (map.getSize() === 16 + 8 * total && map.read(was, { at: 0 }) === 16 && was.every((x, i) => x === stamp[i])) { map.read(have, { at: 16 }); for (let i = 0; i < have.length; i += 2) used = Math.max(used, have[i]); }
+    else if (writes) { map.truncate(0); data.truncate(0); map.write(have, { at: 16 }); map.write(stamp, { at: 0 }); }
+    else return null;
     return {
-      get(name, i) { if (!have[first[name] + i] || !files[name]) return null; const b = new Uint8Array(Math.min(PIECE, sizes[name] - i * PIECE)); return files[name].read(b, { at: i * PIECE }) === b.length ? b : null; },
+      get(name, i) {
+        const at = 2 * (first[name] + i); if (!have[at] && !writes) map.read(have.subarray(at, at + 2), { at: 16 + 4 * at });
+        if (!have[at]) return null;
+        const b = new Uint8Array(Math.min(PIECE, sizes[name] - i * PIECE));
+        if (data.read(b, { at: (have[at] - 1) * PIECE }) === b.length && sum(b) === have[at + 1]) return b;
+        have[at] = 0; return null;
+      },
       put(name, i, b) {
-        if (full || have[first[name] + i]) return;
-        if (!files[name]) { if (!opening.has(name)) { opening.set(name, []); root.getFileHandle(name, { create: true }).then(f => f.createSyncAccessHandle()).then(f => { files[name] = f; for (const [k, x] of opening.get(name)) this.put(name, k, x); opening.delete(name); }, () => { }); } opening.get(name).push([i, b]); return; }
+        const at = 2 * (first[name] + i); if (!writes || full || have[at]) return;
         try {
-          if (files[name].write(b, { at: i * PIECE }) !== b.length) throw new Error('short');
-          have[first[name] + i] = 1;
-          if (++dirty === 32) { dirty = 0; files[name].flush(); map.write(have, { at: 32 }); map.flush(); }
+          if (data.write(b, { at: used * PIECE }) !== b.length) throw new Error('short');
+          have[at] = ++used; have[at + 1] = sum(b); map.write(have.subarray(at, at + 2), { at: 16 + 4 * at });
         } catch (e) { full = true; }
       },
-      save() { if (!dirty) return; dirty = 0; for (const f of Object.values(files)) f.flush(); map.write(have, { at: 32 }); map.flush(); },
-      close() { this.save(); for (const f of Object.values(files)) f.close(); map.close(); },
     };
   } catch (e) { return null; }
 };
-export const saveDisk = () => disk?.save();
+const sum = b => { const w = new Uint32Array(b.buffer, b.byteOffset, b.length >> 2); let h = 2166136261; for (let i = 0; i < w.length; i++) h = Math.imul(h ^ w[i], 16777619); return h >>> 0; };
 export const hasDisk = () => !!disk;
 
 // ---- files that are being made ----

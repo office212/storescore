@@ -24,6 +24,14 @@ const [, , folder, out] = process.argv, OFF = 'The recorded instruments cannot b
     const onOff = () => p.evaluate(() => [...document.querySelectorAll('#reader [role=switch]')].find(e => e.textContent.startsWith('Open by itself')).ariaChecked);
     const was = await onOff(); await p.evaluate(() => [...document.querySelectorAll('#reader [role=switch]')].find(e => e.textContent.startsWith('Open by itself')).click()); await v.wait(800); check('and can press a switch and hear that it moved', was === 'false' && await onOff() === 'true', `${was} ${await onOff()}`);
 
+    // A phone takes the graphics memory away from a page in the background, and gives it back.
+    const chip = await p.evaluateHandle(() => document.getElementById('app').shadowRoot.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context'));
+    const full = async () => (await p.screenshot()).length > 60000; const before = await full(); await chip.evaluate(x => x.loseContext()); await v.wait(800); const blank = !await full(); await chip.evaluate(x => x.restoreContext()); await v.wait(1500);
+    check('the picture comes back when it was taken away', before && blank && await full(), `${before} ${blank}`); check('and the music never noticed', await p.evaluate(() => loud()) > 0); await v.shot(p, 'life-picture-back');
+
+    const w = await v.page(); await w.addInitScript(() => { const old = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...r) { return /webgl/.test(kind) ? null : old.call(this, kind, ...r); }; });
+    await w.goto(v.url); await w.waitForSelector('#act', { timeout: 20000 }).catch(() => { }); check('who cannot see the page is told why', (await w.textContent('#say').catch(() => '')).includes('WebGL')); await v.shot(w, 'life-no-webgl'); await w.close();
+
     const q = await v.page(); await q.goto(v.url); await q.waitForSelector('#act', { timeout: 20000 }).catch(() => { }); await v.shot(q, 'life-second-tab');
     check('a second tab asks', (await q.textContent('#say').catch(() => '')).includes('another tab')); check('and the first plays on', await p.evaluate(() => loud()) > 0);
     await q.click('#act'); await q.waitForFunction(() => !document.getElementById('hello'), null, { timeout: 30000 }); await v.wait(800);
@@ -38,7 +46,7 @@ const [, , folder, out] = process.argv, OFF = 'The recorded instruments cannot b
 
     await v.wait(4000); await q.waitForFunction(() => navigator.serviceWorker.ready.then(() => true), null, { timeout: 10000 }); v.serverAway(); await v.wait(300);
     const again = await v.open(q).catch(e => null); check('opens without any server', again != null, `${again} ms`); await v.wait(1000); await v.shot(q, 'life-no-server');
-    check('offers to continue', await v.says(q, 'Press play to carry on.')); check('and plays what it has kept', await v.press(q, 'Play') && await v.sound(q) != null); await v.wait(5000); check('five seconds later as well', await v.sound(q, true, 1000) != null);
+    let offers = false; for (let i = 0; i < 25 && !offers; i++) { offers = await v.says(q, 'Press play to carry on.'); await v.wait(200); } check('offers to continue', offers); check('and plays what it has kept', await v.press(q, 'Play') && await v.sound(q) != null); await v.wait(5000); check('five seconds later as well', await v.sound(q, true, 1000) != null);
     await v.serverBack();
 
     // Somebody publishes, and three hours pass.

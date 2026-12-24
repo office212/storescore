@@ -54,6 +54,8 @@ class SessionEngine(
     private val bufferSec: Double = 90.0,
     /** See [RenderAhead]: whether the render thread is in a hurry. */
     private val onRenderPace: ((urgent: Boolean) -> Unit)? = null,
+    /** See [RenderAhead]. More where one thread does everything: right after a change there is little music in stock, and other work goes on. */
+    private val cushionMs: Int = 200,
     private val onProblem: (Throwable) -> Unit = {},
 ) {
     private val planner = TrackPlanner(parts.presets)
@@ -493,7 +495,7 @@ class SessionEngine(
             val line = make(0, null)
             lines = listOf(line)
             swapsDone = swapsAsked
-            ahead = RenderAhead(line, 0, bufferSec, readyMs = if (calmStart) CALM_MS else QUICK_MS, threaded = threaded, onPace = onRenderPace, onError = { problem = it })
+            ahead = RenderAhead(line, 0, bufferSec, readyMs = if (calmStart) CALM_MS else QUICK_MS, threaded = threaded, onPace = onRenderPace, onError = { problem = it }, cushionMs = cushionMs)
             update()
             return
         }

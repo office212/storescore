@@ -6,6 +6,8 @@ class ByteOrder private constructor() { companion object { val LITTLE_ENDIAN = B
 /** Bytes that may live elsewhere, such as a sound pack on the server of which only the pieces that are played get here. */
 interface Bytes {
     val size: Int
+    /** So many bytes from the beginning on are here already. */
+    val here: Int get() = 0
     fun read(at: Int, into: ByteArray, offset: Int, length: Int)
 }
 
@@ -18,6 +20,9 @@ class ByteBuffer(private val of: Bytes) {
     private var limit = of.size
     private var little = false
     private val one = ByteArray(8)
+    // Numbers are read one by one, and to ask outside for each of them would take many times as long as to read it.
+    private var near = one
+    private var nearAt = Int.MIN_VALUE
     fun capacity() = of.size
     fun position() = at
     fun position(to: Int): ByteBuffer { at = to; return this }
@@ -29,8 +34,16 @@ class ByteBuffer(private val of: Bytes) {
     fun duplicate() = ByteBuffer(of)
     fun array(): ByteArray = (of as Here).a
     fun get(into: ByteArray, offset: Int = 0, length: Int = into.size): ByteBuffer { of.read(at, into, offset, length); at += length; return this }
-    fun get(): Byte { get(one, 0, 1); return one[0] }
-    private fun number(n: Int): Int { get(one, 0, n); var x = 0; for (i in 0 until n) x = x or ((one[i].toInt() and 255) shl (8 * (if (little) i else n - 1 - i))); return x }
+    fun get(): Byte = number(1).toByte()
+    private fun number(n: Int): Int {
+        if (nearAt < 0 || at < nearAt || at + n > nearAt + near.size) {
+            val m = minOf(4096, of.here - at)
+            if (m >= n) { near = ByteArray(m); of.read(at, near, 0, m); nearAt = at } else { near = one; of.read(at, one, 0, n); nearAt = Int.MIN_VALUE }
+        }
+        val from = if (nearAt < 0) 0 else at - nearAt; var x = 0
+        for (i in 0 until n) x = x or ((near[from + i].toInt() and 255) shl (8 * (if (little) i else n - 1 - i)))
+        at += n; return x
+    }
     val short: Short get() = number(2).toShort()
     val int: Int get() = number(4)
     val float: Float get() = Float.fromBits(number(4))

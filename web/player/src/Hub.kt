@@ -63,7 +63,7 @@ suspend fun breath() = suspendCoroutine { c -> breathe { c.resume(Unit) } }
 class Hub(private val scope: CoroutineScope) {
     val parts = EngineParts(Styles, Careful { topUp(1.5) }, Fetching, CatalogPresets)
     private var library = LibraryData()
-    private val engine = SessionEngine(parts, Instant::now, { steady().toLong() }, ZoneId::systemDefault, latencyFrames = { pending(MUSIC).toLong() }, threaded = false, onProblem = { problem("music", it) })
+    private val engine = SessionEngine(parts, Instant::now, { steady().toLong() }, ZoneId::systemDefault, latencyFrames = { pending(MUSIC).toLong() }, threaded = false, cushionMs = 1500, onProblem = { problem("music", it) })
     private val auditions = Auditions(parts, SynthBank)
 
     private var generation = 0
@@ -111,7 +111,7 @@ class Hub(private val scope: CoroutineScope) {
         stored = a.session?.let { SessionCodec.decode(StoredSession.serializer(), it) }
         load(a.safe)
         settle(false)
-        Fetching.between = { topUp(QUEUE) }
+        Fetching.between = { topUp(0.0) }
         scope.launch { work() }
         scope.launch { ticks() }
         ready { likely(library, Instant.now(), ZoneId.systemDefault()).firstOrNull()?.let { hint(it) } }
@@ -179,7 +179,8 @@ class Hub(private val scope: CoroutineScope) {
         fun set() { engine.setMixer(m); dirty = true; settle(false) }
         if (now == null || Role.entries.all { m.of(it).instrumentId == s.mixer.of(it).instrumentId && (m.gain(it) <= 0f || s.mixer.gain(it) > 0f) }) return set()
         mixing = scope.launch {
-            try { await(parts.order(now.request, m, now.positionMs * SAMPLE_RATE / 1000, 8.0)) } catch (t: kotlinx.coroutines.CancellationException) { throw t } catch (t: Throwable) { problem("mixer", t) }
+            // On a slow line the music has gone on by the time the recordings are here, and needs those of its new place.
+            try { for (go in 0 until 4) { val at = engine.state().now?.takeIf { it.request == now.request } ?: break; val all = parts.order(now.request, m, at.positionMs * SAMPLE_RATE / 1000, 8.0); if (all.isEmpty()) break; await(all) } } catch (t: kotlinx.coroutines.CancellationException) { throw t } catch (t: Throwable) { problem("mixer", t) }
             set()
         }
     }
@@ -282,12 +283,25 @@ class Hub(private val scope: CoroutineScope) {
     private var gain = -1f
     private var plenty = false
 
-    /** Hands finished music on until the speaker has [seconds]. */
+    /**
+     * How many seconds the speaker has in stock. Little is enough where each step of the work is short, and lets a hand on a fader be heard at once. A slow
+     * device needs more than its longest step takes; when it has got faster, the stock goes down again.
+     */
+    private var stock = QUEUE; private var toppedMs = 0.0
+
+    /** Hands finished music on until the speaker has its stock, or [seconds] if that is more. */
     private fun topUp(seconds: Double) {
-        if (!engine.isSounding) return
+        if (!engine.isSounding) { toppedMs = 0.0; return }
+        val now = steady(); if (toppedMs > 0) { val step = (now - toppedMs) / 1000; stock = maxOf(stock - step * SHRINK, step * 2).coerceIn(QUEUE, MOST) }; toppedMs = now
         if (engine.generation != generation) { generation = engine.generation; control(MUSIC, "flush", yes(true)) }
-        val target = (seconds * SAMPLE_RATE).toInt()
-        while (pending(MUSIC) < target) { val n = engine.read(out, 0, 2048); if (n == 0) break; remember(n); play(MUSIC, out, n) }
+        val target = (maxOf(seconds, stock) * SAMPLE_RATE).toInt()
+        while (true) {
+            val has = pending(MUSIC); if (has >= target) break
+            // An engine that is read empty believes that it ran dry, and gives nothing until it has a second and a half again. The speaker still has enough.
+            if (engine.bufferedFrames < 2048 && has > SAMPLE_RATE / 10) break
+            val n = engine.read(out, 0, 2048); if (n == 0) break
+            remember(n); play(MUSIC, out, n)
+        }
         val g = engine.gains.at(steady().toLong()); if (abs(g - gain) > 0.001f) { gain = g; control(MUSIC, "gain", num(g)) }
     }
 
@@ -314,7 +328,7 @@ class Hub(private val scope: CoroutineScope) {
 
     private suspend fun work() {
         while (true) {
-            topUp(QUEUE)
+            topUp(0.0)
             val until = steady() + SLICE; var worked = false; var missing: Job? = null
             Fetching.hurry = engine.bufferedFrames < 10L * SAMPLE_RATE
             try {
@@ -342,7 +356,6 @@ class Hub(private val scope: CoroutineScope) {
             delay(33)
             if (visible && engine.isSounding) tell(Tell.Levels(levels()))
             if (++n % 8 == 0 && (engine.isSounding || n % 240 == 0)) try { val before = engine.state().status; if (!opens()) engine.tick(); settle(engine.state().status != before) } catch (t: Throwable) { problem("tick", t) }
-            if (n % 300 == 0) saveDisk()
         }
     }
 
@@ -352,7 +365,7 @@ class Hub(private val scope: CoroutineScope) {
         val going = shown
         tell(Tell.State(if (going != null && s.status != EngineStatus.PLAYING) w.copy(status = EngineStatus.PREPARING, source = going.first, sourceTitle = going.second, now = null, next = null) else w))
         val on = engine.isSounding
-        if (on != sounding) { sounding = on; if (on) { parts.readiness.clear(); topUp(QUEUE) }; control(MUSIC, "on", yes(on)) }
+        if (on != sounding) { sounding = on; if (on) { parts.readiness.clear(); topUp(0.0) }; control(MUSIC, "on", yes(on)) }
         val t = steady()
         if (!changed && (t - savedMs < 5000 || !dirty && !on)) return
         dirty = false
@@ -372,8 +385,10 @@ class Hub(private val scope: CoroutineScope) {
         private const val SAMPLE = "sample"
         /** Six seconds: more than the speaker ever has in stock. */
         private const val SENT = 1 shl 18
-        /** Seconds the speaker has in stock: long enough for a busy moment, short enough for a hand on a fader. */
+        /** The least and the most of [stock], and what it loses in a second. */
         private const val QUEUE = 0.35
+        private const val MOST = 2.5
+        private const val SHRINK = 0.03
         /** Milliseconds of work before messages are heard again. */
         private const val SLICE = 12.0
     }

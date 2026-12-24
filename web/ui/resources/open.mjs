@@ -2,9 +2,11 @@
 const he = (() => { try { const l = JSON.parse(localStorage.getItem('storescore.library') ?? '{}').data?.settings?.language; return l === 'HEBREW' || l !== 'ENGLISH' && /^(he|iw)/.test(new URLSearchParams(location.search).get('lang') ?? navigator.language); } catch (e) { return false; } })();
 const words = he ? {
   old: 'הדפדפן הזה ישן מדי בשביל StoreScore. צריך כרום, אדג׳ או פיירפוקס עדכני, או ספארי 18.2 ומעלה. אפשר גם להוריד את האפליקציה החינמית.', app: 'להורדה',
+  blind: 'StoreScore מצויר בעזרת WebGL, והדפדפן הזה לא מציע אותו כרגע. לרוב עוזר להפעיל האצה גרפית בהגדרות הדפדפן, או לנסות דפדפן אחר. אפשר גם להוריד את האפליקציה החינמית.',
   twice: 'StoreScore כבר פתוח בכרטיסייה אחרת.', here: 'להמשיך כאן', broken: 'הדף לא נטען. כדאי לבדוק את החיבור לאינטרנט ולנסות שוב.', again: 'לנסות שוב', away: 'StoreScore ממשיך בכרטיסייה אחרת.',
 } : {
   old: 'This browser is too old for StoreScore. It needs a current Chrome, Edge or Firefox, or Safari 18.2 or newer. You can also get the free app.', app: 'Get the app',
+  blind: 'StoreScore is drawn with WebGL, which this browser does not offer at the moment. Switching on graphics acceleration in its settings often helps, and so does another browser. You can also get the free app.',
   twice: 'StoreScore is already open in another tab.', here: 'Go on here', broken: 'The page did not load. Check the internet connection and try again.', again: 'Try again', away: 'StoreScore goes on in another tab.',
 };
 const $ = id => document.getElementById(id);
@@ -24,6 +26,9 @@ const able = () => {
   } catch (e) { return false; }
 };
 
+/** Compose draws with WebGL 2 and nothing else. */
+const draws = () => { try { const g = document.createElement('canvas').getContext('webgl2'); g?.getExtension('WEBGL_lose_context')?.loseContext(); return !!g; } catch (e) { return false; } };
+
 /** Two pages would play over each other and overwrite what the other has saved. */
 const alone = () => new Promise(ok => {
   if (!navigator.locks) return ok();
@@ -33,13 +38,15 @@ const alone = () => new Promise(ok => {
   if (new URLSearchParams(location.search).has('away')) { history.replaceState(null, '', location.pathname); say(words.away, words.here, () => { talk.postMessage('away'); take(true); }); } else take(false);
 });
 
-if (!able()) say(words.old, words.app, () => { location.href = `../?lang=${he ? 'he' : 'en'}#get`; });
+if (!able() || !draws()) say(able() ? words.blind : words.old, words.app, () => { location.href = `../?lang=${he ? 'he' : 'en'}#get`; });
 else try {
   await alone();
   const page = await import('./page.mjs');
   $('part') && ($('part').value = .1);
   await page.load(new URL('app.bin', import.meta.url)); $('part') && ($('part').value = .4);
   await import('./screens.mjs');
+  // Whatever goes wrong before the first picture is not thrown here. In a tab that nobody looks at there is no picture, and nothing wrong.
+  let waited = 0; const t = setInterval(() => { if (!$('hello')) clearInterval(t); else if (!document.hidden && ++waited > 30) { clearInterval(t); say(words.broken, words.again, again); } }, 1000);
   // From now on the page also opens without the internet.
   navigator.serviceWorker?.register('sw.js', { updateViaCache: 'none' }).catch(e => console.warn('offline', e.message));
 } catch (e) { console.error(e); say(words.broken, words.again, again); }

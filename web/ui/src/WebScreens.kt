@@ -50,5 +50,6 @@ private fun Fact(icon: ImageVector, title: String, text: String) {
 fun NotificationOffer(@Suppress("unused") playing: Boolean, @Suppress("unused") modifier: Modifier = Modifier) = Unit
 
 internal val LIBRARIES = listOf(
-    "Kotlin, kotlinx.coroutines, kotlinx.serialization, kotlinx-datetime" to "Apache 2.0", "Compose Multiplatform, Material 3, Navigation, Lifecycle" to "Apache 2.0", "Skia" to "BSD 3-Clause",
+    "Kotlin, kotlinx.coroutines, kotlinx.serialization, kotlinx-datetime" to "Apache 2.0", "Compose Multiplatform, Material 3, Navigation, Lifecycle" to "Apache 2.0",
+    "Skia" to "BSD 3-Clause", "js-joda" to "BSD 3-Clause",
 )

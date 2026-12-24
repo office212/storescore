@@ -7,6 +7,9 @@ import kotlin.math.roundToInt
 
 object SynthRendererFactory : ScoreRendererFactory {
     override fun create(piece: Piece, mixer: MixerState, startFrame: Long): AudioSource = SynthRenderer(piece, mixer, startFrame, true)
+
+    /** For a player with a single thread: the way to a start in the middle can take a slow device a second, and [between] is called now and then on it. */
+    fun create(piece: Piece, mixer: MixerState, startFrame: Long, between: () -> Unit): AudioSource = SynthRenderer(piece, mixer, startFrame, true, between = between)
 }
 
 /** Blocks that are really rendered before a start in the middle, so that filters and reverb have settled. */
@@ -17,7 +20,9 @@ internal const val WARM_BLOCKS = 64
  * Starting in the middle replays the preceding notes with all oscillators merely counted forward, not computed;
  * the state that results is the one a full render would have had.
  */
-internal class SynthRenderer(private val piece: Piece, mixer: MixerState, startFrame: Long, reverb: Boolean, private val watch: Watch? = null) : AudioSource {
+internal class SynthRenderer(
+    private val piece: Piece, mixer: MixerState, startFrame: Long, reverb: Boolean, private val watch: Watch? = null, private val between: (() -> Unit)? = null,
+) : AudioSource {
     private val parts = arrayOfNulls<Part>(Role.entries.size)
     private val shift = IntArray(Role.entries.size)
     private val folded = BooleanArray(Role.entries.size)
@@ -44,6 +49,7 @@ internal class SynthRenderer(private val piece: Piece, mixer: MixerState, startF
         for (p in piece.parts) {
             val g = mixer.gain(p.role)
             if (g <= 0f) continue
+            between?.invoke() // an instrument that was not played before opens its pack
             val override = mixer.of(p.role).instrumentId?.takeIf { SynthBank.has(it) }
             val own = SynthBank.instrument(p.instrumentId) ?: SynthBank.instrument(fallback(p.role))!!
             val ins = if (override != null) SynthBank.instrument(override)!! else own
@@ -75,7 +81,7 @@ internal class SynthRenderer(private val piece: Piece, mixer: MixerState, startF
         block = sections[s].startFrame / BLOCK * BLOCK
         val warm = target - WARM_BLOCKS * BLOCK
         // Whoever only wants to know what will be read must not read it.
-        while (block < target) advance(block >= warm && watch == null)
+        while (block < target) { if (between != null && block % (512 * BLOCK) == 0L) between.invoke(); advance(block >= warm && watch == null) }
     }
 
     override fun render(out: FloatArray, offset: Int, frames: Int): Int {
