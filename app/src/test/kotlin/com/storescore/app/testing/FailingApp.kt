@@ -21,3 +21,9 @@ class FailingApp : StoreScoreApp() {
         override fun compose(style: StyleSpec, request: PieceRequest) = if (!fails) ProceduralComposer.compose(style, request) else { last = request; tries.incrementAndGet(); throw OutOfMemoryError("test") }
     }, SynthRendererFactory, CatalogPresets)
 }
+
+/** Its clock can be turned on by days. */
+class TurnedApp : StoreScoreApp() {
+    @Volatile var days = 0L
+    override val clock = { java.time.Instant.now().plus(java.time.Duration.ofDays(days)) }
+}

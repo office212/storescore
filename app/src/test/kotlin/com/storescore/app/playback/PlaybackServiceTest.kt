@@ -37,12 +37,18 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import android.media.AudioDeviceInfo
+import org.robolectric.shadows.AudioDeviceInfoBuilder
+import com.storescore.engine.session.DuckState
+import com.storescore.app.testing.TurnedApp
+import com.storescore.app.reliability.Restart
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ServiceController
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowPowerManager
 import org.robolectric.shadows.ShadowSystemClock
+import org.robolectric.util.ReflectionHelpers
 import java.io.File
 import java.time.Duration
 import java.time.Instant
@@ -88,7 +94,7 @@ class PlaybackServiceTest {
 
     private fun focus(change: Int) {
         val request = shadowOf(app.getSystemService(AudioManager::class.java)).lastAudioFocusRequest.audioFocusRequest
-        org.robolectric.util.ReflectionHelpers.callInstanceMethod<AudioManager.OnAudioFocusChangeListener>(request, "getOnAudioFocusChangeListener").onAudioFocusChange(change)
+        ReflectionHelpers.callInstanceMethod<AudioManager.OnAudioFocusChangeListener>(request, "getOnAudioFocusChangeListener").onAudioFocusChange(change)
     }
 
     private fun playing() = app.hub.state.value.status == EngineStatus.PLAYING && peak > 500
@@ -149,8 +155,7 @@ class PlaybackServiceTest {
     }
 
     @Test fun `the program of the week starts with one tap from outside`() {
-        val all = com.storescore.app.testing.day(from = "00:00", noon = "00:01", to = "23:59")
-        app.library.update { it.copy(week = week(all.copy(blocks = all.blocks.take(2)))) }
+        app.library.update { it.copy(week = always) }
         send(PlaybackService.PLAY_TODAY)
         waitFor("sound") { playing() }
         assertTrue(app.hub.state.value.source is SessionSource.Week)
@@ -238,6 +243,8 @@ class PlaybackServiceTest {
     private val failing get() = app as FailingApp
     private val status get() = app.hub.state.value.status
     private fun position() = app.hub.state.value.now?.positionMs ?: 0L
+    /** Open around the clock, but for the last minute of the day. */
+    private val always = week(com.storescore.app.testing.day(from = "00:00", noon = "00:01", to = "23:59").let { it.copy(blocks = it.blocks.take(2)) })
     private val note get() = notifications.getNotification(Notices.MUSIC_ID)
 
     /** Up to the moment when the engine has given up for now and waits for its next try. */
@@ -310,10 +317,52 @@ class PlaybackServiceTest {
         for (r in listOf(RestartReason.SYSTEM_KILL, RestartReason.CRASH, RestartReason.BOOT)) send(PlaybackService.RECOVER, r)
         pass(1)
         assertEquals(EngineStatus.ERROR, status); assertEquals(n, failing.tries.get()); assertEquals(0, app.reliability.guard.recoveriesThisWeek())
-        val all = com.storescore.app.testing.day(from = "00:00", noon = "00:01", to = "23:59")
-        app.library.update { it.copy(week = week(all.copy(blocks = all.blocks.take(2)))) }
+        app.library.update { it.copy(week = always) }
         failing.fails = false; send(PlaybackService.RECOVER, RestartReason.SCHEDULED_OPENING)
         waitFor("sound") { playing() && app.hub.state.value.source is SessionSource.Week }
+    }
+
+    /** Somebody pauses in the evening and goes home. The process often lives on, and next morning the shop would stay silent. */
+    @Test @Config(application = TurnedApp::class) fun `a pause of yesterday does not hold for the opening of today`() {
+        app.library.update { it.copy(week = always) }
+        for ((why, rest) in listOf(PauseCause.USER to { send(PlaybackService.PAUSE) }, PauseCause.TAKEN_OVER to { focus(AudioManager.AUDIOFOCUS_LOSS) })) {
+            app.hub.play(SessionSource.Week(always), Restart.WEEK); send(PlaybackService.CARRY); waitFor("sound") { playing() }
+            rest(); waitFor("rest") { app.hub.state.value.pause == why }
+            send(PlaybackService.RECOVER, RestartReason.SCHEDULED_OPENING); pass(2); assertEquals("the same day it holds", EngineStatus.PAUSED, status)
+            (app as TurnedApp).days++; frames = 0; send(PlaybackService.RECOVER, RestartReason.SCHEDULED_OPENING)
+            waitFor("the next day") { playing() && frames > 44100 && app.hub.state.value.source is SessionSource.Week }; assertTrue(PlaybackService.foreground)
+        }
+    }
+
+    @Test fun `music whose speaker was gone when the process was killed does not come out of the phone`() {
+        val gone = stored(ENDLESS, Instant.now().minusSeconds(60)).let { it.copy(snapshot = it.snapshot.copy(ducking = DuckState(paused = true, resumesItself = false))) }
+        SessionStore(File(Storage.dir(app), "session.json")).write(gone, true)
+        send(PlaybackService.RECOVER, RestartReason.SYSTEM_KILL); waitFor("rest") { app.hub.state.value.pause == PauseCause.OUTPUT_LOST }
+        pass(30); assertEquals(0L, frames); assertTrue("somebody has to look after it", app.reliability.shouldPlay && PlaybackService.foreground)
+        val speaker = AudioDeviceInfoBuilder.newBuilder().setType(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP).build()
+        // Robolectric leaves out that sound goes into it and does not come from it.
+        ReflectionHelpers.setField(Class.forName("android.media.AudioPort"), ReflectionHelpers.getField(speaker, "mPort"), "mRole", 2)
+        // The first call only lists what is there.
+        shadowOf(app.getSystemService(AudioManager::class.java)).let { it.addOutputDevice(speaker, true); it.removeOutputDevice(speaker, true); it.addOutputDevice(speaker, true) }; waitFor("sound") { playing() }
+    }
+
+    @Test @Config(application = FailingApp::class) fun `an opening in the middle of a call waits for its end`() {
+        giveUp(); focus(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT); pass(3); app.library.update { it.copy(week = always) }
+        shadowOf(app.getSystemService(AudioManager::class.java)).setNextFocusRequestResponse(AudioManager.AUDIOFOCUS_REQUEST_DELAYED)
+        failing.fails = false; send(PlaybackService.RECOVER, RestartReason.SCHEDULED_OPENING); waitFor("rest") { app.hub.state.value.pause == PauseCause.INTERRUPTED }
+        pass(20); assertEquals(0L, frames); focus(AudioManager.AUDIOFOCUS_GAIN); waitFor("sound") { playing() && app.hub.state.value.source is SessionSource.Week }
+    }
+
+    /** With the screen off a try takes some seconds. Nobody hears anything, and many press again. */
+    @Test @Config(application = FailingApp::class) fun `a second press of the button of a speaker does not end the tries`() {
+        giveUp()
+        fun key(code: Int) { controller.get().onStartCommand(Intent(Intent.ACTION_MEDIA_BUTTON).setClass(app, PlaybackService::class.java).putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(KeyEvent.ACTION_DOWN, code)), 0, 1) }
+        for (code in listOf(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_PAUSE)) {
+            key(code); waitFor("a try") { status == EngineStatus.PREPARING }; key(code); pass(15); assertEquals(EngineStatus.ERROR, status); assertTrue(app.reliability.shouldPlay)
+        }
+        failing.fails = false; pass(700); waitFor("sound") { playing() }
+        // Once there is music the button is what it always was.
+        key(KeyEvent.KEYCODE_MEDIA_PAUSE); waitFor("pause") { status == EngineStatus.PAUSED }
     }
 
     @Test @Config(application = FailingApp::class) fun `every button that asks for music tries at once`() {
