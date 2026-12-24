@@ -55,7 +55,7 @@ By the tests above, before the first version was published:
 
 - **Chromium:** the same notes and the same sound as the program; music without gaps through every kind of change with a slow server, and once more with a player that is two to three times slower; a visit in both languages from the first click to a saved file with its certificates; writing Hebrew, a second tab, the internet going away and coming back, opening without it, a new version.
 - **Firefox 162 as people have it, and Safari's engine as Playwright builds it,** both on Linux: all of this except the comparison with the program and the slower player.
-- **Safari 27.2 on a Mac:** a visit in both languages from the first click to a saved file, and the player through every kind of change; the player also on the slowest Mac that GitHub lends. What a person sees there is not proven: these Macs are virtual, and their graphics fail as soon as the page draws, so that not even a plain coloured square appears beside it.
+- **Safari 27.2 on a Mac:** a visit in both languages from the first click to a saved file, and the player through every kind of change; the player also on the slowest Mac that GitHub lends. What a person sees there is not proven: these Macs are virtual, and Safari 27.2 shows nothing on them that is drawn with WebGL, not even a page with a single triangle.
 
 Not checked: a real phone, what Safari 27.2 shows on a real Mac, a real screen reader, a whole day in a shop, loudspeakers. A file takes about four seconds for a minute of music in Chromium and six in Safari's engine.
 
