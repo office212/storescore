@@ -1,9 +1,9 @@
 // Serves the page, the sound packs beside it and the tests under test/, the way GitHub Pages does: one range of bytes per request, texts
-// packed, nothing more.
+// packed, nothing more. Only the tests' own scripts say that they may run beside a page that shares memory: WebKit asks for that before it lets them into a worker.
 // Usage: node server.js <folder> <port> [delay ms]. A GET of /off and /on takes the packs away and brings them back; after /hold?<pattern> only half
 // of whatever matches arrives until /go. What is posted to /inject runs in the page before anything of its own. APART=1 sends what lets a page share memory between its threads.
 const http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib');
-const APART = process.env.APART ? { 'cross-origin-opener-policy': 'same-origin', 'cross-origin-embedder-policy': 'require-corp' } : {};
+const BESIDE = { 'cross-origin-embedder-policy': 'require-corp', 'cross-origin-resource-policy': 'same-origin' }, APART = process.env.APART ? { 'cross-origin-opener-policy': 'same-origin', 'cross-origin-embedder-policy': 'require-corp' } : {};
 const [, , folder, port, delay] = process.argv, packs = path.join(__dirname, '../../sounds/packs'); let off = false, held = null, holds = null, first = '';
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 http.createServer((q, r) => setTimeout(() => {
@@ -15,7 +15,7 @@ http.createServer((q, r) => setTimeout(() => {
   const f = u.endsWith('.ssp') ? path.join(packs, path.basename(u)) : u.startsWith('/test/') ? path.join(__dirname, path.basename(u)) : path.join(folder, path.normalize(u));
   fs.stat(f, (e, s) => {
     if (e || !s.isFile()) { r.writeHead(404); return r.end(); }
-    const h = { 'content-type': types[path.extname(f)] || 'application/octet-stream', 'accept-ranges': 'bytes', 'cache-control': 'max-age=600', ...APART };
+    const h = { 'content-type': types[path.extname(f)] || 'application/octet-stream', 'accept-ranges': 'bytes', 'cache-control': 'max-age=600', ...APART, ...(/^\/test\/.*js$/.test(u) ? BESIDE : {}) };
     const m = /^bytes=(\d+)-(\d*)$/.exec(q.headers.range || '');
     if (/^text|json/.test(h['content-type']) && !m) {
       let text = fs.readFileSync(f, 'utf8'); if (first && u.endsWith('.html')) text = text.replace('<script', () => `<script>${first}</script><script`);

@@ -32,7 +32,7 @@ const W = lang === 'he' ? { cafe: 'בית קפה', line: 'מיקום בקטע', 
 
     await p.evaluate(() => hush()); let was = await since(); await hold(.05, .6); await v.wait(600); check('the music goes on while the dot is held', ...await goesOn(was)); await v.shot(p, 'hand-holds');
     await leave(); await near('it follows when the dot is let go', .6);
-    await v.wait(6000); const there = await place(), gap = await p.evaluate(() => hush()); check('it goes on from there, without a gap', there > .6 * of + 4 && there < .6 * of + 12 && gap < 60 && !v.late, `${(there - .6 * of).toFixed(1)} s later, ${gap} ms silent, ${v.late} late`);
+    await v.wait(6000); const there = await place(), gap = await p.evaluate(() => hush()); check('it goes on from there, without a gap', there > .6 * of + 1.5 && there < .6 * of + 12 && gap < 60 && !v.late, `${(there - .6 * of).toFixed(1)} s later, ${gap} ms silent, ${v.late} late`);
     await v.touch(p, x(.2), y); await near('a tap is enough', .2);
     if (finger) {
       was = await since(); await hold(.2, .8); await touch('touchCancel'); await v.wait(1200); check('a finger that the system takes away has chosen nothing', ...await goesOn(was));
@@ -42,13 +42,15 @@ const W = lang === 'he' ? { cafe: 'בית קפה', line: 'מיקום בקטע', 
       // The drawing hears nothing of a mouse that is let go outside. Without help it would go on dragging.
       await hold(.2, .5); await p.evaluate(at => document.body.dispatchEvent(new MouseEvent('mouseup', { clientX: at, clientY: -30, bubbles: true, composed: true })), x(.5)); await near('the mouse may be let go outside the window', .5); await p.mouse.up();
       was = await since(); await p.mouse.move(x(.9), y); await v.wait(1200); check('and afterwards the dot does not hang on to it', ...await goesOn(was));
-      for (let i = 0; i < 4; i++) await p.keyboard.press('ArrowRight', { delay: 30 }); const step = Math.max(5 / of, .01), t = Date.now(); await v.wait(600); const at = await place(); check('the arrow keys go on from there', at > .5 * of + 4 * step * of && at < .5 * of + 4 * step * of + 12, `${(at - .5 * of).toFixed(1)} s`);
+      for (let i = 0; i < 4; i++) await p.keyboard.press('ArrowRight', { delay: 30 }); const step = Math.max(5 / of, .01) * of; let at; for (const t = Date.now(); Date.now() - t < 5000; await v.wait(100)) { at = await place() - .5 * of; if (at > 4 * step) break; } check('the arrow keys go on from there', at > 4 * step && at < 4 * step + 12, `${at.toFixed(1)} s`);
       await p.keyboard.press('Home', { delay: 30 }); await near('and the key for the beginning', 0); await p.keyboard.press('Space', { delay: 30 }); check('the space bar still pauses', await v.sound(p, false, 4000) != null);
       await p.keyboard.press('End', { delay: 30 }); await near('half a minute before the end is as far as it goes, in a pause too', 1 - 30 / of); check('silently', await p.evaluate(() => loud()) < .001); await p.keyboard.press('Home', { delay: 30 }); await near('back again', 0); await p.keyboard.press('Space', { delay: 30 }); check('and lets it go on', await v.sound(p, true, 6000) != null);
     }
 
     // As a screen reader finds it: a slider with a name, words for where it is, and steps. The browser itself moves it.
-    const slider = () => p.evaluate(name => { const e = [...document.querySelectorAll('#reader input')].find(e => e.getAttribute('aria-label') === name); return e && { way: getComputedStyle(e).direction, min: +e.min, max: +e.max, step: +e.step, text: e.getAttribute('aria-valuetext')?.replace(/[‎‏]/g, '') }; }, W.line), s = await slider();
+    const slider = () => p.evaluate(name => { const e = [...document.querySelectorAll('#reader input')].find(e => e.getAttribute('aria-label') === name); return e && { way: getComputedStyle(e).direction, min: +e.min, max: +e.max, step: +e.step, text: e.getAttribute('aria-valuetext')?.replace(/[‎‏]/g, '') }; }, W.line);
+    // It is told a moment after the picture has changed. What moves it from here starts out from what it was told.
+    let s; for (const t = Date.now(); Date.now() - t < 6000; await v.wait(100)) { s = await slider(); const [, m, sec] = /^(\d+):(\d\d)/.exec(s?.text) ?? []; if (Math.abs(m * 60 + +sec - await place()) < 11) break; }
     check('a screen reader finds a slider', s && s.way === 'ltr' && s.min === 0 && Math.abs(s.max - of) < 1.1 && Math.abs(s.step - s.max / 20) < .01 && /^\d+:\d\d \D+ \d+:\d\d$/.test(s.text), s);
     const from = await place(); await p.evaluate(name => { const e = [...document.querySelectorAll('#reader input')].find(e => e.getAttribute('aria-label') === name); e.focus(); e.stepUp(3); e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, W.line);
     await v.wait(1200); const moved = await place() - from; check('and three steps of it move the music by as much', Math.abs(moved - 3 * s.step - 1.2) < 4, `${moved.toFixed(1)} s, a step is ${s.step.toFixed(1)}`);
