@@ -28,6 +28,7 @@ import com.storescore.app.core.LanguageChoice
 import com.storescore.app.core.PlayerStatus
 import com.storescore.app.core.RealStudio
 import com.storescore.app.core.Tunes
+import com.storescore.app.data.StoredSession
 import com.storescore.app.data.WebLibrary
 import com.storescore.app.di.CatalogPresets
 import com.storescore.app.export.Helper
@@ -54,15 +55,22 @@ import com.storescore.app.ui.visual.Graphics
 import com.storescore.engine.catalog.Styles
 import com.storescore.engine.compose.ProceduralComposer
 import com.storescore.engine.play.EngineParts
+import com.storescore.engine.play.SessionEngine
+import com.storescore.engine.session.SessionCodec
 import com.storescore.engine.synth.SynthBank
 import com.storescore.engine.synth.SynthRendererFactory
 import com.storescore.web.js.memory
+import com.storescore.web.js.steady
+import com.storescore.web.js.warn
+import com.storescore.web.wake
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import java.time.Instant
+import java.time.ZoneId
 import java.util.Locale
 
 /** Builds and owns everything that lives as long as the page. */
@@ -76,6 +84,11 @@ private class WebGraph {
     val graph = AppGraph(library, player, helper, PageHealth, RealStudio(library, player, parts.recipes), Tunes(parts::piece, helper::tune))
     /** The browser has not let any sound out yet. */
     val shut = MutableStateFlow(false)
+    /** The player is still on its way, but what it is going to find is here. */
+    fun wake(session: String?) {
+        val e = SessionEngine(parts, Instant::now, { steady().toLong() }, ZoneId::systemDefault, threaded = false)
+        try { e.wake(session?.let { SessionCodec.decode(StoredSession.serializer(), it) }, library.data.value, false); player.begin(e.state()) } catch (t: Throwable) { warn("last session: ${t.message}") }
+    }
 }
 
 /** Android's questions, which nobody asks a page. */
@@ -94,7 +107,8 @@ fun main() {
     Graphics.shaded = true
     Instruments.bank = SynthBank
     val web = WebGraph()
-    com.storescore.app.system.music(web.library.text, com.storescore.app.system.kept(WebPlayer.SESSION), false, web.player::hear)
+    val session = com.storescore.app.system.kept(WebPlayer.SESSION); web.wake(session)
+    com.storescore.app.system.music(web.library.text, session, false, web.player::hear)
     com.storescore.app.system.leaving(web.library::save)
     com.storescore.app.system.shut { web.shut.value = it }
     com.storescore.app.system.seen(web.player::seen)

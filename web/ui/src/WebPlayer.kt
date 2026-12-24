@@ -11,6 +11,7 @@ import com.storescore.engine.model.L10n
 import com.storescore.engine.model.MixerState
 import com.storescore.engine.model.PieceRequest
 import com.storescore.engine.play.EngineState
+import com.storescore.engine.play.EngineStatus
 import com.storescore.engine.session.SessionSource
 import com.storescore.web.Ask
 import com.storescore.web.Tell
@@ -47,17 +48,24 @@ class WebPlayer : Player {
         }
     }
     private fun show() { states.value = playerState(engine, sample) }
+    /** What is there before the worker has said anything. */
+    fun begin(with: EngineState) { engine = with; show() }
+    /** Shown until the worker answers. It may still be on its way here, and a button that seems dead gets pressed twice. */
+    private fun soon(status: EngineStatus, source: SessionSource?, title: L10n?) {
+        if (source == null || engine.status == EngineStatus.PLAYING) return
+        engine = engine.copy(status = status, source = source, sourceTitle = title, now = null, next = null, offerContinue = false); show()
+    }
     private fun say(a: Ask) = ask(Wire.encodeToString(Ask.serializer(), a))
 
     override fun levels() = heard
     override fun expect(source: SessionSource) = say(Ask.Hint(source))
     override fun expect(proposals: List<PieceRequest>) = say(Ask.Proposals(proposals))
-    override fun play(source: SessionSource, title: L10n) = say(Ask.Play(source, title))
-    override fun pause() { quiet(true); say(Ask.Pause) }
+    override fun play(source: SessionSource, title: L10n) { soon(EngineStatus.PREPARING, source, title); say(Ask.Play(source, title)) }
+    override fun pause() { if (engine.status == EngineStatus.PREPARING) soon(EngineStatus.IDLE, engine.source, engine.sourceTitle); quiet(true); say(Ask.Pause) }
     override fun resume() { quiet(false); say(Ask.Resume) }
     override fun stop() { quiet(true); say(Ask.Stop) }
     override fun next() = say(Ask.Next)
-    override fun continueLast() = resume()
+    override fun continueLast() { soon(EngineStatus.PREPARING, engine.source, engine.sourceTitle); resume() }
     // What a finger drags has to answer at once, not after the way to the worker and back.
     override fun setMixer(mixer: MixerState) { engine = engine.copy(mixer = mixer); show(); say(Ask.Mixer(mixer)) }
     override fun setVolume(volume: Float) { engine = engine.copy(volume = volume); show(); say(Ask.Volume(volume)) }

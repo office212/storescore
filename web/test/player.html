@@ -16,5 +16,7 @@ window.ask = x => w.postMessage(JSON.stringify(x));
 window.peak = () => { const b = new Float32Array(an.fftSize); an.getFloatTimeDomainData(b); return Math.max(...b.map(Math.abs)); };
 /** From now on notes the longest silence; [hush] tells it in milliseconds and begins anew. */
 window.listen = () => { let quiet = 0, since = null; setInterval(() => { const n = performance.now(); if (peak() < .0003) { since ??= n; quiet = Math.max(quiet, n - since); } else since = null; }, 10); window.hush = () => { const q = quiet; quiet = 0; since = null; return Math.round(q); }; };
+// Safari makes no sound before a click, not even in a test.
+addEventListener('click', () => window.ctx?.resume());
 window.loaded = true;
 </script>

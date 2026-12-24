@@ -323,3 +323,11 @@ Still to do for it: the screens (Compose for the web, on the seams made for `:de
 The owner asked to merge the program for computers and to publish it as 1.1.0 with installers for Windows, Mac and Linux, unsigned, with the warning and the steps clear on the release page and on the landing page. Engine, sounds and the Android app are those of 1.0.0.
 - **Order:** the release first, then the landing page and the README, so that no link leads to a file that is not there. `RELEASE` in `site/build.py` names the version that the page offers.
 - **Next, as the owner decided:** the web version, after 1.1.0 is out.
+
+### StoreScore in a browser (asked by the owner, 23 December 2026)
+
+`:web`, a page with the same engine, sounds and screens, compiled to WebAssembly from the sources of `:engine` and `:app`; how, what differs and how to test it stand in `docs/WEB.md`.
+- **App, program and music did not change.** What only they have moved into `Android*.kt` and `Desktop*.kt`. The engine can now say which piece comes next and which bytes of a recording it will read; seven pieces came out the same as before to the last bit.
+- **Checked in Chromium,** by tests that run after every change: the same notes and the same sound as the program; every way in which one music turns into another, also with the player two to three times slower, without a gap and without a recording that comes too late; a visit in both languages from the first click to a saved file; and what can happen to an open page. Every page looked at, in English on a computer and in Hebrew on a phone.
+- **Cost:** about 10 MB for the page, then 5 to 13 MB until the first sound and 8 to 20 MB for three minutes, in the four styles measured. In Chromium 400 MB of memory, 500 to 600 MB while it plays.
+- **Open:** a real phone, Safari and Firefox as people have them, a real screen reader, a day in a shop. A browser starts nothing in the morning by itself, so for a shop's day the app and the program stay the better choice, and the page says so.

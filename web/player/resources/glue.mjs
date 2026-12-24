@@ -2,34 +2,36 @@
 
 let memory, onText, onArrived, onWait = () => {}, onReach = () => {}, onStale = () => {}, early = [];
 export const start = (m, text, arrived, wait, reach, stale) => { memory = m; onText = text; onArrived = arrived; onWait = wait; onReach = reach; onStale = stale; const e = early; early = null; e.forEach(take); };
-const ports = {}, RATE = 44100;
-const played = { music: 0, sample: 0 }, sent = { music: 0, sample: 0 }, dry = { music: 0, sample: 0 }, flushes = { music: 0, sample: 0 };
+const RATE = 44100, line = () => ({ port: null, on: false, sent: 0, played: 0, going: false, at: 0, flushes: 0, unheard: 0 }), lines = { music: line(), sample: line() };
 const take = d => {
   if (typeof d === 'string') return onText(d);
-  if (!d.port) return;
-  ports[d.name] = d.port; sent[d.name] = played[d.name] = flushes[d.name] = 0;
+  const l = lines[d.name]; if (!l) return;
+  Object.assign(l, line(), { port: d.port });
   // A count from before the last flush says nothing about what was sent since.
-  d.port.onmessage = e => { if (e.data.flushes !== flushes[d.name]) return; played[d.name] = e.data.played; dry[d.name] = e.data.dry; };
+  d.port.onmessage = ({ data }) => { l.unheard = 0; if (data.flushes === l.flushes) { l.played = data.played; l.going = data.going; l.at = data.at; } };
 };
 self.onmessage = e => early ? early.push(e.data) : take(e.data);
 export const tell = t => postMessage(t);
 
 // ---- sound ----
 
-export const pcm = (line, at, frames) => { const b = new Int16Array(memory.buffer, at, 2 * frames).slice(); sent[line] += frames; ports[line]?.postMessage(b, [b.buffer]); };
+export const pcm = (name, at, frames) => { const l = lines[name], b = new Int16Array(memory.buffer, at, 2 * frames).slice(); l.sent += frames; l.port?.postMessage(b, [b.buffer]); };
 /**
- * What the speaker still has. While the engine is in the middle of a long step, no word from the speaker gets in here, so the time since the step began
- * counts as played.
+ * What the speaker still has. Its last word about that may be old: none gets in here during a long step, and Firefox then hands them on one at a time. So
+ * each says when it was spoken, and the time since counts as played. A speaker that has been shut says nothing at all, however often we listen.
  */
-let turn = 0; const on = {};
-export const pending = line => {
-  const now = performance.now(); if (!turn) { turn = now; setTimeout(() => { turn = 0; }); }
-  return Math.max(0, sent[line] - played[line] - (on[line] ? Math.round((now - turn) * RATE / 1000) : 0));
+let turn = false;
+export const pending = name => {
+  if (!turn) { turn = true; for (const n in lines) lines[n].unheard++; setTimeout(() => { turn = false; }); }
+  const l = lines[name], now = Date.now();
+  if (l.on && l.going && l.unheard < 10) l.played = Math.min(l.sent, l.played + Math.max(0, now - l.at) * RATE / 1000);
+  l.at = now; return Math.round(l.sent - l.played);
 };
-export const gaps = line => dry[line];
 /** on, gain, flush, and nothing else: see worklet.js. */
-export const control = (line, what, x) => { if (what === 'flush') { sent[line] = played[line] = 0; flushes[line]++; } if (what === 'on') on[line] = x; ports[line]?.postMessage({ [what]: x }); };
-export const hasLine = line => line in ports;
+export const control = (name, what, x) => {
+  const l = lines[name]; if (what === 'flush') { l.sent = l.played = 0; l.flushes++; l.at = Date.now(); } if (what === 'on') { l.on = l.going = x; l.at = Date.now(); }
+  l.port?.postMessage({ [what]: x });
+};
 
 const bell = new MessageChannel(), waiting = [];
 bell.port1.onmessage = () => waiting.shift()();
@@ -39,14 +41,13 @@ export const breathe = f => { waiting.push(f); bell.port2.postMessage(0); };
 // ---- recordings: in memory, else on this device, else from the server, in pieces ----
 
 const PIECE = 65536, MOST = 96 << 20, RUN = 8, LINES = 8;
-let base = '', sizes = {}, made = 2166136261, heads = new Map(), held = 0, disk = null, fetched = 0;
+let base = '', sizes = {}, made = 2166136261, heads = new Map(), held = 0, disk = null;
 const kept = new Map(), flying = new Map();
 
 export const packs = url => { base = url; };
 export const size = name => sizes[name] ?? -1;
 /** The directory of a pack, which is always here. */
 export const headSize = name => heads.get(name)?.length ?? 0;
-export const fetchedBytes = () => fetched;
 
 // ---- the way to the server ----
 
@@ -71,7 +72,7 @@ const whole = (name, range) => { if (+range?.split('/')[1] !== sizes[name]) thro
 export const loadHeads = async (writes, done) => {
   const all = await insist(async () => { const r = await fetch(new URL('heads.bin', import.meta.url)); if (r.status === 404) throw GONE; if (!r.ok) throw new Error(r.status); return new Uint8Array(await r.arrayBuffer()); });
   if (!all) return;
-  fetched += all.length; let at = 4 + new DataView(all.buffer).getUint32(0, true);
+  let at = 4 + new DataView(all.buffer).getUint32(0, true);
   for (const [name, n, size] of JSON.parse(new TextDecoder().decode(all.subarray(4, at)))) { heads.set(name, all.subarray(at, at + n)); sizes[name] = size; at += n; }
   for (const b of all) made = Math.imul(made ^ b, 16777619);
   disk = await openDisk(writes); done();
@@ -93,16 +94,14 @@ const here = (name, i) => {
 /** Now, whatever it takes. Only for what nobody foresaw: the speaker is given some seconds of music first, because everything stands still meanwhile. */
 const fetchNow = (name, i) => {
   onWait();
-  const from = i * PIECE, to = Math.min(sizes[name], from + PIECE) - 1; late++; console.warn('late', name, i);
+  const from = i * PIECE, to = Math.min(sizes[name], from + PIECE) - 1; console.warn('late', name, i);
   for (let go = 0; go < 3; go++) try {
     const x = new XMLHttpRequest(); x.open('GET', base + name + '.ssp', false); x.setRequestHeader('Range', `bytes=${from}-${to}`); x.responseType = 'arraybuffer'; x.send();
     if (x.status !== 206) continue;
-    whole(name, x.getResponseHeader('content-range')); const b = new Uint8Array(x.response); fetched += b.length; keep(name, i, b); disk?.put(name, i, b); return b;
+    whole(name, x.getResponseHeader('content-range')); const b = new Uint8Array(x.response); keep(name, i, b); disk?.put(name, i, b); return b;
   } catch (e) { }
   return null;
 };
-let late = 0;
-export const lateFetches = () => late;
 
 export const read = (name, at, into, n) => {
   const out = new Uint8Array(memory.buffer, into, n), head = heads.get(name);
@@ -129,7 +128,6 @@ const fetchRun = (name, from, to) => new Promise(ok => { // pieces from..to
       const b = new Uint8Array(await r.arrayBuffer()); if (b.length !== z - a) throw new Error('short ' + name); return b;
     });
     if (!all) return ok(false);
-    fetched += all.length;
     for (let i = from; i <= to; i++) { const b = all.slice((i - from) * PIECE, (i - from + 1) * PIECE); keep(name, i, b); disk?.put(name, i, b); }
     ok(true);
   });

@@ -5,7 +5,6 @@ import com.storescore.app.data.StoredSession
 import com.storescore.app.data.parseLibrary
 import com.storescore.app.di.CatalogPresets
 import com.storescore.app.playback.likely
-import com.storescore.app.reliability.Restart
 import com.storescore.engine.catalog.Styles
 import com.storescore.engine.compose.ProceduralComposer
 import com.storescore.engine.model.AudioSource
@@ -22,10 +21,8 @@ import com.storescore.engine.play.EngineStatus
 import com.storescore.engine.play.Readiness
 import com.storescore.engine.play.SessionEngine
 import com.storescore.engine.play.proposal
-import com.storescore.engine.session.RestartReason
 import com.storescore.engine.session.SessionCodec
 import com.storescore.engine.session.SessionSource
-import com.storescore.engine.session.SessionStatus
 import com.storescore.engine.synth.SynthBank
 import com.storescore.web.Ask
 import com.storescore.web.Tell
@@ -36,6 +33,7 @@ import com.storescore.web.first
 import com.storescore.web.js.steady
 import com.storescore.web.js.warn
 import com.storescore.web.pump
+import com.storescore.web.wake
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitAll
@@ -123,12 +121,7 @@ class Hub(private val scope: CoroutineScope) {
     private fun load(safe: Boolean = false) {
         if (loaded) return
         loaded = true
-        // A page may not make a sound before somebody touches it, so what was cut off waits to be continued.
-        val cut = stored?.let { if (it.snapshot.status == SessionStatus.PLAYING) it.copy(snapshot = it.snapshot.copy(status = SessionStatus.PAUSED_BY_USER)) else it }
-        when (val r = Restart.decide(cut, library, RestartReason.USER_OPENED_APP, Instant.now(), ZoneId.systemDefault(), safe)) {
-            is Restart.Restore -> engine.restore(r.session.snapshot, r.reason, r.session.title)
-            else -> Unit
-        }
+        engine.wake(stored, library, safe)
     }
 
     // ---- starts: first the recordings, then the music ----

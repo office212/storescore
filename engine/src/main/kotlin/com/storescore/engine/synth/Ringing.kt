@@ -37,27 +37,35 @@ internal object Ringing {
         for (i in 1 until n) { val x = t[i]; var j = i; while (j > 0 && (t[j - 1].vel > x.vel || t[j - 1].vel == x.vel && t[j - 1].key > x.key)) { t[j] = t[j - 1]; j-- }; t[j] = x }
         val curves = Array(n) { fromPeak(curve(t[it])) }; val ups = Array(n) { FloatArray(curves[it].size) }
         val now = FloatArray(2 * NEAR + 1); val ring = FloatArray(n); val live = BooleanArray(n) { true }
+        val key = FloatArray(n) { t[it].key }; val vel = IntArray(n) { t[it].vel }; val near = arrayOfNulls<Array<IntArray>>(n); var dropped = true
         // Again with the mended takes and without the dropped ones: where several notes in a row went wrong, the first round sees too few good ones.
-        repeat(ROUNDS) {
-            val near = Array(n) { i -> if (live[i]) Array(3) { beside(t, live, i, (it - 1) * HEARD) } else emptyArray() }; val fault = FloatArray(n)
+        for (round in 0 until ROUNDS) {
+            // Who stands beside whom changes only when somebody leaves. A round that changes nothing is the last, as the next would see the same.
+            if (dropped) { val left = live.count { it }.let { c -> var j = 0; IntArray(c) { while (!live[j]) j++; j++ } }; for (i in 0 until n) near[i] = if (live[i]) Array(3) { beside(key, vel, left, i, (it - 1) * HEARD) } else null }
+            dropped = false; var mended = false; val fault = FloatArray(n)
             // Only a take that really dies early is touched. The rest stay as recorded.
             val steps = IntArray(RING_DB.size * n); val short = BooleanArray(n)
             for ((q, line) in RING_DB.withIndex()) {
                 for (i in 0 until n) ring[i] = ring(curves[i], ups[i], line)
                 for (i in 0 until n) {
                     var usual = 0f
-                    for (c in near[i]) if (c.size >= 3) { for (k in c.indices) now[k] = ring[c[k]]; now.sort(0, c.size); usual = maxOf(usual, now[c.size / 2]) }
+                    near[i]?.let { for (c in it) if (c.size >= 3) { for (k in c.indices) now[k] = ring[c[k]]; now.sort(0, c.size); usual = maxOf(usual, now[c.size / 2]) } }
                     steps[q * n + i] = kotlin.math.ceil(usual * SHARE).toInt(); if (ring[i] < usual * SHORT + COARSE) short[i] = true
                 }
             }
-            for (i in 0 until n) if (short[i]) for ((q, line) in RING_DB.withIndex()) fault[i] = maxOf(fault[i], tilt(curves[i], ups[i], steps[q * n + i], line))
+            for (i in 0 until n) if (short[i]) {
+                val was = ups[i].copyOf()
+                for ((q, line) in RING_DB.withIndex()) fault[i] = maxOf(fault[i], tilt(curves[i], ups[i], steps[q * n + i], line))
+                if (!was.contentEquals(ups[i])) mended = true
+            }
             for (i in 0 until n) ring[i] = ring(curves[i], ups[i], RING_DB[1])
             for (i in 0 until n) if (live[i] && fault[i] > WRONG_DB) for (j in 0 until n) if (j != i && live[j]) {
                 val far = abs(t[j].key - t[i].key); val twin = far < 0.5f && t[j].vel == t[i].vel
                 // Mending is not enough: whatever is nearest and rings longer.
                 val stand = fault[i] > MOST_DB && ring[j] > ring[i] * 1.2f && (far < 0.5f || far < STAND_IN && t[j].vel == t[i].vel)
-                if (twin && fault[j] <= WRONG_DB || stand) live[i] = false
+                if (twin && fault[j] <= WRONG_DB || stand) { live[i] = false; dropped = true }
             }
+            if (!mended && !dropped) break
         }
         val out = ArrayList<Take>(n)
         for (i in 0 until n) if (live[i]) { if (ups[i].any { it >= 1f }) t[i].lift = gains(curves[i], ups[i]); out += t[i] }
@@ -71,19 +79,19 @@ internal object Ringing {
         return c
     }
 
-    /** For every semitone within a fifth of the note [off] semitones from take [i], the take that plays it at this strength, other notes only. */
-    private fun beside(t: Array<Take>, live: BooleanArray, i: Int, off: Int): IntArray {
-        val near = IntArray(2 * NEAR + 1); var c = 0; val low = t.minOf { it.key } - 0.5f; val high = t.maxOf { it.key } + 0.5f
+    /** For every semitone within a fifth of the note [off] semitones from take [i], the one of the takes [left] that plays it at this strength, other notes only. */
+    private fun beside(key: FloatArray, vel: IntArray, left: IntArray, i: Int, off: Int): IntArray {
+        val near = IntArray(2 * NEAR + 1); var c = 0; val low = key.min() - 0.5f; val high = key.max() + 0.5f
         for (p in -NEAR..NEAR) {
-            val key = t[i].key + off + p; if (key < low || key > high) continue
+            val at = key[i] + off + p; if (at < low || at > high) continue
             var best = -1; var least = Float.MAX_VALUE; var same = 0
-            for (j in t.indices) if (live[j]) {
+            for (j in left) {
                 // The strength next to it stands in where a note lacks this one.
-                val far = abs(t[j].key - key) + abs(t[j].vel - t[i].vel) * 0.01f
-                if (best >= 0 && t[j].vel == t[best].vel && abs(t[j].key - t[best].key) < 0.5f) { same++; if ((p + NEAR) % same == 0) best = j; least = minOf(least, far) }
+                val far = abs(key[j] - at) + abs(vel[j] - vel[i]) * 0.01f
+                if (best >= 0 && vel[j] == vel[best] && abs(key[j] - key[best]) < 0.5f) { same++; if ((p + NEAR) % same == 0) best = j; least = minOf(least, far) }
                 else if (far < least) { least = far; best = j; same = 1 }
             }
-            if (abs(t[best].key - t[i].key) >= 0.5f) near[c++] = best
+            if (abs(key[best] - key[i]) >= 0.5f) near[c++] = best
         }
         return near.copyOf(c)
     }

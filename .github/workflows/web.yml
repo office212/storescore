@@ -11,7 +11,19 @@ concurrency:
 permissions:
   contents: read
 jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: sh web/test/build.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: web-page, path: web/ui/build/site, retention-days: 7 }
   page:
+    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -19,45 +31,41 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "21" }
       - uses: gradle/actions/setup-gradle@v4
-      - name: Build
-        run: sh web/test/build.sh
+      - uses: actions/download-artifact@v4
+        with: { name: web-page, path: page }
       - name: Get a browser
         run: |
           npm install --no-save --prefix "$RUNNER_TEMP/browser" playwright@1.63.0
           node "$RUNNER_TEMP/browser/node_modules/playwright/cli.js" install --with-deps chromium
           echo "NODE_PATH=$RUNNER_TEMP/browser/node_modules" >> "$GITHUB_ENV"
+          mkdir -p pictures
       - name: The same notes and the same sound as on the JVM
         run: |
-          node web/test/notes.js web/ui/build/site bossa-cafe gulf-evening_qanun_in-rast wedding-joy_two-step string-quartet_clarinet_staccato
-          node web/test/same.js web/ui/build/site bossa-cafe gulf-evening_qanun_in-rast
+          node web/test/notes.js page bossa-cafe gulf-evening_qanun_in-rast wedding-joy_two-step string-quartet_clarinet_staccato
+          node web/test/same.js page bossa-cafe gulf-evening_qanun_in-rast
       - name: One music after another, without a gap, and once more on a slow device
         run: |
-          node web/test/changes.js web/ui/build/site
-          SLOW=1 node web/test/changes.js web/ui/build/site
+          node web/test/changes.js page
+          SLOW=1 node web/test/changes.js page
       - name: A visit in both languages, on a computer and on a phone
         run: |
-          mkdir -p pictures
-          node web/test/journey.js web/ui/build/site pictures en
-          node web/test/journey.js web/ui/build/site pictures he phone
+          node web/test/journey.js page pictures en
+          node web/test/journey.js page pictures he phone
       - name: What can happen to an open page
-        run: node web/test/life.js web/ui/build/site pictures
+        run: node web/test/life.js page pictures
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: web-pictures, path: pictures }
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: web-page, path: web/ui/build/site, retention-days: 7 }
-  # The engines of Firefox and Safari. These are Playwright's builds of them, not the browsers that people have.
+  # Firefox as the machine has it, which is the one that people have; Playwright's build of Safari's engine; and Safari itself.
   others:
-    needs: page
-    if: always()
+    needs: build
     strategy:
       fail-fast: false
       matrix:
         include:
           - { browser: firefox, os: ubuntu-latest }
           - { browser: webkit, os: ubuntu-latest }
-          - { browser: webkit, os: macos-latest }
+          - { browser: safari, os: macos-15-intel }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     continue-on-error: true
@@ -66,20 +74,30 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: web-page, path: page }
-      - name: Get the browser, and a loudspeaker that nobody hears
+      - name: Get what drives the browser
         run: |
           npm install --no-save --prefix "$RUNNER_TEMP/browser" playwright@1.63.0
-          node "$RUNNER_TEMP/browser/node_modules/playwright/cli.js" install --with-deps ${{ matrix.browser }}
           echo "NODE_PATH=$RUNNER_TEMP/browser/node_modules" >> "$GITHUB_ENV"
-          if [ "$RUNNER_OS" = Linux ]; then sudo apt-get install -y -q pulseaudio > /dev/null; pulseaudio --start --exit-idle-time=-1; pactl load-module module-null-sink; fi
+          if [ $BROWSER = webkit ]; then node "$RUNNER_TEMP/browser/node_modules/playwright/cli.js" install --with-deps webkit; fi
           mkdir -p pictures
+      - name: A loudspeaker that nobody hears, and a screen that nobody sees
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q > /dev/null; sudo apt-get install -y -q pulseaudio xvfb libegl1 libgles2 libgl1-mesa-dri libglx-mesa0 > /dev/null
+          pulseaudio --start --exit-idle-time=-1; pactl load-module module-null-sink
+          if [ $BROWSER = firefox ]; then firefox --version; echo "FIREFOX=$(readlink -f "$(which firefox)")" >> "$GITHUB_ENV"; Xvfb :7 -screen 0 1400x1000x24 & echo "DISPLAY=:7" >> "$GITHUB_ENV"; fi
+      - name: Let Safari be driven, and give it a loudspeaker
+        if: runner.os == 'macOS'
+        run: |
+          sudo safaridriver --enable; safaridriver --version
+          brew install --cask blackhole-2ch || true; sudo killall coreaudiod || true; sleep 3; system_profiler SPAudioDataType || true
       - run: node web/test/journey.js page pictures en
       - if: always()
-        run: node web/test/journey.js page pictures he phone
+        run: node web/test/journey.js page pictures he ${{ matrix.browser != 'safari' && 'phone' || '' }}
       - if: always()
         run: node web/test/changes.js page
-      - if: always()
+      - if: always() && matrix.browser != 'safari'
         run: node web/test/life.js page pictures
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "web-pictures-${{ matrix.browser }}-${{ matrix.os }}", path: pictures }
+        with: { name: "web-pictures-${{ matrix.browser }}", path: pictures }

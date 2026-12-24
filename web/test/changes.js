@@ -13,7 +13,7 @@ const day = () => ({ type: 'day', program: { id: 'd', name: 'Day', closesAt: clo
   const port = 9400 + process.pid % 500, server = spawn('node', [path.join(__dirname, 'server.js'), folder, port, delay], { stdio: 'inherit' }), b = await launch(true); let late = 0, bad = 0;
   try {
     const p = await b.newPage(); p.on('console', m => { if (m.text().startsWith('late')) { late++; if (process.env.LATE) console.log('   ', m.text()); } else console.log('console', m.text().slice(0, 900)); }); p.on('pageerror', e => console.log('error', e.message));
-    const open = async session => { await p.goto(`http://127.0.0.1:${port}/test/player.html`); await p.waitForFunction(() => window.loaded); await p.evaluate(s => boot(null, s), session); await p.waitForFunction(() => states.length || log.length, null, { timeout: 20000 }); };
+    const open = async session => { await p.goto(`http://127.0.0.1:${port}/test/player.html`); await p.waitForFunction(() => window.loaded); await p.evaluate(s => boot(null, s), session); await p.waitForFunction(() => states.length || log.length, null, { timeout: 20000 }); await p.mouse.click(50, 50); };
     /** Gives a command, waits until [done] says that it took effect, and lets the music go on for a while. */
     const step = async (name, ask, done, seconds = 5, quietBefore = false) => {
       late = 0; const t = Date.now(); await p.evaluate(([a, q]) => { window.before = told.state.state; stood = 0; if (!q) hush(); ask(a); }, [ask, quietBefore]);

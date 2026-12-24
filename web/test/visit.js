@@ -1,13 +1,12 @@
 // A person in front of the page, for the other tests: looks, clicks, types, listens and takes pictures.
-const { launch, phone: PHONE } = require('./browser.js'), { spawn } = require('child_process'), path = require('path');
+const { visitor, phone: PHONE, name: BROWSER } = require('./browser.js'), { spawn } = require('child_process'), path = require('path');
 const ALL = 'const all = []; const walk = n => { for (const e of n.querySelectorAll("*")) { if (e.shadowRoot) walk(e.shadowRoot); all.push(e); } }; walk(document);';
 // A button with several texts has a line for each; the first is its name.
 const label = e => e.getAttribute('aria-label') ?? (e.children.length ? '' : e.textContent);
 
 module.exports = async ({ folder, out, lang = 'en', phone, delay = 30, watch = true }) => {
   const port = 8200 + process.pid % 700, serve = () => spawn('node', [path.join(__dirname, 'server.js'), folder, port, String(delay)], { stdio: 'inherit' }); let server = serve();
-  const b = await launch();
-  const c = await b.newContext({ ...(phone ? PHONE : { viewport: { width: 1280, height: 800 } }), locale: lang === 'he' ? 'he-IL' : 'en-US' });
+  const { b, c, close } = await visitor({ ...(phone ? PHONE : { viewport: { width: 1280, height: 800 } }), locale: lang === 'he' ? 'he-IL' : 'en-US' });
   // An ear right in front of the speaker.
   await c.addInitScript(() => {
     const old = AudioNode.prototype.connect;
@@ -33,16 +32,18 @@ module.exports = async ({ folder, out, lang = 'en', phone, delay = 30, watch = t
     look: (p, name) => p.evaluate(`(() => { ${ALL} const label = ${label}; for (const e of all) if (label(e).split('\\n')[0] === ${JSON.stringify(name)} && !e.closest('[inert]')) { const r = e.getBoundingClientRect(), y = r.y + r.height / 2; if (r.width && y > 0 && y < innerHeight) return { x: r.x, y: r.y, width: r.width, height: r.height }; } return null; })()`),
     /** Whether a text stands anywhere on the page. */
     says: (p, text) => p.evaluate(`(() => { ${ALL} const t = ${JSON.stringify(text)}; return all.some(e => (e.getAttribute('aria-label') || '').includes(t) || [...e.childNodes].some(n => n.nodeType === 3 && n.data.includes(t))); })()`),
+    async saysSoon(p, text, ms = 6000) { for (const t = Date.now(); ;) { const r = await v.says(p, text); if (r || Date.now() - t > ms) return r; await v.wait(100); } },
     async where(p, name, ms = 6000) { for (const t = Date.now(); ;) { const r = await v.look(p, name); if (r || Date.now() - t > ms) return r; await v.wait(100); } },
     async press(p, name) { const r = await v.where(p, name); if (!r) { console.log('NOT FOUND', name); return false; } await v.touch(p, r.x + r.width / 2, r.y + r.height / 2); return true; },
-    touch: (p, x, y) => phone ? p.touchscreen.tap(x, y) : p.mouse.click(x, y),
+    // Nothing arrives in a real Firefox when Playwright taps on it.
+    touch: (p, x, y) => phone && BROWSER !== 'firefox' ? p.touchscreen.tap(x, y) : p.mouse.click(x, y),
     tree: p => p.evaluate(`(() => { ${ALL} const label = ${label}; return all.filter(e => e.closest('#reader') && label(e)).map(e => (e.closest('[inert]') ? '(' : '') + (e.getAttribute('role') ?? e.localName) + ':' + label(e).replaceAll('\\n', ' / ') + ['checked', 'current', 'disabled', 'valuetext'].map(a => e.getAttribute('aria-' + a)).map((x, i) => x && x !== 'false' ? ' [' + ['on', 'current', 'disabled', x][i] + ']' : '').join('')).join('\\n').slice(0, 6000); })()`),
     shot: (p, name) => p.screenshot({ path: path.join(out, `${name}-${lang}${phone ? '-phone' : ''}.png`) }),
     /** Until there is sound, or none for half a second. */
     sound: (p, on = true, ms = 25000) => p.evaluate(async ([on, ms]) => { const t = performance.now(); let since = null; while (performance.now() - t < ms) { const l = loud(); if (on ? l > .003 : l < .0005) { since ??= performance.now(); if (on || performance.now() - since > 500) return Math.round(performance.now() - t); } else since = null; await new Promise(f => setTimeout(f, 10)); } return null; }, [on, ms]),
-    packs: on => fetch(v.url + (on ? 'on' : 'off')),
+    packs: on => fetch(v.url + (on ? 'on' : 'off')), player: here => fetch(v.url + (here ? 'go' : 'hold')),
     serverAway() { server.kill(); }, serverBack() { server = serve(); return v.wait(400); },
-    async close() { await b.close(); server.kill(); },
+    async close() { await close(); server.kill(); },
   };
   return v;
 };

@@ -29,7 +29,7 @@ kotlin {
         browser(); binaries.executable()
     }
     sourceSets.wasmJsMain {
-        kotlin.srcDir("src"); kotlin.srcDir(shared.map { it.destinationDir }); kotlin.srcDir(version); resources.srcDir("resources")
+        kotlin.srcDir("src"); kotlin.srcDir("../both"); kotlin.srcDir(shared.map { it.destinationDir }); kotlin.srcDir(version); resources.srcDir("resources")
         dependencies { implementation(project(":web:core")); implementation(libs.coroutines.core) }
     }
 }

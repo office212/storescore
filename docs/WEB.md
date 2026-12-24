@@ -30,13 +30,13 @@ node web/test/notes.js $S <style>...    # the same notes as on the JVM
 node web/test/same.js $S <style>...     # the same sound as on the JVM
 ```
 
-`BROWSER=firefox` or `webkit` runs them in another browser that Playwright has installed. `SLOW=1` keeps Chromium from optimising the program while it runs, which makes the player two to three times slower. `.github/workflows/web.yml` runs them after every change.
+`BROWSER` names another browser: `firefox` (with `FIREFOX=/path/to/firefox` the one that people have; it needs a screen, for example that of `xvfb-run`), `webkit` (Safari's engine, as Playwright builds it), `safari` (on a Mac, after `sudo safaridriver --enable`; only `journey.js` and `changes.js`) or `gtk` (WebKitGTK, likewise). `SLOW=1` keeps Chromium from optimising the program while it runs, which makes the player two to three times slower. `.github/workflows/web.yml` runs the tests after every change.
 
 ## How it is made
 
 - **`web/core`** compiles the sources of `:engine` for the browser. What they take from Java (`java.time`, `java.nio`, a few collections) stands in `web/core/src/java`, written again as far as the engine needs it.
 - **`web/player`** makes the music, in a worker, so that the screens never wait for it. An `AudioWorklet` plays what is finished; it has a third of a second of music in stock, and more on a device where single steps of the work take long. Files are made in a second worker while the music goes on.
-- **`web/ui`** compiles the screens of `:app`, the way `:desktop` does. What is different in a browser stands in `Web*.kt`; what the browser itself has to do, in `resources/*.mjs`.
+- **`web/ui`** compiles the screens of `:app`, the way `:desktop` does. What is different in a browser stands in `Web*.kt`; what the browser itself has to do, in `resources/*.mjs`. `web/both` is compiled into the page and into the player.
 - **Recordings.** All of them are 622 MB, one style needs a small part: 5 to 13 MB until the first sound and 8 to 20 MB for the first three minutes, in the four styles measured. The page itself is about 10 MB, once. `Scouts` in the engine walks through a piece ahead of the music and names the bytes it is going to read; the page fetches those in pieces of 64 KB, ahead of time, and keeps them on the device, in one file in the order in which they came, with a map of places and checksums beside it. What was fetched a second before the page was closed is there the next time. `SessionEngine.ifPlayed` and its neighbours and `coming()` say which piece comes next, before it is made. If a recording is missed all the same, the player fetches it on the spot; the tests count how often, and expect zero.
 - **Versions.** Everything except `index.html`, `app.webmanifest` and `sw.js` lies in a folder named after its content, so a new version never mixes with an old one. An open page looks for a new version every three hours and offers it.
 
