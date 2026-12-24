@@ -10,7 +10,7 @@ const DRIVERS = {
 const wait = ms => new Promise(f => setTimeout(f, ms));
 // What the page says and what goes wrong in it is picked up with the next question.
 const SAID = `window.said = []; for (const k of ['log', 'info', 'warn', 'error']) { const old = console[k]; console[k] = (...a) => { said.push([k === 'warn' ? 'warning' : k, a.map(String).join(' ')]); old.apply(console, a); }; }
-addEventListener('error', e => said.push(['pageerror', e.message])); addEventListener('unhandledrejection', e => said.push(['pageerror', String(e.reason?.stack ?? e.reason)]));`;
+addEventListener('error', e => said.push(['pageerror', e.message + '\\n' + (e.error?.stack ?? '')])); addEventListener('unhandledrejection', e => said.push(['pageerror', String(e.reason?.stack ?? e.reason)]));`;
 
 exports.launch = async name => {
   const port = 4600 + process.pid % 300, base = `http://127.0.0.1:${port}`, how = DRIVERS[name], [program, ...args] = how.start(String(port));
@@ -31,8 +31,12 @@ exports.launch = async name => {
       for (const [k, text] of r.said) if (k === 'pageerror') ears.pageerror.forEach(e => e({ message: text })); else ears.console.forEach(e => e({ type: () => k, text: () => text }));
       if (r.bad) throw new Error('page.evaluate: ' + r.bad); return r.ok;
     };
-    const click = (x, y) => call('POST', at + '/actions', { actions: [{ type: 'pointer', id: 'hand', parameters: { pointerType: how.finger ? 'touch' : 'mouse' }, actions: [
-      { type: 'pointerMove', duration: 0, x: Math.round(x), y: Math.round(y) }, { type: 'pointerDown', button: 0 }, { type: 'pause', duration: 60 }, { type: 'pointerUp', button: 0 }] }] });
+    const click = async (x, y) => {
+      await call('POST', at + '/actions', { actions: [{ type: 'pointer', id: 'hand', parameters: { pointerType: how.finger ? 'touch' : 'mouse' }, actions: [
+        { type: 'pointerMove', duration: 0, x: Math.round(x), y: Math.round(y) }, { type: 'pointerDown', button: 0 }, { type: 'pause', duration: 60 }, { type: 'pointerUp', button: 0 }] }] });
+      // The iPhone's driver leaves the finger on the glass until it is told to let go of everything.
+      if (how.finger) await call('DELETE', at + '/actions');
+    };
     // Safari puts files where a person would find them.
     const folder = path.join(os.homedir(), 'Downloads'), files = () => { try { return fs.readdirSync(folder).filter(f => !f.endsWith('.download')); } catch (e) { return []; } }, old = new Set(files());
     const looking = setInterval(() => { for (const f of files()) if (!old.has(f)) { old.add(f); ears.download.forEach(e => e({ suggestedFilename: () => f, saveAs: async to => { await wait(500); await fs.promises.copyFile(path.join(folder, f), to); } })); } }, 300); looking.unref();

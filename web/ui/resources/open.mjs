@@ -3,10 +3,12 @@ const he = (() => { try { const l = JSON.parse(localStorage.getItem('storescore.
 const words = he ? {
   old: 'הדפדפן הזה ישן מדי בשביל StoreScore. צריך כרום, אדג׳ או פיירפוקס עדכני, או ספארי 18.2 ומעלה. אפשר גם להוריד את האפליקציה החינמית.', app: 'להורדה',
   blind: 'StoreScore מצויר בעזרת WebGL, והדפדפן הזה לא מציע אותו כרגע. לרוב עוזר להפעיל האצה גרפית בהגדרות הדפדפן, או לנסות דפדפן אחר. אפשר גם להוריד את האפליקציה החינמית.',
+  gone: 'הגרפיקה של הדפדפן נפלה, ולכן StoreScore לא יכול להופיע. אפשר לנסות שוב, או לפתוח אותו בדפדפן אחר. אפשר גם להוריד את האפליקציה החינמית.',
   twice: 'StoreScore כבר פתוח בכרטיסייה אחרת.', here: 'להמשיך כאן', broken: 'הדף לא נטען. כדאי לבדוק את החיבור לאינטרנט ולנסות שוב.', again: 'לנסות שוב', away: 'StoreScore ממשיך בכרטיסייה אחרת.',
 } : {
   old: 'This browser is too old for StoreScore. It needs a current Chrome, Edge or Firefox, or Safari 18.2 or newer. You can also get the free app.', app: 'Get the app',
   blind: 'StoreScore is drawn with WebGL, which this browser does not offer at the moment. Switching on graphics acceleration in its settings often helps, and so does another browser. You can also get the free app.',
+  gone: 'The graphics of this browser have failed, so StoreScore cannot be shown. You can try again, or open it in another browser. You can also get the free app.',
   twice: 'StoreScore is already open in another tab.', here: 'Go on here', broken: 'The page did not load. Check the internet connection and try again.', again: 'Try again', away: 'StoreScore goes on in another tab.',
 };
 const $ = id => document.getElementById(id);
@@ -17,6 +19,8 @@ const say = (text, label, act) => {
   if (label) { const b = document.createElement('button'); b.id = 'act'; b.textContent = label; b.onclick = act; h.append(b); }
 };
 const again = () => location.reload();
+// See mend() in page.mjs.
+addEventListener('picture', e => { if (e.detail) $('hello')?.remove(); else say(words.gone, words.again, again); });
 
 // Kotlin needs garbage collection and exceptions of WebAssembly: a module of a few bytes that uses both.
 const able = () => {

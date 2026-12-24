@@ -40,6 +40,9 @@ const [, , folder, out] = process.argv, OFF = 'The recorded instruments cannot b
     const before = await full(); await chip.evaluate(c => c.x.loseContext()); await v.wait(800); const taken = await lost(); await chip.evaluate(c => c.x.restoreContext()); await v.wait(1500);
     await v.press(p, 'Styles'); await v.wait(1500); const after = await full(); check('the picture comes back when it was taken away', before && taken && !await lost() && after && !after.equals(before), `${!!before} ${taken} ${!!after}`);
     check('and the music never noticed', await p.evaluate(() => loud()) > 0); await v.shot(p, 'life-picture-back');
+    // And when it does not come back?
+    await chip.evaluate(c => c.x.loseContext()); check('if it does not come back, the page says so', await p.waitForFunction(() => document.getElementById('say')?.textContent.startsWith('The graphics'), null, { timeout: 15000 }).then(() => true, () => false)); await v.shot(p, 'life-no-picture');
+    await chip.evaluate(c => c.x.restoreContext()); await v.wait(1500); await v.press(p, 'Home'); await v.wait(1500); check('and when it comes back after all, everything is there again', !await p.$('#hello') && !!await full());
     // What was to be drawn when the memory went is drawn into nothing, and WebKit calls each stroke of it an error.
     v.errors.splice(errors, v.errors.length, ...v.errors.slice(errors).filter(e => !/^WebGL: INVALID_OPERATION/.test(e)));
 

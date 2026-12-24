@@ -123,12 +123,16 @@ export const keys = f => addEventListener('keydown', e => {
 export const ready = () => { mend(); requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById('hello')?.remove())); };
 /**
  * A phone takes the graphics memory away from pages in the background. The browser gives it back to those that ask, and the screens start anew on it when
- * they are told a size. In between no new size may reach them.
+ * they are told a size. In between no new size may reach them. If it does not come back, or goes again and again, nobody shall look at an empty page.
  */
 const mend = () => {
-  const c = document.getElementById('app').shadowRoot.querySelector('canvas'); let lost = false;
-  c.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; });
-  c.addEventListener('webglcontextrestored', () => { lost = false; dispatchEvent(new Event('resize')); });
+  const c = document.getElementById('app').shadowRoot.querySelector('canvas'); let lost = false, gone = false, seconds = 0, times = [];
+  const tell = back => { if (gone === !back) return; gone = !back; dispatchEvent(new CustomEvent('picture', { detail: back })); };
+  c.addEventListener('webglcontextlost', e => {
+    e.preventDefault(); lost = true; seconds = 0; if (!document.hidden) times = [...times.filter(t => performance.now() - t < 30000), performance.now()]; if (times.length > 2) tell(false);
+    const t = setInterval(() => { if (!lost) return clearInterval(t); if (!document.hidden && ++seconds > 4) tell(false); }, 1000);
+  });
+  c.addEventListener('webglcontextrestored', () => { lost = false; dispatchEvent(new Event('resize')); if (times.length < 3) tell(true); });
   addEventListener('resize', e => { if (lost) e.stopImmediatePropagation(); }, { capture: true });
 };
 
