@@ -45,6 +45,15 @@ class TryAgainTest {
         }
     }
 
+    /** Whoever presses in vain while memory is full must not have ended the tries with that. */
+    @Test fun `an error in the middle of play or next is not the end of the tries`() {
+        for (source in listOf(endless, day)) for (press in listOf<(SessionEngine) -> Unit>({ it.resume() }, { it.next() })) for (n in 0..7) {
+            val x = Trouble(); val s = Sim(nine, x.fake); s.engine.play(source, null); s.sec(5); x.on = true; s.until { s.status == EngineStatus.ERROR }; s.sec(2)
+            var looks = 0; s.onLook = { if (looks++ == n) throw Sim.Full }; runCatching { press(s.engine) }; s.onLook = {}
+            s.sec(1); assertEquals("$source $n", EngineStatus.ERROR, s.status); x.on = false; s.until(700) { s.status == EngineStatus.PLAYING }
+        }
+    }
+
     @Test fun `it is tried soon, and then less and less often`() {
         val x = Trouble(true); val s = Sim(nine, x.fake); s.engine.play(endless, null); s.sec(3); assertEquals(EngineStatus.ERROR, s.status)
         val times = ArrayList<Long>(); var last = s.problems.size

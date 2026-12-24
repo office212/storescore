@@ -72,7 +72,7 @@ fun LibraryScreen() {
                     MoreMenu(r.name, listOf(MenuAction(R.string.delete, StoreIcons.Delete, true) {
                         val before = graph.library.data.value.recipes
                         graph.library.removeRecipe(r.id)
-                        nav.say(gone, undo) { graph.library.update { d -> d.copy(recipes = d.recipes.restored(before) { it.id == r.id }) } }
+                        nav.say(gone, undo) { graph.library.update { d -> d.copy(recipes = d.recipes.restored(before) { it.id == r.id || it.recipe == r.recipe }) } }
                     }))
                 }
             }
@@ -131,7 +131,7 @@ private fun PieceRow(p: SavedPiece, playing: Boolean, undo: String) {
             MenuAction(R.string.delete, StoreIcons.Delete, true) {
                 val before = graph.library.data.value.pieces
                 graph.library.update { d -> d.copy(pieces = d.pieces.filter { it.id != p.id }) }
-                nav.say(gone, undo) { graph.library.update { d -> d.copy(pieces = d.pieces.restored(before) { it.id == p.id }) } }
+                nav.say(gone, undo) { graph.library.update { d -> d.restored(p.request, before) } }
             },
         ))
     }
@@ -215,7 +215,7 @@ fun PlaylistScreen(id: String) {
                         add(MenuAction(R.string.duplicate, StoreIcons.Duplicate) { save(Edit.duplicate(draft, item.id, fresh)) })
                         add(MenuAction(R.string.remove, StoreIcons.Delete, true) {
                             save(Edit.remove(draft, item.id))
-                            nav.say(gone, undo) { graph.library.data.value.playlists.find { it.id == id }?.let { graph.putPlaylist(Edit.add(it, item, index)) } }
+                            nav.say(gone, undo) { graph.library.data.value.playlists.find { it.id == id }?.let { save(Edit.add(it, item, index)) } }
                         })
                     })
                 }

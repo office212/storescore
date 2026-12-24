@@ -49,6 +49,8 @@ private fun WeekProgram.with(t: Target, p: DayProgram?): WeekProgram = when (t) 
 }
 
 private fun AppGraph.setWeek(w: WeekProgram?) = library.update { it.copy(week = w) }
+/** For "undo": what was done to other days since then stays. */
+private fun AppGraph.week(change: (WeekProgram) -> WeekProgram) = library.update { d -> d.copy(week = d.week?.let(change)) }
 
 @Composable
 fun DayScreen() {
@@ -156,9 +158,9 @@ private fun ProgramPane(w: WeekProgram, at: Target, open: (String) -> Unit) {
                     val date = special?.from ?: today.with(java.time.temporal.TemporalAdjusters.nextOrSame((at as Target.Weekday).day))
                     nav.export(ExportTarget.Session(SessionSource.Day(program), name, date))
                 })
-                add(MenuAction(R.string.day_close, StoreIcons.Close, danger = true) { graph.setWeek(w.with(at, null)); nav.say(closedText, undo) { graph.setWeek(w) } })
+                add(MenuAction(R.string.day_close, StoreIcons.Close, danger = true) { graph.setWeek(w.with(at, null)); nav.say(closedText, undo) { graph.week { it.with(at, program) } } })
             }
-            if (special != null) add(MenuAction(R.string.special_delete, StoreIcons.Delete, danger = true) { graph.setWeek(Edit.removeException(w, special.id)); nav.say(closedText, undo) { graph.setWeek(w) } })
+            if (special != null) add(MenuAction(R.string.special_delete, StoreIcons.Delete, danger = true) { graph.setWeek(Edit.removeException(w, special.id)); nav.say(closedText, undo) { graph.week { it.copy(exceptions = it.exceptions.restored(w.exceptions) { e -> e.id == special.id }) } } })
         })
     }
 
@@ -277,7 +279,7 @@ private fun DaySheets(sheet: String, w: WeekProgram, at: Target, onTarget: (Stri
         sheet == "closing" -> ClosingSheet(program, close, ::save)
         sheet.startsWith("b") -> program.blocks.find { it.id == sheet.drop(1) }?.let { b ->
             val gone = str(R.string.block_removed, b.name ?: b.content.name(he))
-            BlockSheet(b, program, close, ::save) { save(Edit.removeBlock(program, b.id)); close(); nav.say(gone, undo) { graph.setWeek(w) } }
+            BlockSheet(b, program, close, ::save) { save(Edit.removeBlock(program, b.id)); close(); nav.say(gone, undo) { graph.week { it.with(at, program) } } }
         }
     }
 }
@@ -401,7 +403,7 @@ internal fun ColumnScope.TemplateChooser(w: WeekProgram, at: Target, onDismiss: 
     val mine by library { d -> d.programs.filter { it.template } }
     var whole by rememberSaveable { mutableStateOf(false) }
     val done = str(R.string.template_used); val undo = str(R.string.undo)
-    fun use(week: WeekProgram) { graph.setWeek(week); onDismiss(); nav.say(done, undo) { graph.setWeek(w) } }
+    fun use(week: WeekProgram) { val all = whole; graph.setWeek(week); onDismiss(); nav.say(done, undo) { if (all) graph.setWeek(w) else graph.week { it.with(at, w.at(at)) } } }
     Row(Modifier.padding(horizontal = Space.lg), Arrangement.spacedBy(Space.sm)) {
         StoreChip(str(R.string.apply_day), !whole, { whole = false })
         StoreChip(str(R.string.apply_week), whole, { whole = true })

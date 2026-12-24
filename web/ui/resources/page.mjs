@@ -1,6 +1,7 @@
 // What the screens ask of the browser. The names are those of WebPage.kt.
 
 import { lay } from './player/speaker.mjs';
+import './player/count.mjs';
 export { reader, readerSoon } from './reader.mjs';
 let memory;
 export const start = m => { memory = m; };

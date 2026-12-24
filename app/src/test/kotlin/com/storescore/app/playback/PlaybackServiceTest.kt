@@ -273,7 +273,7 @@ class PlaybackServiceTest {
     @Test @Config(application = FailingApp::class) fun `after a failure everything stays ready, and the music comes back by itself`() {
         val wake = ShadowPowerManager.getLatestWakeLock()
         giveUp()
-        assertNull("Android takes the card of a player that rests off the lock screen", note.extras.getString(Notification.EXTRA_TEMPLATE))
+        assertNull("Android takes the card of a player that rests off the lock screen", note.extras.getString(Notification.EXTRA_TEMPLATE)); assertNull("whoever tidies up does not mean stop", note.deleteIntent)
         assertEquals(listOf("Play", "Stop"), note.actions.map { it.title.toString() }); assertTrue(note.flags and Notification.FLAG_ONGOING_EVENT != 0)
         assertTrue(app.reliability.shouldPlay); assertTrue("the processor may not sleep", wake.isHeld)
         assertNull("without the focus nobody tells us that another app plays", shadowOf(app.getSystemService(AudioManager::class.java)).lastAbandonedAudioFocusRequest)
@@ -328,8 +328,11 @@ class PlaybackServiceTest {
         pass(1)
         assertEquals(EngineStatus.ERROR, status); assertEquals(n, failing.tries.get()); assertEquals(0, app.reliability.guard.recoveriesThisWeek())
         app.library.update { it.copy(week = program) }
-        failing.fails = false; send(PlaybackService.RECOVER, RestartReason.SCHEDULED_OPENING)
+        // Even in the middle of a try, which holds the sound already. The program needs it as well.
+        val hold = CountDownLatch(1); failing.hold = hold; var sec = 0; while (failing.tries.get() == n) { pass(1); assertTrue(sec++ < 60) }; assertEquals(EngineStatus.ERROR, status)
+        failing.fails = false; send(PlaybackService.RECOVER, RestartReason.SCHEDULED_OPENING); hold.countDown()
         waitFor("sound") { playing() && app.hub.state.value.source is SessionSource.Week }
+        app.sendBroadcast(Intent(AudioManager.ACTION_AUDIO_BECOMING_NOISY)); waitFor("rest without the speaker") { app.hub.state.value.pause == PauseCause.OUTPUT_LOST }
     }
 
     /** Somebody pauses in the evening and goes home. The process often lives on, and next morning the shop would stay silent. */
@@ -343,6 +346,33 @@ class PlaybackServiceTest {
             waitFor("the next day") { playing() && frames > 44100 && app.hub.state.value.source is SessionSource.Week }; assertTrue(PlaybackService.foreground)
             app.hub.stop(); waitFor("silence") { status == EngineStatus.IDLE }; peak = 0
         }
+        // Other music has no closing time.
+        app.hub.play(ENDLESS, null); send(PlaybackService.CARRY); waitFor("sound") { playing() }; send(PlaybackService.PAUSE); waitFor("rest") { status == EngineStatus.PAUSED }
+        send(PlaybackService.RECOVER, RestartReason.SCHEDULED_OPENING); pass(2); assertEquals("the same day it holds", EngineStatus.PAUSED, status)
+        (app as NoonApp).days++; send(PlaybackService.RECOVER, RestartReason.SCHEDULED_OPENING); waitFor("the program") { playing() && app.hub.state.value.source is SessionSource.Week }
+    }
+
+    /** Changed in the evening, closed for a holiday or switched off: the engine still knows the program that it was started with. */
+    @Test @Config(application = NoonApp::class) fun `a program opens as it is by then, not as it was the day before`() {
+        val day = app as NoonApp; app.library.update { it.copy(week = program) }; fun rest() { send(PlaybackService.PAUSE); waitFor("rest") { status == EngineStatus.PAUSED } }
+        app.hub.play(SessionSource.Week(program), Restart.WEEK); send(PlaybackService.CARRY); waitFor("sound") { playing() }
+        // By its alarm, and where the process looks at the clock by itself.
+        for (alarm in listOf(true, false)) {
+            rest(); val new = program.copy(name = "$alarm"); app.library.update { it.copy(week = new) }; day.days++
+            if (alarm) send(PlaybackService.RECOVER, RestartReason.SCHEDULED_OPENING) else pass(31)
+            waitFor("the new program") { playing() && (app.hub.state.value.source as SessionSource.Week).program == new }
+        }
+        // A fader that was moved in the pause is saved soon, although there is little else to do.
+        rest(); app.hub.setVolume(.3f); pass(7); val file = SessionStore(File(Storage.dir(app), "session.json")); waitFor("saved") { file.read()?.snapshot?.volume == .3f }
+        app.library.update { it.copy(settings = it.settings.copy(autoStartProgram = false)) }; day.days++; pass(31); assertEquals(EngineStatus.WAITING, status)
+        app.library.update { it.copy(settings = it.settings.copy(autoStartProgram = true), week = null) }; day.days++; pass(31); assertEquals(EngineStatus.IDLE, status)
+    }
+
+    @Test fun `opening the app does not bring music out of the phone whose speaker was gone, but whoever presses play has it`() {
+        val gone = stored(ENDLESS, app.clock().minusSeconds(60)).let { it.copy(snapshot = it.snapshot.copy(ducking = DuckState(paused = true, resumesItself = false))) }
+        SessionStore(File(Storage.dir(app), "session.json")).write(gone, true)
+        app.hub.peek(false); waitFor("rest") { app.hub.state.value.pause == PauseCause.OUTPUT_LOST }; pass(5); assertEquals(0L, frames)
+        send(PlaybackService.RESUME); waitFor("sound") { playing() }
     }
 
     @Test fun `music whose speaker was gone when the process was killed does not come out of the phone`() {

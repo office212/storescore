@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.storescore.app.R
 import com.storescore.app.core.removeRecipe
+import com.storescore.app.core.restored
 import com.storescore.app.core.saveRecipe
 import com.storescore.app.ui.components.*
 import com.storescore.app.ui.nav.LocalGraph
@@ -60,12 +61,14 @@ internal fun ColumnScope.TuningPanel(recipe: MusicRecipe, onDone: () -> Unit) {
         SettingsRow(str(R.string.recipe_save), icon = StoreIcons.Save, onClick = { naming = true })
         if (mine.isNotEmpty()) {
             SectionHeader(str(R.string.recipes), Modifier.padding(horizontal = Space.lg))
-            val removed = str(R.string.removed_named); val undo = str(R.string.undo)
+            val undo = str(R.string.undo)
             for (r in mine) Row(verticalAlignment = Alignment.CenterVertically) {
+                val gone = str(R.string.removed_named, r.name)
                 SettingsRow(r.name, Modifier.weight(1f), subtitle = Styles.find(r.recipe.styleId)?.name?.text(), onClick = { studio.open(r.recipe); onDone() })
                 StoreIconButton(StoreIcons.Delete, str(R.string.delete_named, r.name), {
+                    val before = graph.library.data.value.recipes
                     graph.library.removeRecipe(r.id)
-                    nav.say(removed.format(r.name), undo) { graph.library.update { d -> d.copy(recipes = listOf(r) + d.recipes) } }
+                    nav.say(gone, undo) { graph.library.update { d -> d.copy(recipes = d.recipes.restored(before) { it.id == r.id || it.recipe == r.recipe }) } }
                 }, Modifier.padding(end = Space.xs), tint = c.inkMuted)
             }
         }

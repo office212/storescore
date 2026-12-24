@@ -82,7 +82,8 @@ fun CounterScreen() = StoreScoreTheme(ThemeMode.Counter) {
         )
         if (s.status == PlayerStatus.WAITING) s.nextOpening?.let { Text(str(R.string.starts_by_itself_at, clockText(it)), style = StoreTheme.type.body, color = c.inkMuted) }
         else if (s.status == PlayerStatus.ERROR) {
-            Text(str(R.string.player_error_text), style = StoreTheme.type.body, color = c.inkMuted)
+            // The page does not scroll. On a small phone with large letters the two buttons need the room.
+            if (size.height / LocalDensity.current.fontScale >= if (side) 380.dp else 560.dp) Text(str(R.string.player_error_text), style = StoreTheme.type.body, color = c.inkMuted)
             StoreButton(str(R.string.player_error_stop), graph.player::stop, style = ButtonStyle.Quiet)
         }
         else if (s.active) Text(endText(s), style = StoreTheme.type.body, color = c.inkMuted)

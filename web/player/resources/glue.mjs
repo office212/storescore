@@ -1,5 +1,7 @@
 // What the player's worker asks of the browser: messages, recordings, files. The rest of it is Kotlin, in src.
 
+import './count.mjs';
+
 let memory, onText, onArrived, onWait = () => {}, onReach = () => {}, onStale = () => {}, early = [];
 export const start = (m, text, arrived, wait, reach, stale) => { memory = m; onText = text; onArrived = arrived; onWait = wait; onReach = reach; onStale = stale; const e = early; early = null; e.forEach(take); };
 const RATE = 44100, line = () => ({ port: null, ring: null, on: false, sent: 0, played: 0, going: false, at: 0, flushes: 0, unheard: 0 }), lines = { music: line(), sample: line() };
@@ -76,15 +78,15 @@ export const headSize = name => heads.get(name)?.length ?? 0;
 
 let failing = 0, told = true;
 const wait = ms => new Promise(f => { const end = () => { clearTimeout(t); removeEventListener('online', end); f(); }, t = setTimeout(end, ms); addEventListener('online', end); });
-/** Asks until there is an answer: music that lacks an instrument is worse than music that waits. */
-const insist = async ask => {
+/** Asks until there is an answer: music that lacks an instrument is worse than music that waits. [rest] is told when it waits between two tries, and when that is over. */
+const insist = async (ask, rest = () => { }) => {
   for (let go = 0; ; go++) try {
     const r = await ask(); failing = 0; if (!told) { told = true; onReach(true); } return r;
   } catch (e) {
     if (e === GONE) { onStale(); return null; }
     // One slow answer is not worth a word; a line that has been dead for some seconds is.
     failing ||= Date.now() - (e.quiet ?? 0); if (told && Date.now() - failing > 4000) { told = false; onReach(false); }
-    await wait(Math.min(5000, 300 * 3 ** go));
+    rest(true); await wait(Math.min(5000, 300 * 3 ** go)); rest(false);
   }
 };
 /** Bytes that the line brings in a millisecond while something is under way, as far as that matters for [fits]. Not known in the beginning. */
@@ -177,7 +179,8 @@ const fetchRun = (name, from, to) => { let job; const p = new Promise(ok => { //
       if (r.status !== 206) throw new Error(name + ' ' + r.status);
       whole(name, r.headers.get('content-range'));
       if (b.length !== z - a) throw new Error('short ' + name); return b;
-    });
+      // One recording that the server refuses again and again must not keep the others from coming.
+    }, off => { busy += off ? -1 : 1; under += off ? -job.size : job.size; if (off) pull(); });
     if (!all) return ok(false);
     for (let i = from; i <= to; i++) { const b = all.slice((i - from) * PIECE, (i - from + 1) * PIECE); keep(name, i, b); disk?.put(name, i, b); }
     ok(true);

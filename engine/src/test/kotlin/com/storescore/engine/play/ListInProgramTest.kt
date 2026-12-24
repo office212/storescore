@@ -70,12 +70,32 @@ class ListInProgramTest {
         s.engine.setMixer(MixerState().with(Role.LEAD, PartMix(volume = .5f))); s.engine.next(); s.sec(8); assertEquals('B', s.song); assertEquals(0, s.silent)
         // After a place that was chosen in a pause as well.
         s.engine.pause(); s.sec(5); s.place(50); s.sec(1); s.engine.next(); s.sec(8); assertEquals('C', s.song)
+        // And right after a pause or a corrected clock, while the music is still being made anew.
+        s.engine.pause(); s.sec(70); s.engine.resume(); s.engine.next(); s.sec(8); assertEquals('D', s.song)
+        s.now = s.now.plusSeconds(100); s.engine.tick(); assertTrue(s.engine.isChanging); s.engine.next(); s.sec(8); assertEquals('A', s.song)
+    }
+
+    /** An entry can stand for an hour of one kind of music. Whoever leaves one piece of it does not leave the hour, and neither does one piece that cannot be made. */
+    @Test fun `an entry of many pieces goes on until another one is announced`() {
+        fun play(s: Sim, limit: ItemLimit, shuffle: Boolean = false) { s.engine.play(day(Playlist("l", "l", List(3) { PlayItem.Style("i$it", STYLES[it], 11L + it, limit) }, shuffle = shuffle)), null); s.sec(20) }
+        val acts = linkedMapOf<String, (Sim) -> Unit>("next" to { it.engine.next() }, "a place" to { it.place(40) }, "a pause" to { it.engine.pause(); it.sec(120); it.engine.resume() },
+            "a long pause" to { it.engine.pause(); it.sec(720); it.engine.resume() }, "a corrected clock" to { it.now = it.now.plusSeconds(100) })
+        for (shuffle in listOf(false, true)) for ((what, act) in acts) {
+            val s = Sim(nine.plusSeconds(5)); play(s, ItemLimit.Minutes(60), shuffle); val kind = s.engine.state().now!!.request.styleId
+            repeat(3) { assertEquals(what, kind, s.engine.state().next!!.request.styleId); act(s); s.sec(10); assertEquals(what, kind, s.engine.state().now!!.request.styleId) }
+        }
+        val s = Sim(nine); play(s, ItemLimit.Tracks(2)); s.until { s.engine.state().next!!.request.styleId == STYLES[1] }; s.engine.next(); s.sec(10); assertEquals(STYLES[1], s.engine.state().now!!.request.styleId)
+        // One bad piece, and a kind of music of which none can be made.
+        for (all in listOf(false, true)) {
+            val f = FakeEngine(); var bad: PieceRequest? = null; f.renderFails = { p, _ -> p.request.styleId == STYLES[0] && (all || (bad ?: p.request.also { bad = it }) == p.request) }
+            val x = Sim(nine.plusSeconds(5), f); play(x, ItemLimit.Endless); assertEquals(STYLES[if (all) 1 else 0], x.engine.state().now!!.request.styleId); assertEquals(if (all) 2 else 1, x.problems.size)
+        }
     }
 
     @Test fun `in a shuffled list no song comes again right after itself`() {
         for (n in listOf(2, 3, 10)) for (next in listOf(false, true)) repeat(12) { k ->
             val s = Sim(nine.plusSeconds(61L * k)); s.engine.play(day(list(n, shuffle = true)), null); s.sec(5); val a = s.song
-            if (next) { s.engine.next(); s.sec(8); assertNotEquals("$n $k", a, s.song) } else { s.place(50); s.sec(5); assertNotEquals("$n $k", a, s.told) }
+            if (next) { val told = s.told; s.engine.next(); s.sec(8); assertEquals("$n $k", told, s.song); assertNotEquals("$n $k", a, s.song) } else { s.place(50); s.sec(5); assertNotEquals("$n $k", a, s.told) }
         }
         // One song for ever is what somebody has chosen.
         val s = Sim(nine); s.engine.play(day(list(3, repeat = RepeatRule.ONE)), null); s.sec(20); s.place(50); s.sec(5); assertEquals('A', s.told)

@@ -76,19 +76,19 @@ class Broken : Composer {
 }
 
 /** Draws the inside of the window into pictures, on the thread that also draws the real one. Time goes as fast as the pictures are drawn. */
-fun stage(desk: DesktopGraph, width: Int = 1180, height: Int = 800, scale: Float = 1f, start: Route? = null, act: Stage.() -> Unit) {
+fun stage(desk: DesktopGraph, width: Int = 1180, height: Int = 800, scale: Float = 1f, start: Route? = null, letters: Float = 1f, act: Stage.() -> Unit) {
     Catalog.load(); Graphics.shaded = false
-    val s = Stage(desk, (width * scale).toInt(), (height * scale).toInt(), scale, start)
+    val s = Stage(desk, (width * scale).toInt(), (height * scale).toInt(), scale, start, letters)
     try { s.settle(1200); s.act() } finally { s.close() }
 }
 
-class Stage(private val desk: DesktopGraph, width: Int, height: Int, scale: Float, start: Route?) {
+class Stage(private val desk: DesktopGraph, width: Int, height: Int, scale: Float, start: Route?, letters: Float) {
     private var at by mutableStateOf(start); private var openings by mutableIntStateOf(0)
     private var time = 0L
     private val trees = ArrayList<SemanticsOwner>()
     private fun <T> onScreen(work: () -> T): T { var r: Result<T>? = null; SwingUtilities.invokeAndWait { r = runCatching(work) }; return r!!.getOrThrow() }
     private val scene = onScreen {
-        ImageComposeScene(width, height, Density(scale), Dispatchers.Swing) {
+        ImageComposeScene(width, height, Density(scale, letters), Dispatchers.Swing) {
             CompositionLocalProvider(LocalLifecycleOwner provides Awake) { Box(Told(trees)) { Content(desk, desk.library.data.value.settings.language.locale(), at, openings) } }
         }
     }

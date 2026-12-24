@@ -50,6 +50,7 @@ jobs:
         run: |
           node web/test/notes.js page bossa-cafe gulf-evening_qanun_in-rast wedding-joy_two-step string-quartet_clarinet_staccato
           node web/test/same.js page bossa-cafe gulf-evening_qanun_in-rast
+          node web/test/count.js
       - name: One music after another, without a gap, and once more on a slow device
         if: ${{ !cancelled() && matrix.half == 'player' }}
         run: |

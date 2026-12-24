@@ -60,6 +60,7 @@ for w in ('light', 'regular', 'medium', 'semibold'):
 
 for f in (HERE / 'img').iterdir(): shutil.copy(f, OUT / 'img')
 for f in ('style.css', 'page.js'): shutil.copy(HERE / f, OUT)
+shutil.copy(ROOT / 'web/player/resources/count.mjs', OUT)
 page = (HERE / 'index.html').read_text()
 # The newest release whose files can be downloaded. Change it only after they are published.
 RELEASE = '1.1.1'

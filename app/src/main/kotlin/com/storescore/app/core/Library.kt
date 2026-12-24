@@ -85,6 +85,14 @@ fun <T> List<T>.restored(before: List<T>, same: (T) -> Boolean): List<T> {
 fun LibraryData.saved(request: PieceRequest): SavedPiece? = pieces.firstOrNull { it.request.sameMusic(request) }
 fun LibraryData.isFavorite(request: PieceRequest): Boolean = saved(request)?.favorite == true
 
+/** For "undo" after saving, removing or deleting this piece: it is as it was [before], except for a heart that was given or taken since. */
+fun LibraryData.restored(request: PieceRequest, before: List<SavedPiece>): LibraryData {
+    fun same(p: SavedPiece) = p.request.sameMusic(request)
+    val now = saved(request); val was = before.firstOrNull(::same)
+    val piece = when { was == null -> now?.copy(kept = false); now == null -> was; else -> was.copy(favorite = now.favorite) }?.takeIf { it.kept || it.favorite }
+    return copy(pieces = pieces.restored((if (was == null) pieces else before).mapNotNull { if (same(it)) piece else it }, ::same))
+}
+
 fun Library.toggleFavorite(p: Proposal, he: Boolean) = toggleFavorite(p.request, p.title.get(he))
 
 /** A second tap takes the heart away, and the piece too unless it was also saved. */

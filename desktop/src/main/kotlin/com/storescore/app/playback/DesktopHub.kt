@@ -103,14 +103,15 @@ class PlaybackHub(
 
     /** After the computer was switched on, or when the shop opens. Music somebody chose, or paused, is left alone. */
     fun recover(reason: RestartReason, safe: Boolean) = act(true, "recover: $reason") {
-        val before = states.value.status
-        if (before != EngineStatus.IDLE && before != EngineStatus.ERROR && before != EngineStatus.WAITING) return@act
+        // A pause of yesterday does not hold for today.
+        if (states.value.status == EngineStatus.PAUSED) beat()
+        if (!Restart.isFree(engine.state(), saved, reason, now())) return@act
         engine.calmStart = reason == RestartReason.BOOT
         restore(reason, safe)
     }
 
     /** The computer slept, or its clock was changed. */
-    fun clockChanged() = act(name = "clock changed") { engine.tick() }
+    fun clockChanged() = act(name = "clock changed") { beat() }
 
     /** Saves and falls silent. Waits, because the program ends right after this. */
     fun close() {
@@ -166,7 +167,7 @@ class PlaybackHub(
         if (shouldPlay != guarded) { keeper.guard(shouldPlay); guarded = shouldPlay }
         save(changed)
         output.check(AudioOutput.now())
-        later(when { on -> LOOK_EVERY; s.status == EngineStatus.WAITING || s.status == EngineStatus.PAUSED && s.nextOpening != null -> 15_000L; s.status == EngineStatus.ERROR || dirty -> 1000L; else -> -1L })
+        later(when { on -> LOOK_EVERY; s.status == EngineStatus.ERROR || dirty -> 1000L; s.status == EngineStatus.WAITING || s.status == EngineStatus.PAUSED && s.nextOpening != null -> 15_000L; else -> -1L })
     }
 
     /** One task that comes back by itself, because to plan the next look needs memory. Nothing may end the row, least of all full memory, which is no Exception. */
@@ -174,7 +175,14 @@ class PlaybackHub(
     private fun later(ms: Long) { dueMs = if (ms < 0) Long.MAX_VALUE else AudioOutput.now() + ms }
     private fun look() {
         later(1000L)
-        try { val before = engine.state().status; engine.tick(); settle(engine.state().status != before) } catch (t: Throwable) { try { Log.error("tick", t) } catch (_: Throwable) { } }
+        try { val before = engine.state().status; beat(); settle(engine.state().status != before) } catch (t: Throwable) { try { Log.error("tick", t) } catch (_: Throwable) { } }
+    }
+
+    /** Time goes on. A program that opens begins as it is by now, not as it was when it was started: it may have been changed, closed for today or switched off. */
+    private fun beat() {
+        val rested = states.value.status.let { it == EngineStatus.WAITING || it == EngineStatus.PAUSED }
+        settings(); engine.tick()
+        if (rested && engine.isSounding && Restart.isOld(engine.state().source, library.data.value)) { engine.stop(); restore(RestartReason.SCHEDULED_OPENING, false) }
     }
 
     private fun save(changed: Boolean) {

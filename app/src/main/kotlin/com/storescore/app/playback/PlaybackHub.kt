@@ -157,7 +157,7 @@ class PlaybackHub(
     fun afterCommands(then: () -> Unit) { control.post(then) }
 
     /** Time or time zone changed. */
-    fun clockChanged() = act { engine.tick() }
+    fun clockChanged() = act { beat() }
 
     /**
      * After a restart, a boot or an alarm. [done] is told, on the control thread, whether music plays now. [safe] leaves out everything that might have
@@ -165,21 +165,17 @@ class PlaybackHub(
      */
     fun recover(reason: RestartReason, safe: Boolean, done: (playing: Boolean) -> Unit) = act(true, "recover: $reason") {
         // A pause of yesterday does not hold for today.
-        if (states.value.status == EngineStatus.PAUSED) engine.tick()
-        val before = engine.state().status
-        // Music that could not be made is tried again by itself. Only the opening brings other music, and that may well work.
-        val free = before == EngineStatus.IDLE || before == EngineStatus.WAITING || before == EngineStatus.ERROR && reason == RestartReason.SCHEDULED_OPENING
-        if (!free) {
+        if (states.value.status == EngineStatus.PAUSED) beat()
+        val at = engine.state(); val before = at.status
+        if (!Restart.isFree(at, saved, reason, now())) {
             // Alive and busy: with music somebody chose, or resting because of somebody. An alarm does not overrule that.
             done(engine.isSounding || before == EngineStatus.PAUSED)
         } else {
             // A phone that has just started is busy with itself for a minute.
             engine.calmStart = reason == RestartReason.BOOT
-            // Between two tries a call may hold the sound. Whoever begins has to ask for it.
-            if (before == EngineStatus.ERROR) around.end()
+            // Between two tries a call may hold the sound. Whoever begins has to ask for it, also in the middle of a try.
+            if (before == EngineStatus.ERROR) { around.end(); if (sounding) { sounding = false; output.stop() } }
             restore(reason, safe)
-            // Killed while the music rested because its speaker was gone. It must not come out of the phone now.
-            if ((reason == RestartReason.CRASH || reason == RestartReason.SYSTEM_KILL) && engine.isSounding && saved?.snapshot?.lostOutput == true && !around.hasSpeaker) { around.awaitSpeaker(); engine.onAudio(AudioEvent.OUTPUT_LOST) }
             if (engine.isSounding && (reason == RestartReason.CRASH || reason == RestartReason.SYSTEM_KILL)) keeper.countRecovery()
             // Also where the first try failed: the next one is seconds away, and the service must not leave before it.
             done(engine.state().status.shouldPlay)
@@ -210,6 +206,8 @@ class PlaybackHub(
                 saved = r.session
                 engine.restore(r.session.snapshot, r.reason, r.session.title)
                 if (r.insist && !engine.isSounding) engine.resume()
+                // The process ended while the music rested because its speaker was gone. It must not come out of the phone now.
+                if (reason != RestartReason.SCHEDULED_OPENING && engine.isSounding && r.session.snapshot.lostOutput && !around.hasSpeaker) { around.awaitSpeaker(); engine.onAudio(AudioEvent.OUTPUT_LOST) }
             }
             is Restart.Play -> engine.play(r.source, r.title)
             Restart.Nothing -> Unit
@@ -253,7 +251,7 @@ class PlaybackHub(
         val opening = s.source to s.nextOpening
         if (opening != armed) { armed = opening; keeper.scheduleOpening() }
         control.removeCallbacks(tick)
-        val wait = when { engine.isSounding && screenOn -> 250L; engine.isSounding || retrying -> 1000L; focusRetryMs != Long.MAX_VALUE -> 1000L; s.status == EngineStatus.WAITING || s.status == EngineStatus.PAUSED && s.nextOpening != null -> 30_000L; dirty -> 1000L; else -> -1L }
+        val wait = when { engine.isSounding && screenOn -> 250L; engine.isSounding || retrying || dirty || focusRetryMs != Long.MAX_VALUE -> 1000L; s.status == EngineStatus.WAITING || s.status == EngineStatus.PAUSED && s.nextOpening != null -> 30_000L; else -> -1L }
         if (wait > 0) control.postDelayed(tick, wait)
     }
 
@@ -263,8 +261,15 @@ class PlaybackHub(
             if (around.begin()) engine.onAudio(AudioEvent.REGAINED) else focusRetryMs = SystemClock.elapsedRealtime() + FOCUS_RETRY
         }
         val before = engine.state().status
-        engine.tick()
+        beat()
         settle(engine.state().status != before)
+    }
+
+    /** Time goes on. A program that opens begins as it is by now, not as it was when it was started: it may have been changed, closed for today or switched off. */
+    private fun beat() {
+        val rested = states.value.status.let { it == EngineStatus.WAITING || it == EngineStatus.PAUSED }
+        settings(); engine.tick()
+        if (rested && engine.isSounding && Restart.isOld(engine.state().source, library.data.value)) { engine.stop(); restore(RestartReason.SCHEDULED_OPENING, false) }
     }
 
     private fun save(changed: Boolean) {

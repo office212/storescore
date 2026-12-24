@@ -32,6 +32,17 @@ class RestTest {
         val e = Sim(at("2026-05-04T17:00")); e.engine.play(endless, null); e.sec(5); e.engine.pause(); e.skip(86_400); assertEquals(EngineStatus.PAUSED, e.status)
     }
 
+    /** A phone in a pocket looks at the timer only when the alarm of the next morning wakes it. */
+    @Test fun `a sleep timer that ran out during a pause does not make that pause one of today`() {
+        val s = Sim(at("2026-05-04T16:00")); s.engine.play(day, null); s.engine.setSleepTimer(Duration.ofHours(1)); s.sec(60); s.engine.pause(); s.sec(5)
+        s.now = at("2026-05-05T09:00"); s.steady += 17 * 3_600_000L; s.engine.tick(); s.sec(5); assertEquals(EngineStatus.PLAYING, s.status)
+    }
+
+    @Test fun `a program that was not to start by itself opens again once it may`() {
+        val s = Sim(at("2026-05-04T17:59:00")); s.engine.play(day, null); s.engine.autoStart = false; s.sec(90); assertEquals(EngineStatus.WAITING, s.status)
+        s.now = at("2026-05-05T09:00"); s.engine.tick(); assertEquals(EngineStatus.WAITING, s.status); s.engine.autoStart = true; s.engine.tick(); s.sec(5); assertEquals(EngineStatus.PLAYING, s.status)
+    }
+
     @Test fun `another app that has taken over keeps the sound when a speaker goes and comes back`() {
         for (order in listOf(listOf(AudioEvent.TAKEN_OVER, AudioEvent.OUTPUT_LOST), listOf(AudioEvent.OUTPUT_LOST, AudioEvent.TAKEN_OVER))) {
             val s = Sim(at("2026-05-04T12:00")); s.engine.play(endless, null); s.sec(5); order.forEach { s.engine.onAudio(it); s.sec(5) }

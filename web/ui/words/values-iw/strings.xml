@@ -8,7 +8,7 @@
     <string name="set_autostart_text">התוכנית היומית מתחילה בלי לחיצה, כל עוד הדף הזה פתוח</string>
     <string name="rel_offer_text">המוזיקה מנגנת כל עוד הדף הזה פתוח. כמה דברים עוזרים לה לנגן כל היום.</string>
     <string name="about_music_text">כל קטע מולחן במכשיר הזה בזמן שהוא מתנגן. שום דבר לא מועתק משירים קיימים.</string>
-    <string name="about_privacy_text">ב-StoreScore אין חשבון ואין פרסומות. הדף והכלים המוקלטים מגיעים מ-GitHub. מה שיוצרים נשאר בדפדפן הזה.</string>
+    <string name="about_privacy_text">ב-StoreScore אין חשבון ואין פרסומות. הדף והכלים המוקלטים מגיעים מ-GitHub. נספר רק כמה נתונים נטענים בחודש, בלי שום פרט על מי שנכנס. מה שיוצרים נשאר בדפדפן הזה.</string>
     <string name="rel_intro">המוזיקה מנגנת כל עוד הדף הזה פתוח והמכשיר ער. אלה הדברים שעוזרים לה לנגן כל היום.</string>
 
     <string name="web_open">להשאיר את הדף פתוח</string>

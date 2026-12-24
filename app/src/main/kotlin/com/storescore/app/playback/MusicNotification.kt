@@ -118,7 +118,6 @@ class MusicNotification(private val context: Context, private val art: Artwork) 
             .setContentText(words.subtitle)
             .setSubText(words.next)
             .setContentIntent(open(context))
-            .setDeleteIntent(command(context, PlaybackService.STOP))
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
             // Between two tries too: "clear all" would otherwise count as "stop".
@@ -128,7 +127,8 @@ class MusicNotification(private val context: Context, private val art: Artwork) 
                 if (playing) NotificationCompat.Action(R.drawable.pb_pause, context.getString(R.string.pb_pause), command(context, PlaybackService.PAUSE))
                 else NotificationCompat.Action(R.drawable.pb_play, context.getString(R.string.pb_play), command(context, PlaybackService.RESUME)),
             )
-        if (s.status != EngineStatus.ERROR) b.addAction(R.drawable.pb_next, context.getString(R.string.pb_skip), command(context, PlaybackService.NEXT)) // else nothing plays that could be skipped
+        // Between two tries nothing plays that could be skipped. And whoever tidies up, which newer phones allow for such a notification, does not mean "stop trying".
+        if (s.status != EngineStatus.ERROR) b.setDeleteIntent(command(context, PlaybackService.STOP)).addAction(R.drawable.pb_next, context.getString(R.string.pb_skip), command(context, PlaybackService.NEXT))
         b.addAction(R.drawable.pb_stop, context.getString(R.string.pb_stop), command(context, PlaybackService.STOP))
         if (styleId != null) b.setLargeIcon(art.bitmap(styleId)).setColor(art.colour(styleId)) else b.setColor(context.getColor(R.color.pb_brand))
         // Android takes the card of a player that has not played for ten minutes off the lock screen. An ordinary notification stays, with its text and its buttons.

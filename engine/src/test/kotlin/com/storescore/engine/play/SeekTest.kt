@@ -359,6 +359,15 @@ class SeekTest {
         }
     }
 
+    /** Two places, one right after the other, and the first cannot be made. Then the music goes on where it was, and the screen has to say so. */
+    @Test fun `after a place that could not be made the screen shows what is heard`() {
+        for (source in listOf(endless, day("20:00", "08:00", "12:00"))) {
+            val f = FakeEngine(); var down = false; f.renderFails = { _, at -> down && at > 60L * SAMPLE_RATE }; val s = Sim(nine, f); s.engine.play(source, null); s.sec(20)
+            val piece = s.engine.state().now!!.request; down = true; s.engine.seek(piece, 80_000); s.engine.buffer!!.pump(); s.engine.seek(piece, 40_000); down = false
+            repeat(12) { s.sec(if (it < 3) 1 else 30); val told = s.engine.state().now!!; val heard = s.engine.snapshot()!!; assertEquals(heard.track!!.request.seed, told.request.seed); assertEquals(heard.positionFrames / 44.1, told.positionMs.toDouble(), 300.0) }
+        }
+    }
+
     /** There every start comes some seconds late, and near the end of a piece there is no time to put the clock right as well. */
     @Test fun `a program on a slow device goes on without a gap at a place that was chosen in a pause`() {
         for (speed in listOf(4.0, 5.0, 6.5, 8.0, 12.0)) for (left in listOf(30.0, 33.0, 36.0, 40.0, 45.0, 60.0)) {

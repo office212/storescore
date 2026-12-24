@@ -27,6 +27,7 @@ node web/test/life.js $S <folder>       # what can happen to an open page: a sec
 node web/test/changes.js $S             # every way in which one music turns into another: no silence, no recording that comes too late, no piece that starts over
 node web/test/place.js $S               # another place in the piece, while music plays and while it rests, and music that gets stuck: the same demands
 node web/test/line.js $S                # a line that is hardly faster than the music, on a device that has no recordings yet, and one that swallows everything without a word
+node web/test/count.js                  # does the page ask for the counter's file as often as it should? Needs no browser
 node web/test/hand.js $S <folder> en    # the same as people do it: mouse, finger, arrow keys, lock screen, the copy for screen readers; "he phone" as above
 node web/test/player.js $S bossa-cafe   # the player without the screens
 node web/test/notes.js $S <style>...    # the same notes as on the JVM
@@ -50,7 +51,17 @@ node web/test/same.js $S <style>...     # the same sound as on the JVM
 
 `.github/workflows/pages.yml` builds the landing page from `main`, and this page beside it under `app/` with the recordings under `app/packs/`. Before anything is published, a browser opens the finished page, plays, and saves a file. The landing page passes its language on: `app/?lang=he`.
 
-GitHub Pages allows a site of 1 GB; this one has about 670 MB. It asks projects to stay below 100 GB of traffic a month, which is some thousand visits. If more people come, the recordings have to move elsewhere: `packs` in `resources/page.mjs` is the only place that knows where they are.
+GitHub Pages allows a site of 1 GB; this one has about 670 MB.
+
+## How much is loaded
+
+GitHub Pages asks its projects to stay below 100 GB a month, which is some thousand visits, and shows nowhere how much it was. So the page helps to count. For about every ten megabytes that it loads, it asks for a tiny file that has the name of the month and belongs to the release `counter`, and GitHub counts how often each file of a release is fetched (`player/count.mjs`; in Safari the service worker asks, because the page may not). The request says nothing about the visitor and carries no cookies, and nobody hears of it but GitHub, which sends the page as well.
+
+Once a day `.github/workflows/counter.yml` writes the sums into [the notes of that release](https://github.com/office212/storescore/releases/tag/counter). When a month has passed 50 GB, and again at 80, it opens an issue for the owner, which GitHub sends by mail.
+
+The sum is an estimate. What a browser takes out of its own store does not count, and anybody can fetch such a file by hand. A copy of this project counts for itself. In a repository where nothing has happened for sixty days GitHub stops whatever runs by the clock; the page goes on counting, and a start by hand under Actions reads what has come together.
+
+If more people come than that, the recordings have to move elsewhere: `packs` in `resources/page.mjs` is the only place that knows where they are.
 
 ## What was checked, and what was not
 

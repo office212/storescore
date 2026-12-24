@@ -32,10 +32,15 @@ const apart = r => {
   return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
 };
 
+/** The tiny file of player/count.mjs, for a page that is set apart by those two lines and may not ask for it itself. */
+const counted = month => fetch(`https://github.com/${location.hostname.split('.')[0]}/${location.pathname.split('/')[1]}/releases/download/counter/${month}`, { mode: 'no-cors', credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' })
+  .then(() => new Response(null, { status: 204 }), () => Response.error());
+
 self.addEventListener('fetch', e => {
-  const u = new URL(e.request.url);
+  const u = new URL(e.request.url), month = /\/counter\/(\d{4}-\d\d\.txt)$/.exec(u.pathname)?.[1];
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  if (e.request.mode === 'navigate') e.respondWith((async () => {
+  if (month) e.respondWith(counted(month));
+  else if (e.request.mode === 'navigate') e.respondWith((async () => {
     const late = new Promise((_, no) => setTimeout(no, 5000));
     try { const r = await Promise.race([fetch(e.request), late]); if (r.ok || r.type === 'opaqueredirect') return r; throw r; } catch (x) { return await kept('./') ?? (x instanceof Response ? x : fetch(e.request)); }
   })().then(apart));

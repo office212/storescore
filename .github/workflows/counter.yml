@@ -1,0 +1,19 @@
+name: Counter
+# Once a day: how much has the page in the browser loaded this month? See counter.py.
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+concurrency:
+  group: counter
+permissions:
+  contents: write
+  issues: write
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 .github/counter.py
+        env: { GH_TOKEN: "${{ github.token }}" }

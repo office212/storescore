@@ -5,12 +5,17 @@ import com.storescore.app.data.StoredSession
 import com.storescore.engine.model.L10n
 import com.storescore.engine.model.MixerState
 import com.storescore.engine.model.Rng
+import com.storescore.engine.play.EngineState
+import com.storescore.engine.play.EngineStatus
+import com.storescore.engine.play.PauseCause
 import com.storescore.engine.session.PlayItem
 import com.storescore.engine.session.PlayState
+import com.storescore.engine.session.Recovery
 import com.storescore.engine.session.Resolver
 import com.storescore.engine.session.RestartReason
 import com.storescore.engine.session.SessionSource
 import com.storescore.engine.session.SessionStatus
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 
@@ -43,6 +48,24 @@ sealed interface Restart {
                 }
                 else -> if (safe && wasPlaying && s.snapshot.track == null) Play(s.snapshot.source, s.title ?: title(s.snapshot.source)) else Restore(s, reason)
             }
+        }
+
+        /** Whether an alarm or a start may begin music now. What somebody chose or paused is left alone. [stored]: what was saved last. */
+        fun isFree(at: EngineState, stored: StoredSession?, reason: RestartReason, now: Instant): Boolean = when (at.status) {
+            EngineStatus.IDLE, EngineStatus.WAITING -> true
+            // Music that could not be made is tried again by itself. Only the opening brings other music, and that may well work.
+            EngineStatus.ERROR -> reason == RestartReason.SCHEDULED_OPENING
+            // A program's pause ends when the shop closes. Other music has no hours, so the opening looks how old its pause is.
+            EngineStatus.PAUSED -> reason == RestartReason.SCHEDULED_OPENING && at.source?.scheduled == false && (at.pause == PauseCause.USER || at.pause == PauseCause.TAKEN_OVER) &&
+                (stored == null || Duration.between(stored.snapshot.savedAt, now) > Recovery.UNSCHEDULED_LIMIT)
+            else -> false
+        }
+
+        /** Whether [source] was changed or taken away since it was started. */
+        fun isOld(source: SessionSource?, library: LibraryData) = when (source) {
+            is SessionSource.Week -> source.program != library.week
+            is SessionSource.Day -> library.programs.firstOrNull { it.id == source.program.id }.let { it != null && it != source.program }
+            else -> false
         }
 
         /** The program or week that opens next, and when. Null if nothing is armed. */

@@ -45,6 +45,9 @@ data class PlannedTrack(
     val handoverFrame: Long get() = endFrame - crossfadeOutFrames
 }
 
+/** How the list of a program goes on, instead of beginning again: [item] was announced, or a piece of it was left, or it cannot be made. */
+internal data class ListStart(val item: String, val how: How) { enum class How { WITH, LEFT, FAILED } }
+
 /** A pure function from time to tracks. Every query costs about the same, however far away it is. */
 interface TrackPlan {
     /** The track playing at [frame]; during a crossfade, the incoming one. Null when it should be silent. */
@@ -72,10 +75,9 @@ class TrackPlanner(private val presets: PresetSource) {
     /** [joinFrames] is the fade-in of the very first track, for when it takes over from music already playing. */
     fun plan(source: SessionSource, anchor: Instant, zone: ZoneId, joinFrames: Long = 0): TrackPlan = plan(source, anchor, zone, joinFrames, null)
 
-    /** [after]: the item that was just left. The list of a program goes on behind it, instead of beginning again. */
-    internal fun plan(source: SessionSource, anchor: Instant, zone: ZoneId, joinFrames: Long, after: String?): TrackPlan {
+    internal fun plan(source: SessionSource, anchor: Instant, zone: ZoneId, joinFrames: Long, from: ListStart?): TrackPlan {
         val schedule = Schedule.of(source, zone)
-        if (schedule != null) return ProgramPlan(schedule, anchor, joinFrames, after)
+        if (schedule != null) return ProgramPlan(schedule, anchor, joinFrames, from)
         val salt = (source as? SessionSource.OfPlaylist)?.salt ?: 0
         return SequencePlan(ItemSequence.of(source)!!, salt, null, joinFrames)
     }
@@ -94,7 +96,7 @@ class TrackPlanner(private val presets: PresetSource) {
         override fun trackAt(frame: Long) = fit(seq, salt, frame, length, 0, joinFrames, 0, null)
     }
 
-    private inner class ProgramPlan(private val schedule: Schedule, anchor: Instant, private val joinFrames: Long, private val after: String? = null) : TrackPlan {
+    private inner class ProgramPlan(private val schedule: Schedule, anchor: Instant, private val joinFrames: Long, private val from: ListStart? = null) : TrackPlan {
         private val anchor = Schedule.clamp(anchor)
         @Volatile private var last: Laid? = null
 
@@ -124,7 +126,7 @@ class TrackPlanner(private val presets: PresetSource) {
              * and restarting mid-morning does not replay the opening track.
              */
             private val salt = Rng.derive(Rng.derive(segment.date.toEpochDay(), joinedLateMs), segment.blockId ?: "closing")
-            private val seq = sequence(segment.content, salt, after.takeIf { joinedLateMs > 0 })
+            private val seq = sequence(segment.content, salt, from.takeIf { joinedLateMs > 0 })
             private val followed = schedule.segmentAt(segment.end) != null
             val first = frameOf(segment.start)
             private val length = frameOf(segment.end) - first
@@ -133,18 +135,22 @@ class TrackPlanner(private val presets: PresetSource) {
                 fit(seq, salt, frame - first, length, if (followed) seq.fade.toLong() * SAMPLE_RATE else 0, joinFrames, first, segment.blockId)
         }
 
-        /** The item with which a list begins that was left at [after]: the one behind it, or in a shuffled list any other. */
-        private fun behind(p: Playlist, salt: Long, after: String?): String? {
-            val n = p.items.size; val at = p.items.indexOfFirst { it.id == after }
+        /** The item with which a list begins, null for its own beginning. */
+        private fun first(p: Playlist, salt: Long, from: ListStart?): String? {
+            val n = p.items.size; val at = p.items.indexOfFirst { it.id == from?.item }
             if (at < 0 || n < 2 || p.repeat == RepeatRule.ONE) return null
+            // An entry can stand for an hour of music. Whoever leaves one piece of it does not leave the hour.
+            val goesOn = from!!.how == ListStart.How.LEFT && p.items[at].let { it is PlayItem.Generated && it.limit != ItemLimit.Tracks(1) }
+            if (goesOn || from.how == ListStart.How.WITH) return from.item
+            // The one behind it, or in a shuffled list any other.
             return p.items[(at + 1 + if (p.shuffle) ((Rng.derive(salt, "behind") ushr 1) % (n - 1)).toInt() else 0) % n].id
         }
 
-        private fun sequence(content: BlockContent, salt: Long, after: String?): ItemSequence = when (content) {
+        private fun sequence(content: BlockContent, salt: Long, from: ListStart?): ItemSequence = when (content) {
             is BlockContent.OfItem -> ItemSequence.looped(content.item)
             is BlockContent.OfPlaylist ->
                 if (content.playlist.items.isEmpty()) ItemSequence.looped(PlayItem.Style("fallback", presets.fallbackStyleId, 0))
-                else ItemSequence.of(content.playlist, behind(content.playlist, salt, after), salt, neverEnds = true)
+                else ItemSequence.of(content.playlist, first(content.playlist, salt, from), salt, neverEnds = true)
         }
 
         // Boundaries round up and lookups round down, so the frame of a boundary always falls into the new block.

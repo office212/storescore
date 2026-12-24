@@ -131,11 +131,12 @@ private fun Modifier.drawRing(color: androidx.compose.ui.graphics.Color) = drawW
 @Composable
 private fun Stream(feed: ProposalFeed, category: StyleCategory, head: Dp) {
     val graph = LocalGraph.current; val studio = graph.studio
-    val pager = rememberPagerState { ENDLESS }
+    val sounding by player { it.now?.request }
+    // A page that is opened again begins with the card that is heard.
+    val pager = rememberPagerState(remember(feed) { sounding?.let { r -> (0..600).firstOrNull { feed.request(it).sameMusic(r) } } ?: 0 }) { ENDLESS }
     val scope = rememberCoroutineScope()
     val height = windowDp().height
     val peek = if (height < 480.dp) 0.dp else (height * 0.115f).coerceIn(72.dp, 116.dp)
-    val sounding by player { it.now?.request }
     val fromRecipe by player { !it.active || it.now?.request?.recipe != null }
     // Which card is heard. The stream runs on by itself, also for a day while somebody is on another page, so look far ahead.
     val heard = remember(sounding, feed) { sounding?.let { r -> (0..pager.currentPage + 600).firstOrNull { feed.request(it).sameMusic(r) } } }
@@ -252,7 +253,7 @@ private fun Body(p: Proposal?, page: Int, heard: Boolean, modifier: Modifier) {
             Deed(if (kept) StoreIcons.Check else StoreIcons.Save, str(if (kept) R.string.studio_saved else R.string.studio_save), Modifier.weight(1f), kept) {
                 val before = graph.library.data.value.pieces
                 if (kept) graph.library.update { d -> d.copy(pieces = d.pieces.filterNot { it.request.sameMusic(request) }) } else graph.library.save(p, title)
-                nav.say(if (kept) removed else saved, undo) { graph.library.update { d -> d.copy(pieces = d.pieces.restored(before) { it.request.sameMusic(request) }) } }
+                nav.say(if (kept) removed else saved, undo) { graph.library.update { d -> d.restored(request, before) } }
             }
             Deed(StoreIcons.Export, str(R.string.studio_export), Modifier.weight(1f)) { nav.export(ExportTarget.Piece(request, title)) }
             Deed(StoreIcons.Seed, str(R.string.studio_more), Modifier.weight(1f)) { graph.studio.moreLikeThis(p); nav.say(more, back, graph.studio::back) }

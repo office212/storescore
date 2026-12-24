@@ -8,7 +8,7 @@
     <string name="set_autostart_text">The day program begins without a click, as long as this page is open</string>
     <string name="rel_offer_text">The music plays as long as this page is open. A few things help it play all day.</string>
     <string name="about_music_text">Every piece is composed on this device while it plays. Nothing is copied from existing songs.</string>
-    <string name="about_privacy_text">StoreScore has no account and no advertising. The page and its recorded instruments come from GitHub. What you make stays in this browser.</string>
+    <string name="about_privacy_text">StoreScore has no account and no advertising. The page and its recorded instruments come from GitHub. Only how much is loaded in a month is counted, not who you are. What you make stays in this browser.</string>
     <string name="rel_intro">The music plays as long as this page is open and the device is awake. This is what helps it play all day.</string>
 
     <string name="web_open">Leave the page open</string>

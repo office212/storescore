@@ -35,7 +35,7 @@
 
 <picture><source media="(max-width: 640px)" srcset="docs/readme/img/privacy-m.webp"><img src="docs/readme/img/privacy.webp" width="100%" alt="It cannot go online. StoreScore has no internet permission, no account, no ads and no tracking. What you play stays on your phone."></picture>
 
-<p align="center">This is a promise Android enforces and <a href="docs/HOW_IT_WORKS.md#what-the-tests-prove">a test guards</a>. <a href="docs/PERMISSIONS.md">Every permission, explained</a><br>The version in the browser fetches its page and its recordings from GitHub, and sends nothing that you make.</p>
+<p align="center">This is a promise Android enforces and <a href="docs/HOW_IT_WORKS.md#what-the-tests-prove">a test guards</a>. <a href="docs/PERMISSIONS.md">Every permission, explained</a><br>The version in the browser fetches its page and its recordings from GitHub, and sends nothing that you make. It <a href="docs/WEB.md#how-much-is-loaded">counts how much is loaded in a month</a>, not who you are.</p>
 
 <picture><source media="(max-width: 640px)" srcset="docs/readme/img/yours-m.webp"><img src="docs/readme/img/yours.webp" width="100%" alt="Yours to play in the shop, in ads and in videos. No royalties to StoreScore, and a certificate with every file."></picture>
 
@@ -87,7 +87,7 @@
 מוזיקה מזרחית במקאמים אמיתיים עם רבעי טונים, מוזיקה חסידית ויהודית, בית קפה, ג'אז ועוד: 3,584 סגנונות ו־343 כלים.<br>
 תוכנית ליום ולשבוע, עם שישי קצר וסגור בשבת ובחג. קבצים מדקה עד ארבע שעות, עם אישור מקור בעברית ובאנגלית.
 
-**הפרטיות:** אין חשבון, אין פרסומות ואין מעקב. לאפליקציה בטלפון אין הרשאת אינטרנט, והתוכנה במחשב לא מתחברת לרשת. בדפדפן, הדף וההקלטות מגיעים מ־GitHub, ומה שיצרת נשאר אצלך.
+**הפרטיות:** אין חשבון, אין פרסומות ואין מעקב. לאפליקציה בטלפון אין הרשאת אינטרנט, והתוכנה במחשב לא מתחברת לרשת. בדפדפן, הדף וההקלטות מגיעים מ־GitHub, ומה שיצרת נשאר אצלך. נספר רק כמה נתונים נטענים בחודש, בלי שום פרט על מי שנכנס.
 
 **ההתקנה:** יש קובץ ל־Windows, למק, ללינוקס ולאנדרואיד, כל אחד 610 עד 650MB. [בוחרים כאן](https://office212.github.io/storescore/?lang=he#get).<br>
 [אפשר גם לפתוח בדפדפן](https://office212.github.io/storescore/app/?lang=he), בלי להתקין כלום. ליום שלם בעסק עדיפות האפליקציה או התוכנה.
