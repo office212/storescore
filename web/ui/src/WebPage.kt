@@ -54,6 +54,10 @@ external fun mediaSeek(then: (Double) -> Unit)
 external fun newer(then: () -> Unit)
 external fun reload()
 
+/** Offers tools to the assistant of a browser that has one: a list in JSON, and who is asked: which question, which tool, what in JSON. */
+external fun assistants(tools: String, call: (Int, String, String) -> Unit)
+external fun toolSaid(id: Int, text: String)
+
 external fun room(then: (Double) -> Unit)
 external fun pdf(name: String, from: Int, n: Int): String
 /** Hands files over: names, places and kinds, one after the other. */

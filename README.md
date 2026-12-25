@@ -100,6 +100,8 @@ Join the parts with `&`, write a space as `+`, and percent-encode Hebrew. What t
 - World: `irish-session` `celtic-harp` `kora-river` `lagos-groove` `savanna-morning` `kyoto-rain` `raga-evening` `kingston-sun` `rio-street` `cuban-night` `andes-wind` `tango-corner` `silk-lantern` `trinidad-pans` `caucasus-gate`
 - Seasonal and Holiday: `snow-sleigh` `christmas-eve` `fireside-jazz` `winter-window` `spring-market` `summer-terrace` `autumn-path` `ramadan-evening` `eid-morning` `hanukkah-lights` `purim-parade` `sukkah-guests` `seder-night` `honey-apple` `harvest-day` `midnight-toast` `rose-petals`
 
+**You have tools called `play_music` or `find_music`?** Then you are connected to StoreScore on the person's computer (version 1.3 or newer) or to its page: play it there.
+
 More for you in [the guide for AI agents](docs/guides/AI_AGENT_GUIDE.md): day programs, what suits which place, and how to steer the program on a computer.
 
 <!-- ai:end -->

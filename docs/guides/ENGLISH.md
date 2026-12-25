@@ -42,6 +42,17 @@ With the StoreScore skill, Claude makes the MP3 itself and hands it to you in th
 
 Without the skill you get a file as well: open the link and choose **Export**.
 
+### Your AI plays on your computer
+
+From version 1.3, Claude, ChatGPT and other assistants can use the StoreScore program on your computer: "Play something calm", "a bit quieter", "save this one", "stop in an hour". You need [the program](https://office212.github.io/storescore/?lang=en#get) and the assistant's own program on the same computer.
+
+1. In StoreScore open **Settings**, **AI assistants**, and switch on **Let AI assistants play music here**. It is off until you do.
+2. **Claude:** choose **Connect Claude**. The Claude program opens and shows StoreScore; choose **Install**. If it does not open, drag `StoreScore.mcpb` from your downloads into **Settings**, **Extensions** in Claude.
+3. **ChatGPT and others:** choose **Connect ChatGPT or another assistant**. It shows what has to be entered there. In ChatGPT: **Settings**, **MCP servers**, add one of the kind **STDIO**, and paste the command and the argument.
+4. Ask: "Play calm oud music with StoreScore."
+
+An assistant can find and play music, pause it, change the volume, set the sleep timer, save pieces, make files and show you a program for the day. It cannot delete anything, and a program for the day is used only when you agree in the StoreScore window. If StoreScore is closed, it is opened. To end it, switch it off in the same place.
+
 ## 2. Choose yourself
 
 | | |
@@ -70,7 +81,7 @@ The makers of StoreScore claim no copyright in the music and no royalties for it
 
 ## Privacy
 
-StoreScore has no account and no tracking. The Android app has no permission to use the network. The page in the browser fetches itself and the recordings from GitHub and sends nothing that you make; only the amount of data that is loaded in a month is counted, without anything about you. If you talk to an AI assistant, what you write goes to its company, as always.
+StoreScore has no account and no tracking. The Android app has no permission to use the network. The page in the browser fetches itself and the recordings from GitHub and sends nothing that you make; only the amount of data that is loaded in a month is counted, without anything about you. If you talk to an AI assistant, what you write goes to its company, as always. If you let it use the program on your computer, so does what it reads there, such as the names of your saved music. StoreScore itself still opens no network connection.
 
 ## If something does not work
 
@@ -80,6 +91,8 @@ StoreScore has no account and no tracking. The Android app has no permission to 
 | It writes about StoreScore, but gives no link | Say: "Follow the part for AI assistants on that page and write me the link." |
 | The link opens and nothing plays | Press the round button. The first time, the recordings are fetched, which can take half a minute on a slow line |
 | "This browser is too old" | A current Chrome, Edge or Firefox is needed, or Safari 18.2 or newer |
+| The assistant says that StoreScore has not allowed it | Switch it on: **Settings**, **AI assistants** in StoreScore |
+| The assistant does not know StoreScore on this computer | Close the assistant's program completely and open it again. Moved or installed StoreScore anew? Connect it once more |
 | The music does not fit | Tell the assistant what bothers you, or press the arrow for the next piece |
 
 Something else? [Tell us](https://github.com/office212/storescore/issues/new/choose).

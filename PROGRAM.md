@@ -441,3 +441,14 @@ GitHub Pages says nowhere how often a page is opened, and asks its projects to s
 - **How:** for about every ten megabytes the page asks for a tiny file of the release `counter`, and GitHub counts how often that happens. Once a day a workflow writes the sum into the notes of that release, and opens an issue at 50 and at 80 GB, which reaches the owner by mail. More in [docs/WEB.md](docs/WEB.md#how-much-is-loaded).
 - **Checked:** GitHub counts a file that a page asks for in this way, some minutes later. On the published page two visits, 57 MB together, asked eight times, and a quarter of an hour later GitHub showed ten. What the page asks for, and when, is tested by `web/test/count.js`, the workflow with a pretended GitHub.
 - **Open:** it is an estimate. Whether Safari's requests are counted was not seen on a real one.
+
+### AI assistants create with StoreScore (asked by the owner, 25 December 2026)
+
+The owner wants somebody to be able to paste the address of the repository to Claude, and Claude to create with it; and all the rest that assistants need, with three guides that the README leads to.
+
+- **A link holds the music.** `engine/share/Link.kt` reads wishes in words or ids out of an address and gives a feed of proposals; the same link gives the same piece in the page, the app and the program. An assistant that can only write text needs nothing else. A program for the day in a link is shown first and used after a yes.
+- **What assistants read:** a section in the README, `AGENTS.md`, `docs/guides/AI_AGENT_GUIDE.md`, `llms.txt` on the page, and the catalog in `skills/storescore/catalog`. The catalog is written by `:engine:cli catalog`; a test compares it with the engine.
+- **A tool for files:** `skills/storescore` is the engine for Node and fetches only the recordings that a piece needs. After a change of the sound or of the catalog run its `build.sh`, else a file from the tool differs from the page.
+- **The program as a server of the Model Context Protocol,** off until the person allows it, without a network port and without anything that deletes. See [docs/DESKTOP.md](docs/DESKTOP.md#ai-assistants). The same tools stand on the page for browsers with an assistant (WebMCP).
+- **Left out:** a server in the cloud. It would cost money every month, and somebody would have to look after it.
+- **Checked:** the tools, with a stand-in for the assistant, against the program and the page. Not checked: Claude's and ChatGPT's own programs, which need an account and a real computer.

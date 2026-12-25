@@ -21,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeViewport
+import com.storescore.app.assistant.offerTools
 import com.storescore.app.core.AppGraph
 import com.storescore.app.core.DeviceHealth
 import com.storescore.app.core.Health
@@ -121,6 +122,7 @@ private class WebGraph {
             }.distinctUntilChanged().collect { com.storescore.app.system.media(it.name, it.text, it.on); com.storescore.app.system.title(it.tab?.let { t -> "$t · StoreScore" } ?: "StoreScore") }
         }
     }
+    fun tools() = offerTools(graph, scope, shut) { link.value = it }
     private data class Shown(val name: String?, val text: String, val on: Boolean, val tab: String?)
     /** The player is still on its way, but what it is going to find is here. */
     fun wake(session: String?) {
@@ -173,6 +175,7 @@ fun main() {
     val query = com.storescore.app.system.query()
     if (Link.has(query)) web.link.value = query
     startReader()
+    web.tools()
     ComposeViewport("app", { isA11YEnabled = false }) { Readable { Shell(web) } }
 }
 

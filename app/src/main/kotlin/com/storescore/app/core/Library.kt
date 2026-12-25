@@ -31,6 +31,8 @@ data class Settings(
     val counterModeBrightness: Float = 0.35f,
     val counterModeAuto: Boolean = false,
     val reliabilityAsked: Boolean = false,
+    /** AI assistants on this computer may play and save music here. Only the computer program has them. */
+    val assistants: Boolean = false,
 )
 
 @Serializable

@@ -41,6 +41,7 @@ import androidx.compose.ui.window.isTraySupported
 import androidx.compose.ui.window.rememberTrayState
 import com.storescore.app.core.AppGraph
 import com.storescore.app.core.PlayerStatus
+import com.storescore.app.di.CatalogPresets
 import com.storescore.app.di.DesktopGraph
 import com.storescore.app.export.locale
 import com.storescore.app.platform.Back
@@ -49,9 +50,11 @@ import com.storescore.app.platform.Files
 import com.storescore.app.platform.LocalUiLocale
 import com.storescore.app.platform.Words
 import com.storescore.app.platform.isHebrew
+import com.storescore.app.system.AssistantDoor
 import com.storescore.app.system.Autostart
 import com.storescore.app.system.Computer
 import com.storescore.app.system.Log
+import com.storescore.app.system.Mcp
 import com.storescore.app.system.OneProgram
 import com.storescore.app.ui.components.Banner
 import com.storescore.app.ui.components.BannerKind
@@ -63,6 +66,11 @@ import com.storescore.app.ui.screens.setting
 import com.storescore.app.ui.screens.togglePlay
 import com.storescore.app.ui.theme.Space
 import com.storescore.app.ui.visual.Graphics
+import com.storescore.engine.catalog.Styles
+import com.storescore.engine.compose.ProceduralComposer
+import com.storescore.engine.play.EngineParts
+import com.storescore.engine.share.Guide
+import com.storescore.engine.synth.SynthRendererFactory
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -73,6 +81,7 @@ import java.awt.Dimension
 import java.util.Locale
 
 fun main(args: Array<String>) {
+    if (Mcp.FLAG in args) return forAssistant()
     val test = args.firstOrNull { it.startsWith("--selftest=") }?.let { SelfTest.prepare(java.io.File(it.substringAfter('=')).absoluteFile) }
     val one = OneProgram(Computer.dataDir)
     if (!one.claim()) return
@@ -87,10 +96,20 @@ fun main(args: Array<String>) {
     Thread { Catalog.warmUp() }.apply { isDaemon = true; start() }
     val program = Program(desk, visible = !hidden || !isTraySupported)
     one.listen { program.show() }
+    desk.openDoor { query -> program.link = query; program.show() }
     // A click on the icon in the Dock, after the window was closed over playing music.
     if (Computer.kind == Computer.Kind.MAC) Computer.quietly("dock") { java.awt.Desktop.getDesktop().addAppEventListener(java.awt.desktop.AppReopenedListener { program.show() }) }
     test?.drive(program)
     application(exitProcessOnExit = true) { Shell(program, ::exitApplication) }
+}
+
+/** Started by an assistant, without a window. What it asks for is done by the program that plays; that one is started only when it is needed. */
+private fun forAssistant() {
+    // Nothing but the protocol may be written there.
+    val out = java.io.FileOutputStream(java.io.FileDescriptor.out); System.setOut(System.err)
+    val door = AssistantDoor(Computer.dataDir); val guide by lazy { Guide(EngineParts(Styles, ProceduralComposer, SynthRendererFactory, CatalogPresets).recipes) }
+    Mcp({ guide }) { tool, args -> door.ask(tool, args, Computer::startProgram) }.serve(System.`in`, out)
+    kotlin.system.exitProcess(0)
 }
 
 /** What the window, the icon beside the clock and a second start of the program share. */

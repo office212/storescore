@@ -36,6 +36,10 @@ node web/test/same.js $S <style>...     # the same sound as on the JVM
 
 `BROWSER` names another browser: `firefox` (with `FIREFOX=/path/to/firefox` the one that people have; it needs a screen, for example that of `xvfb-run`), `webkit` (Safari's engine, as Playwright builds it), `safari` (on a Mac, after `sudo safaridriver --enable`; only `journey.js`, `changes.js` and `place.js`), `iphone` (the simulator in Apple's Xcode, likewise; `IPHONE` names the device, and the test clicks with the mouse into its window, because Safari lets no sound out after the taps of its own driver) or `gtk` (WebKitGTK, likewise). `APART=1` lets the server of the tests send the headers for memory that threads share, see below. `SLOW=1` keeps Chromium from optimising the program while it runs, which makes the player two to three times slower. `.github/workflows/web.yml` runs the tests after every change.
 
+## Links and assistants
+
+The address can hold music: `?style=cairo-cafe&with=oud,ney`. `engine/share/Link.kt` reads and writes it, for the page, the app and the program alike; [the guide for AI agents](guides/AI_AGENT_GUIDE.md) describes it. A browser that has an AI assistant finds the page's tools through WebMCP (`WebTools.kt`, `page.mjs`). That is a draft which has changed its form more than once: the page knows both, and does nothing where neither is there. `web/test/link.js` and `web/test/tools.js` try them, the latter with a stand-in for the browser's part; no real assistant was tried.
+
 ## How it is made
 
 - **`web/core`** compiles the sources of `:engine` for the browser. What they take from Java (`java.time`, `java.nio`, a few collections) stands in `web/core/src/java`, written again as far as the engine needs it.

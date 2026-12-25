@@ -39,4 +39,21 @@
     <string name="desk_hidden_stuck">StoreScore keeps trying by itself. Click here to open it again.</string>
     <string name="desk_no_speaker">The computer has no sound output</string>
     <string name="desk_no_speaker_text">Connect a speaker or switch it on, and the music goes on by itself.</string>
+    <string name="desk_ai">AI assistants</string>
+    <string name="desk_ai_allow">Let AI assistants play music here</string>
+    <string name="desk_ai_allow_text">Claude, ChatGPT and others on this computer can then choose and play music, save pieces and files, and propose a day program. They cannot delete anything. What they read here, such as the names of your saved music, goes to the company behind them.</string>
+    <string name="desk_ai_claude">Connect Claude</string>
+    <string name="desk_ai_claude_text">Makes a small file and opens it with the Claude program. Choose Install there.</string>
+    <string name="desk_ai_claude_done">StoreScore.mcpb is in %1$s. If Claude did not open it, drag it into Settings, Extensions in Claude.</string>
+    <string name="desk_ai_claude_failed">The file could not be written</string>
+    <string name="desk_ai_other">Connect ChatGPT or another assistant</string>
+    <string name="desk_ai_other_text">Shows what has to be entered there</string>
+    <string name="desk_ai_other_how">In ChatGPT and most others: Settings, MCP servers, add a server of the kind STDIO. A click copies a line.</string>
+    <string name="desk_ai_command">Command</string>
+    <string name="desk_ai_argument">Argument</string>
+    <string name="desk_ai_claude_code">For Claude Code</string>
+    <string name="desk_ai_codex">For Codex and ChatGPT, in a terminal</string>
+    <string name="desk_ai_json">As a configuration file (JSON)</string>
+    <string name="desk_ai_copied">Copied</string>
+    <string name="desk_ai_close">Done</string>
 </resources>

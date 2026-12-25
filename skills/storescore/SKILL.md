@@ -16,6 +16,8 @@ There are three things you can give a person:
 
 Give a link in every case. Add a file when the person asked for one or needs it for a video, an advertisement or a playlist.
 
+If you also have tools called `play_music` and `find_music`, you are connected to StoreScore on the person's own computer or page. Use those when music should play there now, and what stands below for links and files.
+
 ## Do this
 
 1. Take what you know (kind of place, mood, instruments, culture, hour) and choose. Ask only if you know nothing at all.

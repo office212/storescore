@@ -122,6 +122,24 @@ export const mediaPlace = (at, of, on) => {
 export const mediaSeek = f => { try { navigator.mediaSession.setActionHandler('seekto', d => { if (!d.fastSeek && d.seekTime >= 0) f(d.seekTime); }); } catch (e) { } };
 export const mediaKeys = f => { press = f; for (const k of ['play', 'pause', 'stop', 'nexttrack']) try { navigator.mediaSession.setActionHandler(k, () => f(k)); } catch (e) { } };
 
+// ---- assistants ----
+
+// Browsers with an AI assistant ask a page for its tools (WebMCP). The draft has changed its form twice, and each browser knows only one of them.
+const answers = new Map(); let questions = 0;
+export const assistants = (list, call) => {
+  const ask = (name, input) => new Promise(yes => { const id = ++questions; answers.set(id, yes); call(id, name, JSON.stringify(input ?? {})); });
+  const now = window.toolManager, before = document.modelContext ?? navigator.modelContext;
+  if (!now?.registerTool && !before?.registerTool) return;
+  for (const { name, title, description, inputSchema, reads } of JSON.parse(list)) try {
+    const execute = input => ask(name, input);
+    const said = now?.registerTool
+      ? now.registerTool({ name, execute, naturalLanguageProperties: { title, description, inputSchema, outputSchema: { type: 'object' }, annotations: { effectHint: reads ? 'none' : 'modifies', outputTrustHint: 'trusted', audienceHint: 'user' } } })
+      : before.registerTool({ name, title, description, inputSchema, annotations: { readOnlyHint: reads }, execute });
+    said?.catch?.(e => console.warn('StoreScore: tool', name, String(e)));
+  } catch (e) { console.warn('StoreScore: tool', name, String(e)); }
+};
+export const toolSaid = (id, text) => { answers.get(id)?.(JSON.parse(text)); answers.delete(id); };
+
 // ---- new versions ----
 
 const mine = new URL('.', import.meta.url).pathname.split('/').at(-2);

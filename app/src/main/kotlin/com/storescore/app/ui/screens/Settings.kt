@@ -94,6 +94,7 @@ fun SettingsScreen(onLanguage: (LanguageChoice) -> Unit) {
                     Fader(level, { level = it.coerceAtLeast(0.02f) }, label, str(R.string.cmp_percent, (level * 100).roundToInt()), onRelease = { graph.setting { it.copy(counterModeBrightness = level) } })
                 }
             }
+            AssistantRows()
             SectionHeader(str(R.string.set_about))
             RowGroup {
                 SettingsRow(str(R.string.certificates), subtitle = str(R.string.yours_to_use), icon = StoreIcons.Certificate, onClick = { nav.go(Route.Certificates) })

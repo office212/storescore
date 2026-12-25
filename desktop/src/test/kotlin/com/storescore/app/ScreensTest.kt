@@ -6,6 +6,9 @@ import com.storescore.app.core.LanguageChoice.HEBREW
 import com.storescore.app.core.Settings
 import com.storescore.app.core.ThemeChoice
 import com.storescore.app.ui.nav.Route
+import androidx.compose.ui.geometry.Offset
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Every page of the program in both languages, for people to look at, and proof that each of them opens. */
@@ -54,5 +57,25 @@ class FirstTour : Tours() {
     /** What a computer without a graphics chip shows. */
     @Test fun painted() {
         val d = desk(look()); stage(d) { shoot("home_painted", shaded = false); go(Route.Create); shoot("create_painted", shaded = false) }; d.close()
+    }
+}
+
+/** The part of the settings that lets AI assistants in, as people find it. */
+class AssistantScreenTest {
+    @Test fun `assistants are off until the person switches them on, and then the page tells how to connect them`() {
+        System.setProperty("jpackage.app-path", "/opt/storescore/bin/StoreScore")
+        try {
+            for (l in listOf(ENGLISH, HEBREW)) {
+                val he = l == HEBREW; val d = desk(look(l)); fun t(en: String, iw: String) = if (he) iw else en
+                stage(d) {
+                    go(Route.Settings); val allow = t("Let AI assistants play music here", "לאפשר לעוזרי AI לנגן כאן מוזיקה"); val other = t("Connect ChatGPT or another assistant", "חיבור ל־ChatGPT או לעוזר אחר")
+                    repeat(40) { if (find(allow).let { it.top > 500 || it.isEmpty }) wheel(Offset(700f, 500f), Offset(0f, 3f)) }
+                    assertFalse(d.library.data.value.settings.assistants); assertFalse(other in names())
+                    click(allow); assertTrue(d.library.data.value.settings.assistants); assertTrue(isOn(allow)); assertTrue(other in names()); shoot("assistants_${if (he) "iw" else "en"}")
+                    click(other); shoot("assistants_other_${if (he) "iw" else "en"}")
+                }
+                d.close()
+            }
+        } finally { System.clearProperty("jpackage.app-path") }
     }
 }

@@ -75,6 +75,9 @@ jobs:
       - name: Links that carry music
         if: ${{ !cancelled() && matrix.half == 'visits' }}
         run: node web/test/link.js page pictures
+      - name: A browser with an AI assistant
+        if: ${{ !cancelled() && matrix.half == 'visits' }}
+        run: node web/test/tools.js page pictures
       - name: A hand on the melody
         if: ${{ !cancelled() && matrix.half == 'visits' }}
         run: |

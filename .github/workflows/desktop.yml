@@ -77,6 +77,13 @@ jobs:
             pwsh -Command '$p = Start-Process -Wait -PassThru $env:PROGRAM -ArgumentList "--selftest=$pwd\selftest"; exit $p.ExitCode'
           elif [ "$RUNNER_OS" = Linux ]; then xvfb-run -s "-screen 0 1400x900x24" "$PROGRAM" "--selftest=$PWD/selftest"
           else "$PROGRAM" "--selftest=$PWD/selftest"; fi
+      - name: An AI assistant finds it, opens it and is answered
+        timeout-minutes: 5
+        run: |
+          # First through the extension for Claude, which looks for the program by itself, then directly.
+          sed 's/\[PROGRAM,/[null,/' desktop/src/main/resources/storescore/claude/index.js > extension.cjs
+          if [ "$RUNNER_OS" = Linux ]; then xvfb-run -s "-screen 0 1400x900x24" node desktop/test/assistant.mjs node extension.cjs
+          else node desktop/test/assistant.mjs node extension.cjs; fi
       - name: What it reported
         if: always()
         run: cat selftest/report.txt || cat selftest/data/log.txt

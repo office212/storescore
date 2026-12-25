@@ -110,6 +110,10 @@ fun NotificationOffer(playing: Boolean, modifier: Modifier = Modifier) {
     )
 }
 
+/** Only a computer has assistants that can use other programs. */
+@Composable
+fun AssistantRows() = Unit
+
 internal val LIBRARIES = listOf(
     "Kotlin, kotlinx.coroutines, kotlinx.serialization" to "Apache 2.0", "Jetpack Compose, Material 3, Navigation, Lifecycle" to "Apache 2.0",
     "Media3" to "Apache 2.0", "Glance" to "Apache 2.0", "WorkManager" to "Apache 2.0",

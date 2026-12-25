@@ -9,6 +9,7 @@ For people there are guides in [English](ENGLISH.md) and [Hebrew](HEBREW.md).
 | You can | Then |
 |---|---|
 | only write text | Write [a link](#the-link). It opens the piece in any browser, also on a phone |
+| use tools called `play_music`, `find_music`, ... | You are connected to [the program on the person's computer, or to the page in their browser](#the-program-and-the-page-as-tools-mcp-and-webmcp): play it there |
 | run programs (a sandbox, a terminal) | Use [the skill](#the-skill-files-and-exact-answers): exact titles and players, MP3 and WAV files |
 
 Give a link in every case. It is what a person can use at once, and what they can keep.
@@ -96,6 +97,41 @@ cd storescore && git sparse-checkout set skills/storescore && cd skills/storesco
 ```
 
 **The network.** Recordings come from `office212.github.io` or, where that is blocked, from `github.com` through `git`. If neither is allowed, `find`, `options` and `about` still work, and the link needs nothing. `STORESCORE_PACKS` names a folder with recordings that are already there, `STORESCORE_CACHE` where fetched ones are kept.
+
+## The program and the page as tools: MCP and WebMCP
+
+From version 1.3 the StoreScore program for Windows, Mac and Linux is a server of the Model Context Protocol. It speaks over standard input and output, in the version of July 2026 and in those before it, and opens no network port.
+
+```json
+{ "mcpServers": { "storescore": { "command": "<path of the program>", "args": ["--mcp"] } } }
+```
+
+| System | Path of the program |
+|---|---|
+| Windows | `%LOCALAPPDATA%\StoreScore\StoreScore.exe` |
+| Mac | `/Applications/StoreScore.app/Contents/MacOS/StoreScore` |
+| Linux | `/opt/storescore/bin/StoreScore` |
+
+Claude Code: `claude mcp add --scope user storescore -- "<path>" --mcp`. Codex, and ChatGPT's program, which reads the same settings: `codex mcp add storescore -- "<path>" --mcp`. In Claude's program an extension does it; the person finds the button, and all of these lines with the right path, in StoreScore under Settings, AI assistants.
+
+**The person has to switch it on there first.** Until then only the first three tools answer; the others say how to switch it on. If StoreScore is closed, the first of the others opens it.
+
+| Tool | What it does |
+|---|---|
+| `find_music` | styles and instruments for everyday words in English or Hebrew |
+| `music_options` | all scales, rhythms, ready mixes, limits |
+| `make_link` | what the wishes give, and the link to it; nothing plays |
+| `get_state` | what plays, volume, sleep timer, the last file |
+| `list_saved_music` | names and ids of saved pieces, mixes and playlists |
+| `play_music` | plays wishes, a link, something saved, or the person's day program |
+| `control_playback` | play, pause, next, stop, volume, place in the piece, sleep timer |
+| `save_music` | keeps a piece under "Mine" |
+| `save_file` | MP3 or WAV in the person's music folder, with a certificate if wanted |
+| `propose_day_program` | shows a program for the day in the window; the person decides there |
+
+None of them deletes anything. `play_music` replaces what plays, and in a shop people hear it at once: do it when you were asked to, not on your own. Files longer than some minutes go on being made after the answer; `get_state` tells when they are ready.
+
+**In a browser that has an assistant,** [the page](https://office212.github.io/storescore/app/) offers the same tools through WebMCP, which is still a draft. There the browser keeps the sound off until the person has touched the page once, and `save_file` goes to the downloads. Without WebMCP, use the page like any other, or open a link in it.
 
 ## What to tell people, and what not
 

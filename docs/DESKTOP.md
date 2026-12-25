@@ -19,6 +19,15 @@ Two programs never run at once; starting it again shows the first one's window. 
 
 Data: `%APPDATA%\StoreScore`, `~/Library/Application Support/StoreScore` or `~/.local/share/storescore`. A small `log.txt` lies there too. StoreScore opens no network connection.
 
+## AI assistants
+
+`StoreScore --mcp` is a server of the Model Context Protocol, for Claude, ChatGPT and others that run on the same computer. The assistant starts it; it has no window and lives as long as the assistant wants it (`Mcp.kt`). What only needs the catalog, it answers itself. For everything else it asks the StoreScore that plays, through a socket that is a file in the data folder and belongs to the person's account (`AssistantDoor.kt`), and opens that StoreScore if it is closed. There is no network port.
+
+- It is off until the person switches it on in the settings. The file `assistant` in the data folder says that it is on; without it there is no socket.
+- The tools stand in `app/.../assistant/Assistant.kt` and are the same on the page in the browser. None deletes, none replaces what the person has made, and a day program is only shown. A new tool has to keep to that.
+- "Connect Claude" writes `StoreScore.mcpb`, an extension for Claude's program, into the downloads and opens it. It holds only the way to this program. The settings of other programs are never changed; the person gets the lines to paste.
+- `desktop/test/assistant.mjs` plays the assistant. On GitHub it talks to the installed program on all four systems.
+
 ## Building
 
 Needs JDK 21 and, because the project also holds the Android app, the Android SDK.

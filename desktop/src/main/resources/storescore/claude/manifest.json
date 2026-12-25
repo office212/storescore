@@ -1,0 +1,21 @@
+{
+  "manifest_version": "0.3",
+  "name": "storescore",
+  "display_name": "StoreScore",
+  "version": "VERSION",
+  "description": "Plays original background music on this computer: Claude chooses, StoreScore composes.",
+  "long_description": "Connects Claude with the StoreScore program on this computer. Claude can then find music, play and pause it, save pieces and files, and propose a program for the day. It cannot delete anything. Switch it on in StoreScore: Settings, AI assistants. What Claude reads there, such as the names of your saved music, goes to Anthropic.",
+  "author": { "name": "StoreScore community", "url": "https://github.com/office212/storescore" },
+  "homepage": "https://office212.github.io/storescore/",
+  "documentation": "https://github.com/office212/storescore/blob/main/docs/guides/ENGLISH.md",
+  "support": "https://github.com/office212/storescore/issues",
+  "icon": "icon.png",
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": { "command": "node", "args": ["${__dirname}/server/index.js"], "env": {} }
+  },
+  "keywords": ["music", "background music", "shop"],
+  "license": "MIT",
+  "compatibility": { "platforms": ["darwin", "win32", "linux"], "runtimes": { "node": ">=16.0.0" } }
+}

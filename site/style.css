@@ -108,3 +108,6 @@ footer{padding:22px max(5vw,16px) 30px;font-size:15px;color:var(--soft);text-ali
 @media(max-width:380px){h1{font-size:36px}header{gap:8px}.open{padding-inline:14px}#lang{padding-inline:4px}}
 @media(max-height:760px) and (min-width:721px){h1{font-size:clamp(38px,8.4vh,64px)}.say p{margin:12px 0 18px}.choices button{height:60px}.choices svg{height:42px}}
 @media(prefers-reduced-motion:reduce){*,:root,.room canvas{transition:none!important;scroll-behavior:auto!important}}
+
+/* What people paste to their assistant: easy to select as a whole. */
+blockquote{margin:1.6rem 0 0;padding:1.1rem 1.3rem;max-width:46rem;border-inline-start:3px solid var(--light);background:rgb(255 255 255/.05);border-radius:.6rem;font-size:1.05rem;line-height:1.6;user-select:all;overflow-wrap:anywhere}

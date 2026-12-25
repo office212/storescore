@@ -19,7 +19,7 @@ plugins {
 /** The screens, and what the desktop program already had to write anew for them and can share. */
 val shared by tasks.registering(Sync::class) {
     from(rootProject.file("app/src/main/kotlin")) {
-        include("**/core/**", "**/ui/**", "**/data/LibraryText.kt", "**/data/StoredSession.kt", "**/di/CatalogPresets.kt", "**/export/CertificatePages.kt", "**/export/OutputFolder.kt", "**/playback/PlayerState.kt", "**/reliability/Restart.kt")
+        include("**/core/**", "**/assistant/**", "**/ui/**", "**/data/LibraryText.kt", "**/data/StoredSession.kt", "**/di/CatalogPresets.kt", "**/export/CertificatePages.kt", "**/export/OutputFolder.kt", "**/playback/PlayerState.kt", "**/reliability/Restart.kt")
         exclude("**/Android*.kt")
     }
     from(rootProject.file("desktop/src/main/kotlin")) { include("**/DesktopWords.kt", "**/DesktopPointer.kt", "**/DesktopResources.kt", "**/DesktopLight.kt") }

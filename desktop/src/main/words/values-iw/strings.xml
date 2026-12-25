@@ -38,4 +38,21 @@
     <string name="desk_hidden_stuck">StoreScore ממשיכה לנסות לבד. לחיצה כאן פותחת אותה שוב.</string>
     <string name="desk_no_speaker">אין במחשב יציאת שמע</string>
     <string name="desk_no_speaker_text">כדאי לחבר רמקול או להדליק אותו, והמוזיקה תמשיך לבד.</string>
+    <string name="desk_ai">עוזרי AI</string>
+    <string name="desk_ai_allow">לאפשר לעוזרי AI לנגן כאן מוזיקה</string>
+    <string name="desk_ai_allow_text">Claude,‏ ChatGPT ואחרים במחשב הזה יוכלו לבחור ולנגן מוזיקה, לשמור יצירות וקבצים ולהציע תוכנית ליום. הם לא יכולים למחוק שום דבר. מה שהם קוראים כאן, למשל שמות המוזיקה ששמרת, מגיע לחברה שמאחוריהם.</string>
+    <string name="desk_ai_claude">חיבור ל־Claude</string>
+    <string name="desk_ai_claude_text">יוצר קובץ קטן ופותח אותו בתוכנה של Claude. שם בוחרים Install.</string>
+    <string name="desk_ai_claude_done">הקובץ StoreScore.mcpb נמצא ב־%1$s. אם Claude לא פתח אותו, גוררים אותו ב־Claude אל Settings,‏ Extensions.</string>
+    <string name="desk_ai_claude_failed">לא הצלחנו לכתוב את הקובץ</string>
+    <string name="desk_ai_other">חיבור ל־ChatGPT או לעוזר אחר</string>
+    <string name="desk_ai_other_text">מראה מה צריך להזין שם</string>
+    <string name="desk_ai_other_how">ב־ChatGPT וברוב האחרים: Settings,‏ MCP servers, מוסיפים שרת מסוג STDIO. לחיצה מעתיקה שורה.</string>
+    <string name="desk_ai_command">הפקודה (Command)</string>
+    <string name="desk_ai_argument">הפרמטר (Argument)</string>
+    <string name="desk_ai_claude_code">ל־Claude Code</string>
+    <string name="desk_ai_codex">ל־Codex ול־ChatGPT, בחלון פקודות</string>
+    <string name="desk_ai_json">כקובץ הגדרות (JSON)</string>
+    <string name="desk_ai_copied">הועתק</string>
+    <string name="desk_ai_close">סיום</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.storescore.app.di
 
+import com.storescore.app.assistant.Assistant
 import com.storescore.app.core.AppGraph
 import com.storescore.app.core.DeviceHealth
 import com.storescore.app.core.Health
@@ -18,6 +19,7 @@ import com.storescore.app.playback.Speakers
 import com.storescore.app.playback.SystemSpeakers
 import com.storescore.app.reliability.CrashGuard
 import com.storescore.app.reliability.Restart
+import com.storescore.app.system.AssistantDoor
 import com.storescore.app.system.Autostart
 import com.storescore.app.system.Computer
 import com.storescore.app.system.Log
@@ -44,6 +46,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.time.Instant
 import java.time.ZoneId
@@ -102,12 +105,27 @@ class DesktopGraph(
         clock.scheduleWithFixedDelay(Openings(), 5, 5, TimeUnit.SECONDS)
     }
 
+    // ---- assistants ----
+
+    private val door = AssistantDoor(dir)
+
+    /** Lets AI assistants in while the person allows it. [show] opens a link's query in the window. */
+    fun openDoor(show: (String) -> Unit) {
+        val assistant = Assistant(graph, Dispatchers.Main, show)
+        scope.launch {
+            library.data.map { it.settings.assistants }.distinctUntilChanged().collect { on ->
+                try { if (on) door.open { tool, args -> runBlocking { assistant.call(tool, args) } } else door.close(true) } catch (e: Exception) { Log.warn("assistants", e) }
+            }
+        }
+    }
+
     /** Whether something is going on or coming up that closing the window must not end. */
     fun hasDuty(): Boolean = hub.state.value.status.let { it.shouldPlay || it == EngineStatus.WAITING } ||
         library.data.value.let { it.settings.autoStartProgram && it.week != null }
 
     fun close() {
         clock.shutdownNow()
+        door.close(false)
         hub.close()
         try { duty.write("false"); library.flush() } catch (e: Exception) { Log.warn("not saved at the end", e) }
         scope.cancel()

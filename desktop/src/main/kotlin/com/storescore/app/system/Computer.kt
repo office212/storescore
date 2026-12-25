@@ -41,6 +41,9 @@ object Computer {
         File(music, "StoreScore")
     }
 
+    /** Where people look for a file that has just been made. */
+    val downloads: File by lazy { (if (kind == Kind.WINDOWS) quietly("downloads") { File(Shell32Util.getKnownFolderPath(KnownFolders.FOLDERID_Downloads)) } else null)?.takeIf { it.isDirectory } ?: File(home, "Downloads").takeIf { it.isDirectory } ?: home }
+
     // ---- staying awake ----
 
     /** Windows remembers the wish per thread, so one thread makes all of them. */
@@ -94,6 +97,20 @@ object Computer {
                 }
             }
         }.start()
+    }
+
+    /** With the program that belongs to it. */
+    fun openFile(file: File): Boolean = start(when (kind) { Kind.WINDOWS -> listOf("explorer.exe", file.path); Kind.MAC -> listOf("open", file.path); Kind.LINUX -> listOf("xdg-open", file.path) }) != null
+
+    /** This program once more, as if the person had opened it: it must outlive whoever asked for it. */
+    fun startProgram(): Boolean {
+        val program = System.getProperty("jpackage.app-path") ?: return false
+        return start(when (kind) {
+            // The assistant ends what it has started when it is closed itself. What Explorer starts is on its own.
+            Kind.WINDOWS -> listOf("explorer.exe", program)
+            Kind.MAC -> listOf("open", program.substringBefore(".app/") + ".app")
+            Kind.LINUX -> listOf("setsid", "-f", program)
+        }) != null
     }
 
     private fun start(command: List<String>): Process? = try {
