@@ -61,7 +61,7 @@ open class StoreScoreApp : Application(), HasGraph, Configuration.Provider {
     /** Made anew each time, because the language may have changed. */
     val notices get() = Notices(this)
     override val graph: AppGraph by lazy {
-        val player = RealPlayer(hub, samples, scope)
+        val player = RealPlayer(hub, samples)
         AppGraph(library, player, RealExporter(this, parts, SynthBank, library, { ExportService.carry(this) }), RealHealth(this, reliability), RealStudio(library, player, parts.recipes), Tunes(parts::piece)).also {
             // The first look at the graph means that a person opened the app.
             hub.peek(safe = reliability.guard.verdict() != CrashGuard.Verdict.RESTART)

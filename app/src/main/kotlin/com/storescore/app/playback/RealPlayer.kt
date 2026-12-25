@@ -6,16 +6,21 @@ import com.storescore.engine.model.L10n
 import com.storescore.engine.model.MixerState
 import com.storescore.engine.model.PieceRequest
 import com.storescore.engine.session.SessionSource
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.asStateFlow
 
 /** The hub as the screens see it. */
-class RealPlayer(private val hub: PlaybackHub, private val samples: SamplePlayer, scope: CoroutineScope) : Player {
-    override val state: StateFlow<PlayerState> =
-        combine(hub.state, samples.state, ::playerState).stateIn(scope, SharingStarted.Eagerly, playerState(hub.state.value, null))
+class RealPlayer(private val hub: PlaybackHub, private val samples: SamplePlayer) : Player {
+    private val shown = MutableStateFlow(playerState(hub.state.value, null))
+    override val state: StateFlow<PlayerState> = shown.asStateFlow()
+
+    /**
+     * Carried on by whoever changes something, not by a coroutine: when memory is full, that one can be lost, and the screens would stand still for good while
+     * the music goes on. The hub looks again and again, so what fails once comes with the next look.
+     */
+    init { hub.onState = ::look; samples.onState = ::look; look() }
+    @Synchronized private fun look() { shown.value = playerState(hub.state.value, samples.state.value) }
 
     override fun levels(): FloatArray = hub.levels()
     override fun expect(source: SessionSource) = hub.expect(source)

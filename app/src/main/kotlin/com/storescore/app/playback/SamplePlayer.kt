@@ -15,22 +15,24 @@ import kotlinx.coroutines.flow.StateFlow
 class SamplePlayer(private val auditions: Auditions, private val hold: (Boolean) -> Unit) {
     private val now = MutableStateFlow<Audition?>(null)
     val state: StateFlow<Audition?> = now
+    @Volatile var onState: () -> Unit = {}
+    private fun show(a: Audition?) { now.value = a; onState() }
     private var job: Job? = null
 
     @Synchronized fun style(id: String) = toggle(Audition(id, null, 0f)) { auditions.style(id) }
     @Synchronized fun instrument(id: String) = toggle(Audition("", id, 0f)) { auditions.instrument(id) }
 
-    @Synchronized fun stop() { job?.cancelled = true; job = null; if (now.value != null) { now.value = null; hold(false) } }
+    @Synchronized fun stop() { job?.cancelled = true; job = null; if (now.value != null) { show(null); hold(false) } }
 
     private fun toggle(what: Audition, make: () -> Sample) {
         val same = now.value?.let { it.styleId == what.styleId && it.instrumentId == what.instrumentId } == true
         job?.cancelled = true
         if (same) return stop()
-        now.value = what
+        show(what)
         job = Job(what, make).also { it.start() }
     }
 
-    @Synchronized private fun progress(j: Job, p: Float) { if (job === j) now.value = j.what.copy(progress = p) }
+    @Synchronized private fun progress(j: Job, p: Float) { if (job === j) show(j.what.copy(progress = p)) }
     @Synchronized private fun rest(j: Job) { if (job === j) hold(true) }
     @Synchronized private fun finished(j: Job) { if (job === j) stop() }
 

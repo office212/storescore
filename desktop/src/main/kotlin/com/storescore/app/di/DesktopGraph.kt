@@ -89,7 +89,7 @@ class DesktopGraph(
             }
         }, speakers)
         val samples = SamplePlayer(Auditions(parts, SynthBank), speakers) { hub.hold(it) }
-        val player = RealPlayer(hub, samples, scope)
+        val player = RealPlayer(hub, samples)
         graph = AppGraph(library, player, desktopExporter(parts, SynthBank, library, DesktopFolder(exports), { hold("export", it) }), health, RealStudio(library, player, parts.recipes), Tunes(parts::piece))
         // The catalog and the instruments take a moment to build. Whoever clicks "play" should find them ready.
         Thread({ Styles.all; Presets.all; SynthBank.all; SoundPacks.warm() }, "warm-up").apply { isDaemon = true; priority = Thread.NORM_PRIORITY - 1 }.start()

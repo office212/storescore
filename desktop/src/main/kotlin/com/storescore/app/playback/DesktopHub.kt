@@ -57,6 +57,8 @@ class PlaybackHub(
     private val preparation = Preparation(parts, { library.data.value }, { engine.isSounding }, { renderUrgent && engine.isSounding })
     private val states = MutableStateFlow(EngineState())
     val state: StateFlow<EngineState> = states.asStateFlow()
+    /** Called after every look at the engine, on the thread that looked. */
+    @Volatile var onState: () -> Unit = {}
 
     /** When the running music was asked for, and when its first sound was written. */
     @Volatile var askedMs = 0L; private set
@@ -157,7 +159,7 @@ class PlaybackHub(
     /** Brings output, state and files in line with the engine. */
     private fun settle(changed: Boolean) {
         val s = engine.state()
-        states.value = s
+        states.value = s; onState()
         val on = engine.isSounding
         if (on != sounding) {
             if (on) { preparation.end(); output.start() } else output.stop()
