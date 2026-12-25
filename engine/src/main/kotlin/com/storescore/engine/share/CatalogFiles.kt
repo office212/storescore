@@ -15,7 +15,10 @@ object CatalogFiles {
     private const val NOTE = "Written by `./gradlew :engine:cli --args=\"catalog <folder>\"`; do not edit by hand.\n"
 
     /** Name of the file to its text. */
-    fun all(): Map<String, String> = mapOf("styles.md" to styles(), "instruments.md" to instruments(), "options.md" to options())
+    fun all(): Map<String, String> = mapOf("styles.md" to styles(), "instruments.md" to instruments(), "options.md" to options(), "families.md" to "# Families of styles\n\n$NOTE\n${families()}\n")
+
+    /** Every family by its id: short enough for the README, where an assistant finds it first. */
+    fun families(): String = StyleCategory.entries.joinToString("\n") { c -> "- ${c.title.en}: " + Styles.all.filter { it.category == c }.map { it.id.substringBefore('_') }.distinct().joinToString(" ") { "`$it`" } }
 
     private fun styles() = buildString {
         val groups = Styles.all.groupBy { it.id.substringBefore('_') }

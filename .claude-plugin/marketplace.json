@@ -1,0 +1,17 @@
+{
+  "name": "storescore",
+  "owner": { "name": "StoreScore community", "url": "https://github.com/office212/storescore" },
+  "metadata": { "description": "Original background music, made with StoreScore. Free and open source." },
+  "plugins": [
+    {
+      "name": "storescore",
+      "source": "./skills",
+      "strict": false,
+      "skills": ["./storescore"],
+      "description": "Makes background music for a shop, an event or a video: a link that plays it, an MP3 or WAV file, or a program for the whole day.",
+      "homepage": "https://github.com/office212/storescore",
+      "license": "MIT",
+      "keywords": ["music", "background-music", "mp3"]
+    }
+  ]
+}

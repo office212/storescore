@@ -115,6 +115,7 @@ class LinkTest {
     /** If this fails: ./gradlew :engine:cli --args="catalog $PWD/skills/storescore/catalog" */
     @Test fun `the catalog that assistants read is the one of this version`() {
         for ((name, text) in CatalogFiles.all()) assertEquals(name, text, java.io.File("../skills/storescore/catalog/$name").readText())
+        assertTrue(CatalogFiles.families() in java.io.File("../README.md").readText())
     }
 
     private companion object { const val LONG_AGO = 6967278681739981916 }

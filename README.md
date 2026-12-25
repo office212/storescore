@@ -41,6 +41,71 @@
 
 <p align="center">Save one minute or four hours, as MP3 or WAV.<br>The certificate says where the music came from. It is not legal advice, and it does not cover the radio.</p>
 
+<picture><source media="(max-width: 640px)" srcset="docs/readme/img/ai-m.webp"><img src="docs/readme/img/ai.webp" width="100%" alt="Your AI can make it. Give Claude or another assistant the address of this page and say what your place is like. It answers with a link that opens the music."></picture>
+
+<p align="center">Paste this to Claude or to another AI that reads web pages, and change the end to what you need:</p>
+
+```text
+Read https://github.com/office212/storescore and make me background music with it. My place is a small cafe, I like oud and calm evenings.
+```
+
+<p align="center">You get a link that opens the piece, ready to play and to save as a file. Nothing to install, no account at StoreScore.<br><b><a href="docs/guides/ENGLISH.md">The guide</a></b> · <b><a href="docs/guides/HEBREW.md">המדריך בעברית</a></b> · <b><a href="docs/guides/AI_AGENT_GUIDE.md">The guide for AI agents</a></b>, with <a href="skills/storescore/SKILL.md">a skill</a> that also makes MP3 files in the chat</p>
+
+<details>
+<summary><b>For AI assistants: how to make music for somebody with this page</b></summary>
+
+<!-- ai:start -->
+
+You can make music for the person right now, by writing a link. No key, no installation, no copy of this repository. The page behind the link composes an original instrumental piece on the person's own device; the same link always gives the same piece.
+
+```text
+https://office212.github.io/storescore/app/?style=cairo-cafe&with=oud,ney&minutes=3
+```
+
+| Part | What stands there |
+|---|---|
+| `style=` | One of the ids below, or words in English or Hebrew: `style=calm+piano`. The only part that is needed |
+| `with=` | One to eight players instead of the style's own: `oud,ney,qanun`, `piano,cello`, `flute,harp`, `nylon_guitar`. English names or [ids](skills/storescore/catalog/instruments.md) |
+| `bpm=` `energy=` | Tempo from 40 to 200; energy from 0 (calm) to 1 (lively) |
+| `scale=` `rhythm=` | `major`, `minor`, `dorian`, `hijaz`, `bayati`; `none` (no drums), `bossa`, `waltz`, `swing`, `maqsum`. [All of them](skills/storescore/catalog/options.md) |
+| `minutes=` | 1 to 240; without it 3:30 |
+| `seed=` `track=` | Another `seed` (a number or a word) gives other pieces of the same kind; `track=2` is the next piece of the same link |
+| `day=` | A whole day instead of one piece: `day=08:00-bossa-cafe,12:00-oud+cafe,20:00`. The last time is the closing hour; single days go into `mon=` to `sun=`, for example `sat=closed` |
+| `lang=` | `en` or `he`, the language of the page |
+
+Join the parts with `&`, write a space as `+`, and percent-encode Hebrew. What the page does not know is left out.
+
+**Do it like this.** Choose from what the person told you, and ask only if you know nothing at all. Answer with two or three clickable links that differ clearly, each with one sentence about style, players and tempo. Say that a click on the round button plays it, that the arrow brings the next piece, and that Export saves an MP3 or WAV with a certificate of origin. Nothing plays by itself. If they want a change, change the link.
+
+**Stay honest.** You cannot hear the music, and without the tool you do not know the title of a piece, so do not make one up. The music has no words and imitates no artist or song. The makers of StoreScore claim no copyright and no royalties for it and allow its use in business premises, advertisements and videos; that is not legal advice.
+
+**You can run programs?** With Node 22 or newer, [`skills/storescore`](skills/storescore/SKILL.md) finds styles, tells you what a link holds, and makes the MP3 or WAV itself. Do not clone the whole repository, it is large: `git clone --depth 1 --filter=blob:none --sparse https://github.com/office212/storescore && cd storescore && git sparse-checkout set skills/storescore`
+
+**Styles.** The id in front stands for the whole family; [all 3,584 variants](skills/storescore/catalog/styles.md) with tempo, scale, players and moods.
+
+- Cafe and Restaurant: `bossa-cafe` `morning-guitar` `paris-swing` `corner-piano` `brunch-soul` `paris-bistro` `trattoria` `wine-bar` `havana-table` `dinner-jazz` `bakery-ukulele` `tapas-bar` `grill-blues` `sushi-counter`
+- Retail and Fashion: `nu-disco-floor` `window-house` `boutique-beat` `catwalk` `indie-rack` `denim-groove` `luxury-strings` `street-beats` `summer-pop` `funk-corner` `concept-store` `beauty-counter` `weekend-basket` `vintage-soul`
+- Spa and Wellness: `singing-bowls` `handpan-room` `zen-garden` `ocean-air` `warm-stones` `floating-harp` `still-piano` `mountain-mist` `rain-forest` `yoga-flow` `kalimba-bath` `breath-choir` `bali-garden`
+- Hotel and Lobby: `lobby-piano` `grand-lobby` `cocktail-lounge` `rooftop` `golden-years` `afternoon-tea` `terrace-guitar` `latin-lounge` `after-midnight` `check-in` `orient-suite` `night-trio` `resort-pool`
+- Office and Focus: `clear-desk` `deep-work` `marimba-loops` `light-pulse` `quiet-strings` `desk-guitar` `baroque-focus` `soft-keys` `calm-clinic` `glass-morning`
+- Kids and Family: `ukulele-jump` `toy-parade` `music-box-nap` `xylophone-safari` `cradle-song` `tiny-circus` `whistle-walk` `space-toys` `story-time` `family-outing`
+- Middle Eastern: `cairo-cafe` `court-samai` `dusk-taqsim` `open-desert` `levant-ballad` `alexandria-nights` `gulf-evening` `village-dabke` `bosphorus-ten` `persian-garden` `baladi-street` `upper-nile` `shaded-courtyard` `aegean-nine` `lantern-lounge` `old-muwashah` `mizrahi-pop` `jaffa-nights` `whirling-ney` `wedding-zaffa` `baghdad-evening` `damascus-yard` `marrakesh-market` `dune-electronica`
+- Hasidic and Jewish: `dveykus-nigun` `tish-nigun` `hasidic-dance` `bulgar` `hasidic-waltz` `old-hora` `shabbat-table` `klezmer-sigh` `wedding-joy` `chuppah-walk` `klezmer-set` `doina` `yemenite-song` `yeshiva-march` `hasidic-pop` `havdalah-glow` `melave-malka` `cantors-prayer` `sephardi-piyut` `sephardi-romance` `judaica-shop` `shtetl-evening` `jerusalem-stone` `yiddish-theatre`
+- Mediterranean: `greek-islands` `taverna` `port-blues` `lisbon-longing` `tarantella` `beach-rumba` `buleria-night` `andalusian-patio` `napoli-window` `tel-aviv-shore` `balkan-wind` `olive-grove`
+- Jazz: `cool-brushes` `vibes-quartet` `bebop-corner` `modal-blue` `blue-ballad` `stride-parlour` `new-orleans` `jazz-waltz` `latin-quarter` `organ-trio` `ballroom-swing` `jazz-duo` `noir-alley`
+- Classical: `three-still-pieces` `string-quartet` `harpsichord-suite` `vienna-waltz` `nocturne` `light-on-water` `baroque-sonata` `solo-suite` `palace-minuet` `chapel-voices` `guitar-study` `wind-serenade` `chamber-pulse`
+- Lo-fi: `rainy-window` `study-hall` `tape-jazz` `bedroom-guitar` `vinyl-soul` `tokyo-train` `sunday-loop` `levant-lofi` `cloud-beats` `corner-store`
+- Electronic: `soft-house` `night-drive` `slow-circuit` `glow` `broken-beat` `mirror-ball` `tribal-dusk` `quiet-machine` `tropical-air` `piano-lift` `dub-lounge` `orbit`
+- Acoustic: `back-porch` `slow-river` `campfire` `country-lane` `wooden-table` `high-meadow` `front-room` `dust-road-blues` `quiet-harbour` `handmade`
+- World: `irish-session` `celtic-harp` `kora-river` `lagos-groove` `savanna-morning` `kyoto-rain` `raga-evening` `kingston-sun` `rio-street` `cuban-night` `andes-wind` `tango-corner` `silk-lantern` `trinidad-pans` `caucasus-gate`
+- Seasonal and Holiday: `snow-sleigh` `christmas-eve` `fireside-jazz` `winter-window` `spring-market` `summer-terrace` `autumn-path` `ramadan-evening` `eid-morning` `hanukkah-lights` `purim-parade` `sukkah-guests` `seder-night` `honey-apple` `harvest-day` `midnight-toast` `rose-petals`
+
+More for you in [the guide for AI agents](docs/guides/AI_AGENT_GUIDE.md): day programs, what suits which place, and how to steer the program on a computer.
+
+<!-- ai:end -->
+
+</details>
+
 <h2 align="center">Get it</h2>
 
 <p align="center">
@@ -96,6 +161,8 @@
 **Windows:** לוחצים על "מידע נוסף" (More info) ואז על "הפעלה בכל זאת" (Run anyway).<br>
 **מק:** פותחים פעם אחת ולוחצים Done, ואז בהגדרות המערכת, "פרטיות ואבטחה", לוחצים Open Anyway.<br>
 מורידים רק [מדף הגרסה](https://github.com/office212/storescore/releases/latest), ושם מוסבר כל שלב.
+
+**עם AI:** מדביקים ל־Claude, או ל־AI אחר שקורא דפים, את הקישור `https://github.com/office212/storescore` ומבקשים, למשל: "תיצור לי עם זה מוזיקת רקע לבית קפה קטן, עוד ורוגע של ערב". מקבלים קישור שפותח את המוזיקה, מוכנה לניגון ולשמירה. [**המדריך המלא בעברית**](docs/guides/HEBREW.md)
 
 **אפשר לעזור גם בלי לתכנת:** [להקליט עוד, קאנון או ניי](https://github.com/office212/storescore/issues/new?template=3-recording.yml) · [לספר מה לא נשמע נכון](https://github.com/office212/storescore/issues/new?template=2-music.yml) · [לתרגם](CONTRIBUTING.md#translate)
 

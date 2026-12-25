@@ -13,7 +13,7 @@ const server = http.createServer((q, r) => {
 server.listen(0, async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage({ viewport: { width: 1000, height: 900 }, deviceScaleFactor: 2 }); p.on('pageerror', e => { console.error(e); process.exitCode = 1; });
-  await p.goto(`http://localhost:${server.address().port}/pictures.html`); await p.waitForFunction(() => window.ready, null, { timeout: 90000 });
+  await p.goto(`http://localhost:${server.address().port}/pictures.html${only.length ? '?only=' + only : ''}`); await p.waitForFunction(() => window.ready, null, { timeout: 90000 });
   for (const id of await p.$$eval('body>[id]', l => l.map(e => e.id))) if (!only.length || only.includes(id)) {
     const png = await p.locator('#' + id).screenshot({ omitBackground: true });
     // WebP keeps the round corners transparent, so the picture sits well on a light and on a dark page.

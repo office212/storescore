@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the landing page into build/site. The light, colours, fonts, instrument drawings and all counts are taken from the app itself, so the page
 cannot promise anything else. Needs Pillow, fonttools and brotli. usage: site/build.py [OUT]"""
-import json, re, shutil, sys
+import json, re, shutil, sys, zipfile
 from pathlib import Path
 from fontTools import subset
 from PIL import Image
@@ -67,4 +67,16 @@ RELEASE = '1.2.0'
 for k, v in {'RELEASE': RELEASE, 'STYLES': f'{styles:,}', 'SOUNDS': str(total), 'RECORDED': str(total - by_code), 'COMPUTED': str(by_code), 'PERCENT': str(round(100 * (total - by_code) / total))}.items(): page = page.replace('{{' + k + '}}', v)
 assert '{{' not in page
 (OUT / 'index.html').write_text(page)
+
+# For AI assistants: the part of the README that is meant for them as plain text, the catalog, and the skill as one file that can be uploaded.
+readme = (ROOT / 'README.md').read_text(); told = readme.split('<!-- ai:start -->')[1].split('<!-- ai:end -->')[0].strip()
+told = re.sub(r'\]\(skills/storescore/catalog/(\w+)\.md\)', r'](https://office212.github.io/storescore/ai/\1.md)', told)
+told = re.sub(r'\]\((?!http)([^)]+)\)', r'](https://github.com/office212/storescore/blob/main/\1)', told)
+(OUT / 'llms.txt').write_text('# StoreScore\n\n> Free, open-source composer of background music for shops. It runs in the browser, on Windows, Mac, Linux and Android. Source: https://github.com/office212/storescore\n\n' + told + '\n')
+(OUT / 'ai').mkdir(exist_ok=True); skill = ROOT / 'skills/storescore'
+for f in (skill / 'catalog').glob('*.md'): shutil.copy(f, OUT / 'ai')
+with zipfile.ZipFile(OUT / 'storescore-skill.zip', 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+    for f in sorted(skill.rglob('*')):
+        if f.is_file() and f.name != 'build.sh': z.write(f, Path('storescore') / f.relative_to(skill))
+    z.write(ROOT / 'LICENSE', 'storescore/LICENSE')
 print(f'{OUT}: {styles} styles, {total} instruments ({by_code} computed), {len(tracks)} pieces, {sum(f.stat().st_size for f in OUT.rglob("*") if f.is_file()) / 1e6:.1f} MB')

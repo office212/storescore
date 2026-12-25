@@ -3,7 +3,7 @@ name: Pages
 on:
   push:
     branches: [main]
-    paths: ["site/**", "web/**", "docs/SOUNDS.md", "app/src/main/**", "desktop/src/main/**", "engine/src/main/**", "sounds/packs/**", "gradle/**", "*.gradle.kts", ".github/workflows/pages.yml"]
+    paths: ["site/**", "README.md", "skills/**", "web/**", "docs/SOUNDS.md", "app/src/main/**", "desktop/src/main/**", "engine/src/main/**", "sounds/packs/**", "gradle/**", "*.gradle.kts", ".github/workflows/pages.yml"]
   workflow_dispatch:
 concurrency:
   group: pages

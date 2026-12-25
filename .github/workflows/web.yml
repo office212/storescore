@@ -3,7 +3,7 @@ name: Web
 on:
   push:
     branches: ["**"]
-    paths: ["web/**", "skills/**", "engine/src/main/**", "app/src/main/**", "desktop/src/main/**", "sounds/packs/**", "gradle/**", "*.gradle.kts", ".github/workflows/web.yml"]
+    paths: ["web/**", "skills/**/*.mjs", "skills/**/*.wasm", "skills/**/*.bin", "engine/src/main/**", "app/src/main/**", "desktop/src/main/**", "sounds/packs/**", "gradle/**", "*.gradle.kts", ".github/workflows/web.yml"]
   workflow_dispatch:
 concurrency:
   group: web-${{ github.ref }}

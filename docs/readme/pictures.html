@@ -51,6 +51,12 @@ const paper = (l, s) => `<div style="position:absolute;width:300px;border-radius
 add('yours', 'w', 'CLASSICAL', text('Yours to play', 'In the shop, in ads, in videos. No royalties to StoreScore, and a certificate with every file.').replace('class="t"', 'class="t" style="width:360px"') + paper('iw', 'right:-84px;top:96px;transform:rotate(5deg)') + paper('en', 'right:136px;top:62px;transform:rotate(-4deg)'), { view: wide, veil: left, css: 'height:480px' });
 add('yours-m', 'w m', 'CLASSICAL', text('Yours to play') + paper('iw', 'left:190px;top:172px;width:270px;transform:rotate(6deg)') + paper('en', 'left:34px;top:130px;width:270px;transform:rotate(-4deg)'), { view: tall, veil: top_, css: 'height:470px' });
 
+// The conversation is an example, and the answer is what the link in it really opens.
+const chat = (l, s) => `<div style="position:absolute;display:grid;gap:14px;${s}"><div style="justify-self:end;background:#fff8ee;color:#0b1322;border-radius:22px 22px 6px 22px;padding:15px 20px;font-size:19px;line-height:1.36;max-width:330px">${l[0]}</div><div style="background:#14203aee;border-radius:22px 22px 22px 6px;padding:15px 20px;font-size:19px;line-height:1.36;max-width:350px">${l[1]}<div style="display:flex;align-items:center;gap:13px;margin-top:13px;background:#ffffff14;border-radius:15px;padding:12px 14px"><span style="flex:none;width:44px;height:44px;border-radius:50%;background:#ffc98c;display:grid;place-items:center"><i style="width:18px;height:20px;margin-left:3px;background:#0b1322;clip-path:polygon(0 0,100% 50%,0 100%)"></i></span><span style="font-weight:500;line-height:1.25">${l[2]}<br><small style="font-weight:400;font-size:16px;color:#f1e4d4">${l[3]}</small></span></div></div></div>`;
+const said = ['Read github.com/office212/storescore and make calm music for my cafe. I like oud.', 'Here is one for the evening:', 'Copper Lamps and Woven Carpets', 'Oud and Arabic ney, slow, 54 beats a minute'];
+add('ai', 'w', 'MEDITERRANEAN', text('Your AI can make it', 'Give it the address of this page and say what your place is like. It answers with a link that opens the music.').replace('class="t"', 'class="t" style="width:350px"') + chat(said, 'right:44px;top:112px;width:400px'), { view: wide, veil: left });
+add('ai-m', 'w m', 'MEDITERRANEAN', text('Your AI can make it', 'Give it the address of this page and say what your place is like.') + chat(said, 'left:26px;top:236px;width:388px'), { view: tall, veil: top_ });
+
 const small = { zoom: 1.2, centre: .5, spread: 1.3, across: 1.1 }, shade = 'linear-gradient(0deg,#07111fe0 6%,#07111f70 46%,#07111f00 80%)';
 for (const [id, name] of [['east-0', 'Cairo Cafe'], ['cafe-0', 'Corner Piano'], ['wedding', 'Wedding Joy'], ['lounge', 'Cocktail Lounge'], ['quartet', 'String Quartet'], ['ballad', 'Blue Ballad']]) { const t = by(id);
   const short = { 'east-0': 'oud, qanun, darbuka', 'cafe-0': 'piano, violin, cello', wedding: 'brass, strings, drums', lounge: 'vibraphone, piano, bass', quartet: 'violin, viola, cello', ballad: 'saxophone, piano, brushes' }[id];
@@ -66,7 +72,8 @@ card('help-code', 'OFFICE', 'Write Kotlin?', 'The composers, the instruments and
 
 for (const [id, cls, html] of [['btn-open', 'btn', PLAY + 'Open in the browser'], ['btn-get', 'btn n', DOWN + 'Get it free'], ['btn-he', 'btn n', 'עברית'], ['btn-open-he', 'btn', PLAY + 'פתיחה בדפדפן'], ['btn-get-he', 'btn n', DOWN + 'להורדה חינם']]) add(id, cls, 0, html, { he: / he|-he/.test(id) });
 
-for (const x of LIST) { const e = document.createElement('div'); e.id = x.id; e.className = x.cls; e.innerHTML = x.html; e.style.cssText = x.css || ''; if (x.he) e.dir = 'rtl'; if (x.veil) e.style.setProperty('--veil', x.veil);
+const only = new URLSearchParams(location.search).get('only')?.split(',');
+for (const x of LIST.filter(x => !only || only.includes(x.id))) { const e = document.createElement('div'); e.id = x.id; e.className = x.cls; e.innerHTML = x.html; e.style.cssText = x.css || ''; if (x.he) e.dir = 'rtl'; if (x.veil) e.style.setProperty('--veil', x.veil);
   if (x.world) { const w = DATA.worlds[x.world]; for (const c of ['shade', 'light', 'glow', 'bounce']) e.style.setProperty('--' + c, w[c]); const c = document.createElement('canvas'); c.dataset.w = x.world; c.view = x.view; e.prepend(c); } document.body.append(e); }
 const wall = new Wall(document.createElement('canvas')), level = [.62, .62, .46, .46, .6, .6];
 (async () => {

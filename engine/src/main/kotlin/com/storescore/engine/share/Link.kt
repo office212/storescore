@@ -74,7 +74,7 @@ object Link {
 
     /** The query that [read] turns into [m] again. */
     fun of(m: Shared.Music): String = buildList {
-        addAll(words(m.recipe, m.lengthSec))
+        addAll(words(m.recipe, m.lengthSec).let { if (m.lengthSec == Recipes.DEFAULT_LENGTH) it.dropLast(1) else it })
         if (m.seed != ownSeed(m.recipe, m.lengthSec)) add("seed=${m.seed}")
         if (m.like != null) add("like=${m.like}")
         if (m.index > 0) add("track=${m.index + 1}")
