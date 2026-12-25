@@ -22,7 +22,20 @@ export const read = (name, into) => { const f = files.get(name); bytes(into, f.l
 
 /** On a Linux that was given no language, some browsers say "C", which dates and numbers cannot live with. */
 export const language = () => { try { return new Intl.Locale(navigator.language).toString(); } catch (e) { return 'en'; } };
-export const wished = () => { const l = new URLSearchParams(location.search).get('lang'); if (l) history.replaceState(null, '', location.pathname + location.hash); return l ?? ''; };
+/** A link to a certain piece keeps it, so that the page can be loaded again and passed on. */
+export const wished = () => {
+  const u = new URL(location.href), l = u.searchParams.get('lang');
+  if (l) history.replaceState(null, '', location.pathname + '?'.concat(u.search.slice(1).split('&').filter(p => !p.startsWith('lang=')).join('&')).replace(/^\?$/, '') + location.hash);
+  return l ?? '';
+};
+export const query = () => location.search.slice(1);
+export const plain = () => { if (location.search) history.replaceState(null, '', location.pathname + location.hash); };
+export const copy = text => { navigator.clipboard?.writeText(text).catch(e => console.warn('not copied', e)); };
+export const android = () => /Android/.test(navigator.userAgent);
+export const openApp = q => {
+  const home = new URL('../#download', location.href).href;
+  location.href = `intent://open?${q}#Intent;scheme=storescore;package=com.storescore.app;S.browser_fallback_url=${encodeURIComponent(home)};end`;
+};
 export const clock24 = () => { const h = new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hourCycle; return h !== 'h12' && h !== 'h11'; };
 export const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const place = 'storescore.';

@@ -1,0 +1,181 @@
+# Scales, rhythms, ready mixes
+
+Written by `./gradlew :engine:cli --args="catalog <folder>"`; do not edit by hand.
+
+## Scales and modes, for `scale=`
+
+- `major` Major / מז'ור
+- `minor` Minor / מינור
+- `harmonic-minor` Harmonic minor / מינור הרמוני
+- `melodic-minor` Melodic minor / מינור מלודי
+- `dorian` Dorian / דורי
+- `phrygian` Phrygian / פריגי
+- `lydian` Lydian / לידי
+- `mixolydian` Mixolydian / מיקסולידי
+- `major-pentatonic` Major pentatonic / פנטטוני מז'ורי
+- `minor-pentatonic` Minor pentatonic / פנטטוני מינורי
+- `blues` Blues scale / סולם בלוז
+- `phrygian-dominant` Phrygian dominant / פריגי דומיננטי
+- `double-harmonic` Double harmonic / הרמוני כפול
+- `hirajoshi` Hirajoshi / היראג'ושי
+- `in-scale` Japanese In scale / סולם אין יפני
+- `pelog-like` Pelog-like / דמוי פלוג
+- `whole-tone` Whole tone / טונים שלמים
+- `ahava-raba` Ahava Raba (Freygish) / אהבה רבה (פרייגיש)
+- `mi-sheberach` Mi Sheberach / מי שברך
+- `adonai-malach` Hashem Malach / ה' מלך
+- `magen-avot` Magen Avot / מגן אבות
+- `rast` Maqam Rast / מקאם ראסט
+- `suznak` Maqam Suznak / מקאם סוזנאק
+- `bayati` Maqam Bayati / מקאם ביאת
+- `husayni` Maqam Husayni / מקאם חוסייני
+- `saba` Maqam Saba / מקאם סבא
+- `hijaz` Maqam Hijaz / מקאם חיג'אז
+- `hijaz-kar` Maqam Hijaz Kar / מקאם חיג'אז כאר
+- `nahawand` Maqam Nahawand / מקאם נהוואנד
+- `kurd` Maqam Kurd / מקאם כורד
+- `ajam` Maqam Ajam / מקאם עג'ם
+- `sikah` Maqam Sikah / מקאם סיגה
+- `huzam` Maqam Huzam / מקאם הוזאם
+- `iraq` Maqam Iraq / מקאם עיראק
+- `nikriz` Maqam Nikriz / מקאם ניקריז
+
+## Rhythms, for `rhythm=`
+
+- `none` No drums / ללא תופים
+- `none-3` No drums / ללא תופים
+- `rubato` Free time / מקצב חופשי
+- `pop-straight` Pop / פופ
+- `pop-halftime` Half-time pop / פופ בחצי קצב
+- `soft-backbeat` Soft backbeat / ביט רך
+- `shuffle` Shuffle / שאפל
+- `swing` Swing / סווינג
+- `swing-ballad` Swing ballad / בלדת סווינג
+- `jazz-waltz` Jazz waltz / ואלס ג'אז
+- `waltz` Waltz / ואלס
+- `bossa` Bossa nova / בוסה נובה
+- `samba` Samba / סמבה
+- `son-clave` Son clave / סון קובני
+- `cha-cha` Cha-cha / צ'ה צ'ה
+- `rumba-bolero` Bolero / בולרו
+- `reggae-one-drop` Reggae one drop / רגאיי
+- `ska` Ska / סקא
+- `lofi-swung` Lo-fi / לו-פיי
+- `hiphop-chill` Chill hip-hop / היפ הופ רגוע
+- `triphop` Trip-hop / טריפ הופ
+- `house` House / האוס
+- `deep-house` Deep house / דיפ האוס
+- `downtempo` Downtempo / דאונטמפו
+- `disco` Disco / דיסקו
+- `synthwave` Synthwave / סינת'וייב
+- `breakbeat-soft` Soft breakbeat / ברייקביט רך
+- `funk` Funk / פאנק
+- `soul` Soul / סול
+- `march` March / מרש
+- `polka` Polka / פולקה
+- `folk-stomp` Folk stomp / פולק רוקע
+- `train` Train beat / מקצב רכבת
+- `jig` Jig / ג'יג
+- `reel` Reel / ריל
+- `slow-6-8` Slow 6/8 / שש שמיניות איטי
+- `afro-6-8` African 12/8 / אפריקאי 12/8
+- `afrobeat` Afrobeat / אפרוביט
+- `tarantella` Tarantella / טרנטלה
+- `rumba-flamenca` Flamenco rumba / רומבה פלמנקו
+- `buleria` Buleria / בולריה
+- `tango` Tango / טנגו
+- `hasapiko` Hasapiko / חסאפיקו
+- `syrtos` Syrtos / סירטוס
+- `zeibekiko` Zeibekiko / זייבקיקו
+- `kalamatiano` Kalamatianos / קלמטיאנוס
+- `maqsum` Maqsum / מקסום
+- `baladi` Baladi / בלאדי
+- `saidi` Saidi / סעידי
+- `wahda` Wahda / וואחדה
+- `malfuf` Malfuf / מלפוף
+- `ayoub` Ayoub / איוב
+- `khaliji` Khaliji / חליג'י
+- `samai-thaqil` Samai thaqil / סמאעי ת'קיל
+- `chiftetelli` Chiftetelli / צ'יפטטלי
+- `masmoudi` Masmoudi / מסמודי
+- `karsilama` Karsilama / קרשילמה
+- `curcuna` Curcuna / ג'ורג'ונה
+- `dabke` Dabke / דבקה
+- `frame-drum-slow` Slow frame drum / תוף מסגרת איטי
+- `hasidic-dance` Hasidic dance / ריקוד חסידי
+- `hora` Hora / הורה
+- `hasidic-waltz` Hasidic waltz / ואלס חסידי
+- `nigun-walk` Nigun walk / ניגון בהליכה
+- `bulgar` Bulgar / בולגר
+- `klezmer-sher` Sher / שר
+- `yemenite-step` Yemenite step / צעד תימני
+- `taiko-slow` Slow taiko / טאיקו איטי
+- `indian-keherwa` Keherwa / קהרווה
+- `kids-bounce` Bouncy / מקפץ
+- `sleigh` Sleigh ride / מזחלת שלג
+
+## Ready mixes, for the hours of a day: `day=08:00-morning-cafe,20:00`
+
+- `morning-cafe` Morning Cafe / קפה של בוקר
+- `soft-jazz` Soft Jazz / ג'אז רך
+- `boutique` Boutique / בוטיק
+- `deep-calm` Deep Calm / רוגע עמוק
+- `quiet-focus` Quiet Focus / ריכוז שקט
+- `oud-and-qanun` Oud and Qanun / עוּד וקאנון
+- `hasidic-warmth` Hasidic Warmth / חום חסידי
+- `mediterranean-sun` Mediterranean Sun / שמש ים תיכונית
+- `lofi-afternoon` Lo-fi Afternoon / לו-פיי של צהריים
+- `lobby-piano` Lobby Piano / פסנתר בלובי
+- `happy-kids` Happy Kids / ילדים שמחים
+- `weekend-groove` Weekend Groove / גרוב של סוף שבוע
+- `fresh-bread` Fresh Bread / לחם טרי
+- `paris-table` Paris Table / שולחן בפריז
+- `candle-dinner` Candlelit Dinner / ארוחה לאור נרות
+- `wine-hour` Wine Hour / שעת יין
+- `bistro-lunch` Bistro Lunch / צהריים בביסטרו
+- `tapas-night` Tapas Night / ערב טאפאס
+- `burger-blues` Burgers and Blues / המבורגר ובלוז
+- `asian-kitchen` Asian Kitchen / מטבח אסייתי
+- `italian-table` Italian Table / שולחן איטלקי
+- `latin-evening` Latin Evening / ערב לטיני
+- `shop-window` Shop Window / חלון ראווה
+- `summer-sale` Summer Sale / מבצעי קיץ
+- `runway` Runway / על המסלול
+- `street-style` Street Style / סטייל רחוב
+- `easy-shopping` Easy Shopping / קניות בנחת
+- `design-space` Design Space / חלל מעוצב
+- `garden-of-gifts` Garden of Gifts / גן של מתנות
+- `reading-corner` Reading Corner / פינת קריאה
+- `folk-shelf` Folk Shelf / מדף הפולק
+- `forest-spa` Forest Spa / ספא ביער
+- `eastern-silence` Eastern Silence / שקט מהמזרח
+- `yoga-studio` Yoga Studio / סטודיו ליוגה
+- `treatment-room` Treatment Room / חדר טיפולים
+- `waiting-room` Waiting Room / חדר המתנה
+- `afternoon-energy` Afternoon Energy / אנרגיה לאחר הצהריים
+- `baroque-morning` Baroque Morning / בוקר בארוקי
+- `grand-hotel` Grand Hotel / גרנד הוטל
+- `rooftop-sunset` Rooftop Sunset / שקיעה על הגג
+- `night-lounge` Night Lounge / לאונג' לילי
+- `mizrahi-day` Mizrahi Day / יום מזרחי
+- `eastern-night` Eastern Night / לילה מזרחי
+- `desert-lounge` Desert Lounge / לאונג' מדברי
+- `eastern-celebration` Eastern Celebration / חגיגה מזרחית
+- `silk-road` Silk Road / דרך המשי
+- `simcha` Simcha / שמחה
+- `klezmer-tales` Klezmer Tales / סיפורי כליזמר
+- `towards-shabbat` Towards Shabbat / לקראת שבת
+- `sephardi-heritage` Sephardi Heritage / מורשת ספרדית
+- `modern-hasidic` Modern Hasidic / חסידי עכשווי
+- `lullaby-corner` Lullaby Corner / פינת שיר ערש
+- `toy-shop` Toy Shop / חנות צעצועים
+- `active-hour` Active Hour / שעה פעילה
+- `cool-down` Cool Down / שחרור
+- `neon-workout` Neon Workout / אימון ניאון
+- `ballroom` Ballroom / אולם נשפים
+- `reception` Reception / קבלת פנים
+- `around-the-world` Around the World / מסביב לעולם
+- `winter-holiday` Winter Holiday / חג חורפי
+- `quiet-christmas` Quiet Christmas / חג מולד שקט
+- `jewish-holidays` Holiday Season / חגי ישראל
+- `ramadan-nights` Ramadan Nights / לילות רמדאן

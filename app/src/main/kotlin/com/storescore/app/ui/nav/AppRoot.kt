@@ -37,10 +37,16 @@ import com.storescore.app.ui.screens.*
 import com.storescore.app.ui.theme.*
 import com.storescore.engine.catalog.Styles
 import com.storescore.engine.model.Role
+import com.storescore.engine.session.WeekProgram
+import com.storescore.engine.share.Link
+import com.storescore.engine.share.Reading
+import com.storescore.engine.share.Shared
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Which bars a page shows. The player, the mixer and the editors take the whole height; the first three have their own transport. */
 private enum class Chrome { TABS, MINI, NONE }
@@ -64,26 +70,29 @@ private fun NavDestination?.tab(): Route = when {
 /** Pages whose light fills the whole window. They keep clear of the bars themselves. */
 private fun NavDestination?.full(): Boolean = this == null || hasRoute<Route.Welcome>() || hasRoute<Route.Home>() || hasRoute<Route.Create>() || hasRoute<Route.NowPlaying>() || hasRoute<Route.Counter>()
 
+/** Where the words of a link go in a sentence that is written before they are known. */
+private const val SLOT = "\u0001"
+
 private val TABS: List<Route> = listOf(Route.Home, Route.Create, Route.Styles, Route.Day, Route.Library)
 
-/** [start] is gone to again whenever [openings] changes. */
+/** [start] is gone to again whenever [openings] changes. What a [link] holds is shown once; then [onLink] is called. */
 @Composable
-fun AppRoot(graph: AppGraph, onLanguage: (LanguageChoice) -> Unit, start: Route? = null, openings: Int = 0) {
+fun AppRoot(graph: AppGraph, onLanguage: (LanguageChoice) -> Unit, start: Route? = null, openings: Int = 0, link: String? = null, onLink: () -> Unit = {}) {
     val settings by graph.library.data.collectAsStateWithLifecycle()
     // Kept for the life of the task: the answer changes a second after the first tap, but the start of the graph must not.
-    val welcome = rememberSaveable { start == null && graph.library.data.value.settings.businessType == null }
+    val welcome = rememberSaveable { start == null && link == null && graph.library.data.value.settings.businessType == null }
     val mode = when (settings.settings.theme) { ThemeChoice.SYSTEM -> ThemeMode.System; ThemeChoice.LIGHT -> ThemeMode.Light; ThemeChoice.DARK -> ThemeMode.Dark }
     CompositionLocalProvider(LocalGraph provides graph) {
         // The whole app stands in the light of the music that plays; in silence, in that of the shop's own genre.
         val sounding by player { it.now?.styleId }
         val ready = catalogReady()
         val light = (if (ready) sounding?.let { Styles.find(it)?.category } else null) ?: settings.settings.type?.picture?.category ?: HouseLight
-        StoreScoreTheme(mode, light = light) { Shell(graph, if (welcome) Route.Welcome else Route.Home, start, openings, onLanguage) }
+        StoreScoreTheme(mode, light = light) { Shell(graph, if (welcome) Route.Welcome else Route.Home, start, openings, link, onLink, onLanguage) }
     }
 }
 
 @Composable
-private fun Shell(graph: AppGraph, first: Route, open: Route?, openings: Int, onLanguage: (LanguageChoice) -> Unit) {
+private fun Shell(graph: AppGraph, first: Route, open: Route?, openings: Int, link: String?, onLink: () -> Unit, onLanguage: (LanguageChoice) -> Unit) {
     val controller = rememberNavController()
     val snack = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -110,6 +119,22 @@ private fun Shell(graph: AppGraph, first: Route, open: Route?, openings: Int, on
     }
     com.storescore.app.platform.BackKey(nav::back)
     LaunchedEffect(open, openings) { if (open != null && open != Route.Home) { controller.currentBackStackEntryFlow.first(); nav.go(open) } }
+    var offered by remember { mutableStateOf<WeekProgram?>(null) }
+    val missedText = str(R.string.link_missed, SLOT)
+    val missed = { words: String -> missedText.replace(SLOT, words) }
+    // The catalog is needed to read it, and on a weak phone that is still being built.
+    val held by produceState<Reading?>(null, link) { value = link?.let { withContext(Dispatchers.Default) { Link.read(it) } } }
+    LaunchedEffect(held) {
+        val read = held ?: return@LaunchedEffect
+        controller.currentBackStackEntryFlow.first()
+        when (val s = read.shared) {
+            is Shared.Music -> { graph.studio.open(s); nav.go(Route.Create) }
+            is Shared.Days -> { nav.go(Route.Day); offered = s.week }
+            null -> nav.go(Route.Create)
+        }
+        if (read.missed.isNotEmpty()) nav.say(missed(read.missed.joinToString(", ").take(60)))
+        onLink()
+    }
 
     val entry by controller.currentBackStackEntryAsState()
     val at = entry?.destination
@@ -152,6 +177,7 @@ private fun Shell(graph: AppGraph, first: Route, open: Route?, openings: Int, on
             }
         }
         export?.let { target -> ExportSheet(target) { export = null } }
+        offered?.let { w -> OfferedWeek(w) { offered = null } }
         val ready = str(R.string.export_done); val show = str(R.string.show)
         val state by graph.exporter.state.collectAsStateWithLifecycle()
         LaunchedEffect(state is ExportState.Done) { (state as? ExportState.Done)?.let { d -> if (export == null) nav.say(ready, show) { export = d.target } } }

@@ -1,6 +1,8 @@
 package com.storescore.app.ui
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -30,8 +32,26 @@ class FlowTest {
 
     private val restoration by lazy { StateRestorationTester(rule) }
 
+    private var link by androidx.compose.runtime.mutableStateOf<String?>(null)
     private fun open(g: FakeGraph, route: Route? = Route.Home, onLanguage: (LanguageChoice) -> Unit = {}) = restoration.setContent {
-        CompositionLocalProvider(LocalClock provides SHOP_CLOCK, LocalInstruments provides FakeBank) { AppRoot(g.graph, onLanguage, route) }
+        CompositionLocalProvider(LocalClock provides SHOP_CLOCK, LocalInstruments provides FakeBank) { AppRoot(g.graph, onLanguage, route, link = link, onLink = { link = null }) }
+    }
+
+    @Test fun `a link shows its music to somebody new, and plays nothing`() {
+        val g = FakeGraph(); link = "style=dinner-jazz&minutes=3&seed=7&bpm=xyz"; open(g, null)
+        rule.waitUntil(5000) { link == null }; rule.waitForIdle()
+        rule.onNodeWithText("What kind of business?").assertDoesNotExist()
+        assertEquals("dinner-jazz", g.graph.studio.state.value.feed!!.recipe.styleId); assertEquals(180, g.graph.studio.state.value.lengthSec)
+        rule.onNodeWithText("Not everything in the link was understood: xyz").assertIsDisplayed()
+        assertTrue(g.player.calls.isEmpty())
+    }
+
+    @Test fun `a day program from a link waits for a yes and can be undone`() {
+        val g = Shop.graph(player = PlayerState()); val mine = g.library.data.value.week; link = "day=08:00-dinner-jazz,20:00&sat=closed"; open(g)
+        rule.waitUntil(5000) { rule.onAllNodesWithText("Use this program").fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(mine, g.library.data.value.week); tap("Use this program")
+        val now = g.library.data.value.week!!; assertEquals(6, now.days.size); assertEquals(mine!!.exceptions, now.exceptions)
+        tap("Undo"); assertEquals(mine, g.library.data.value.week); assertTrue(g.player.calls.isEmpty())
     }
 
     /** Pages are long and only composed where they are seen. */

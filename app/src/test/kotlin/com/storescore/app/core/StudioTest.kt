@@ -8,6 +8,7 @@ import com.storescore.engine.model.*
 import com.storescore.engine.recipe.ProposalFeed
 import com.storescore.engine.recipe.Recipes
 import com.storescore.engine.session.*
+import com.storescore.engine.share.Shared
 import com.storescore.engine.synth.SynthBank
 import org.junit.Assert.*
 import org.junit.Test
@@ -65,6 +66,14 @@ class StudioTest {
         val again = studio()
         assertEquals(3600, again.state.value.lengthSec); assertFalse(again.state.value.keepGoing)
         assertEquals((0..3).map(s.feed::at), (0..3).map(again.feed::at)); assertEquals(s.feed.likeness!!.request, again.feed.likeness!!.request)
+    }
+
+    @Test fun `a link brings its own stream and length, and the way back leads to the one before`() {
+        val s = studio(); s.open(takht); val before = s.feed.at(0); val m = Shared.Music(takht.copy(bpm = 90), 77, 120, 3); player.calls.clear()
+        s.open(m)
+        assertEquals(recipes.feed(takht.copy(bpm = 90), 77, 120).at(3), s.feed.at(3)); assertEquals(3, s.state.value.first); assertEquals(120, s.state.value.lengthSec)
+        assertEquals("a link never plays", emptyList<String>(), player.calls)
+        s.open(m); s.back(); assertFalse("loaded again, it is still one step", s.state.value.canGoBack); assertEquals(before.request.seed, s.feed.at(0).request.seed); assertEquals(0, s.state.value.first)
     }
 
     @Test fun `heart, save and named recipes`() {

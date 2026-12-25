@@ -102,6 +102,8 @@ class Program(val desk: DesktopGraph, visible: Boolean, val tray: Boolean = isTr
     var told by mutableStateOf(false)
     val place = WindowPlace(java.io.File(Computer.dataDir, "window"))
     init { desk.health.staysBesideClock = tray }
+    /** Music or a day program that somebody handed over, until the window has shown it. */
+    var link by mutableStateOf<String?>(null)
     fun show() { visible = true; calls++ }
 }
 
@@ -147,19 +149,19 @@ private fun ApplicationScope.Shell(p: Program, exit: () -> Unit) {
                 Log.info("graphics: ${window.renderApi} $card, light program: ${Graphics.shaded}")
             }
             LaunchedEffect(p.calls) { if (p.calls > 0) { size.isMinimized = false; window.toFront(); window.requestFocus() } }
-            Content(p.desk, locale)
+            Content(p.desk, locale, link = p.link, onLink = { p.link = null })
         }
     }
 }
 
 /** Everything inside the window. Also what tests and the self-test draw. */
 @Composable
-fun Content(desk: DesktopGraph, locale: Locale, start: Route? = null, openings: Int = 0) {
+fun Content(desk: DesktopGraph, locale: Locale, start: Route? = null, openings: Int = 0, link: String? = null, onLink: () -> Unit = {}) {
     CompositionLocalProvider(LocalUiLocale provides locale, LocalLayoutDirection provides if (locale.isHebrew) LayoutDirection.Rtl else LayoutDirection.Ltr) {
         val silent by desk.hub.noSpeaker.collectAsState()
         Box(Modifier.fillMaxSize().drawWithContent { drawContent(); if (Counter.light < 1f) drawRect(Color.Black, alpha = 1f - Counter.light) }) {
             // A new language is a new app: dates, numbers and the reading direction all change with it.
-            key(locale) { AppRoot(desk.graph, { choice -> desk.graph.setting { it.copy(language = choice) } }, start, openings) }
+            key(locale) { AppRoot(desk.graph, { choice -> desk.graph.setting { it.copy(language = choice) } }, start, openings, link, onLink) }
             if (silent) com.storescore.app.ui.theme.StoreScoreTheme { Banner(stringResource(R.string.desk_no_speaker), Modifier.align(Alignment.TopCenter).padding(Space.lg).widthIn(max = 520.dp), BannerKind.Warning, stringResource(R.string.desk_no_speaker_text), StoreIcons.VolumeUp) }
         }
     }

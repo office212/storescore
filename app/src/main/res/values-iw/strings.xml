@@ -198,6 +198,15 @@
     <string name="music_code">קוד מוזיקה</string>
     <string name="music_code_text">אותו קוד, עם אותו סגנון ואותו אורך, נותן שוב בדיוק את אותה מוזיקה.</string>
     <string name="music_code_error">בקוד יש 13 אותיות וספרות</string>
+    <string name="link_copy">העתקת קישור למוזיקה הזאת</string>
+    <string name="link_copied">הקישור הועתק</string>
+    <string name="link_copy_text">מי שפותח את הקישור שומע בדפדפן בדיוק את היצירה הזאת. גם עוזר AI מבין אותו.</string>
+    <string name="link_missed">לא הכול בקישור היה מובן: %1$s</string>
+    <string name="link_day">תוכנית יומית בשבילך</string>
+    <string name="link_day_text">זה מה שיש בקישור. שום דבר לא יתנגן לפני הפעלה.</string>
+    <string name="link_day_replaces">זה מה שיש בקישור. התוכנית תבוא במקום התוכנית היומית הנוכחית, ומיד אחר כך עוד אפשר לבטל.</string>
+    <string name="link_day_use">שימוש בתוכנית</string>
+    <string name="link_every_day">כל יום</string>
     <string name="show_code">הצגת קוד המוזיקה</string>
     <string name="create_and_play">יצירה וניגון</string>
     <string name="no_pieces">עדיין אין יצירות</string>

@@ -59,6 +59,7 @@ internal object Voices {
     private val table = HashMap<String, Voice>()
     private fun a(id: String, shortEn: String, shortHe: String, en: String = shortEn, he: String = shortHe) { table[id] = Voice(shortEn, shortHe, en, he) }
     fun of(id: String): Voice = table[id] ?: error("No catalog name for instrument $id")
+    fun known(id: String): Voice? = table[id]
 
     init {
         a(Core.GRAND_PIANO, "piano", "פסנתר", "grand piano", "פסנתר כנף"); a(Core.FELT_PIANO, "felt piano", "פסנתר רך")

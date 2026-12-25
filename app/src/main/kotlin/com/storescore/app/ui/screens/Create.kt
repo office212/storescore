@@ -61,6 +61,8 @@ import com.storescore.engine.model.StyleCategory
 import com.storescore.engine.recipe.ProposalFeed
 import com.storescore.engine.recipe.sameMusic
 import com.storescore.engine.session.SeedCode
+import com.storescore.engine.share.Link
+import com.storescore.engine.share.Shared
 import kotlin.math.abs
 import kotlin.math.roundToLong
 import kotlinx.coroutines.Dispatchers
@@ -88,7 +90,7 @@ fun CreateScreen() {
     var head by remember { mutableStateOf(152.dp) }
     InLight(category) {
         Box(Modifier.fillMaxSize()) {
-            Crossfade(feed, animationSpec = Motion.spec(Motion.SLOW), label = "stream") { f -> Stream(f, category, head) }
+            Crossfade(feed, animationSpec = Motion.spec(Motion.SLOW), label = "stream") { f -> Stream(f, if (f === feed) state.first else 0, category, head) }
             Head(feed, style?.name?.text().orEmpty(), state.canGoBack, Modifier.onSizeChanged { head = with(density) { it.height.toDp() } }) { tuning = true }
         }
         if (tuning) StoreSheet(str(R.string.studio_tune), { tuning = false }) { TuningPanel(feed.recipe) { tuning = false } }
@@ -129,11 +131,11 @@ private fun Head(feed: ProposalFeed, style: String, canGoBack: Boolean, modifier
 private fun Modifier.drawRing(color: androidx.compose.ui.graphics.Color) = drawWithContent { drawContent(); drawCircle(color, size.minDimension / 2 - density, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f * density)) }
 
 @Composable
-private fun Stream(feed: ProposalFeed, category: StyleCategory, head: Dp) {
+private fun Stream(feed: ProposalFeed, first: Int, category: StyleCategory, head: Dp) {
     val graph = LocalGraph.current; val studio = graph.studio
     val sounding by player { it.now?.request }
     // A page that is opened again begins with the card that is heard.
-    val pager = rememberPagerState(remember(feed) { sounding?.let { r -> (0..600).firstOrNull { feed.request(it).sameMusic(r) } } ?: 0 }) { ENDLESS }
+    val pager = rememberPagerState(remember(feed) { sounding?.let { r -> (0..600).firstOrNull { feed.request(it).sameMusic(r) } } ?: first }) { ENDLESS }
     val scope = rememberCoroutineScope()
     val height = windowDp().height
     val peek = if (height < 480.dp) 0.dp else (height * 0.115f).coerceIn(72.dp, 116.dp)
@@ -177,7 +179,7 @@ private fun Card(p: Proposal?, feed: ProposalFeed, page: Int, category: StyleCat
             val side = windowDp().height < 480.dp
             LightField(category, request.seed, Modifier.fillMaxSize(), if (heard) graph.player::levels else null, status == PlayerStatus.PLAYING, calmTop = if (side) null else if (maxHeight < 560.dp) 56.dp else head, calmBottom = if (side) null else (maxHeight - (if (words > 0.dp) words else maxHeight * 0.5f)).coerceAtLeast(head))
         }
-        Body(p, page, heard, Modifier.align(Alignment.BottomStart).padding(top = head).onSizeChanged { words = with(density) { it.height.toDp() } }.graphicsLayer { alpha = (1f - 1.6f * abs(here())).coerceIn(0f, 1f) })
+        Body(p, feed, page, heard, Modifier.align(Alignment.BottomStart).padding(top = head).onSizeChanged { words = with(density) { it.height.toDp() } }.graphicsLayer { alpha = (1f - 1.6f * abs(here())).coerceIn(0f, 1f) })
         if (page > 0 && peek > 0.dp) Coming(p, page, peek, Modifier.graphicsLayer { alpha = ((here() - 0.45f) * 1.9f).coerceIn(0f, 1f) }, { here() > 0.5f }, onCome)
     }
 }
@@ -206,7 +208,7 @@ private fun Coming(p: Proposal?, page: Int, peek: Dp, modifier: Modifier, waitin
 }
 
 @Composable
-private fun Body(p: Proposal?, page: Int, heard: Boolean, modifier: Modifier) {
+private fun Body(p: Proposal?, feed: ProposalFeed, page: Int, heard: Boolean, modifier: Modifier) {
     val graph = LocalGraph.current; val nav = LocalNav.current; val c = StoreTheme.colors; val he = isHebrew()
     val request = p?.request
     val tune = rememberTune(graph.tunes, request)
@@ -235,6 +237,9 @@ private fun Body(p: Proposal?, page: Int, heard: Boolean, modifier: Modifier) {
                 Text(str(R.string.music_code), Modifier.padding(top = Space.sm), style = StoreTheme.type.caption, color = c.inkMuted)
                 androidx.compose.foundation.text.selection.SelectionContainer { Text(ltr(SeedCode.of(request.seed)), style = StoreTheme.type.title, color = c.ink) }
                 Text(str(R.string.music_code_text), style = StoreTheme.type.bodySmall, color = c.inkMuted)
+                val copy = com.storescore.app.platform.rememberCopy(); var copied by remember { mutableStateOf(false) }
+                StoreButton(str(if (copied) R.string.link_copied else R.string.link_copy), { copy(Link.PAGE + "?" + Link.of(Shared.Music(feed.recipe, feed.seed, feed.lengthSec, page, feed.like?.seed))); copied = true }, style = ButtonStyle.Secondary, icon = if (copied) StoreIcons.Check else StoreIcons.Share)
+                Text(str(R.string.link_copy_text), style = StoreTheme.type.bodySmall, color = c.inkMuted)
             }
         }
         if (side) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.md)) { HeroTitle(title, Modifier.weight(1f, false), 30.dp, 22.dp, maxLines = 2); number() }

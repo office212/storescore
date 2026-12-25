@@ -12,6 +12,8 @@ import com.storescore.engine.recipe.sameMusic
 import com.storescore.engine.session.PlayItem
 import com.storescore.engine.session.Playlist
 import com.storescore.engine.session.SessionSource
+import com.storescore.engine.share.Shared
+import com.storescore.engine.share.feed
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,6 +27,8 @@ data class StudioState(
     val keepGoing: Boolean = true,
     /** Whether [Studio.back] leads to an earlier stream. */
     val canGoBack: Boolean = false,
+    /** The proposal that is shown first: a link may mean one further down. */
+    val first: Int = 0,
 )
 
 /** The recipe and its stream of proposals. For the main thread; returns at once. Only [play] touches the music that is playing. */
@@ -34,6 +38,8 @@ interface Studio {
     val recipes: Recipes
     /** Goes to this recipe with a fresh stream. */
     fun open(recipe: MusicRecipe)
+    /** Goes to the very stream that a link names, with pieces of the length it names. */
+    fun open(music: Shared.Music)
     /** One change to the recipe: new proposals at once, the running track goes on. Taking the change back brings the old proposals back. */
     fun change(edit: (MusicRecipe) -> MusicRecipe)
     /** Same recipe, other proposals. */
@@ -62,6 +68,13 @@ class RealStudio(
     override val state: StateFlow<StudioState> = states.asStateFlow()
 
     override fun open(recipe: MusicRecipe) = show(recipes.feed(recipe, newSeed(), states.value.lengthSec))
+
+    override fun open(music: Shared.Music) {
+        val feed = recipes.feed(music); val now = states.value.feed
+        states.value = states.value.copy(lengthSec = music.lengthSec)
+        // A page that is loaded again opens its link again, and what is there already is no news.
+        if (now != null && now.recipe == feed.recipe && now.seed == feed.seed && now.like?.seed == feed.like?.seed) show(now.ofLength(music.lengthSec), false, music.index) else show(feed, first = music.index)
+    }
 
     override fun change(edit: (MusicRecipe) -> MusicRecipe) {
         val feed = states.value.feed ?: return
@@ -113,12 +126,12 @@ class RealStudio(
         library.update { d -> d.copy(recentRecipes = (listOf(recipe) + d.recentRecipes.filter { it != recipe }).take(20)) }
     }
 
-    private fun show(feed: ProposalFeed, remember: Boolean = true) {
+    private fun show(feed: ProposalFeed, remember: Boolean = true, first: Int = 0) {
         val old = states.value.feed
         if (remember && old != null) { earlier.addLast(old); if (earlier.size > 20) earlier.removeFirst() }
-        states.value = states.value.copy(feed = feed, canGoBack = earlier.isNotEmpty())
+        states.value = states.value.copy(feed = feed, canGoBack = earlier.isNotEmpty(), first = first)
         keep()
-        look(0)
+        look(first)
     }
 
     private fun keep() {

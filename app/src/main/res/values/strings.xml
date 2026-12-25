@@ -199,6 +199,15 @@
     <string name="music_code">Music code</string>
     <string name="music_code_text">The same code with the same style and length gives exactly the same music again.</string>
     <string name="music_code_error">A code has 13 letters and digits</string>
+    <string name="link_copy">Copy a link to this music</string>
+    <string name="link_copied">The link is copied</string>
+    <string name="link_copy_text">Whoever opens it hears this very piece in the browser. An AI assistant understands it too.</string>
+    <string name="link_missed">Not everything in the link was understood: %1$s</string>
+    <string name="link_day">A day program for you</string>
+    <string name="link_day_text">This is what the link holds. Nothing plays until you start it.</string>
+    <string name="link_day_replaces">This is what the link holds. It takes the place of your present day program, and right afterwards you can still undo that.</string>
+    <string name="link_day_use">Use this program</string>
+    <string name="link_every_day">Every day</string>
     <string name="show_code">Show the music code</string>
     <string name="create_and_play">Create and play</string>
     <string name="no_pieces">No pieces yet</string>

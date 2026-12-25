@@ -105,4 +105,7 @@ val STARTS_ALONE = true
 @Composable
 fun rememberShare(): (List<ExportedFile>) -> Unit = { files -> Computer.showFiles(files.map { it.uri }) }
 
+@Composable
+fun rememberCopy(): (String) -> Unit = { text -> Computer.quietly("clipboard") { java.awt.Toolkit.getDefaultToolkit().systemClipboard.setContents(java.awt.datatransfer.StringSelection(text), null) } }
+
 fun logError(message: String, e: Throwable) = com.storescore.app.system.Log.error(message, e)

@@ -430,3 +430,27 @@ internal fun ColumnScope.TemplateChooser(w: WeekProgram, at: Target, onDismiss: 
         }
     }
 }
+
+/** A day program that somebody sends: seen first, then used or not. It takes the place of the present one only with a yes, and that can be undone. */
+@Composable
+internal fun OfferedWeek(w: WeekProgram, onDismiss: () -> Unit) {
+    val graph = LocalGraph.current; val nav = LocalNav.current; val locale = com.storescore.app.platform.uiLocale()
+    val old by library { it.week }
+    val done = str(R.string.template_used); val undo = str(R.string.undo)
+    if (!catalogReady()) return
+    val first = if (isHebrew()) DayOfWeek.SUNDAY else java.time.temporal.WeekFields.of(locale).firstDayOfWeek
+    StoreDialog(
+        str(R.string.link_day), str(R.string.link_day_use),
+        { val before = old; graph.setWeek(w.copy(exceptions = before?.exceptions.orEmpty())); onDismiss(); nav.say(done, undo) { graph.setWeek(before) } },
+        onDismiss, str(if (old == null) R.string.link_day_text else R.string.link_day_replaces), str(R.string.cancel),
+    ) {
+        Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState()), Arrangement.spacedBy(Space.md)) {
+            // Days that are alike stand together.
+            for ((_, days) in w.days.entries.sortedBy { (it.key.value - first.value + 7) % 7 }.groupBy { (_, p) -> p.blocks.map { it.start to it.content.name(false) } to p.closesAt }) {
+                Text(if (days.size == 7) str(R.string.link_every_day) else days.joinToString(", ") { it.key.title(locale) }, style = StoreTheme.type.titleSmall, color = StoreTheme.colors.ink)
+                ProgramStrip(days.first().value, null)
+                for (b in days.first().value.rememberBlocks()) Text(TimeText.clock(b.start, is24Hour()) + "  " + b.title, style = StoreTheme.type.bodySmall, color = StoreTheme.colors.inkMuted)
+            }
+        }
+    }
+}

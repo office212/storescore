@@ -44,6 +44,10 @@ sealed interface Ask {
     @Serializable @SerialName("seen") data class Seen(val visible: Boolean) : Ask
     /** For tests: every note of a piece as text. */
     @Serializable @SerialName("notes") data class Notes(val piece: PieceRequest) : Ask
+    /** For the tool in skills/storescore: what an assistant asks. See com.storescore.engine.share.Guide. */
+    @Serializable @SerialName("guide") data class Guide(val what: String, val words: String = "") : Ask
+    /** For the same tool: the piece that this link names, as a file. */
+    @Serializable @SerialName("make") data class Make(val link: String, val mp3: Boolean = true, val certificate: Boolean = false, val hebrew: Boolean = false) : Ask
     /** The melody of a piece from afar, for its picture. */
     @Serializable @SerialName("tune") data class Tune(val id: Int, val piece: PieceRequest) : Ask
     /** Only in a worker of its own: files, as the exporter of the app makes them. [words] are its texts in the language of the page, [free] the bytes there is room for. */
@@ -64,6 +68,7 @@ sealed interface Tell {
     /** The server has other recordings by now than this page knows: somebody should open the new version. */
     @Serializable @SerialName("stale") data object Stale : Tell
     @Serializable @SerialName("notes") data class Notes(val text: String) : Tell
+    @Serializable @SerialName("guide") data class Guide(val text: String) : Tell
     @Serializable @SerialName("tune") data class Tune(val id: Int, val steps: List<Float?>) : Tell
     @Serializable @SerialName("files") data class Files(val files: List<WireFile>) : Tell
     @Serializable @SerialName("failed") data class Failed(val noSpace: Boolean) : Tell

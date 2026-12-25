@@ -21,6 +21,7 @@ import com.storescore.app.ui.nav.HasGraph
 import com.storescore.app.ui.nav.Route
 import com.storescore.app.ui.screens.Catalog
 import com.storescore.app.ui.screens.setting
+import com.storescore.engine.share.Link
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -43,7 +44,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch(Dispatchers.Default) { Catalog.warmUp() }
         AppLanguage.fromSystem(this)?.let { chosen -> if (graph.library.data.value.settings.language != chosen) graph.setting { it.copy(language = chosen) } }
         if (savedInstanceState == null) follow(intent)
-        setContent { AppRoot(graph, ::language, open, openings) }
+        setContent { AppRoot(graph, ::language, open, openings, link) { link = null } }
     }
 
     /** The app was already there when the notification was tapped. */
@@ -54,8 +55,11 @@ class MainActivity : ComponentActivity() {
 
     private var open by mutableStateOf<Route?>(null)
     private var openings by mutableIntStateOf(0)
+    private var link by mutableStateOf<String?>(null)
 
     private fun follow(intent: Intent) {
+        // Any page may send this, so it only shows: nothing plays, is saved or is replaced without a tap.
+        intent.data?.takeIf { it.scheme == Link.SCHEME }?.let { link = it.encodedQuery.orEmpty(); return }
         if (intent.getStringExtra(EXTRA_OPEN) != OPEN_PLAYER || graph.library.data.value.settings.businessType == null) return
         open = Route.NowPlaying; openings++
     }

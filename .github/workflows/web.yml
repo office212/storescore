@@ -3,7 +3,7 @@ name: Web
 on:
   push:
     branches: ["**"]
-    paths: ["web/**", "engine/src/main/**", "app/src/main/**", "desktop/src/main/**", "sounds/packs/**", "gradle/**", "*.gradle.kts", ".github/workflows/web.yml"]
+    paths: ["web/**", "skills/**", "engine/src/main/**", "app/src/main/**", "desktop/src/main/**", "sounds/packs/**", "gradle/**", "*.gradle.kts", ".github/workflows/web.yml"]
   workflow_dispatch:
 concurrency:
   group: web-${{ github.ref }}
@@ -51,6 +51,9 @@ jobs:
           node web/test/notes.js page bossa-cafe gulf-evening_qanun_in-rast wedding-joy_two-step string-quartet_clarinet_staccato
           node web/test/same.js page bossa-cafe gulf-evening_qanun_in-rast
           node web/test/count.js
+      - name: The tool for AI assistants
+        if: ${{ !cancelled() && matrix.half == 'player' }}
+        run: node web/test/skill.js page
       - name: One music after another, without a gap, and once more on a slow device
         if: ${{ !cancelled() && matrix.half == 'player' }}
         run: |
@@ -69,6 +72,9 @@ jobs:
         run: |
           node web/test/journey.js page pictures en
           node web/test/journey.js page pictures he phone
+      - name: Links that carry music
+        if: ${{ !cancelled() && matrix.half == 'visits' }}
+        run: node web/test/link.js page pictures
       - name: A hand on the melody
         if: ${{ !cancelled() && matrix.half == 'visits' }}
         run: |

@@ -10,6 +10,14 @@ external fun read(name: String, into: Int)
 external fun language(): String
 /** The language of the page that led here, if it said so. Only the first time. */
 external fun wished(): String
+/** What stands behind the question mark of the address: see com.storescore.engine.share.Link. */
+external fun query(): String
+/** The address names no particular music any more. */
+external fun plain()
+external fun copy(text: String)
+/** Hands the music of this link to the app, on a phone with Android. Who does not have the app gets to the landing page. */
+external fun openApp(query: String)
+external fun android(): Boolean
 external fun clock24(): Boolean
 external fun still(): Boolean
 /** Null when nothing was kept under this name. */

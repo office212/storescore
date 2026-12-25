@@ -122,7 +122,7 @@ class Hub(private val scope: CoroutineScope) {
                 is Ask.SampleInstrument -> sample(null, a.id) { auditions.instrument(a.id) }
                 Ask.SampleStop -> back()
                 is Ask.Seen -> visible = a.visible
-                is Ask.Export, is Ask.Notes, is Ask.Tune -> Unit
+                is Ask.Export, is Ask.Notes, is Ask.Tune, is Ask.Guide, is Ask.Make -> Unit
             }
         } catch (t: Throwable) { problem("asked for ${a::class.simpleName}", t) }
     }

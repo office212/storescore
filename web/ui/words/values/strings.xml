@@ -28,6 +28,8 @@
     <string name="web_new">There is a new version of StoreScore</string>
     <string name="web_new_text">Opening it stops the music for a moment. One click continues it.</string>
     <string name="web_new_open">Open it now</string>
+    <string name="web_app">This music opens in the StoreScore app too</string>
+    <string name="web_app_open">Open the app</string>
     <string name="web_further">Show more</string>
     <string name="web_back">Go back in the list</string>
 </resources>

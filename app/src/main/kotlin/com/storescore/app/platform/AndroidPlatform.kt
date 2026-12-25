@@ -110,6 +110,13 @@ fun rememberShare(): (List<ExportedFile>) -> Unit {
     return { files -> share(context, files) }
 }
 
+/** Puts text where other apps can paste it. */
+@Composable
+fun rememberCopy(): (String) -> Unit {
+    val context = LocalContext.current
+    return { text -> context.getSystemService(android.content.ClipboardManager::class.java)?.setPrimaryClip(android.content.ClipData.newPlainText("StoreScore", text)) }
+}
+
 private fun share(context: Context, files: List<ExportedFile>) {
     val uris = ArrayList(files.map { it.uri.toUri() })
     val mime = files.map { it.mime }.distinct().singleOrNull() ?: "*/*"

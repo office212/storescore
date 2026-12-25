@@ -103,4 +103,7 @@ val STARTS_ALONE = false
 @Composable
 fun rememberShare(): (List<ExportedFile>) -> Unit = { files -> give(files.joinToString("\n") { "${it.name}\t${it.uri}\t${it.mime}" }) }
 
+@Composable
+fun rememberCopy(): (String) -> Unit = { com.storescore.app.system.copy(it) }
+
 fun logError(message: String, e: Throwable) = warn("$message: ${e.stackTraceToString().take(1500)}")

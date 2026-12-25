@@ -25,8 +25,8 @@ import com.storescore.engine.model.RhythmId
 import com.storescore.engine.model.ScaleId
 import kotlin.math.roundToInt
 
-private const val SLOWEST = 40
-private const val FASTEST = 200
+private val SLOWEST = com.storescore.engine.share.Link.TEMPO.first
+private val FASTEST = com.storescore.engine.share.Link.TEMPO.last
 
 /** Everything about a recipe besides style and players. Each change is heard in the stream behind the sheet. */
 @Composable

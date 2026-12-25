@@ -32,6 +32,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- The page in the browser hands its music over: see com.storescore.engine.share.Link. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="storescore" />
+            </intent-filter>
         </activity>
 
         <!-- Exported so that the system, Bluetooth devices and watches can reach the media session. -->
