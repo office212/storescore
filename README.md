@@ -49,7 +49,7 @@
 Read https://github.com/office212/storescore and make me background music with it. My place is a small cafe, I like oud and calm evenings.
 ```
 
-<p align="center">You get a link that opens the piece, ready to play and to save as a file. Nothing to install, no account at StoreScore.<br><b><a href="docs/guides/ENGLISH.md">The guide</a></b> · <b><a href="docs/guides/HEBREW.md">המדריך בעברית</a></b> · <b><a href="docs/guides/AI_AGENT_GUIDE.md">The guide for AI agents</a></b>, with <a href="skills/storescore/SKILL.md">a skill</a> that also makes MP3 files in the chat</p>
+<p align="center">You get a link that opens the piece, ready to play and to save as a file. Nothing to install, no account at StoreScore.<br>With the program on your computer, Claude and ChatGPT can also <a href="docs/guides/ENGLISH.md#your-ai-plays-on-your-computer">play the music right there</a>, once you allow it.<br><b><a href="docs/guides/ENGLISH.md">The guide</a></b> · <b><a href="docs/guides/HEBREW.md">המדריך בעברית</a></b> · <b><a href="docs/guides/AI_AGENT_GUIDE.md">The guide for AI agents</a></b>, with <a href="skills/storescore/SKILL.md">a skill</a> that also makes MP3 files in the chat</p>
 
 <details>
 <summary><b>For AI assistants: how to make music for somebody with this page</b></summary>
@@ -164,7 +164,7 @@ More for you in [the guide for AI agents](docs/guides/AI_AGENT_GUIDE.md): day pr
 **מק:** פותחים פעם אחת ולוחצים Done, ואז בהגדרות המערכת, "פרטיות ואבטחה", לוחצים Open Anyway.<br>
 מורידים רק [מדף הגרסה](https://github.com/office212/storescore/releases/latest), ושם מוסבר כל שלב.
 
-**עם AI:** מדביקים ל־Claude, או ל־AI אחר שקורא דפים, את הקישור `https://github.com/office212/storescore` ומבקשים, למשל: "תיצור לי עם זה מוזיקת רקע לבית קפה קטן, עוד ורוגע של ערב". מקבלים קישור שפותח את המוזיקה, מוכנה לניגון ולשמירה. [**המדריך המלא בעברית**](docs/guides/HEBREW.md)
+**עם AI:** מדביקים ל־Claude, או ל־AI אחר שקורא דפים, את הקישור `https://github.com/office212/storescore` ומבקשים, למשל: "תיצור לי עם זה מוזיקת רקע לבית קפה קטן, עוד ורוגע של ערב". מקבלים קישור שפותח את המוזיקה, מוכנה לניגון ולשמירה. עם התוכנה במחשב, Claude ו־ChatGPT יכולים גם לנגן בה בעצמם, אם מאפשרים להם. [**המדריך המלא בעברית**](docs/guides/HEBREW.md)
 
 **אפשר לעזור גם בלי לתכנת:** [להקליט עוד, קאנון או ניי](https://github.com/office212/storescore/issues/new?template=3-recording.yml) · [לספר מה לא נשמע נכון](https://github.com/office212/storescore/issues/new?template=2-music.yml) · [לתרגם](CONTRIBUTING.md#translate)
 
