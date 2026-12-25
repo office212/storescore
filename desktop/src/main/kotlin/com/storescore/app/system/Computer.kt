@@ -114,7 +114,9 @@ object Computer {
     }
 
     private fun start(command: List<String>): Process? = try {
-        ProcessBuilder(command).redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+        ProcessBuilder(command).redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD)
+            // The launcher leaves this for its own Java. Handed on, it ends a StoreScore that was unpacked on Linux instead of installed.
+            .apply { environment().remove("_JPACKAGE_LAUNCHER") }.start()
     } catch (e: java.io.IOException) { Log.warn("no ${command.first()}", e); null }
 
     /** The first line another program answers, or null. */
