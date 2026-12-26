@@ -88,8 +88,10 @@ class InteractionTest {
     /** Music of 4:23 that is heard at 1:35, and a player that goes where it is asked to, unless it does not [answer]. */
     private inner class Ride(at: Float = 95f, private val answer: Boolean = true) {
         var at by mutableFloatStateOf(at); var piece by mutableStateOf("a"); val asked = ArrayList<Float>()
+        /** The second of the last picture, where the next one takes long. */
+        var drawn by mutableStateOf<Int?>(null)
         @Composable fun Line(modifier: Modifier = Modifier.width(300.dp), height: Dp = 56.dp, movable: Boolean = true) =
-            MelodyLine(null, { at / 263 }, at.toInt(), 263, modifier, height, piece = piece, last = 233f / 263, onSeek = if (movable) { to -> asked += to * 263; if (answer) this.at = to * 263 } else null)
+            MelodyLine(null, { at / 263 }, drawn ?: at.toInt(), 263, modifier, height, piece = piece, last = 233f / 263, onSeek = if (movable) { to -> asked += to * 263; if (answer) this.at = to * 263 } else null)
         fun asked(vararg seconds: Float) { rule.waitForIdle(); assertEquals("$asked", seconds.size, asked.size); for ((a, b) in seconds.zip(asked)) assertEquals("$asked", a, b, 1f) }
     }
     private val dot get() = rule.onNodeWithContentDescription("Position in track")
@@ -194,6 +196,15 @@ class InteractionTest {
         r.asked(); assertEquals("2:23 of 4:23", told())
         pass(500); r.asked(143f); assertEquals("several steps are one wish", "2:23 of 4:23", told()); pass(500)
         repeat(9) { r.at++; rule.waitForIdle() }; assertEquals("2:23 of 4:23", told()); r.at++; rule.waitForIdle(); assertEquals("2:33 of 4:23", told())
+    }
+
+    /** Or the next step would count from there. */
+    @Test fun readersAreNotToldTheOldPlaceAgainWhileThePictureIsLate() {
+        val r = Ride(at = 223f); r.drawn = 223; show { r.Line() }; assertEquals("3:43 of 4:23", told())
+        dot.performSemanticsAction(SemanticsActions.SetProgress) { it(0f) }; pass(500); r.asked(0f)
+        repeat(10) { pass(100); assertEquals("0:00 of 4:23", told()) }
+        r.drawn = null; pass(500); assertEquals("0:00 of 4:23", told())
+        dot.performSemanticsAction(SemanticsActions.SetProgress) { it(number() + 39) }; pass(500); r.asked(0f, 39f)
     }
 
     @Test fun whatCannotBeMovedSaysSo() {

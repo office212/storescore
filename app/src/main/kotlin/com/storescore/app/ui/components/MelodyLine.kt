@@ -129,12 +129,12 @@ fun MelodyLine(
         return true
     }
     LaunchedEffect(choice, choice.steps) { if (choice.steps > 0) { delay(STEPS_MS); if (!choice.held) ask() } }
-    // The dot waits at its new place until the player is there too. If the player does not come, its word counts.
+    // The dot waits at its new place until the player is there too, and with it the picture, whose second may still be the old one. If the player does not come, its word counts.
     LaunchedEffect(choice, choice.asked) {
         if (choice.asked == 0) return@LaunchedEffect
         val steps = choice.steps
         delay(ANSWER_MS)
-        withTimeoutOrNull(PATIENCE_MS) { snapshotFlow { abs(heard() - choice.at) * length }.first { it < 2f } }
+        withTimeoutOrNull(PATIENCE_MS) { snapshotFlow { maxOf(abs(heard() * length - choice.at * length), abs(second - choice.at * length)) }.first { it < 2f } }
         if (!choice.held && choice.steps == steps) choice.at = Float.NaN
     }
     // A reader that rests on the line speaks at every change. It is told at once what the person did, and otherwise every ten seconds.

@@ -23,10 +23,12 @@ const [, , folder, out] = process.argv, OFF = 'The recorded instruments cannot b
     await p.evaluate(() => hush()); await v.press(p, 'Close the player'); for (const name of ['Styles', 'Create', 'Day', 'Mine', 'Home']) { await v.press(p, name); await v.wait(1200); }
     await p.evaluate(() => { const t = performance.now(); while (performance.now() - t < 1000); }); await v.wait(500); const silent = await p.evaluate(() => hush()); check('no gap while screens open, nor in a page that is busy for a second', silent < 60, `${silent} ms`); check('every recording was here before it was played', v.late === 0, v.late);
 
-    await v.press(p, 'Settings'); await v.wait(900); await v.press(p, 'Name of the business'); await v.wait(700); await v.press(p, 'Name'); await v.wait(500);
+    const field = () => p.evaluate(() => { let e = document.activeElement; while (e?.shadowRoot?.activeElement) e = e.shadowRoot.activeElement; return e?.value; });
+    // Without a graphics chip a dialog can take long to open, and what is typed before that belongs to the page: a space would pause the music.
+    await v.press(p, 'Settings'); await v.wait(900); await v.press(p, 'Name of the business'); for (let i = 0; i < 40 && !await v.look(p, 'Save'); i++) await v.wait(200); await v.wait(500);
+    await v.press(p, 'Name'); for (let i = 0; i < 40 && await field() === undefined; i++) await v.wait(200); await v.wait(300);
     // Playwright cannot press keys in a Firefox that are not on an American keyboard.
     const word = name === 'firefox' ? 'Danas cafe' : 'Dana’s café דנה'; await p.keyboard.type(word + ' 24', { delay: 40 }); for (let i = 0; i < 3; i++) { await v.wait(250); await p.keyboard.press('Backspace', { delay: 40 }); } await v.wait(300);
-    const field = () => p.evaluate(() => { let e = document.activeElement; while (e?.shadowRoot?.activeElement) e = e.shadowRoot.activeElement; return e?.value; });
     let text = await field(); for (let i = 0; i < 20 && text !== word; i++) { await v.wait(200); text = await field(); } check('takes what is typed, spaces too', text === word, JSON.stringify(text)); check('while the music plays on', await v.sound(p, true, 1000) != null);
     await p.keyboard.press('Escape', { delay: 40 }); await v.wait(700); check('Escape closes the dialog', await field() === undefined); await v.shot(p, 'life-after-escape');
     check('and a screen reader finds the page again', await v.where(p, 'Name of the business') != null && !await v.look(p, 'Save'));
