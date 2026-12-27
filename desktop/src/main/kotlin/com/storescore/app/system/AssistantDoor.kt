@@ -68,8 +68,12 @@ class AssistantDoor(private val dir: File) {
             c ?: throw Refused("StoreScore did not open. Ask the person to open it.")
         }
         c.use {
-            Channels.newOutputStream(it).run { write((buildJsonObject { put("tool", tool); put("args", args) }.toString() + "\n").toByteArray()); flush() }
-            val said = Json.parseToJsonElement(Channels.newInputStream(it).bufferedReader().readLine() ?: throw Refused("StoreScore was closed.")) as JsonObject
+            val line = try {
+                Channels.newOutputStream(it).run { write((buildJsonObject { put("tool", tool); put("args", args) }.toString() + "\n").toByteArray()); flush() }
+                Channels.newInputStream(it).bufferedReader().readLine()
+            } catch (_: IOException) { null }
+            // Closed, or switched off, in the middle of the question.
+            val said = Json.parseToJsonElement(line ?: throw Refused(if (allowed) "StoreScore was closed." else OFF)) as JsonObject
             return said["ok"] as? JsonObject ?: throw Refused((said["no"] as? JsonPrimitive)?.contentOrNull ?: "StoreScore could not do this.")
         }
     }

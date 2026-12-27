@@ -27,6 +27,9 @@ import org.junit.Test
 import java.io.File
 import java.io.PipedInputStream
 import java.io.PipedOutputStream
+import java.net.StandardProtocolFamily
+import java.net.UnixDomainSocketAddress
+import java.nio.channels.ServerSocketChannel
 import java.nio.file.Files
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.zip.ZipFile
@@ -92,6 +95,14 @@ class AssistantTest {
             d.library.update { it.copy(settings = it.settings.copy(assistants = false)) }; until("shut") { c.call("get_state").second == AssistantDoor.OFF }
         }
         d.close()
+    }
+
+    @Test fun `switched off in the middle of a question, it says that and no more`() {
+        val dir = Files.createTempDirectory("shut").toFile(); val place = File(dir, "s"); val sign = File(dir, "assistant").apply { writeText(place.path) }
+        // Somebody is there, but shuts before it was this question's turn.
+        val door = ServerSocketChannel.open(StandardProtocolFamily.UNIX).bind(UnixDomainSocketAddress.of(place.path))
+        thread { Thread.sleep(300); sign.delete(); door.close() }
+        Client(dir).use { assertEquals(null to AssistantDoor.OFF, it.call("get_state")) }
     }
 
     @Test fun `it speaks the newest version and survives nonsense`() = Client(Files.createTempDirectory("mcp").toFile()).use { c ->

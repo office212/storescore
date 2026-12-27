@@ -32,6 +32,15 @@ class RestTest {
         val e = Sim(at("2026-05-04T17:00")); e.engine.play(endless, null); e.sec(5); e.engine.pause(); e.skip(86_400); assertEquals(EngineStatus.PAUSED, e.status)
     }
 
+    /** A fader is moved in the pause, and the state is saved with it. A stop counts from when somebody stops. */
+    @Test fun `what is saved in a pause is as old as the pause`() {
+        for (source in listOf(day, endless)) {
+            val s = Sim(at("2026-05-04T17:00")); s.engine.play(source, null); s.sec(5); s.engine.pause(); val since = s.now
+            s.now = at("2026-05-05T07:50"); s.engine.setVolume(.4f); val saved = s.engine.snapshot()!!; assertEquals(since, saved.savedAt); assertEquals(.4f, saved.volume, 0f)
+            s.engine.stop(); assertEquals(s.now, s.engine.snapshot()!!.savedAt)
+        }
+    }
+
     /** A phone in a pocket looks at the timer only when the alarm of the next morning wakes it. */
     @Test fun `a sleep timer that ran out during a pause does not make that pause one of today`() {
         val s = Sim(at("2026-05-04T16:00")); s.engine.play(day, null); s.engine.setSleepTimer(Duration.ofHours(1)); s.sec(60); s.engine.pause(); s.sec(5)

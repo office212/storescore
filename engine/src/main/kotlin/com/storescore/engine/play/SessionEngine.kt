@@ -377,7 +377,7 @@ class SessionEngine(
     /** Ends the session. It can still be continued. */
     fun stop() {
         val s = snapshot() ?: return
-        parked = s.copy(status = SessionStatus.STOPPED_BY_USER)
+        parked = s.copy(status = SessionStatus.STOPPED_BY_USER, savedAt = clock())
         offerContinue = s.track != null || stuck
         unload(waiting = false)
     }
@@ -617,16 +617,14 @@ class SessionEngine(
             ?: if (s.clocked) null else target ?: s.score.plan.trackAt(0)
         val held = pausedByUser || (gains.duck.paused && !gains.duck.resumesItself && !outputLost)
         return SessionSnapshot(
-            source = s.source, anchor = s.anchor, track = track, positionFrames = h?.frame ?: line?.opens ?: 0, savedAt = clock(),
+            // While the music rests it is as old as the pause. Or a pause of yesterday would pass for one of today.
+            source = s.source, anchor = s.anchor, track = track, positionFrames = h?.frame ?: line?.opens ?: 0, savedAt = pausedAt ?: clock(),
             status = if (held) SessionStatus.PAUSED_BY_USER else SessionStatus.PLAYING,
             mixer = mixer ?: track?.request?.mixer ?: MixerState(),
             levelerState = h?.cue?.stateAt(h.frame)?.let { SessionCodec.json.encodeToString(MasterState.serializer(), it) } ?: "",
             volume = gains.volume, ducking = gains.duck, sleepTimer = sleep, autoStart = autoStart,
         )
     }
-
-    /** The same, but as old as the pause, if there is one. Or a pause of yesterday would pass for one of today. */
-    private fun resting(): SessionSnapshot? = snapshot()?.let { s -> pausedAt?.let { s.copy(savedAt = it) } ?: s }
 
     /** What the user set, or null if the track simply plays its own mixer. */
     private fun SessionSnapshot.liveMixer(): MixerState? = mixer.takeIf { it != (track?.request?.mixer ?: MixerState()) }
@@ -637,11 +635,11 @@ class SessionEngine(
         val s = session ?: return
         val now = clock()
         if (sleep?.expired(now) == true && (ahead != null || failed)) {
-            parked = resting()
+            parked = snapshot()
             offerContinue = true
             return unload(waiting = s.clocked)
         }
-        pausedAt?.let { if (!isSounding && s.clocked && isOver(s, it, now)) { parked = resting(); unload(waiting = true) } }
+        pausedAt?.let { if (!isSounding && s.clocked && isOver(s, it, now)) { parked = snapshot(); unload(waiting = true) } }
         if (waiting) {
             // Music that has just ended for the night, a second before the hour, does not begin once more.
             val late = Schedule.of(s.source, zone())!!.openUntil(now)?.isAfter(now.plusSeconds(CLOSING_SEC)) == false

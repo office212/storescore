@@ -33,8 +33,8 @@ internal class TakeReader(private val watch: Watch? = null) {
 
     fun skip(inc: Long, n: Int) { val from = frame; pos += inc * n; synced = false; if (watch != null) tell(watch, from, frame + TAPS); wrap() }
 
-    /** The last key block [watch] took note of. */
-    private var told = -1
+    /** The first and the last key block [watch] took note of, and with them everything between. */
+    private var first = 0; private var told = -1
 
     /** Names the bytes that playing from frame [from] to [to] would have read. */
     private fun tell(watch: Watch, from: Int, to: Int) {
@@ -46,7 +46,7 @@ internal class TakeReader(private val watch: Watch? = null) {
             val at = p.key(index, key)
             // How long the last key block is, the file does not say; so it counts as long as it can be.
             val bytes = if (start + KEY_FRAMES < end) p.key(index, key + 1) - at else ((end - start + N - 1) / N) * MAX_BLOCK * (if (stereo) 2 else 1)
-            if (watch.reads(p, data + at, bytes + CHUNK)) told = start
+            if (watch.reads(p, data + at, bytes + CHUNK)) { if (told < 0) first = start; told = start }
         }
     }
 
@@ -54,7 +54,10 @@ internal class TakeReader(private val watch: Watch? = null) {
         val t = take!!
         if (t.loop < 0) return
         val len = (t.frames - t.loop).toLong() shl 32; val end = t.frames.toLong() shl 32
+        if (pos < end) return
         while (pos >= end) pos -= len
+        // Whoever came in behind the start of the loop has not read that yet.
+        if (told >= 0 && first > t.loop) told = -1
     }
 
     /** Makes the block containing the read position current, from the last key block. The result equals continuous play. */
