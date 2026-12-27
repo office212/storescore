@@ -24,6 +24,8 @@ window.hush = () => new Promise(ok => { ear.port.onmessage = e => ok(e.data); ea
 /** Another place in the piece that is heard: a share of it, but as the engine has it never less than 30 seconds before its end. As text, because the number of a piece has more digits than JavaScript keeps. */
 let wishes = 0; window.place = share => {
   const t = told.state.state.now, piece = /"now":{"request":(.*?),"title":/.exec(written)[1]; window.goal = Math.round(Math.min(t.durationMs * share, t.durationMs - 30000)); window.wish = ++wishes;
+  // Where the music is within a second anyway, the engine leaves it, and a slow computer may just have got there.
+  if (Math.abs(goal - t.positionMs) < 2500) goal += goal > 6000 ? -5000 : 5000;
   return `{"type":"seek","piece":${piece},"positionMs":${goal},"n":${wish}}`;
 };
 /** The chosen place is heard, not only shown: the music has moved on from there. */

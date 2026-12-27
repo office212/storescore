@@ -1,14 +1,16 @@
 // The player alone, without the screens: opens it in a browser on a slow line, gives it commands, and listens. For changes.js and place.js, which are called
 // with <site folder> [delay of the server in ms].
 const { launch, name: BROWSER } = require('./browser.js'), { spawn } = require('child_process'), path = require('path'), fs = require('fs');
-// For the browser it is always about noon, so that no program of this test runs over midnight. Safari asks only the system, so its own clock counts.
+// For the browser it is always about noon. Safari asks only the system, so its own clock counts, and a program may run over midnight there.
 const hour = new Date().getUTCHours(); process.env.TZ = `Etc/GMT${hour < 12 ? '-' : '+'}${Math.abs(hour - 12)}`;
 const wait = ms => new Promise(f => setTimeout(f, ms));
 const style = (styleId, seed) => ({ type: 'endless', item: { type: 'style', id: 'x', styleId, seed } }), saved = (id, styleId, seed) => ({ type: 'saved', id, title: styleId, request: { styleId, seed, durationSec: 60 } });
 let zone = 0; const clock = s => new Date(Date.now() - zone * 60000 + s * 1000).toISOString().slice(11, 19);
+/** Whether [s] seconds from now is on the day after the one [from] seconds from now. */
+const next = (from, s) => clock(s) < clock(from);
 // Began ten minutes ago, changes in 80 seconds, ends 100 seconds later. The engine works 90 seconds ahead, so it turns to the next block at once.
-const day = () => ({ type: 'day', program: { id: 'd', name: 'Day', closesAt: clock(180), blocks: [
-  { id: 'a', start: clock(-600), content: { type: 'item', item: { type: 'style', id: 'a', styleId: 'bossa-cafe', seed: 1 } } }, { id: 'b', start: clock(80), content: { type: 'item', item: { type: 'style', id: 'b', styleId: 'string-quartet_clarinet_staccato', seed: 2 } } }] } });
+const day = () => ({ type: 'day', program: { id: 'd', name: 'Day', closesAt: clock(180), closesNextDay: next(-600, 180), blocks: [
+  { id: 'a', start: clock(-600), content: { type: 'item', item: { type: 'style', id: 'a', styleId: 'bossa-cafe', seed: 1 } } }, { id: 'b', start: clock(80), nextDay: next(-600, 80), content: { type: 'item', item: { type: 'style', id: 'b', styleId: 'string-quartet_clarinet_staccato', seed: 2 } } }] } });
 // These run in the page.
 const sounds = () => told.state.state.status === 'PLAYING' && peak() > .002, other = () => told.state.state.now && before.now && told.state.state.now.title.en !== before.now.title.en;
 
@@ -42,7 +44,7 @@ module.exports = async test => {
     /** The recordings go away, and come back. */
     const packs = on => fetch(url + (on ? 'on' : 'off')), serve = what => fetch(url + what);
     await wait(300); await open(); zone = await p.evaluate(() => new Date().getTimezoneOffset());
-    await test({ p, open, step, check, wait, packs, serve, style, saved, day, clock, sounds, other, BROWSER });
+    await test({ p, open, step, check, wait, packs, serve, style, saved, day, clock, next, sounds, other, BROWSER });
   } catch (e) { check(false, e.message.slice(0, 600)); } finally { await b.close(); server.kill(); }
   process.exit(bad ? 1 : 0);
 };

@@ -1,6 +1,6 @@
 // Every way in which one music turns into another, on a slow line: does the speaker ever fall silent, does the worker stop listening, and is a
 // recording ever missed until the moment it is played ("late")? Usage: changes.js <site folder> [delay of the server in ms]
-require('./steps.js')(async ({ p, open, step, check, wait, style, saved, day, clock, sounds, other }) => {
+require('./steps.js')(async ({ p, open, step, check, wait, style, saved, day, clock, next, sounds, other }) => {
   await step('start', { type: 'play', source: style('bossa-cafe', 7), title: null }, sounds, 6, true);
   await step('other music', { type: 'play', source: style('wedding-joy_two-step', 7), title: null }, other);
   await step('next', { type: 'next' }, other);
@@ -22,7 +22,7 @@ require('./steps.js')(async ({ p, open, step, check, wait, style, saved, day, cl
   await p.evaluate(s => ask({ type: 'play', source: s, title: null }), style('string-quartet_clarinet_staccato', 9)); await wait(9000); const session = await p.evaluate(() => told.session.text);
   await open(session); await step('continue after opening the page again', { type: 'resume' }, sounds, 5, true);
   // A shop that opens in some seconds, with a program that is changed while it is closed.
-  const early = styleId => ({ id: 'e', name: 'Early', closesAt: clock(600), blocks: [{ id: 'a', start: clock(12), content: { type: 'item', item: { type: 'style', id: 'a', styleId, seed: 4 } } }] });
+  const early = styleId => ({ id: 'e', name: 'Early', closesAt: clock(600), closesNextDay: next(12, 600), blocks: [{ id: 'a', start: clock(12), content: { type: 'item', item: { type: 'style', id: 'a', styleId, seed: 4 } } }] });
   await p.evaluate(s => ask({ type: 'play', source: s, title: null }), { type: 'day', program: early('bossa-cafe') });
   await p.waitForFunction(() => told.state.state.status === 'WAITING', null, { timeout: 5000 }).catch(() => console.log('does not wait'));
   await step('opening time', { type: 'library', library: JSON.stringify({ data: { programs: [early('string-quartet_clarinet_staccato')] } }) }, () => told.state.state.status === 'PLAYING' && peak() > .002 && JSON.stringify(told.state.state.source).includes('string-quartet'), 4, true);
