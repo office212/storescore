@@ -15,7 +15,7 @@ const W = lang === 'he' ? { cafe: 'בית קפה', line: 'מיקום בקטע', 
     const Real = Worker; window.Worker = class extends Real { constructor(url, how) {
       super(URL.createObjectURL(new Blob([`import '${location.origin}/test/said.js'; import '${url}';`], { type: 'text/javascript' })), how); if (window.music) return; window.music = this; // The first one plays. The second makes files and melodies.
       this.addEventListener('message', e => { if (e.data?.late) return e.stopImmediatePropagation(); // Meant for a test, and not a word that the page knows.
-        const d = typeof e.data === 'string' && JSON.parse(e.data), now = d.type === 'state' && d.state.now; if (now) window.heard = { position: now.positionMs / 1000, duration: now.durationMs / 1000, on: d.state.status === 'PLAYING', since: performance.now() }; });
+        const d = typeof e.data === 'string' && JSON.parse(e.data), now = d.type === 'state' && d.state.now; if (now) window.heard = { position: now.positionMs / 1000, duration: now.durationMs / 1000, on: d.state.status === 'PLAYING', since: performance.now(), piece: now.request.seed, names: Object.values(now.title) }; });
     } postMessage(m, ...r) { if (typeof m === 'string' && JSON.parse(m).type === 'pause') window.calledOff = true; super.postMessage(m, ...r); } };
     const draw = requestAnimationFrame.bind(window); let kept = null; window.requestAnimationFrame = f => kept ? kept.push(f) : draw(f); window.unseen = yes => { if (yes) kept ??= []; else { const all = kept; kept = null; all?.forEach(f => draw(f)); } };
   });
@@ -62,7 +62,9 @@ const W = lang === 'he' ? { cafe: 'בית קפה', line: 'מיקום בקטע', 
     let s; for (const t = Date.now(); Date.now() - t < 6000; await v.wait(100)) { s = await slider(); const [, m, sec] = /^(\d+):(\d\d)/.exec(s?.text) ?? []; if (Math.abs(m * 60 + +sec - await place()) < 11) break; }
     check('a screen reader finds a slider', s && s.way === 'ltr' && s.min === 0 && Math.abs(s.max - of) < 1.1 && Math.abs(s.step - s.max / 20) < .01 && /^\d+:\d\d \D+ \d+:\d\d$/.test(s.text), s);
     const from = await place(); await p.evaluate(name => { const e = [...document.querySelectorAll('#reader input')].find(e => e.getAttribute('aria-label') === name); e.focus(); e.stepUp(3); e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, W.line);
-    await v.wait(1200); const moved = await place() - from; check('and three steps of it move the music by as much', Math.abs(moved - 3 * s.step - 1.2) < 4, `${moved.toFixed(1)} s, a step is ${s.step.toFixed(1)}`);
+    // Without a graphics chip the page may be busy with a picture for more than a second first.
+    let moved, on; for (const t = Date.now(); on = (Date.now() - t) / 1000, on < 6; await v.wait(100)) { moved = await place() - from; if (on > 1.2 && Math.abs(moved - 3 * s.step - on) < 4) break; }
+    check('and three steps of it move the music by as much', Math.abs(moved - 3 * s.step - on) < 4, `${moved.toFixed(1)} s after ${on.toFixed(1)}, a step is ${s.step.toFixed(1)}`);
 
     // The lock screen of a page that nobody sees. There the screens stand still.
     if (await p.evaluate(() => !!navigator.mediaSession)) {
@@ -71,7 +73,7 @@ const W = lang === 'he' ? { cafe: 'בית קפה', line: 'מיקום בקטע', 
       await p.evaluate(() => unseen(true)); await forget(); await key('seekto', { seekTime: of * .4 }); await near('the bar on the lock screen moves the music', .4); await v.wait(1500); await straight('and does not jump back', .4); was = await since(); await key('seekto', { seekTime: of * .8, fastSeek: true }); await v.wait(800); check('but not while a finger is still on it', ...await goesOn(was));
       await key('pause'); check('pause on the lock screen', await v.sound(p, false, 4000) != null && (await media()).state === 'paused', await media()); await key('seekto', { seekTime: of * .3 }); await near('its bar in a pause', .3);
       await key('play'); check('and play after it', await v.sound(p, true, 6000) != null && (await media()).state === 'playing', await media()); await near('from the chosen place', .3);
-      const old = (await media()).name; await key('nexttrack'); check('the next piece has its name there and on the tab', await p.waitForFunction(old => { const name = navigator.mediaSession.metadata?.title; return name && name !== old && document.title.startsWith(name); }, old, { timeout: 15000, polling: 100 }).then(() => true, () => false), await media());
+      const old = await p.evaluate(() => heard.piece); await key('nexttrack'); check('the next piece has its name there and on the tab', await p.waitForFunction(old => { const name = navigator.mediaSession.metadata?.title; return heard.piece !== old && heard.names.includes(name) && document.title.startsWith(name); }, old, { timeout: 15000, polling: 100 }).then(() => true, () => false), await media());
       await p.evaluate(() => unseen(false)); await v.wait(800);
 
       // Music that cannot be made, on a page that nobody sees. Only where the program can catch what JavaScript throws may the test break something.

@@ -12,7 +12,7 @@ const next = (from, s) => clock(s) < clock(from);
 const day = () => ({ type: 'day', program: { id: 'd', name: 'Day', closesAt: clock(180), closesNextDay: next(-600, 180), blocks: [
   { id: 'a', start: clock(-600), content: { type: 'item', item: { type: 'style', id: 'a', styleId: 'bossa-cafe', seed: 1 } } }, { id: 'b', start: clock(80), nextDay: next(-600, 80), content: { type: 'item', item: { type: 'style', id: 'b', styleId: 'string-quartet_clarinet_staccato', seed: 2 } } }] } });
 // These run in the page.
-const sounds = () => told.state.state.status === 'PLAYING' && peak() > .002, other = () => told.state.state.now && before.now && told.state.state.now.title.en !== before.now.title.en;
+const sounds = () => told.state.state.status === 'PLAYING' && peak() > .002, other = () => told.state.state.now && before.now && piece(told.state.state) !== piece(before);
 
 module.exports = async test => {
   const folder = process.argv[2], delay = process.argv[3] || '60', port = 9400 + process.pid % 500, url = `http://127.0.0.1:${port}/`;
@@ -35,7 +35,7 @@ module.exports = async test => {
     const step = async (name, ask, done, seconds = 5, quietBefore = false, within = 15000) => {
       const t = Date.now(); await p.evaluate(async ([a, q]) => { window.before = told.state.state; stood = 0; late.length = mixers.length = states.length = 0; if (!q) await hush(); for (const x of a) if (x > 0) await new Promise(f => setTimeout(f, x)); else window.ask(x); }, [[ask].flat(), quietBefore]);
       const ok = await p.waitForFunction(done, null, { timeout: within, polling: 20 }).then(() => true, () => false), after = Date.now() - t; if (quietBefore) await p.evaluate(() => hush());
-      await wait(seconds * 1000); const r = await p.evaluate(async () => ({ silence: await hush(), stood: Math.round(stood), late: late.length, missed: late.join(', '), first: states.find(x => x[2] && x[2] !== before.now?.title?.en)?.[3], log: log.splice(0), title: told.state.state.now?.title?.en, status: told.state.state.status }));
+      await wait(seconds * 1000); const r = await p.evaluate(async () => ({ silence: await hush(), stood: Math.round(stood), late: late.length, missed: late.join(', '), first: states.find(x => x[7] && x[7] !== piece(before))?.[3], log: log.splice(0), title: told.state.state.now?.title?.en, status: told.state.state.status }));
       // New music fades in for some seconds before it counts as what is heard. If it is told from its first note on, it has started over. Not so after two
       // commands in a row: then there is little of the old music left to fade in over.
       const over = done === other && !Array.isArray(ask) && r.first < 2000, fine = ok && r.silence < 60 && !r.late && !r.log.length && !over;
