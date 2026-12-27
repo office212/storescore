@@ -346,10 +346,10 @@ class PlaybackServiceTest {
             waitFor("the next day") { playing() && frames > 44100 && app.hub.state.value.source is SessionSource.Week }; assertTrue(PlaybackService.foreground)
             app.hub.stop(); waitFor("silence") { status == EngineStatus.IDLE }; peak = 0
         }
-        // Other music has no closing time.
+        // Other music has no closing time. A volume that is moved in the morning does not make its pause a new one.
         app.hub.play(ENDLESS, null); send(PlaybackService.CARRY); waitFor("sound") { playing() }; send(PlaybackService.PAUSE); waitFor("rest") { status == EngineStatus.PAUSED }
         send(PlaybackService.RECOVER, RestartReason.SCHEDULED_OPENING); pass(2); assertEquals("the same day it holds", EngineStatus.PAUSED, status)
-        (app as NoonApp).days++; send(PlaybackService.RECOVER, RestartReason.SCHEDULED_OPENING); waitFor("the program") { playing() && app.hub.state.value.source is SessionSource.Week }
+        (app as NoonApp).days++; app.hub.setVolume(.5f); pass(7); send(PlaybackService.RECOVER, RestartReason.SCHEDULED_OPENING); waitFor("the program") { playing() && app.hub.state.value.source is SessionSource.Week }
     }
 
     /** Changed in the evening, closed for a holiday or switched off: the engine still knows the program that it was started with. */
